@@ -83,7 +83,11 @@ func (idx *Index) resolveCandidates(f *file, r *reference, depth int) []*symbol 
 	owner := idx.implicitOwner(f, r)
 	static := false
 	if r.qualified {
-		owner, static = idx.receiverInfo(f, r.receiver, depth+1)
+		if f.scala && r.placeholder {
+			owner = idx.scalaPlaceholderType(f, r.receiver, depth+1)
+		} else {
+			owner, static = idx.receiverInfo(f, r.receiver, depth+1)
+		}
 		// Never rebind e.g. items[0].run() to the enclosing type's run().
 		if owner == "" {
 			if lib := idx.binding(f); lib != nil {
@@ -267,6 +271,11 @@ func (idx *Index) selectTargets(f *file, r *reference, candidates []*symbol, dep
 	})
 	if len(candidates) < 2 {
 		return candidates
+	}
+	if f.scala {
+		if best := idx.scalaSpecialized(f, r, candidates, depth); best != nil {
+			return []*symbol{best}
+		}
 	}
 	if narrowed, ok := idx.javaOverload(f, r, candidates, depth); ok {
 		return narrowed

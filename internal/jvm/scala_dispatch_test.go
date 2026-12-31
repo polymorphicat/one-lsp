@@ -312,6 +312,8 @@ func TestScalaCachedDispatch(t *testing.T) {
 	const api = `package model
 trait Data {
   case class Row(value: Int)
+  class Stream[T] { def map[R](f: T => R): Stream[R] = ??? }
+  def rows: Stream[Row]
   def read(f: Row => Int): Int
   def select(limit: Int = 1, text: String): Int = limit
 }
@@ -323,6 +325,9 @@ object Use {
   val id = read { item => item.value }
   val value = data.select(text = "yes")
   val wrong = data.select(size = 3)
+  val xs = 1 :: 2 :: Nil
+  val projected = data.rows.map(_.value)
+  val unknown = data.rows.map(_.missing)
 }
 `
 	idx := workspace(t, map[string]string{lib: api, src: call})
@@ -346,6 +351,7 @@ object Use {
 			{"data.{|Row", "case class |Row"}, {"= |read {", "def |read"},
 			{"item.|value", "Row(|value"}, {"data.|select(text", "def |select"},
 			{"select(|text", "1, |text"}, {"data.|select(size", ""},
+			{"rows.map(_.|value", "Row(|value"}, {"rows.map(_.|missing", ""},
 		} {
 			hits := index.Definition(src, pos(t, call, tc.at))
 			if tc.want == "" && len(hits) > 0 || tc.want != "" && (len(hits) != 1 || hits[0].URI != lib || hits[0].Range.Start != pos(t, api, tc.want)) {

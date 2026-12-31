@@ -379,6 +379,9 @@ func (idx *Index) receiverInfo(f *file, r *reference, depth int) (string, bool) 
 		if s.isType() {
 			return s.path(), r.arity() < 0
 		}
+		if _, ok := s.file.scalaTuples[s]; ok && !s.callable() {
+			return idx.scalaTupleType(s, 0, 1, depth+1), false
+		}
 		if pat, ok := s.file.patterns[s]; ok {
 			return idx.scalaPatternType(s, pat, depth+1), false
 		}
@@ -396,7 +399,7 @@ func (idx *Index) receiverInfo(f *file, r *reference, depth int) (string, bool) 
 			if s.resultParam > 0 {
 				return idx.javaGenericResult(f, r, s, depth, idx.javaConcreteArgument), false
 			}
-			if slices.Contains(s.file.javaGenerics[s].params, s.typ) {
+			if slices.Contains(s.file.generics[s].params, s.typ) {
 				return "", false // a method type variable shadows a same-named class
 			}
 		}

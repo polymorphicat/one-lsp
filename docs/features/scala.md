@@ -15,7 +15,9 @@ Board.item(1)    // 类型不符，不跳到实例方法
 
 [单元测试](../../internal/jvm/scala_dispatch_test.go)覆盖稳定路径导入、嵌套类型、枚举、回调、模式变量、插值、中缀调用和 SQLite 恢复。[stdio 测试](../../integration/test/scala-dispatch.test.js)在按需和预加载两种模式下验证补全、悬停、引用、重命名、错误诊断，以及未保存编辑删除、还原声明后的跳转。
 
-目前只分析首个参数列表。自定义提取器、复杂泛型、隐式转换和占位符函数仍可能缺少结果。
+[泛型与回调测试](../../internal/jvm/scala_generic_test.go)验证简单类型上界、直接父类的泛型参数顺序、调用 `apply` 后的模式匹配，以及 `rows.map(_.value)` 这样的占位符函数。[元组测试](../../internal/jvm/scala_tuple_test.go)验证 `match` 各分支的返回类型。遇到 `unapply` 返回 `Some((a, b))`，只有每个成功分支的对应字段类型都一致时才沿用该类型。
+
+目前只检查首个参数列表。隐式搜索、任意自定义提取器、复杂泛型和右结合中缀运算符仍可能缺少结果。
 
 ## 0.24 复测
 

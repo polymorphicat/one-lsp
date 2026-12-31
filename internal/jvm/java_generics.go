@@ -2,62 +2,19 @@ package jvm
 
 import "slices"
 
-// Generic bases are sparse. Keep the arguments aligned with the erased
-// bases used for ordinary lookup, including any non-generic superclass.
-type javaGenerics struct {
-	params []string
-	bases  [][]string
-}
-
-func (f *file) setJavaGenerics(s *symbol, g javaGenerics) {
-	if f.javaGenerics == nil {
-		f.javaGenerics = make(map[*symbol]javaGenerics)
-	}
-	f.javaGenerics[s] = g
-}
-
 func (b *builder) javaParameters(s *symbol, params *node) []string {
 	if params == nil {
 		return nil
 	}
-	g := b.javaGenerics[s]
+	g := b.generics[s]
 	for i, count := uint(0), params.NamedChildCount(); i < count && len(g.params) < 128; i++ {
 		p := params.NamedChild(i)
 		if b.kind(p) == "type_parameter" {
 			g.params = append(g.params, b.text(child(p, "type_identifier")))
 		}
 	}
-	b.setJavaGenerics(s, g)
+	b.setGenerics(s, g)
 	return g.params
-}
-
-func (b *builder) javaBaseArguments(s *symbol, args *node) {
-	if args == nil || args.HasError() || len(s.bases) > 64 {
-		return
-	}
-	var names []string
-	for i, count := uint(0), args.NamedChildCount(); i < count; i++ {
-		arg := args.NamedChild(i)
-		if arg.IsExtra() {
-			continue
-		}
-		if len(names) == 128 {
-			return
-		}
-		// Keep unsupported argument positions, e.g. arrays, unbound.
-		var name string
-		switch b.kind(arg) {
-		case "type_identifier", "scoped_type_identifier", "generic_type":
-			name = typeName(b.text(arg))
-		}
-		names = append(names, name)
-	}
-	g := b.javaGenerics[s]
-	for len(g.bases) < len(s.bases) {
-		g.bases = append(g.bases, nil)
-	}
-	g.bases[len(s.bases)-1] = names
-	b.setJavaGenerics(s, g)
 }
 
 // Walk back from the selected method to its receiver. A result is either a
@@ -113,10 +70,10 @@ func (idx *Index) javaConcreteArgument(decl *symbol, name string) string {
 }
 
 func (f *file) javaTypeVariable(at Position, name string) bool {
-	if len(f.javaGenerics) > 1024 {
+	if len(f.generics) > 1024 {
 		return true
 	}
-	for scope, g := range f.javaGenerics {
+	for scope, g := range f.generics {
 		if scope.extent.Contains(at) && slices.Contains(g.params, name) {
 			return true
 		}
@@ -147,7 +104,7 @@ func (idx *Index) javaInheritedResult(f *file, owner string, method *symbol, dep
 	if owner == method.owner {
 		return javaResult{slot: int(method.resultParam)}, decl.file == method.file
 	}
-	g := decl.file.javaGenerics[decl]
+	g := decl.file.generics[decl]
 	var result javaResult
 	for i, base := range decl.bases {
 		*steps--

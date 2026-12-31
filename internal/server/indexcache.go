@@ -53,7 +53,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 	} else if protocol.GradleScript(path) {
 		ns = "gradle-kts-v7:"
 	} else if id == "scala" {
-		ns = "scala-v5:" // named arguments, formal names and block calls
+		ns = "scala-v6:" // generic bases, tuple projections and placeholder arguments
 	} else if strings.HasSuffix(path, ".java") {
 		ns = "java-v10:" // Java array dimensions after declarators
 	} else if strings.HasSuffix(path, ".go") {
