@@ -489,7 +489,7 @@ func (idx *Index) references(ctx context.Context, uri string, at protocol.Positi
 		defs, _ = idx.csDispatch(ctx, defs[0])
 	}
 	if len(defs) == 1 && Language(protocol.FilePath(uri)) == "dart" {
-		defs = idx.dartRenameGroup(defs[0])
+		return idx.dartReferences(ctx, uri, at, defs[0], include, local)
 	}
 	return idx.referencesTo(ctx, uri, defs, include, local)
 }

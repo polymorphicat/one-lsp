@@ -246,3 +246,33 @@ for (const indexMode of ['onDemand','preload']) {
     await l.stop();
   });
 }
+
+for (const indexMode of ['onDemand','preload']) {
+  test('Dart callback names and constructor calls have distinct reference sets '+indexMode, async t => {
+    const source = [
+      'class Item {',
+      '  Item();',
+      '  String path() => "here";',
+      '  void use(int Function(String path) fn) { fn(path()); }',
+      '}',
+    ];
+    const app = "import '../lib/model.dart';\nItem make() => Item();";
+    const l = await fixture(t, {[model]:source.join('\n'), [main]:app}, {languages:['dart'], indexMode});
+    await l.open(main);
+    const refs = (line, column) => l.query('references',model,line,column,{context:{includeDeclaration:false}});
+    const starts = items => items.map(item=>[item.uri, item.range.start.line, item.range.start.character]);
+    const name = source[3].indexOf('path');
+    assert.deepEqual(starts(await l.query('definition',model,3,name)), [[l.uri(model),3,name]]);
+    assert.deepEqual(await refs(3,name), []);
+    assert.deepEqual(starts(await refs(2,source[2].indexOf('path'))),
+      [[l.uri(model),3,source[3].lastIndexOf('path')]]);
+    assert.deepEqual(starts(await refs(1,2)), [[l.uri(main),1,15]]);
+    const typeRefs = await refs(0,6);
+    assert.equal(typeRefs.length,3);
+    assert.deepEqual(await l.query('references',main,1,15,{context:{includeDeclaration:false}}),typeRefs);
+    await l.change(main,2,app.replace('=> Item();','=> throw "missing";'));
+    assert.deepEqual(await refs(1,2), []);
+    assert.equal((await refs(0,6)).length,2);
+    await l.stop();
+  });
+}

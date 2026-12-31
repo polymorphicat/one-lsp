@@ -445,3 +445,66 @@ func TestDartNoImplicitConstructorAfterAddingNamedConstructor(t *testing.T) {
 		}
 	}
 }
+
+func TestDartFunctionTypeParametersAreDeclarations(t *testing.T) {
+	const file = "file:///repo/item.dart"
+	const src = `class Item {
+  String path() => 'home';
+  factory Item.load({required int Function(String path, {bool? retry}) make}) => Item();
+  void use(int nested(String path)) { path(); }
+  bool retry() => true;
+  Item();
+}
+typedef Read = String Function(String path);
+typedef int Legacy(String path);
+String path() => 'root';`
+	idx := New("/repo")
+	dartPut(t, idx, file, src)
+	for _, marker := range []string{"path, {", "retry})", "path))", "path);\ntypedef", "path);\nString"} {
+		at := dartAt(t, src, marker)
+		got := idx.Definition(file, at)
+		if len(got) != 1 || got[0].URI != file || got[0].Range.Start != at {
+			t.Errorf("signature parameter %q resolved as %v", marker, got)
+		}
+		if uses := idx.References(t.Context(), file, at, false); len(uses) != 0 {
+			t.Errorf("unreferenced parameter %q had callers: %v", marker, uses)
+		}
+	}
+	got := idx.References(t.Context(), file, dartAt(t, src, "path() => 'home'"), false)
+	if len(got) != 1 || got[0].Range.Start != dartAt(t, src, "path();") {
+		t.Errorf("expected only the method call, got %v", got)
+	}
+}
+
+func TestDartSeparateConstructorReferencesFromRename(t *testing.T) {
+	const file = "file:///repo/item.dart"
+	const src = "class Item { Item(); }"
+	const main = "file:///repo/main.dart"
+	const body = "import 'item.dart';\nItem make() => Item();"
+	idx := New("/repo")
+	dartPut(t, idx, file, src)
+	dartPut(t, idx, main, body)
+	ctor := dartAt(t, src, "Item()")
+	want := dartAt(t, body, "Item()")
+	got := idx.References(t.Context(), file, ctor, false)
+	if len(got) != 1 || got[0].URI != main || got[0].Range.Start != want {
+		t.Errorf("expected only constructor invocations, got %v", got)
+	}
+	asType := idx.References(t.Context(), file, dartAt(t, src, "Item {"), false)
+	if len(asType) != 3 {
+		t.Errorf("class references include its constructor, type and invocation, got %v", asType)
+	}
+	asUse := idx.References(t.Context(), main, want, false)
+	if !slices.Equal(asType, asUse) {
+		t.Errorf("type annotations and class invocations should find the same sites: %v vs %v", asType, asUse)
+	}
+	_, _, sites, err := idx.RenameSites(t.Context(), file, ctor, "RecordItem", func(uri string) (string, error) {
+		if uri == main {
+			return body, nil
+		}
+		return src, nil
+	})
+	if err != nil || len(sites) != 4 {
+		t.Fatalf("rename should update the class and constructor: %v, %v", sites, err)
+	}
+}
