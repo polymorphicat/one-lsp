@@ -8,6 +8,8 @@ func TestCPPPrototypeDeclarators(t *testing.T) {
 		{"nested return", "struct Clock { struct Tick {}; Tick @read(int n); };", "Clock::Tick Clock::^read(int n){return Tick{};}"},
 		{"unrelated return", "struct Time {}; struct Clock {struct Time {}; Time read();};", "Time Clock::^read(){return Time{};}"},
 		{"wrong nested return", "struct Clock { struct Tick {}; struct Other {}; Tick read(); };", "Clock::Other Clock::^read(){return Other{};}"},
+		{"out-of-line alias", "struct Clock { struct Tick {}; Tick @read(); };", "using Tick = Clock::Tick; Tick Clock::^read(){return Tick{};}"},
+		{"alias mismatch", "struct Clock { struct Tick {}; Tick read(); };", "using Tick = Wrong::Tick; Tick Clock::^read(){return Tick{};}"},
 		{"nested alias", "struct Clock { using Tick = int; Tick @read(); };", "Clock::Tick Clock::^read(){return 0;}"},
 		{"pointer return", "struct Clock { int* @read(int n); };", "int *Clock::^read(int x){return nullptr;}"},
 		{"pointer depth", "struct Clock { int* read(int n); };", "int **Clock::^read(int x){return nullptr;}"},

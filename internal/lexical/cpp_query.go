@@ -124,6 +124,23 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 	default:
 		return out, false
 	}
+	// The index exports qualified out-of-line bodies, but a class name
+	// alone cannot invoke an instance method. Require evidence of a
+	// public static declaration before returning a class-qualified target.
+	if method == "textDocument/definition" && f.lang == "cpp" {
+		if r, ok := f.refAt(at); ok && r.target.module == included && strings.Contains(r.target.name, "::") {
+			knownClass := idx.cppClassQualifier(f, r)
+			if knownClass || len(idx.Definition(uri, at)) == 0 {
+				loc := idx.cppDirectMember(ctx, f, at, read, true)
+				if loc.URI != "" {
+					return CPPResult{Resolved: true, Locations: []protocol.Location{loc}}, true
+				}
+				if knownClass {
+					return out, true
+				}
+			}
+		}
+	}
 	overloaded := idx.cppOverload(f, at)
 	direct := func(methods bool) (CPPResult, bool) {
 		if overloaded {

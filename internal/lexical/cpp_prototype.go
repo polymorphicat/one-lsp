@@ -103,6 +103,9 @@ func (u *cppUnit) prototypeResult(decl, d *ts.Node, key string) string {
 		}
 		return ""
 	}
+	if decl.Kind() == "function_definition" && macroIdentifier(typ) {
+		typ = u.localResultAlias(decl, typ)
+	}
 	if body := decl.Parent(); body != nil && body.Kind() == "field_declaration_list" && macroIdentifier(typ) {
 		for j := uint(0); j < body.NamedChildCount(); j++ {
 			n := body.NamedChild(j)
@@ -130,6 +133,22 @@ func (u *cppUnit) prototypeResult(decl, d *ts.Node, key string) string {
 			return ""
 		}
 		typ += strings.Join(strings.Fields(string(u.src[top.StartByte():d.StartByte()])), " ")
+	}
+	return typ
+}
+
+// Match a simple local using-alias in the same declaration list. The
+// target must itself be a qualified type, without pointer adjustments.
+func (u *cppUnit) localResultAlias(decl *ts.Node, typ string) string {
+	for p := decl.PrevNamedSibling(); p != nil; p = p.PrevNamedSibling() {
+		if p.Kind() != "alias_declaration" || u.text(p.ChildByFieldName("name")) != typ {
+			continue
+		}
+		desc := p.ChildByFieldName("type")
+		if desc == nil || desc.HasError() || desc.NamedChildCount() != 1 || desc.NamedChild(0).Kind() != "qualified_identifier" {
+			break
+		}
+		return u.text(desc)
 	}
 	return typ
 }
@@ -185,10 +204,38 @@ func (u *cppUnit) prototypeName(decl, name *ts.Node) string {
 			return ""
 		}
 	}
-	if !member && cppChildKind(decl, "storage_class_specifier") {
+	if !member && u.storageClass(decl, "static") {
 		return ""
 	}
 	return key
+}
+
+func (u *cppUnit) storageClass(decl *ts.Node, name string) bool {
+	for i := uint(0); i < decl.NamedChildCount(); i++ {
+		n := decl.NamedChild(i)
+		if n.Kind() == "storage_class_specifier" && u.text(n) == name {
+			return true
+		}
+	}
+	return false
+}
+
+// A member can be declared in-class and defined inline later in the same
+// header. Prefer the body only when the entire declarator matches.
+func (q *cppMemberLookup) memberBody(c cppRecord, id *ts.Node, decl protocol.Location) protocol.Location {
+	name := c.u.src[id.StartByte():id.EndByte()]
+	key := q.prototypeKey(c.u, id, false)
+	if key == "" || !bytes.Contains(c.u.src, append([]byte("::"), name...)) {
+		return decl
+	}
+	var loc protocol.Location
+	if !q.matchingSignature(c.u, name, key, true, &loc) {
+		return protocol.Location{}
+	}
+	if loc.URI != "" {
+		return loc
+	}
+	return decl
 }
 
 func (q *cppCompletion) prototypeKey(u *cppUnit, id *ts.Node, body bool) string {
@@ -208,6 +255,11 @@ func (q *cppCompletion) headerMatches(u *cppUnit, word []byte, key string, match
 		return false
 	}
 	defer u.tree.Close()
+	return q.matchingSignature(u, word, key, false, match)
+}
+
+func (q *cppCompletion) matchingSignature(u *cppUnit, word []byte, key string, body bool, match *protocol.Location) bool {
+	root := u.tree.RootNode()
 	for start := 0; start < len(u.src); {
 		i := bytes.Index(u.src[start:], word)
 		if i < 0 {
@@ -220,7 +272,7 @@ func (q *cppCompletion) headerMatches(u *cppUnit, word []byte, key string, match
 		at := start + i
 		start = at + len(word)
 		id := root.NamedDescendantForByteRange(uint(at), uint(start))
-		if id == nil || id.StartByte() != uint(at) || id.EndByte() != uint(start) || q.prototypeKey(u, id, false) != key {
+		if id == nil || id.StartByte() != uint(at) || id.EndByte() != uint(start) || q.prototypeKey(u, id, body) != key {
 			continue
 		}
 		if match.URI != "" {

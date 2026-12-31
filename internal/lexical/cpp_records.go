@@ -74,6 +74,9 @@ func (q *cppCompletion) record(name string) cppRecord {
 				continue
 			}
 			tail := bytes.TrimLeft(u.src[from:], " \t\r\n")
+			if bytes.HasPrefix(tail, []byte("final")) {
+				tail = bytes.TrimLeft(tail[len("final"):], " \t\r\n")
+			}
 			if len(tail) == 0 || !strings.ContainsRune("{:=", rune(tail[0])) || bytes.HasPrefix(tail, []byte("::")) {
 				continue
 			}

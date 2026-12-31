@@ -11,6 +11,11 @@ import (
 // may not leak a same-spelling declaration through the lexical fallback.
 func cppTarget(t *testing.T, header, body string, flags ...string) {
 	t.Helper()
+	cppCheckTarget(t, header, body, false, flags...)
+}
+
+func cppCheckTarget(t *testing.T, header, body string, partial bool, flags ...string) {
+	t.Helper()
 	const api = "file:///repo/api.hpp"
 	const main = "file:///repo/main.cpp"
 	idx := New("/repo")
@@ -29,7 +34,7 @@ func cppTarget(t *testing.T, header, body string, flags ...string) {
 		}
 		text = strings.NewReplacer("^", "", "@", "").Replace(text)
 		files[uri] = text
-		if err := idx.Update(uri, []byte(text)); err != nil || idx.Partial(uri) {
+		if err := idx.Update(uri, []byte(text)); err != nil || idx.Partial(uri) != (partial && uri == main) {
 			t.Fatalf("parse %s: %v %v", uri, err, idx.Problems(uri))
 		}
 	}
