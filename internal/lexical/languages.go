@@ -127,6 +127,7 @@ func (b *builder) scan(root *ts.Node) {
 	case "python":
 		b.py = newPythonFile()
 		b.python(root, b.top)
+		b.pyResolveLate()
 	case "c", "cpp":
 		b.native(root, b.top, "")
 		slices.SortFunc(b.arities, cppArity.compare)

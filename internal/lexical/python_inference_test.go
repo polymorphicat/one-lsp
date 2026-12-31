@@ -75,6 +75,38 @@ def maybe(x, flag):
     if isinstance(x, Worker) and flag:
         x.§send(3, 'ok')
 `
+	const fieldGuard = `class Handler:
+    def maybe(self, flag):
+        from api import Worker
+        if isinstance(self.current, Worker) and flag:
+            self.current.§send(1, "ok")
+`
+	const explicit = `from api import Worker
+import copy
+class Client(Worker):
+    def send(self, count, label):
+        clone = copy.copy(self)
+        return super(Client, clone).§send(count, label)
+`
+	const later = `from api import Worker
+def start():
+    current = Client()
+    current.§send(1, 'ok')
+class Client(Worker): pass
+`
+	const factory = `from api import Worker
+def start():
+    Derived = type("Derived", (Worker,), {})
+    Derived().§send(1, 'ok')
+`
+	const setup = `from api import Worker
+from check import Base as Case
+class Client(Case):
+    def setUp(self):
+        self.worker = Worker()
+    def test_delivery(self):
+        self.worker.§send(1, 'ok')
+`
 	const send = "api.py"
 	for _, tt := range []struct {
 		name, src, want, shadow string
@@ -86,6 +118,12 @@ def maybe(x, flag):
 		{"dotted module missing", "import lib.api2\nlib.api2.Worker().§send(1, 'ok')", "", ""},
 		{"inconsistent bases", strings.Replace(mro, "(Left, Right)", "(Worker, Right)", 1), "", ""},
 		{"instance check", guard, send, ""},
+		{"field check", fieldGuard, send, ""},
+		{"field guard different name", strings.Replace(fieldGuard, "self.current.§", "self.other.§", 1), "", ""},
+		{"field reassigned", strings.Replace(fieldGuard, "self.current.§", "self.current = unknown\n            self.current.§", 1), "", ""},
+		{"field owner reassigned", strings.Replace(fieldGuard, "self.current.§", "self = unknown\n            self.current.§", 1), "", ""},
+		{"field outside guard", strings.Replace(fieldGuard, "            self.current.§", "            pass\n        self.current.§", 1), "", ""},
+		{"field guard disjunction", strings.Replace(fieldGuard, "and flag", "or flag", 1), "", ""},
 		{"disjunction", strings.Replace(guard, "and", "or", 1), "", ""},
 		{"shadowed builtin", strings.Replace(guard, "x, flag", "x, flag, isinstance", 1), "", ""},
 		{"reassigned", strings.Replace(guard, "x.§", "x = unknown\n        x.§", 1), "", ""},
@@ -110,6 +148,29 @@ def maybe(x, flag):
 		{"inherited copy", inherit, send, ""},
 		{"shadowed copy", inherit, "", "copy.py"},
 		{"diamond", mro, "main.py", ""},
+		{"module instance", "import lib.api\nlib.api.active.§send(1, 'ok')", send, ""},
+		{"aliased instance", "from lib import api as tasks\ntasks.default.§send(1, 'ok')", send, ""},
+		{"module instance shadowed", "from lib import api\ndef use(api): api.active.§send(1, 'ok')", "", ""},
+		{"explicit super", explicit, send, ""},
+		{"explicit self", strings.Replace(explicit, "Client, clone", "Client, self", 1), send, ""},
+		{"super wrong class", strings.Replace(explicit, "Client, clone", "Worker, clone", 1), "", ""},
+		{"super wrong receiver", strings.Replace(explicit, "copy.copy(self)", "Worker()", 1), "", ""},
+		{"super unverified clone", explicit, "", "copy.py"},
+		{"super shadowed", strings.Replace(explicit, "self, count", "self, super, count", 1), "", ""},
+		{"super class shadowed", strings.Replace(explicit, "self, count", "self, Client, count", 1), "", ""},
+		{"later class", later, send, ""},
+		{"later import", strings.Replace(later, "class Client(Worker): pass", "from api import Worker as Client", 1), send, ""},
+		{"later local", strings.Replace(later, "class Client", "    Client = unknown\nclass Client", 1), "", ""},
+		{"parameter shadows later class", strings.Replace(later, "start()", "start(Client)", 1), "", ""},
+		{"empty subclass", factory, send, ""},
+		{"subclass with override", strings.Replace(factory, "{}", "{'send': callback}", 1), "", ""},
+		{"custom factory", strings.Replace(factory, "start()", "start(type)", 1), "", ""},
+		{"unknown base", strings.Replace(factory, "(Worker,)", "(Unknown,)", 1), "", ""},
+		{"unittest setup", setup, send, ""},
+		{"unittest shadowed", setup, "", "unittest.py"},
+		{"unrelated setup", strings.Replace(setup, "Client(Case)", "Client(Worker)", 1), "", ""},
+		{"decorated setup", strings.Replace(setup, "def setUp", "@staticmethod\n    def setUp", 1), "", ""},
+		{"setup with arguments", strings.Replace(setup, "setUp(self)", "setUp(self, arg)", 1), "", ""},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			before, after, found := strings.Cut(tt.src, "§")
@@ -117,7 +178,8 @@ def maybe(x, flag):
 				t.Fatal("missing cursor marker")
 			}
 			files := map[string]string{
-				"main.py": before + after, "api.py": pyBase, "lib/api.py": "from api import Worker\n",
+				"main.py": before + after, "api.py": pyBase, "lib/api.py": "from api import Worker\nactive = Worker()\ndefault = active\n",
+				"check.py":   "import unittest as checks\nclass Base(checks.TestCase): pass\n",
 				"another.py": "class Other:\n    def send(self, count, label): pass\nPlugin = Other\n",
 			}
 			if tt.shadow != "" {

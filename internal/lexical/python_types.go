@@ -13,7 +13,8 @@ import (
 type pyFile struct {
 	externalNames [8]uint64
 	paths         map[protocol.Range]pyPath
-	stars         []string
+	choices       map[protocol.Range][]pyPath
+	stars         []pyStar
 	all           *pyExports
 	classes       map[protocol.Range]pyClass
 	returns       map[protocol.Range]binding
@@ -239,6 +240,12 @@ func (b *builder) pythonLocal(id, typ, value *ts.Node, outer *scope) {
 	owner, ok := b.pyNamedType(name, outer)
 	if !ok || owner.name == "*" {
 		return
+	}
+	if typ == nil && owner.module == "copy" && b.pyCopyValue(value, outer) != nil {
+		return // Preserve the argument path, as in a direct return of copy.copy(obj).
+	}
+	if owner.module == pythonStar && outer == b.top {
+		owner.span = b.span(id)
 	}
 	b.py.locals[b.span(id)] = pyLocal{owner: owner, optional: nullable}
 }

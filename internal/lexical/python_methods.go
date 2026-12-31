@@ -31,6 +31,14 @@ func (idx *Index) pythonBound(f *file, target binding, def protocol.Location) bo
 		return true
 	case pyInstance:
 		q := pyLookup{imported: idx.imported, budget: pyQueryBudget}
+		if choices := f.py.choices[target.span]; len(choices) != 0 {
+			for _, path := range choices {
+				if !q.receiver(f, path).instance {
+					return false
+				}
+			}
+			return true
+		}
 		return q.receiver(f, pyPath{root: binding{span: target.span}}).instance
 	}
 	return false

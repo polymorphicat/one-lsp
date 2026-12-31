@@ -170,3 +170,81 @@ func TestPythonImportedExportList(t *testing.T) {
 		}
 	}
 }
+
+func TestPythonWildcardBindingsAndRelativeReexports(t *testing.T) {
+	const api = `__all__ = ["Endpoint", "default", "dispatch"]
+class Endpoint:
+    def invoke(self): pass
+default = Endpoint()
+def dispatch(): pass
+`
+	const main = `from api import *
+from facade import dispatch as trigger
+from pkg import dispatch as nested
+Endpoint.invoke(default)
+default.invoke()
+def submit(v: Endpoint): v.invoke()
+trigger()
+nested()
+def shadow(default): default.invoke()
+`
+	const first = "from api import dispatch\n"
+	const second = "from plugin import *\n"
+	const probe = "def run(): dispatch()\n"
+	const plugin = "__all__ = ['dispatch']\ndef dispatch(): pass\n"
+	const root = "file:///demo/"
+	idx := New("/demo")
+	update := func(file, source string) {
+		t.Helper()
+		if err := idx.Update(root+file, []byte(source)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for file, src := range map[string]string{
+		"api.py": api, "plugin.py": plugin, "main.py": main,
+		"facade.py":            first + second + probe,
+		"pkg/__init__.py":      "from .core import dispatch\n",
+		"pkg/core/__init__.py": "from .core import dispatch\n",
+		"pkg/core/core.py":     "def dispatch(): pass\n",
+	} {
+		update(file, src)
+	}
+	check := func(file string, line, col uint32, target string, row uint32) {
+		t.Helper()
+		hits := idx.Definition(root+file, protocol.Position{Line: line, Character: col})
+		if target == "" && len(hits) == 0 {
+			return
+		}
+		if len(hits) != 1 || hits[0].URI != root+target || hits[0].Range.Start.Line != row {
+			t.Errorf("%s:%d:%d: want %s:%d, got %v", file, line, col, target, row, hits)
+		}
+	}
+	check("main.py", 3, 9, "api.py", 2)
+	check("main.py", 4, 8, "api.py", 2)
+	check("main.py", 5, 27, "api.py", 2)
+	check("main.py", 7, 0, "pkg/core/core.py", 0)
+	check("main.py", 8, 29, "", 0)
+	if refs := idx.References(t.Context(), root+"api.py", protocol.Position{Line: 2, Character: 8}, false); len(refs) != 3 {
+		t.Errorf("wanted three bound and unbound invocations, got %v", refs)
+	}
+	for _, tt := range []struct {
+		imports, public, target string
+		line                    uint32
+	}{
+		{first + second, plugin, "plugin.py", 1},
+		{first + second, strings.Replace(plugin, "['dispatch']", "[]", 1), "api.py", 4},
+		{second + first, plugin, "api.py", 4},
+	} {
+		update("facade.py", tt.imports+probe)
+		update("plugin.py", tt.public)
+		check("main.py", 6, 0, tt.target, tt.line)
+		check("facade.py", 2, 11, tt.target, tt.line)
+	}
+	update("facade.py", first+"dispatch()\n__all__ = ['dispatch']\n"+second+"dispatch()\n")
+	check("facade.py", 1, 0, "api.py", 4)
+	check("facade.py", 2, 12, "plugin.py", 1)
+	check("facade.py", 4, 0, "plugin.py", 1)
+	update("facade.py", "from api import *\ndispatch()\n"+second+"dispatch()\n")
+	check("facade.py", 1, 0, "api.py", 4)
+	check("facade.py", 3, 0, "plugin.py", 1)
+}

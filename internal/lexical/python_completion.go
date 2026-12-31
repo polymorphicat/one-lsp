@@ -1,6 +1,10 @@
 package lexical
 
-import "github.com/polymorphicat/one-lsp/internal/protocol"
+import (
+	"strings"
+
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+)
 
 // Resolve only the receiver's import chain and bases. A partially typed
 // attribute may be absent from every dependency, including the owning class.
@@ -35,6 +39,7 @@ func (idx *Index) suggestPython(b *builder, u use, items *suggestions, load func
 	path, ok := b.pyPaths[u.span]
 	if !ok {
 		path.root, ok = u.scope.lookup(u.name)
+		path.root, ok = b.pyVisible(u, path.root, ok)
 		if !ok {
 			return
 		}
@@ -59,10 +64,14 @@ func (idx *Index) suggestPython(b *builder, u use, items *suggestions, load func
 	})
 }
 
-func (q *pyLookup) receiver(f *file, path pyPath) pyDecl {
-	owner := q.resolve(f, path.root)
+// An exported module variable can itself be an instance or another alias.
+// Unwrap it just as we do a bare receiver imported with a from-statement.
+func (q *pyLookup) value(owner pyDecl) pyDecl {
 	if owner.file == nil || owner.file.py == nil {
 		return pyDecl{}
+	}
+	if choices := owner.file.py.choices[owner.span]; len(choices) != 0 {
+		return q.common(owner.file, choices, "")
 	}
 	if alias, ok := owner.file.py.paths[owner.span]; ok {
 		owner = q.receiver(owner.file, alias)
@@ -79,8 +88,22 @@ func (q *pyLookup) receiver(f *file, path pyPath) pyDecl {
 			owner.instance = true
 		}
 	}
+	return owner
+}
+
+func (q *pyLookup) receiver(f *file, path pyPath) pyDecl {
+	owner := q.value(q.resolve(f, path.root))
 	for i := len(path.steps) - 1; i >= 0 && owner.file != nil; i-- {
 		step := path.steps[i]
+		if class, ok := strings.CutPrefix(step, pySuperStep); ok {
+			// Two-argument super() can name an arbitrary class and object.
+			// Skip the current class only for an instance of that exact class.
+			if !owner.instance || owner.file != f || owner.span != f.exports[class].span {
+				return pyDecl{}
+			}
+			owner.skipOwn = true
+			continue
+		}
 		if step == pyGuardStep || step == pyDynamicStep {
 			if step == pyDynamicStep {
 				if q.imported(f, "importlib") != nil {
@@ -105,7 +128,7 @@ func (q *pyLookup) receiver(f *file, path pyPath) pyDecl {
 			continue
 		}
 		if owner.span == (protocol.Range{}) {
-			owner = q.export(owner.file, step)
+			owner = q.value(q.export(owner.file, step))
 			continue
 		}
 		if step == "__class__" && owner.instance && i > 0 && path.steps[i-1] == "()" {
@@ -155,6 +178,13 @@ func (q *pyLookup) members(owner pyDecl, seen map[pyDecl]bool, visit func(*file,
 			return true
 		}
 	}
+	if owner.instance && !owner.skipOwn && len(class.setup) != 0 && q.unittestCase(owner) {
+		for _, field := range class.setup {
+			if visit(owner.file, class.name, field) {
+				return true
+			}
+		}
+	}
 	if len(class.bases) > 1 {
 		ancestors, valid := q.ancestors(owner, make(map[pyDecl]bool))
 		if !valid {
@@ -186,8 +216,8 @@ func (q *pyLookup) moduleNames(f *file, seen map[*file]bool, add func(string)) {
 	for name := range f.exports {
 		add(name)
 	}
-	for _, spec := range f.py.stars {
-		dep := q.imported(f, spec)
+	for _, star := range f.py.stars {
+		dep := q.imported(f, star.module)
 		lists := q.exportLists(dep, nil)
 		q.moduleNames(dep, seen, func(name string) {
 			if lists.public(name) {

@@ -8,7 +8,10 @@ import (
 
 func (p *pyFile) size() uint64 {
 	n := footprint.Size[pyFile]() + footprint.Entries(p.signatures) + footprint.Entries(p.locals) + footprint.Slice(p.literals)
-	n += footprint.Entries(p.paths) + footprint.Strings(p.stars)
+	n += footprint.Entries(p.paths) + footprint.Slice(p.stars)
+	for _, star := range p.stars {
+		n += uint64(len(star.module))
+	}
 	if list := p.all; list != nil {
 		n += footprint.Size[pyExports]() + footprint.Entries(list.names) + footprint.Slice(list.sources)
 		for name := range list.names {
@@ -18,8 +21,18 @@ func (p *pyFile) size() uint64 {
 			n += uint64(len(src.module) + len(src.name))
 		}
 	}
+	pathSize := func(path pyPath) uint64 {
+		return uint64(len(path.root.module)+len(path.root.name)) + footprint.Strings(path.steps)
+	}
 	for _, path := range p.paths {
-		n += uint64(len(path.root.module)+len(path.root.name)) + footprint.Strings(path.steps)
+		n += pathSize(path)
+	}
+	n += footprint.Entries(p.choices)
+	for _, paths := range p.choices {
+		n += footprint.Slice(paths)
+		for _, path := range paths {
+			n += pathSize(path)
+		}
 	}
 	n += footprint.Slice(p.conflicts)
 	for _, c := range p.conflicts {
@@ -30,12 +43,15 @@ func (p *pyFile) size() uint64 {
 		n += uint64(len(typ.module) + len(typ.name))
 	}
 	for _, class := range p.classes {
-		n += uint64(len(class.name)) + footprint.Slice(class.bases) + footprint.Slice(class.members)
+		n += uint64(len(class.name)) + footprint.Slice(class.bases)
 		for _, base := range class.bases {
 			n += uint64(len(base.module) + len(base.name))
 		}
-		for _, m := range class.members {
-			n += uint64(len(m.name) + len(m.typ.module) + len(m.typ.name))
+		for _, members := range [][]pyMember{class.members, class.setup} {
+			n += footprint.Slice(members)
+			for _, m := range members {
+				n += uint64(len(m.name) + len(m.typ.module) + len(m.typ.name))
+			}
 		}
 	}
 	for _, sig := range p.signatures {
@@ -54,7 +70,12 @@ func (p *pyFile) size() uint64 {
 }
 
 func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
-	e.Strings(p.stars)
+	e.Count(len(p.stars))
+	for _, star := range p.stars {
+		e.Text(star.module)
+		e.Uint(uint64(star.at.Line))
+		e.Uint(uint64(star.at.Character))
+	}
 	e.Bool(p.all != nil)
 	if list := p.all; list != nil {
 		e.Bool(list.names != nil)
@@ -73,6 +94,15 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 		write(path.root)
 		e.Strings(path.steps)
 	}
+	e.Count(len(p.choices))
+	for span, paths := range p.choices {
+		e.Range(span)
+		e.Count(len(paths))
+		for _, path := range paths {
+			write(path.root)
+			e.Strings(path.steps)
+		}
+	}
 	e.Count(len(p.classes))
 	for id, class := range p.classes {
 		e.Range(id)
@@ -81,13 +111,15 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 		for _, base := range class.bases {
 			write(base)
 		}
-		e.Count(len(class.members))
-		for _, m := range class.members {
-			e.Text(m.name)
-			e.Int(m.kind)
-			write(m.typ)
-			e.Range(m.span)
-			e.Int(int(m.receiver))
+		for _, members := range [][]pyMember{class.members, class.setup} {
+			e.Count(len(members))
+			for _, m := range members {
+				e.Text(m.name)
+				e.Int(m.kind)
+				write(m.typ)
+				e.Range(m.span)
+				e.Int(int(m.receiver))
+			}
 		}
 	}
 	e.Count(len(p.returns))
@@ -138,7 +170,9 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 
 func restorePython(d *indexcache.Decoder, read func() binding) *pyFile {
 	p := newPythonFile()
-	p.stars = d.Strings()
+	for range d.Count(3) {
+		p.stars = append(p.stars, pyStar{module: d.Text(), at: protocol.Position{Line: uint32(d.Uint()), Character: uint32(d.Uint())}})
+	}
 	if d.Bool() {
 		p.all = &pyExports{}
 		if d.Bool() {
@@ -161,14 +195,25 @@ func restorePython(d *indexcache.Decoder, read func() binding) *pyFile {
 		span := d.Range()
 		p.paths[span] = pyPath{root: read(), steps: d.Strings()}
 	}
-	for range d.Count(7) {
+	for range d.Count(5) {
+		if p.choices == nil {
+			p.choices = make(map[protocol.Range][]pyPath)
+		}
+		span := d.Range()
+		for range d.Count(7) {
+			p.choices[span] = append(p.choices[span], pyPath{root: read(), steps: d.Strings()})
+		}
+	}
+	for range d.Count(8) {
 		id := d.Range()
 		class := pyClass{name: d.Text()}
 		for range d.Count(6) {
 			class.bases = append(class.bases, read())
 		}
-		for range d.Count(12) {
-			class.members = append(class.members, pyMember{name: d.Text(), kind: d.Int(), typ: read(), span: d.Range(), receiver: pyReceiver(d.Int())})
+		for _, members := range []*[]pyMember{&class.members, &class.setup} {
+			for range d.Count(12) {
+				*members = append(*members, pyMember{name: d.Text(), kind: d.Int(), typ: read(), span: d.Range(), receiver: pyReceiver(d.Int())})
+			}
 		}
 		p.classes[id] = class
 	}

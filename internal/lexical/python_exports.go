@@ -40,7 +40,11 @@ func (b *builder) pyExportTerms(n *ts.Node, depth int) bool {
 			b.pyExportTerms(n.ChildByFieldName("left"), depth+1) &&
 			b.pyExportTerms(n.ChildByFieldName("right"), depth+1)
 	case "identifier", "attribute":
-		source, ok := b.pyNamedType(b.text(n), b.top)
+		name := b.text(n)
+		source, ok := b.top.lookup(name)
+		if n.Kind() == "attribute" {
+			source, ok = b.pyNamedType(name, b.top)
+		}
 		if !ok || source.module == "" || source.name != "__all__" || len(list.sources) >= 32 {
 			return false
 		}
@@ -50,6 +54,9 @@ func (b *builder) pyExportTerms(n *ts.Node, depth int) bool {
 		if n.NamedChildCount()+uint(len(list.names)) > 4096 {
 			return false
 		}
+		// __all__ describes the finished module even when the list comes
+		// before the declarations or imports it names.
+		final := &scope{parent: b.top}
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			entry := n.NamedChild(i)
 			if entry.IsExtra() {
@@ -61,9 +68,8 @@ func (b *builder) pyExportTerms(n *ts.Node, depth int) bool {
 			}
 			name := text[1 : len(text)-1]
 			list.names[name] = true
-			// Export entries refer to the module's final binding. Keep only
-			// the string content so navigation never selects quote marks.
-			b.use(entry.NamedChild(1), b.top, name, "")
+			// Only the string content is a reference, excluding quotes.
+			b.use(entry.NamedChild(1), final, name, "")
 		}
 		return true
 	}

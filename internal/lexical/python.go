@@ -18,7 +18,7 @@ func (b *builder) python(n *ts.Node, s *scope) {
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			c := n.NamedChild(i)
 			if c.Kind() == "wildcard_import" && s == b.top {
-				b.py.stars = append(b.py.stars, spec)
+				b.py.stars = append(b.py.stars, pyStar{module: spec, at: b.span(c).Start})
 				continue
 			}
 			if module != nil && c.Id() == module.Id() || (c.Kind() != "aliased_import" && c.Kind() != "dotted_name") {
@@ -168,7 +168,7 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			return
 		}
 		if id != nil {
-			delete(s.names, pyNarrow+b.text(id))
+			pyInvalidateGuard(s, b.text(id))
 			if s == b.top {
 				delete(s.names, pyFactory+b.text(id))
 				if b.text(id) == "__all__" {
@@ -187,7 +187,7 @@ func (b *builder) python(n *ts.Node, s *scope) {
 				b.define(id, s, 13, exp)
 				typ, rhs := n.ChildByFieldName("type"), n.ChildByFieldName("right")
 				b.pythonLocal(id, typ, rhs, s)
-				if typ == nil {
+				if typ == nil && !b.pyConditional(id, rhs, s) {
 					if _, typed := b.py.locals[b.span(id)]; !typed || b.pyCursor != nil {
 						b.pyPathAt(id, rhs, s)
 					}
@@ -195,8 +195,8 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			} else {
 				// A reassignment may change the receiver. Do not keep the
 				// original inferred type for later member requests.
-				delete(b.py.locals, previous.span)
 				b.pyReassign(n, previous, s)
+				delete(b.py.locals, previous.span)
 				b.use(id, s, b.text(id), "")
 			}
 			b.python(n.ChildByFieldName("right"), s)
@@ -242,10 +242,11 @@ func (b *builder) pyTarget(n *ts.Node, s *scope) {
 	switch n.Kind() {
 	case "identifier":
 		name := b.text(n)
-		delete(s.names, pyNarrow+name)
+		pyInvalidateGuard(s, name)
 		if prior, exists := s.names[name]; exists && prior.module == "" {
 			delete(b.py.locals, prior.span)
 			delete(b.pyPaths, prior.span)
+			delete(b.py.choices, prior.span)
 			b.reference(n, prior)
 			return
 		}
@@ -254,6 +255,11 @@ func (b *builder) pyTarget(n *ts.Node, s *scope) {
 			export = name
 		}
 		b.define(n, s, 13, export)
+	case "attribute":
+		if _, guarded := s.names[pyNarrowFields]; guarded {
+			pyInvalidateGuard(s, b.text(n))
+		}
+		b.python(n, s)
 	case "pattern_list", "list_pattern", "tuple_pattern", "list_splat_pattern":
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			b.pyTarget(n.NamedChild(i), s)

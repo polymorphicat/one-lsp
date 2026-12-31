@@ -212,6 +212,7 @@ type builder struct {
 	pyReturn    pyHint
 	pyExits     int
 	pyPaths     map[protocol.Range]pyPath
+	pyLate      map[protocol.Range]*scope
 	cReceivers  map[protocol.Range]string
 	unknownC    bool
 	guard       *renameGuard

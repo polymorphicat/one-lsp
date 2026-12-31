@@ -13,6 +13,7 @@ type pyClass struct {
 	name    string
 	bases   []binding
 	members []pyMember
+	setup   []pyMember // potential unittest fixture fields, verified during lookup
 }
 
 // LSP CompletionItemKind values.
@@ -51,6 +52,12 @@ func (b *builder) pyPathAt(id, expr *ts.Node, s *scope) {
 	if id != nil {
 		if path := b.pyPathOf(expr, s); path.root != (binding{}) {
 			b.setPyPath(id, path)
+			if path.root.module == "" && path.root.name != "" {
+				if b.pyLate == nil {
+					b.pyLate = make(map[protocol.Range]*scope)
+				}
+				b.pyLate[b.span(id)] = s
+			}
 		}
 	}
 }
@@ -67,16 +74,26 @@ func (b *builder) pyPathOf(expr *ts.Node, s *scope) pyPath {
 				return path
 			}
 			root, ok := s.lookup(ref)
-			if !ok && len(b.py.stars) > 0 {
-				root, ok = binding{module: pythonStar, name: b.text(expr)}, true
+			if len(b.py.stars) != 0 {
+				root, ok = b.pyVisible(use{span: b.span(expr), scope: s, name: ref}, root, ok)
 			}
 			if ok {
 				path.root = root
+			} else if s != b.top && len(path.steps) != 0 && path.steps[len(path.steps)-1] == "()" {
+				if _, class := s.names[pyClassScope]; !class {
+					path.root = binding{name: ref}
+				}
 			}
 			return path
 		case "attribute":
 			if expr.EndByte()-expr.StartByte() <= 256 {
-				if mod, ok := pyDottedImport(s, b.text(expr)); ok {
+				ref := b.text(expr)
+				if narrowed, ok := s.names[pyNarrow+ref]; ok {
+					path.root = narrowed
+					path.steps = append(path.steps, pyGuardStep)
+					return path
+				}
+				if mod, ok := pyDottedImport(s, ref); ok {
 					path.root = mod
 					return path
 				}
@@ -89,14 +106,32 @@ func (b *builder) pyPathOf(expr *ts.Node, s *scope) pyPath {
 				expr = value
 				continue
 			}
-			if b.text(expr.ChildByFieldName("function")) == "super" {
+			switch b.text(expr.ChildByFieldName("function")) {
+			case "type":
+				if base := b.pyEmptySubclass(expr, s); base != nil {
+					expr = base
+					continue
+				}
+			case "super":
 				args := expr.ChildByFieldName("arguments")
 				owner, method := s.names[pyMethodOwner]
 				_, shadowed := s.lookup("super")
-				if method && !shadowed && args != nil && args.NamedChildCount() == 0 {
-					path.root = binding{module: pythonSuper, span: owner.span}
+				if !method || shadowed || args == nil {
+					return pyPath{}
 				}
-				return path
+				if args.NamedChildCount() == 0 {
+					path.root = binding{module: pythonSuper, span: owner.span}
+					return path
+				}
+				if args.NamedChildCount() == 2 && args.NamedChild(0).Kind() == "identifier" {
+					name := b.text(args.NamedChild(0))
+					if cls, _ := s.lookup(name); cls == owner && b.top.names[name] == owner {
+						path.steps = append(path.steps, pySuperStep+name)
+						expr = args.NamedChild(1)
+						continue
+					}
+				}
+				return pyPath{}
 			}
 			path.steps = append(path.steps, "()")
 			expr = expr.ChildByFieldName("function")
@@ -142,6 +177,9 @@ func (b *builder) pyType(n *ts.Node, s *scope) binding {
 		}
 	}
 	if target, ok := b.pyNamedType(name, s); ok {
+		if target.module == pythonStar && s == b.top {
+			target.span = b.span(n)
+		}
 		return target
 	}
 	if name != "" && !strings.Contains(name, ".") {
@@ -167,7 +205,8 @@ func pyDottedImport(s *scope, path string) (binding, bool) {
 func (b *builder) pyNamedType(name string, s *scope) (binding, bool) {
 	i := strings.LastIndexByte(name, '.')
 	if i == -1 {
-		return s.lookup(name)
+		t, found := s.lookup(name)
+		return b.pyVisible(use{name: name, scope: s}, t, found)
 	}
 	base, attr := name[:i], name[i+1:]
 	mod, ok := s.lookup(base)
@@ -177,7 +216,7 @@ func (b *builder) pyNamedType(name string, s *scope) (binding, bool) {
 	if !ok || mod.module == "" || attr == "" {
 		return binding{}, false
 	}
-	return b.pyImportedMember(mod, attr), true
+	return b.pyImportedMember(mod, attr, mod.span), true
 }
 
 func (b *builder) pythonClass(n, id *ts.Node, s *scope) {
@@ -233,6 +272,11 @@ func (b *builder) pythonClass(n, id *ts.Node, s *scope) {
 				continue
 			}
 			b.py.locals[b.span(self)] = pyLocal{owner: binding{span: b.span(id)}, self: true}
+			if name == "setUp" && args.NamedChildCount() == 1 && child.Parent().Kind() != "decorated_definition" {
+				var fields pyClass
+				b.pyInitializerBody(&fields, child, self, s)
+				class.setup = fields.members
+			}
 			if name != "__init__" {
 				continue
 			}
