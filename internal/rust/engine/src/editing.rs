@@ -1,16 +1,12 @@
 //! Editor operations which need type information from the live analysis.
-use crate::{Engine, span};
+use crate::{Engine, dispatch::method_at, span};
 use line_index::{LineIndex, WideEncoding, WideLineCol};
-use ra_ap_hir::{AsAssocItem, AssocItem, ClosureStyle, Impl, Semantics};
+use ra_ap_hir::{AssocItem, ClosureStyle, Impl, Semantics};
 use ra_ap_ide::{
     AdjustmentHints, AdjustmentHintsMode, Analysis, ClosureReturnTypeHints, DiscriminantHints,
     FileId, FilePosition, GenericParameterHints, GotoDefinitionConfig, ImplicitDropHints,
     InlayFieldsToResolve, InlayHintPosition, InlayHintsConfig, InlayKind, LifetimeElisionHints,
     RaFixtureConfig, RenameConfig, RootDatabase, TextRange, TextSize, TypeHintsPlacement,
-};
-use ra_ap_syntax::{
-    AstNode, algo,
-    ast::{self, HasName},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -172,15 +168,7 @@ impl Engine {
             .ok()?
             .map(|v| v.info)
             .unwrap_or_default();
-        let mut methods = targets.iter().filter_map(|target| {
-            let range = target.focus_range?;
-            let source = sema.parse_guess_edition(target.file_id);
-            let func = algo::find_node_at_offset::<ast::Fn>(source.syntax(), range.start())?;
-            if func.name()?.syntax().text_range() != range {
-                return None;
-            }
-            sema.to_def(&func)?.as_assoc_item(db)
-        });
+        let mut methods = targets.iter().filter_map(|target| method_at(&sema, target));
         let Some(method) = methods.next() else {
             return Some(Value::Null);
         };

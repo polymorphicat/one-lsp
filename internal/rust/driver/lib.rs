@@ -165,12 +165,18 @@ fn run(input: &[u8]) -> Option<CString> {
         }
         args.push(format!("--cfg=feature=\"{feature}\""));
     }
+    let mut debug_assertions = false;
     for option in fields.by_ref() {
         if option.is_empty() {
             break;
         }
-        args.push(format!("--cfg={option}"));
+        if option == "debug_assertions" {
+            debug_assertions = true;
+        } else {
+            args.push(format!("--cfg={option}"));
+        }
     }
+    args.push(format!("-Cdebug-assertions={debug_assertions}"));
     args.push(root.to_owned());
     let mut files = HashMap::new();
     while let Some(path) = fields.next() {

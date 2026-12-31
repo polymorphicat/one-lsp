@@ -54,8 +54,9 @@ type manifest struct {
 }
 
 type cargoTarget struct {
-	Name, Path string
-	kind       string
+	Name, Path       string
+	RequiredFeatures []string `toml:"required-features"`
+	kind             string
 }
 
 // Cargo discovers both dir/name.rs and dir/name/main.rs. Only a target

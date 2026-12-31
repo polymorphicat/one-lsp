@@ -1,9 +1,11 @@
 //! Thin, in-process bridge. The host supplies the entire virtual file set.
 //! No Cargo invocation, filesystem discovery, build script, or macro server.
 mod completion;
+mod dispatch;
 mod editing;
 mod macros;
 use cargo_platform::{Cfg, Platform};
+use dispatch::Destination;
 use line_index::WideEncoding;
 use ra_ap_base_db::{
     AbsPathBuf, CrateDisplayName, CrateName, CrateOrigin, CrateWorkspaceData, DependencyBuilder,
@@ -142,6 +144,7 @@ impl Engine {
         host.raw_database_mut().enable_proc_attr_macros();
         let mut change = ChangeWithProcMacros::default();
         let (mut local, mut sdk) = (FileSet::default(), FileSet::default());
+        let mut registry = std::collections::BTreeMap::<String, FileSet>::new();
         let mut ids = HashMap::new();
         let mut uris = Vec::new();
         let mut sdk_bytes = 0;
@@ -168,6 +171,11 @@ impl Engine {
                 }
                 sdk_bytes += file.text.len() as u64;
                 &mut sdk
+            } else if let Some(rest) = file.path.strip_prefix("/registry/") {
+                // Keep verified, immutable dependencies out of local reverse
+                // searches. A relative module path cannot cross package roots.
+                let (package, _) = rest.split_once('/')?;
+                registry.entry(package.to_owned()).or_default()
             } else {
                 &mut local
             };
@@ -178,10 +186,9 @@ impl Engine {
             uris.push(file.uri);
             change.change_file(id, Some(file.text));
         }
-        change.set_roots(vec![
-            SourceRoot::new_local(local),
-            SourceRoot::new_library(sdk),
-        ]);
+        let mut roots = vec![SourceRoot::new_local(local), SourceRoot::new_library(sdk)];
+        roots.extend(registry.into_values().map(SourceRoot::new_library));
+        change.set_roots(roots);
         let mut graph = CrateGraphBuilder::default();
         let mut crates = HashMap::new();
         let workspace = Arc::new(CrateWorkspaceData {
@@ -195,6 +202,11 @@ impl Engine {
             let name = CrateDisplayName::from_canonical_name(&krate.name);
             let origin = if krate.sdk {
                 CrateOrigin::Lang(krate.name.as_str().into())
+            } else if krate.root.starts_with("/registry/") {
+                CrateOrigin::Library {
+                    repo: None,
+                    name: Symbol::intern(&krate.name),
+                }
             } else {
                 CrateOrigin::Local {
                     repo: None,
@@ -256,7 +268,9 @@ impl Engine {
                 let id = *crates.get(root)?;
                 let name = CrateName::normalize_dashes(name);
                 let dep = if root.starts_with("/sdk/") {
-                    DependencyBuilder::with_prelude(name, id, true, true)
+                    // Ordinary libraries use an explicit extern crate declaration.
+                    let prelude = krate.proc_macro || !root.starts_with("/sdk/proc_macro/");
+                    DependencyBuilder::with_prelude(name, id, prelude, true)
                 } else {
                     DependencyBuilder::new(name, id)
                 };
@@ -355,18 +369,50 @@ impl Engine {
                     exclude_imports: false,
                     exclude_tests: false,
                 };
-                let Some(results) = analysis.find_all_refs(pos, &cfg).ok()? else {
+                let Some(mut results) = analysis.find_all_refs(pos, &cfg).ok()? else {
                     return Some(Value::Null);
                 };
+                let sema = ra_ap_hir::Semantics::new(self.host.raw_database());
+                if let [result] = results.as_slice()
+                    && let Some(decl) = result.declaration.as_ref()
+                    && let Some(tr) = dispatch::blanket_trait_method(&sema, &decl.nav)
+                {
+                    match dispatch::destination(&sema, pos) {
+                        Destination::Known => {}
+                        Destination::Missing => return Some(json!([])),
+                        Destination::Unspecified => {
+                            let trait_pos = FilePosition {
+                                file_id: tr.file_id,
+                                offset: tr.range.start(),
+                            };
+                            results = analysis
+                                .find_all_refs(trait_pos, &cfg)
+                                .ok()?
+                                .unwrap_or_default();
+                        }
+                    }
+                }
                 let mut refs = Vec::new();
                 for r in results {
+                    let blanket = r.declaration.as_ref().is_some_and(|decl| {
+                        dispatch::blanket_trait_method(&sema, &decl.nav).is_some()
+                    });
                     if q.include_declaration
                         && let Some(decl) = r.declaration
                     {
                         refs.push((decl.nav.file_id, decl.nav.focus_or_full_range()));
                     }
                     for (id, ranges) in r.references {
-                        refs.extend(ranges.into_iter().map(|(range, _)| (id, range)));
+                        for (range, _) in ranges {
+                            let site = FilePosition {
+                                file_id: id,
+                                offset: range.start(),
+                            };
+                            if !blanket || dispatch::destination(&sema, site) == Destination::Known
+                            {
+                                refs.push((id, range));
+                            }
+                        }
                     }
                 }
                 refs.sort_unstable_by_key(|(id, r)| (id.index(), r.start(), r.end()));
@@ -434,11 +480,27 @@ impl Engine {
                     _ => return None,
                 }
                 .ok()?;
+                let sema = ra_ap_hir::Semantics::new(self.host.raw_database());
                 let mut out = Vec::new();
                 for item in targets.into_iter().flat_map(|ts| ts.info) {
-                    let uri = self.uris.get(item.file_id.index() as usize)?;
+                    let mut target = FileRange {
+                        file_id: item.file_id,
+                        range: item.focus_or_full_range(),
+                    };
+                    if method == "textDocument/definition"
+                        && let Some(tr) = dispatch::blanket_trait_method(&sema, &item)
+                    {
+                        match dispatch::destination(&sema, pos) {
+                            Destination::Known => {}
+                            Destination::Missing => continue,
+                            Destination::Unspecified => target = tr,
+                        }
+                    }
+                    let uri = self.uris.get(target.file_id.index() as usize)?;
                     if !uri.is_empty() {
-                        out.push(json!({"uri":uri,"range":span(&analysis,item.file_id,item.focus_or_full_range())?}));
+                        out.push(
+                            json!({"uri":uri,"range":span(&analysis,target.file_id,target.range)?}),
+                        );
                     }
                 }
                 Some(Value::Array(out))

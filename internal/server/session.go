@@ -30,12 +30,20 @@ func (s *session) initialize(p params) (any, *rpcError) {
 	if !validIndexMode(p.Options.IndexMode) {
 		return nil, &rpcError{-32602, "invalid indexMode"}
 	}
+	rustOptions := rust.Options{
+		AllFeatures: p.Options.Cargo.AllFeatures, AllTargets: p.Options.Cargo.AllTargets,
+		SetTest: p.Options.Cfg.SetTest, Cfgs: slices.Clone(p.Options.Cargo.Cfgs),
+	}
+	if err := rustOptions.Validate(); err != nil {
+		return nil, &rpcError{-32602, err.Error()}
+	}
 	s.manifest = newManifest(p.Options.IndexMode)
 
 	s.versionedEdits = p.Capabilities.Workspace.WorkspaceEdit.DocumentChanges
 	s.refresh = p.Capabilities.Workspace.CodeLens.Refresh
 	s.refreshDiagnostics = p.Capabilities.Workspace.Diagnostics.Refresh
 	s.languages = p.Options.Languages
+	s.rustOptions = rustOptions
 	s.syntax = lexical.New()
 	if s.manifest.lazy() {
 		s.syntax.SetManifest(s.manifest.known)
@@ -111,11 +119,14 @@ func (s *session) changeDocument(method string, p params) {
 		s.saved(uri)
 		s.cache.Flush()
 	case "textDocument/didClose":
-		s.manifest.closeTSEditor(filePath(uri))
-		s.invalidateDiskSource(filePath(uri))
+		path := filePath(uri)
+		s.manifest.closeTSEditor(path)
 		delete(s.seen, uri)
 		delete(s.open, uri)
-		s.reload(uri)
+		data := s.reload(uri)
+		if !s.restoreRustSource(path, data) {
+			s.invalidateDiskSource(path)
+		}
 		s.cache.Flush()
 	}
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/polymorphicat/one-lsp/internal/jvm"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 	"github.com/polymorphicat/one-lsp/internal/rpc"
+	"github.com/polymorphicat/one-lsp/internal/rust"
 	"github.com/polymorphicat/one-lsp/internal/syntax"
 )
 
@@ -53,6 +54,14 @@ type params struct {
 		} `json:"workspace"`
 	} `json:"capabilities"`
 	Options struct {
+		Cargo struct {
+			AllFeatures bool     `json:"allFeatures"`
+			AllTargets  bool     `json:"allTargets"`
+			Cfgs        []string `json:"cfgs"`
+		} `json:"cargo"`
+		Cfg struct {
+			SetTest bool `json:"setTest"`
+		} `json:"cfg"`
 		ReferenceCoverage  int                 `json:"referenceCoverageVersion"`
 		Revision           string              `json:"snapshotRevision"`
 		SnapshotRoot       string              `json:"snapshotRootUri"`
@@ -100,6 +109,7 @@ type session struct {
 	sources                                                 sourceQueue
 	onProgress                                              func(indexProgress)
 	pendingRoots                                            []string
+	rustOptions                                             rust.Options
 	workspace
 	initialized, shutdown bool
 	refresh               bool

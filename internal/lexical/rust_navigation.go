@@ -58,3 +58,23 @@ func (idx *Index) RustFreeFunction(uri string, at protocol.Position) bool {
 	}
 	return false
 }
+
+// RustMacroBinding recognizes only explicit macro exports, including a
+// generated method whose exact location is a literal token in the macro.
+// The semantic graph may provide the source of the generator instead.
+func (idx *Index) RustMacroBinding(uri string, at protocol.Position) bool {
+	f := idx.files[protocol.FilePath(uri)]
+	r, ok := f.refAt(at)
+	if !ok {
+		return false
+	}
+	if r.target.module != "" {
+		return strings.HasPrefix(r.target.name, macroKey)
+	}
+	for name, binding := range f.exports {
+		if strings.HasPrefix(name, macroKey) && binding.module == "" && binding.span == r.target.span {
+			return true
+		}
+	}
+	return false
+}

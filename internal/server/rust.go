@@ -1,9 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -49,7 +51,7 @@ func (s *session) rustQuery(uri, method string, p params) (json.RawMessage, prot
 			}
 			return readInput(p)
 		}
-		if err := s.rust.Load(root, path, paths, read, rust.SDK()); err != nil {
+		if err := s.rust.LoadWithOptions(root, path, paths, read, rust.SDK(), s.rustOptions); err != nil {
 			s.rust.Close()
 			return nil, protocol.Check{State: "incomplete", Reason: "rustProjectUnavailable"}
 		}
@@ -76,17 +78,109 @@ func (s *session) changedSource(uri string) {
 	}
 }
 
-// Cold queries can use the lightweight index. Once a graph is available,
-// null indicates an unresolved symbol; an empty reference set is definitive.
-func (s *session) rustNavigation(method, uri string, p params) (json.RawMessage, bool) {
+// A lexical declaration may be hidden by a cfg, or refer to a different
+// receiver. Only use the cold index if the complete answer is unambiguous.
+func (s *session) rustColdLocations(method, uri string, p params) ([]protocol.Location, bool) {
+	o := s.rustOptions
+	if o.AllFeatures || o.AllTargets || o.SetTest || len(o.Cfgs) != 0 {
+		return nil, false
+	}
+	at := p.Position
+	if method == "textDocument/references" && !s.syntax.RustFreeFunction(uri, at) && !s.syntax.RustMacroBinding(uri, at) {
+		return nil, false
+	}
+	seen := map[string]bool{}
+	if s.rustConditional(filePath(uri), seen) {
+		return nil, false
+	}
+	hits := s.syntax.Definition(uri, at)
+	if len(hits) != 1 || s.rustConditional(filePath(hits[0].URI), seen) {
+		return nil, false
+	}
+	if method == "textDocument/references" {
+		hits = s.syntax.References(s.ctx, uri, at, p.Context.IncludeDeclaration)
+		for _, hit := range hits {
+			if s.rustConditional(filePath(hit.URI), seen) {
+				return nil, false
+			}
+		}
+	}
+	return hits, true
+}
+
+// A gate can live in a declaration, a caller, or an ancestor module. Check
+// only known sources, using the same overlay as the semantic graph.
+func (s *session) rustConditional(path string, seen map[string]bool) bool {
+	if seen[path] {
+		return false
+	}
+	conditional := func(path string) bool {
+		if seen[path] || !s.manifest.known(path) {
+			return false
+		}
+		seen[path] = true
+		data, _ := s.syntaxInput(fileURI(path))
+		return bytes.Contains(data, []byte("cfg"))
+	}
+	if conditional(path) {
+		return true
+	}
+	root := containingRoot(s.roots, path)
+	for dir := filepath.Dir(path); root != ""; dir = filepath.Dir(dir) {
+		if conditional(filepath.Join(dir, "mod.rs")) || conditional(filepath.Join(dir, "lib.rs")) ||
+			conditional(filepath.Join(dir, "main.rs")) {
+			return true
+		}
+		if dir == root || dir == filepath.Dir(dir) {
+			break
+		}
+		if conditional(dir + ".rs") {
+			return true
+		}
+	}
+	return false
+}
+
+// Replacing an overlay with its disk contents need not discard the entire
+// database while another editor is still using this project. Closing the
+// last buffer, deleting a file or changing graph inputs still frees it.
+func (s *session) restoreRustSource(path string, data []byte) bool {
+	if data == nil || !s.rust.Contains(path) {
+		return false
+	}
+	for uri := range s.open {
+		if s.rust.Contains(filePath(uri)) {
+			s.dirtyDiagnostics = true
+			s.rust.Change(path, string(data))
+			return true
+		}
+	}
+	return false
+}
+
+func (s *session) rustNavigation(method, uri string, p params) (any, bool) {
 	switch method {
 	case "textDocument/definition", "textDocument/references":
-		if !s.rust.Contains(filePath(uri)) {
-			return nil, false
+		if !s.accepts(filePath(uri)) {
+			return []protocol.Location{}, true
 		}
-		raw, _ := s.rustQuery(uri, method, p)
-		resolved := len(raw) > 0 && string(raw) != "null" && (method == "textDocument/references" || string(raw) != "[]")
-		return raw, resolved
+		if !s.rust.Contains(filePath(uri)) {
+			if hits, ok := s.rustColdLocations(method, uri, p); ok {
+				return hits, true
+			}
+		}
+		raw, check := s.rustQuery(uri, method, p)
+		// Keep the lexical expansion support for partial procedural macros.
+		// An empty semantic result in a Cargo graph is otherwise definitive.
+		if len(raw) == 0 || string(raw) == "null" || string(raw) == "[]" {
+			if check.Reason == "rustProcMacroPartial" && s.syntax.RustMacroBinding(uri, p.Position) {
+				if hits, ok := s.rustColdLocations(method, uri, p); ok {
+					return hits, true
+				}
+			}
+			return []protocol.Location{}, true
+		}
+		return raw, true
 	case "textDocument/inlayHint":
 		if p.Range == nil {
 			return nil, true
