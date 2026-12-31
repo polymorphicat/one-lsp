@@ -11,18 +11,19 @@ import (
 // the steps, not a resolved URI, lets edits in a supplier change a call in
 // an unchanged (and possibly cached) consumer.
 const (
-	zigMember   = "\x00zig"
-	zigStep     = "\x00"
-	zigSelf     = "."
-	zigCall     = "()"
-	zigInstance = "*"
+	zigMember    = "\x00zig"
+	zigStep      = "\x00"
+	zigSelf      = "."
+	zigCall      = "()"
+	zigInstance  = "*"
+	zigAnonymous = "<anonymous>"
 )
 
 type zigFile struct {
 	decls    map[string]*zigDecl
 	literals literalArguments
-	// Only calls that can construct a type retain argument paths.
-	typeArgs [][]string
+	// Lists of paths for type arguments, tuple values and branch results.
+	pathLists [][]string
 }
 
 type zigDecl struct {
@@ -50,9 +51,11 @@ type zigScanner struct {
 
 type zigScope struct {
 	*scope
-	owner      string
-	result     string
-	resultType string
+	owner         string
+	result        string
+	resultType    string
+	label         *zigLabel
+	destructuring bool
 }
 
 func (s zigScope) child() zigScope {
@@ -223,6 +226,7 @@ func (z *zigScanner) local(id *ts.Node, s zigScope, path string) {
 }
 
 func (z *zigScanner) function(n *ts.Node, s zigScope, decl *zigDecl) {
+	s.label, s.destructuring = nil, false
 	typ := n.ChildByFieldName("type")
 	s.resultType = z.text(typ)
 	decl.sig = &zigSignature{factory: s.resultType == "type"}
@@ -237,7 +241,7 @@ func (z *zigScanner) function(n *ts.Node, s zigScope, decl *zigDecl) {
 		decl.value = zigAppend(s.result, zigInstance)
 	}
 	body := n.ChildByFieldName("body")
-	if decl.sig.factory {
+	if decl.sig.factory && s.owner != zigAnonymous {
 		// Follow a single direct return, never guess between comptime branches.
 		if value := zigFactory(body); value != nil {
 			if zigContainerKind(value) == 0 {
@@ -303,6 +307,9 @@ func (z *zigScanner) initializer(n *ts.Node, s zigScope, key string) string {
 func (z *zigScanner) builtin(n *ts.Node, s zigScope) string {
 	switch z.text(n.NamedChild(0)) {
 	case "@This":
+		if s.owner == zigAnonymous {
+			return ""
+		}
 		if s.owner == "" {
 			return zigSelf
 		}
@@ -331,24 +338,15 @@ func (z *zigScanner) builtin(n *ts.Node, s zigScope) string {
 }
 
 func (z *zigScanner) children(n *ts.Node, s zigScope, expected string) {
-	var condition, arrow *ts.Node
+	var condition *ts.Node
 	switch n.Kind() {
 	case "if_statement", "if_expression", "while_statement", "while_expression":
 		condition = n.ChildByFieldName("condition")
-	case "switch_case":
-		arrow = zigChild(n, "=>")
-		// Only one tagged union arm fixes the capture's field type.
-		if n.NamedChildCount() == 3 && n.NamedChild(0).Kind() == "field_expression" && n.NamedChild(1).Kind() == "payload" {
-			condition = n.NamedChild(0)
-		}
 	}
 	var captures []string
 	loop := n.Kind() == "for_statement" || n.Kind() == "for_expression"
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		child := n.NamedChild(i)
-		if arrow != nil && child.StartByte() >= arrow.EndByte() {
-			expected = ""
-		}
 		if child.Kind() == "payload" {
 			// Capture names are limited to the following branch.
 			branch := s.child()
@@ -407,18 +405,19 @@ func (z *zigScanner) walk(n *ts.Node, s zigScope, expected string) string {
 		} else {
 			z.children(n, s, "")
 		}
+	case "function_declaration":
+		// A function inside an anonymous local container still introduces
+		// a parameter scope. Its @This() is not the enclosing namespace.
+		s.owner = zigAnonymous
+		z.function(n, s.child(), &zigDecl{})
 	case "switch_expression":
-		var subject string
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			child := n.NamedChild(i)
-			switch {
-			case child.IsExtra():
-			case child.Kind() == "switch_case":
-				z.children(child, s, subject)
-			default:
-				subject = z.walk(child, s, "")
-			}
-		}
+		return z.switchPath(n, s, expected)
+	case "labeled_type_expression":
+		return z.labeledPath(n, s)
+	case "break_expression":
+		z.breakValue(n, s)
+	case "catch_expression":
+		return z.catchPath(n, s, expected)
 	case "block":
 		z.children(n, s.child(), "")
 	case "return_expression":
@@ -447,6 +446,9 @@ func (z *zigScanner) walk(n *ts.Node, s zigScope, expected string) string {
 		z.walk(zigChild(n, "initializer_list"), s, path)
 		return zigAppend(path, zigInstance)
 	case "anonymous_struct_initializer":
+		if s.destructuring && expected == "" {
+			return z.tupleValue(n, s)
+		}
 		z.children(n, s, expected)
 	case "initializer_list":
 		z.children(n, s, zigAppend(expected, zigInstance))

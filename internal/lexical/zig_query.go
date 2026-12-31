@@ -65,6 +65,9 @@ func (r *zigResolver) typeArgument(args *zigBindings, slot int) zigValue {
 }
 
 func (r *zigResolver) start(src *file, key string, args *zigBindings) zigValue {
+	if strings.HasPrefix(key, zigTupleValue) {
+		return zigValue{file: src, key: key, tuple: true, args: args}
+	}
 	if key == zigSelf {
 		return zigValue{file: src, args: args}
 	}
@@ -89,7 +92,17 @@ func (r *zigResolver) eval(src *file, expr string, args *zigBindings) zigValue {
 	}
 	r.steps++
 	key, rest, _ := strings.Cut(expr, zigStep)
-	v := r.start(src, key, args)
+	var v zigValue
+	if strings.HasPrefix(key, zigChoice) {
+		// Destructuring selects one slot before comparing branch types.
+		var field string
+		if strings.HasPrefix(rest, zigTuple) {
+			field, rest, _ = strings.Cut(rest, zigStep)
+		}
+		v = r.choice(src, zigSlot(key, zigChoice), field, args)
+	} else {
+		v = r.start(src, key, args)
+	}
 	for rest != "" {
 		r.steps++
 		v = r.unwrap(v)
@@ -114,17 +127,54 @@ func (r *zigResolver) eval(src *file, expr string, args *zigBindings) zigValue {
 		case strings.HasPrefix(key, zigArgument):
 			v = r.parameter(v, zigSlot(key, zigArgument))
 		default:
+			projected := v.key == zigList || v.key == zigMapEntry
 			v = r.member(v, src, key)
+			if projected && rest == "" {
+				// The stdlib field is not a reference to the element's
+				// declaration. Keep only the type for subsequent lookups.
+				v.decl = nil
+			}
 		}
 	}
 	return v
 }
 
+func (f *zigFile) paths(index int) []string {
+	if index < 0 || index >= len(f.pathLists) {
+		return nil
+	}
+	return f.pathLists[index]
+}
+
+func (r *zigResolver) choice(src *file, index int, field string, args *zigBindings) zigValue {
+	var common zigValue
+	for i, path := range src.zig.paths(index) {
+		if field != "" {
+			path = zigAppend(path, field)
+		}
+		v := r.unwrap(r.eval(src, path, args))
+		if v.file == nil || i > 0 && v != common {
+			return zigValue{}
+		}
+		common = v
+	}
+	return common
+}
+
 func (r *zigResolver) tupleField(v zigValue, slot int) zigValue {
-	if !v.tuple || slot < 0 || slot >= len(v.decl.sig.tuple) {
+	if !v.tuple || slot < 0 {
 		return zigValue{}
 	}
-	return r.eval(v.file, v.decl.sig.tuple[slot], v.args)
+	var paths []string
+	if v.decl != nil {
+		paths = v.decl.sig.tuple
+	} else {
+		paths = v.file.zig.paths(zigSlot(v.key, zigTupleValue))
+	}
+	if slot >= len(paths) {
+		return zigValue{}
+	}
+	return r.eval(v.file, paths[slot], v.args)
 }
 
 func (r *zigResolver) parameter(v zigValue, slot int) zigValue {
@@ -140,23 +190,30 @@ func (r *zigResolver) parameter(v zigValue, slot int) zigValue {
 	return r.eval(v.file, v.decl.sig.types[slot], v.args)
 }
 
-// Only recognize the standard library's array-backed maps. Their keys() and
-// values() slices project the corresponding type parameter. No stdlib source
-// is loaded and these synthetic operations are never returned as locations.
-const zigMap = "@arrayHashMap"
+// Standard library containers project their argument types. These synthetic
+// operations never produce locations or require loading stdlib sources.
+const (
+	zigMap      = "@arrayHashMap"
+	zigMapEntry = "@arrayHashMapEntry"
+	zigList     = "@arrayList"
+)
 
 func (r *zigResolver) call(v zigValue, src *file, index int, outer *zigBindings) zigValue {
 	args := v.args
 	factory := v.decl != nil && v.decl.sig != nil && v.decl.sig.factory
 	if factory || strings.HasPrefix(v.key, zigStd+".") {
 		args = nil
-		if index >= 0 && index < len(src.zig.typeArgs) {
-			args = &zigBindings{file: src, paths: src.zig.typeArgs[index], outer: outer}
+		if paths := src.zig.paths(index); paths != nil {
+			args = &zigBindings{file: src, paths: paths, outer: outer}
 		}
 	}
 	switch v.key {
+	case zigStd + ".ArrayList", zigStd + ".ArrayListUnmanaged", zigStd + ".array_list.Managed", zigStd + ".array_list.Aligned", zigStd + ".array_list.AlignedManaged":
+		return zigValue{file: src, key: zigList, args: args}
 	case zigStd + ".array_hash_map.Custom", zigStd + ".array_hash_map.Auto", zigStd + ".ArrayHashMap", zigStd + ".AutoArrayHashMap":
 		return zigValue{file: src, key: zigMap, args: args}
+	case zigMap + ".getOrPut", zigMap + ".getOrPutAssumeCapacity":
+		return zigValue{file: src, key: zigMapEntry, args: v.args, instance: true}
 	case zigMap + ".keys", zigMap + ".values":
 		slot := 0
 		if v.key == zigMap+".values" {
@@ -178,8 +235,29 @@ func (r *zigResolver) call(v zigValue, src *file, index int, outer *zigBindings)
 
 func (r *zigResolver) member(v zigValue, src *file, key string) zigValue {
 	name := zigJoin(v.key, key)
-	if v.key == zigStd || v.key == zigStd+".array_hash_map" || v.key == zigMap && v.instance && (key == "keys" || key == "values") {
+	switch v.key {
+	case zigStd, zigStd + ".array_hash_map", zigStd + ".array_list":
 		return zigValue{file: v.file, key: name, args: v.args}
+	case zigMap:
+		if v.instance && (key == "keys" || key == "values" || key == "getOrPut" || key == "getOrPutAssumeCapacity") {
+			return zigValue{file: v.file, key: name, args: v.args}
+		}
+	case zigList:
+		if v.instance && key == "items" {
+			element := r.typeArgument(v.args, 0)
+			element.depth++
+			return element
+		}
+	case zigMapEntry:
+		if v.instance && (key == "key_ptr" || key == "value_ptr") {
+			slot := 0
+			if key == "value_ptr" {
+				slot = 1
+			}
+			element := r.typeArgument(v.args, slot)
+			element.instance = true
+			return element
+		}
 	}
 	d := v.file.zig.decls[name]
 	// A public alias may point to a private import in its own declaring

@@ -78,7 +78,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "shellscript-v4:" // Ordered bindings and scoped source directives
 		}
 		if id == "zig" {
-			ns = "zig-v2:" // receiver types, generic arguments and destructuring
+			ns = "zig-v3:" // switch branches, tuple values and scoped captures
 		}
 		if id == "dart" {
 			ns = "dart-v2:" // callback parameters have a separate declaration scope
