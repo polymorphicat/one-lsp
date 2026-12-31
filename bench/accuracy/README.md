@@ -206,3 +206,19 @@ changed destinations. The report preserves all four cases separately from the
 stable denominator. Active preprocessor branches depend on configuration.
 Both One LSP modes must agree. Incorrect or stale jumps fail immediately
 at scoring. Add `--require-all` to fail on any missing positive as well.
+
+
+### Document symbols under edits
+
+`suite.py --phase strict` also requests hierarchical `textDocument/documentSymbol` results.
+For each pinned declaration, the benchmark checks that exactly one symbol selects the
+target's name at the expected UTF-16 position. The returned name must match the source
+token, and its containing range must extend beyond the token. A call through an alias
+uses the declaration's spelling. The benchmark replaces the entire open document with
+empty text, checks for an empty symbol list, then restores the source and checks the
+same target again. This uses unsaved overlays. It leaves the checkout untouched.
+
+The outline test covers the source token at each pinned location, including attribute
+and macro inputs. It does not establish that a generated implementation is editable or
+that every syntactic range can be used as a refactoring. The `outline/raw` files keep
+the observed names, ranges and removal counts for offline rescoring.

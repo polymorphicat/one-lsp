@@ -152,6 +152,8 @@ def run(args):
         for mode, flags in [("close", []), ("retain", ["--retain"])]:
             invoke("accuracy/strict.py", "--sources", sources, "--out", out / "strict" / mode,
                    "--one-lsp", binary, *flags, limit=18000)
+        invoke("accuracy/outline.py", "--sources", sources, "--out", out / "outline",
+               "--one-lsp", binary)
         invoke("accuracy/search.py", "--sources", sources, "--out", out / "search",
                "--one-lsp", binary)
     if "performance" in select:

@@ -124,14 +124,15 @@ def edits(data):
              "restored caller and reopened target must give exactly the declared location. A nonexistent identifier "
              "and a blank target must give no location. The single external Lua module must stay empty at every step. "
              "Errors, duplicates, extras and missing in-project definitions fail this gate. "
-             "The last column compares canonicalized results from on-demand indexing and full preload.", "",
-             *heading("Project", "Positive hits", "Correct empty results", "Wrong jumps", "Errors", "Equal searches")]
+             "Searches compare on-demand indexing and full preload. The outline column checks the exact UTF-16 token and a containing declaration range, removal on a blank edit and recovery after undo.", "",
+             *heading("Project", "Positive hits", "Correct empty results", "Wrong jumps", "Errors", "Equal searches", "Outlines")]
     for key, modes in data["strict"].items():
         a, b = modes["close"], modes["retain"]
         count = lambda name: a["routing"][name] + b["routing"][name]
         lines.append(row(NAMES[key], count("positive"), count("negative"),
                          sum(v["wrong"] + v["falseJump"] for v in (a, b)),
-                         a["errors"] + b["errors"], modes["equalSearches"]))
+                         a["errors"] + b["errors"], modes["equalSearches"],
+                         f'{modes["outlines"]["passed"]}/{modes["outlines"]["total"]}'))
     lines += ["", "### All built-in languages", "",
               "A separate small fixture checks a correct call, an unimported decoy, unsaved edits, a negative "
               "diagnostic and recovery, references, hover, search, rename, completion, formatting and idempotence. "

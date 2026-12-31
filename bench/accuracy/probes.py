@@ -74,11 +74,16 @@ def groovy_definition(root, response):
 
 
 class Probe(Client):
+    hierarchical = False
+
     def ask(self, name, params, limit=12):
         if name == "initialize" and self.native_key:
             params["initializationOptions"] = native_options(self.native_key)
         elif name == "initialize":
             params["initializationOptions"].update(one_options([self.lang]))
+            if self.hierarchical:
+                params["capabilities"].setdefault("textDocument", {})["documentSymbol"] = {
+                    "hierarchicalDocumentSymbolSupport": True}
         return super().ask(name, params, limit)
 
     def request(self, method, target, limit):
@@ -124,7 +129,7 @@ class Probe(Client):
 
 
 @contextmanager
-def session(root, key, log_dir, binary=None, *, memory=None):
+def session(root, key, log_dir, binary=None, *, memory=None, hierarchical=False):
     case = PROJECTS[key]
     lang = case["language"]
     side = "one" if binary else "native"
@@ -137,6 +142,7 @@ def session(root, key, log_dir, binary=None, *, memory=None):
                 memory.thread.start()
             client.native_key = None if binary else key
             client.lang = lang
+            client.hierarchical = hierarchical
             client.documents = set()
             info = initialize(client, lang, side, "onDemand", disable_cache=True)
             if not info or info["capabilities"].get("positionEncoding", "utf-16") != "utf-16":

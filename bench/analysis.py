@@ -6,7 +6,7 @@ from pathlib import Path
 import statistics
 
 from accuracy.score import summarize
-from accuracy.verification import (assess, check_routes, compare_search, exact, reference_probes,
+from accuracy.verification import (assess, assess_outline, check_routes, compare_search, exact, reference_probes,
                                    review_probes, roundtrip_probes, safe, search_queries, strict_module_paths)
 from contracts import CASES, CHECKS, stable_index
 from performance.metrics import METHODS, operations
@@ -154,6 +154,13 @@ def verification(base, meta, key, accuracy):
     names = search_queries(plan)
     compare_search(names, audit["onDemand"], audit["preload"])
     verified["equalSearches"] = len(names)
+    folder = base / "outline"
+    raw = read(folder / "raw" / f"{key}.json.gz")
+    verify_source(raw, meta, accuracy)
+    outline = assess_outline(plan["queries"], raw["replies"])
+    require(outline == read(folder / "summary" / f"{key}.json"), f"{key}: invalid outline score")
+    require(not outline["failed"], f"{key}: missing, wrong or stale declaration ranges")
+    verified["outlines"] = outline
     return verified
 
 

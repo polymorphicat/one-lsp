@@ -2,7 +2,7 @@
 from copy import deepcopy
 import unittest
 
-from verification import NEGATIVE, POSITIVE, assess, exact, mutation, reference_probes, review_probes, roundtrip_probes, safe
+from verification import NEGATIVE, POSITIVE, assess, assess_outline, exact, mutation, reference_probes, review_probes, roundtrip_probes, safe
 
 
 class VerificationTest(unittest.TestCase):
@@ -12,6 +12,26 @@ class VerificationTest(unittest.TestCase):
     def setUp(self):
         self.row = {k: {"locations": [["types/api.ts", 3, 1]]} for k in POSITIVE}
         self.row.update({k: {"locations": []} for k in NEGATIVE})
+
+    def test_outline_requires_exact_token_and_repeatable_body(self):
+        # The target of an alias can have a different name than the use.
+        base = {"name": "𝛂", "token": "𝛂", "selection": [[3, 1], [3, 3]],
+                "extent": [[3, 0], [7, 1]]}
+        row = {"path": self.target["path"], "initial": [base], "removed": 0,
+               "restored": [deepcopy(base)]}
+        valid = lambda r: assess_outline([self.call], [r])["passed"] == 1
+        self.assertTrue(valid(row))
+        for patch in ({"path": "unrelated.ts"}, {"removed": 1}, {"restored": []},
+                      {"initial": [], "restored": []},
+                      {"initial": [base, base], "restored": [base, base]}):
+            self.assertFalse(valid({**row, **patch}))
+        for patch in ({"extent": base["selection"]}, {"extent": [[3, 2], [7, 1]]},
+                      {"name": "member"}, {"token": "wrong"},
+                      {"selection": [[3, 0], [3, 2]]}, {"selection": [[3, 1], [3, 2]]}):
+            sym = {**base, **patch}
+            self.assertFalse(valid({**row, "initial": [sym], "restored": [sym]}))
+        with self.assertRaises(ValueError):
+            assess_outline([self.call], [])
 
     def test_mutation_uses_utf16_not_bytes_or_first_occurrence(self):
         before = "apply\n'🌻';x.apply() // apply"

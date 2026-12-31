@@ -158,3 +158,24 @@ def strict_module_paths(queries, control):
             raise ValueError(f"unexpected alternative Lua target {i}")
         external.append(i)
     return external
+
+
+def assess_outline(queries, rows):
+    """A parent or neighboring member is a miss, even on the expected line."""
+    failed = []
+    for i, (query, row) in enumerate(zip(queries, rows, strict=True)):
+        target = query["definition"]
+        position = [target["line"], target["character"]]
+        items = row["initial"]
+        if (row["path"] != target["path"] or row["removed"] != 0
+                or len(items) != 1 or items != row["restored"]):
+            failed.append(i)
+            continue
+        item = items[0]
+        start, end = item["selection"]
+        left, right = item["extent"]
+        if (start != position or not item["name"] or item["token"] != item["name"]
+                or not left <= start < end <= right or item["selection"] == item["extent"]
+                or end != [start[0], start[1] + len(item["name"].encode("utf-16-le")) // 2]):
+            failed.append(i)
+    return {"passed": len(queries) - len(failed), "total": len(queries), "failed": failed}

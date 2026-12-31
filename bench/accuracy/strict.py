@@ -57,7 +57,7 @@ def exercise(client, query, number, timeout):
 
 
 def run(args, key):
-    raw = (HERE / "plans" / (key + ".json")).read_bytes()
+    raw = (args.plans / (key + ".json")).read_bytes()
     plan = json.loads(raw)
     root = (args.sources / key).resolve()
     detail = {"planSha256": sha256(raw).hexdigest(), "sourceSha256": validate(root, key, plan),
@@ -84,6 +84,7 @@ def run(args, key):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--sources", type=Path, required=True)
+    cli.add_argument("--plans", type=Path, default=HERE / "plans")
     cli.add_argument("--one-lsp", type=Path, required=True)
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--timeout", type=int, default=90)
