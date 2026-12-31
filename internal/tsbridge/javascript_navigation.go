@@ -166,7 +166,7 @@ func staticAssignment(n, d *ast.Node) *ast.Node {
 	return left.Name()
 }
 
-func javascriptSite(conv *lsconv.Converters, file *ast.SourceFile, n *ast.Node) Site {
+func memberSite(conv *lsconv.Converters, file *ast.SourceFile, n *ast.Node) Site {
 	start, _ := conv.ToLSPPosition(file, core.TextPos(scanner.SkipTrivia(file.Text(), n.Pos())))
 	end, _ := conv.ToLSPPosition(file, core.TextPos(n.End()))
 	return Site{file.FileName(), Range{Start: start, End: end}}
@@ -208,16 +208,17 @@ func javascriptNavigation(ctx context.Context, prog *compiler.Program, service *
 	q.Cache.remember(file.FileName(), prog.SourceFiles())
 	conv := host.Converters()
 	if q.Method == "textDocument/definition" {
-		out.Sites = []Site{javascriptSite(conv, target, name)}
+		out.Sites = []Site{memberSite(conv, target, name)}
 		return out, true
 	}
 	if q.Method != "textDocument/references" {
 		return out, false
 	}
+	out.ReferenceTarget = memberSite(conv, target, name)
 	// Query the checked static method, not just the file-local require alias.
 	if !isMember(node) {
 		doc.Uri = lsconv.FileNameToDocumentURI(target.FileName())
-		q.At = javascriptSite(conv, target, name).Range.Start
+		q.At = memberSite(conv, target, name).Range.Start
 	}
 	reply, err := service.ProvideReferences(ctx, &lsproto.ReferenceParams{TextDocument: doc, Position: q.At, Context: &lsproto.ReferenceContext{IncludeDeclaration: q.IncludeDeclaration}}, nil)
 	if err != nil || reply.Locations == nil {
@@ -250,7 +251,7 @@ func javascriptNavigation(ctx context.Context, prog *compiler.Program, service *
 			ast.IsMethodDeclaration(name.Parent) && ast.IsStatic(name.Parent) && !expanded[f] {
 			expanded[f] = true
 			bindings.staticCalls(ctx, c, f, name, func(call *ast.Node) {
-				add(javascriptSite(conv, f, call))
+				add(memberSite(conv, f, call))
 			})
 		}
 	}

@@ -93,7 +93,27 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		q.Cache = v.tsParseCache(path, in)
 	}
 	result, ok := tsbridge.Members(in.ctx, roots, in.config, in.files, in.read, q)
-	if !ok || in.unavailable || (in.limited && !navigation) || in.ctx.Err() != nil {
+	if q.Method == "textDocument/references" && !ok && in.limited && len(roots) > 1 && in.ctx.Err() == nil {
+		// A few large sources can exhaust the byte budget before the file
+		// limit. Resolve the receiver alone and batch the callers as usual.
+		in, _ = v.tsGraph(in, name, text)
+		if in == nil {
+			return empty, false
+		}
+		in.large = true
+		if access {
+			v.preferTSImports(path, in, text[:offset])
+		}
+		result, ok = tsbridge.Members(in.ctx, []string{name}, in.config, in.files, in.read, q)
+	}
+	if in.unavailable || (in.limited && !navigation) || in.ctx.Err() != nil {
+		return empty, false
+	}
+	if q.Method == "textDocument/references" && in.large && result.ReferenceTarget.Path != "" {
+		result.Sites = v.tsReferenceBatches(in, q, result)
+		ok = len(result.Sites) > 0
+	}
+	if !ok || in.ctx.Err() != nil {
 		return empty, false
 	}
 	if q.Method == "textDocument/references" {

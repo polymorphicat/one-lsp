@@ -144,6 +144,7 @@ type tsInput struct {
 	loaded      map[string]string
 	configs     []string
 	read        func(string) (string, bool)
+	large       bool
 	limited     bool
 	unavailable bool
 }
@@ -163,6 +164,7 @@ func (m *manifest) setTSConfig(path string, present bool) {
 	} else {
 		delete(m.tsConfigNames, path)
 	}
+	m.tsReferences = nil
 	m.closeTSEditor(path)
 }
 
@@ -245,16 +247,24 @@ func (s *typeView) tsInput(path string, js bool, active string) (*tsInput, strin
 	if len(configs) > 0 {
 		config = configs[0]
 	}
+	in := &tsInput{ctx: ctx, root: root, config: config, files: files, configs: configs}
+	return s.tsGraph(in, filepath.ToSlash(path), active)
+}
+
+// Each compiler graph shares the request's immutable manifest and reader,
+// but charges its own file and byte budget.
+func (s *typeView) tsGraph(project *tsInput, name, active string) (*tsInput, string) {
+	ctx, files := project.ctx, project.files
 	loaded := map[string]string{}
 	remaining := tsInputLimit
 	if active != "" {
 		if len(active) > remaining {
 			return nil, "typescriptInputIncomplete"
 		}
-		loaded[filepath.ToSlash(path)] = active
+		loaded[name] = active
 		remaining -= len(active)
 	}
-	in := &tsInput{ctx: ctx, root: root, config: config, files: files, loaded: loaded, configs: configs}
+	in := &tsInput{ctx: ctx, root: project.root, config: project.config, files: files, loaded: loaded, configs: project.configs}
 	in.read = func(name string) (string, bool) {
 		if t, ok := loaded[name]; ok {
 			return t, true

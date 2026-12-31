@@ -86,7 +86,7 @@ func (w *workspace) stats() serverStatus {
 	}
 	mem := &info.IndexMemory
 	if w.manifest != nil {
-		mem.SymbolHintBytes = uint64(len(w.manifest.symbolHints) * len(symbolHint{}) * 8)
+		mem.SymbolHintBytes = uint64((len(w.manifest.symbolHints) + len(w.manifest.tsWords)) * len(symbolHint{}) * 8)
 	}
 	mem.Config = w.syntax.CompilationUsage()
 	mem.Go = w.goIndex.Usage()
@@ -103,6 +103,12 @@ func (w *workspace) stats() serverStatus {
 	}
 	for lang, usage := range lexicalUsage {
 		*usage = w.syntax.Usage(lang)
+	}
+	if w.manifest != nil && w.manifest.tsReferences != nil {
+		entry := w.manifest.tsReferences
+		if usage := lexicalUsage[sourceLanguage(entry.target.Path)]; usage != nil {
+			usage.Bytes += uint64(entry.size)
+		}
 	}
 	info.Files += w.syntax.FileCount()
 	mem.Kotlin, mem.Java, mem.Gradle = w.index.Usage()

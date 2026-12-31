@@ -59,6 +59,7 @@ type Range = lsproto.Range
 
 type MemberQuery struct {
 	Cache              *CompletionCache
+	ReserveImports     func(BaseImports)
 	Method             string
 	At                 Position
 	Offset             int
@@ -84,6 +85,10 @@ type MemberResult struct {
 	Range Range
 	Items []Candidate
 	Sites []Site
+
+	// A unique source declaration can seed a second, bounded caller graph.
+	// Never carry a compiler symbol from one program into the next.
+	ReferenceTarget Site
 
 	// MemberOrder holds the complete list before prefix ranking, only when
 	// typing more of the current property name can reuse the same members.
@@ -122,6 +127,12 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	}
 	if q.Cache != nil {
 		options.Host = reuseHost{options.Host, q.Cache.dependencies}
+	}
+	if q.ReserveImports != nil {
+		options.Host = prepareReferenceImports(ctx, options, q.ReserveImports)
+		if ctx.Err() != nil {
+			return out, false
+		}
 	}
 	if q.JavaScript && completing {
 		options.Host = javascriptCompletionHost(ctx, name, options)
@@ -186,6 +197,8 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 			}
 		}
 	case "textDocument/references":
+		out.ReferenceTarget = referenceTarget(ctx, prog, file, node, host)
+		q.Cache.remember(name, prog.SourceFiles())
 		reply, err := service.ProvideReferences(ctx, &lsproto.ReferenceParams{TextDocument: doc, Position: q.At, Context: &lsproto.ReferenceContext{IncludeDeclaration: q.IncludeDeclaration}}, nil)
 		if err != nil || reply.Locations == nil {
 			return out, false
@@ -217,6 +230,27 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		out.Sites = append(out.Sites, Site{path, loc.Range})
 	}
 	return out, len(out.Sites) > 0
+}
+
+// Only follow a single declared member or overloads of that same member.
+// In particular, a union can have unrelated properties with the same name.
+func referenceTarget(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, node *ast.Node, host memberHost) Site {
+	c, done := prog.GetTypeCheckerForFile(ctx, file)
+	defer done()
+	s := c.GetSymbolAtLocation(node)
+	if s == nil || len(s.Declarations) == 0 {
+		return Site{}
+	}
+	first := s.Declarations[0]
+	if first == nil || first.Parent == nil {
+		return Site{}
+	}
+	for _, d := range s.Declarations {
+		if d == nil || d.Parent != first.Parent || !isMember(d.Name()) || d.Name().Text() != node.Text() {
+			return Site{}
+		}
+	}
+	return memberSite(host.Converters(), ast.GetSourceFileOfNode(first), first.Name())
 }
 
 // A missing constructor passed to make<T extends Base>() can cause the

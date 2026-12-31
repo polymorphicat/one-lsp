@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 	"github.com/polymorphicat/one-lsp/internal/syntax"
 )
@@ -229,5 +230,283 @@ func TestScriptReferenceReservesCallerReceiver(t *testing.T) {
 				t.Fatalf("expected inherited member call across a busy declaration dependency, got %v", got)
 			}
 		})
+	}
+}
+
+func TestScriptClosedCallersAcrossDirectories(t *testing.T) {
+	for _, lang := range []struct{ name, ext string }{{"typescript", ".ts"}, {"javascript", ".js"}} {
+		t.Run(lang.name, func(t *testing.T) {
+			root := t.TempDir()
+			for _, dir := range []string{"lib", "desktop", "web", "noise", "separate"} {
+				if err := os.MkdirAll(filepath.Join(root, dir), 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write := tsGraphWriter(t, root)
+			for i := range tsFileLimit {
+				write(fmt.Sprintf("noise/f%d%s", i, lang.ext), "export const n=0")
+			}
+			const model = "export class Store { saveEntry(value) { return value } $保留() {} }"
+			const use = "import {Store as Local} from '../lib/public.js';\n/*🌱*/ new Local().saveEntry(1); new Local().$保留()"
+			target := write("lib/model"+lang.ext, model)
+			write("lib/public"+lang.ext, "export * from './model.js'")
+			write("lib/other"+lang.ext, model)
+			write("tsconfig.json", "{}")
+			write("separate/tsconfig.json", "{}")
+			write("separate/client"+lang.ext, use)
+			write("noise/wrong"+lang.ext, strings.Replace(use, "public", "other", 1))
+			write("noise/comment"+lang.ext, "// new Store().saveEntry(1)")
+			first := write("desktop/first"+lang.ext, use)
+			second := write("web/second"+lang.ext, "export {}")
+			s := tsSession(t, root, lang.name)
+			s.ctx = t.Context()
+			p := params{Document: document{URI: target}, Position: protocol.Position{Character: uint32(strings.Index(model, "saveEntry"))}}
+			where := syntax.Positions([]byte(use))(strings.Index(use, "saveEntry"))
+			check := func(want ...string) {
+				t.Helper()
+				answer, err := s.query(request{Method: "textDocument/references"}, p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got := answer.([]protocol.Location)
+				expected := map[string]bool{}
+				for _, uri := range want {
+					expected[uri] = true
+				}
+				for _, hit := range got {
+					if !expected[hit.URI] || hit.Range.Start != where {
+						t.Fatalf("unexpected reference %v, expected %v", hit, want)
+					}
+					delete(expected, hit.URI)
+				}
+				if len(expected) > 0 {
+					t.Fatalf("missing closed callers %v, got %v", expected, got)
+				}
+			}
+			check(first)
+			// The previous scan populated ASCII hints. Unicode names must
+			// still reach the versioned reader for the very same files.
+			p.Position = syntax.Positions([]byte(model))(strings.Index(model, "$保留"))
+			where = syntax.Positions([]byte(use))(strings.Index(use, "$保留"))
+			check(first)
+			p.Position = syntax.Positions([]byte(model))(strings.Index(model, "saveEntry"))
+			where = syntax.Positions([]byte(use))(strings.Index(use, "saveEntry"))
+			write("web/second"+lang.ext, use)
+			s.watchedFile(second, false)
+			check(first, second)
+			p.Document.URI, p.Position = first, where
+			check(first, second)
+			edit := document{URI: second, Version: 1, Text: strings.Replace(use, "saveEntry", "missing", 1)}
+			s.changeDocument("textDocument/didOpen", params{Document: edit})
+			check(first)
+			s.changeDocument("textDocument/didClose", params{Document: edit})
+			check(first, second)
+			if err := os.Remove(filePath(second)); err != nil {
+				t.Fatal(err)
+			}
+			s.watchedFile(second, true)
+			check(first)
+			edit = document{URI: target, Version: 1, Text: "export class Store {}"}
+			s.changeDocument("textDocument/didOpen", params{Document: edit})
+			check()
+		})
+	}
+}
+
+func TestScriptClosedReferenceHints(t *testing.T) {
+	root := t.TempDir()
+	model := filepath.Join(root, "model.ts")
+	caller := filepath.Join(root, "client", "use.ts")
+	m := newManifest(onDemand)
+	m.discover(model)
+	m.discover(caller)
+	for i := range tsFileLimit {
+		m.discover(filepath.Join(root, "noise", fmt.Sprintf("unused%d.ts", i)))
+	}
+	reads := 0
+	v := typeView{ctx: t.Context(), roots: []string{root}, manifest: m, hasConfig: func(string) bool { return false }}
+	v.read = func(path string) []byte {
+		reads++
+		if path == caller {
+			return []byte("user.keep(42); user.$next()")
+		}
+		return []byte{}
+	}
+	in, _ := v.tsInput(model, false, "export class User { keep() {} $next() {} }")
+	for i, word := range []string{"keep", "$next"} {
+		reads = 0
+		paths := v.tsCallerCandidates(in, filepath.ToSlash(model), word)
+		if len(paths) != 1 || paths[0].name != filepath.ToSlash(caller) || i == 1 && reads != 1 {
+			t.Fatalf("%s: paths=%v reads=%d", word, paths, reads)
+		}
+	}
+	m.discover(caller)
+	if m.tsWords[caller] != nil {
+		t.Fatal("stale member hint after a watcher event")
+	}
+}
+
+func TestScriptClosedReferenceBatches(t *testing.T) {
+	root := t.TempDir()
+	for _, dir := range []string{"lib", "app"} {
+		if err := os.MkdirAll(filepath.Join(root, dir), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write := tsGraphWriter(t, root)
+	const model = "export class Store { save(value:number) { return value } }"
+	const caller = "import {Store} from '../lib/model';\nnew Store().save(1)"
+	const decoy = "import {Store} from '../lib/other';\nnew Store().save(1)"
+	target := write("lib/model.ts", model)
+	write("lib/other.ts", model)
+	var users []string
+	for i := range tsFileLimit + 26 {
+		body := caller
+		if i%9 == 1 {
+			body = decoy
+		}
+		uri := write(fmt.Sprintf("app/f%03d.ts", i), body)
+		if body == caller {
+			users = append(users, uri)
+		}
+	}
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	doc := document{URI: target, Text: model, Version: 1}
+	s.changeDocument("textDocument/didOpen", params{Document: doc})
+	p := params{Document: doc, Position: protocol.Position{Character: uint32(strings.Index(model, "save"))}}
+	check := func(want []string, include bool) {
+		t.Helper()
+		p.Context.IncludeDeclaration = include
+		got, err := s.query(request{Method: "textDocument/references"}, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		locs := got.([]protocol.Location)
+		if include {
+			if len(locs) == 0 || locs[len(locs)-1].URI != target || locs[len(locs)-1].Range.Start != p.Position {
+				t.Fatalf("missing declaration in %d sites", len(locs))
+			}
+			locs = locs[:len(locs)-1]
+		}
+		if len(locs) != len(want) {
+			t.Fatalf("got %d references, want %d", len(locs), len(want))
+		}
+		for i, loc := range locs {
+			if loc.URI != want[i] || loc.Range.Start.Line != 1 || loc.Range.Start.Character != 12 {
+				t.Fatalf("site %d = %v, want %s", i, loc, want[i])
+			}
+		}
+	}
+	check(users, false)
+	first := s.manifest.tsReferences
+	if first == nil || len(first.inputs) <= tsFileLimit || first.size > tsReferenceCacheBudget {
+		t.Fatal("expected a bounded reusable result for all batches")
+	}
+	check(users, false)
+	if s.manifest.tsReferences != first {
+		t.Fatal("did not reuse checked batches")
+	}
+	check(users, true)
+	if s.manifest.tsReferences == first {
+		t.Fatal("includeDeclaration reused an incompatible result")
+	}
+	last := users[len(users)-1]
+	if err := os.WriteFile(filePath(last), []byte(decoy), 0600); err != nil {
+		t.Fatal(err)
+	}
+	// A closed, pending caller can change before the watcher arrives.
+	check(users[:len(users)-1], true)
+	s.watchedFile(last, false)
+	if s.manifest.tsReferences != nil {
+		t.Fatal("retained reference cache after a watcher event")
+	}
+	check(users[:len(users)-1], false)
+	p.NewName = "persist"
+	if edits, err := s.query(request{Method: "textDocument/rename"}, p); err == nil || edits != nil {
+		t.Fatal("partial programs authorized a rename")
+	}
+}
+
+func TestScriptClosedReferenceBatchCancellation(t *testing.T) {
+	root := t.TempDir()
+	const body = "export class Store { keep() {} }"
+	write := tsGraphWriter(t, root)
+	target := write("model.ts", body)
+	if err := os.MkdirAll(filepath.Join(root, "app"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for i := range tsFileLimit + 1 {
+		write(fmt.Sprintf("app/use%d.ts", i), "import {Store} from '../model';new Store().keep()")
+	}
+	s := tsSession(t, root)
+	v := s.typeView()
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	v.ctx = ctx
+	read := v.read
+	reads := 0
+	v.read = func(p string) []byte {
+		if filepath.Base(filepath.Dir(p)) == "app" {
+			reads++
+			if reads == tsFileLimit+9 {
+				cancel()
+			}
+		}
+		return read(p)
+	}
+	_, ok := v.tsMember(target, tsbridge.MemberQuery{Method: "textDocument/references", At: tsbridge.Position{Character: uint32(strings.Index(body, "keep"))}})
+	if ok || ctx.Err() == nil || s.manifest.tsReferences != nil {
+		t.Fatalf("published a partial result after %d caller reads", reads)
+	}
+}
+
+func TestScriptClosedNestedInheritance(t *testing.T) {
+	const base = "import './busy'; export class Store { keep() {} }"
+	const middle = "import {Store} from '../lib/base'; export class Middle extends Store {}"
+	const caller = `import {Middle as Parent} from '../types/child';
+function test() { const child = new class extends Parent { work() { this.keep() } }; child.keep(); }`
+	input := map[string]string{
+		"lib/base.ts":    base,
+		"types/child.ts": middle,
+		"app/use.ts":     caller,
+	}
+	var busy strings.Builder
+	for i := range tsFileLimit + 1 {
+		fmt.Fprintf(&busy, "import '../noise/f%d';\n", i)
+		input[fmt.Sprintf("noise/f%d.ts", i)] = "export {}"
+	}
+	input["lib/busy.ts"] = busy.String()
+	s, _ := createSnapshot(t, input)
+	target := snapshotQuery(s.uri("lib/base.ts"), 0, strings.Index(base, "keep"))
+	got := snapshotRequest(t, s, "textDocument/references", target, 0).([]protocol.Location)
+	if len(got) != 2 || got[0].URI != s.uri("app/use.ts") || got[1].URI != s.uri("app/use.ts") || got[0].Range.Start.Character >= got[1].Range.Start.Character {
+		t.Fatalf("missing or spurious inherited references: %v", got)
+	}
+}
+
+func TestScriptClosedReferenceByteLimit(t *testing.T) {
+	const base = "export class Store { keep() {} }"
+	const use = "import {Store} from './base'; new Store().keep();"
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	target := write("base.ts", base)
+	for i := range 5 {
+		write(fmt.Sprintf("use%d.ts", i), use)
+	}
+	s := tsSession(t, root)
+	v := s.typeView()
+	v.ctx = t.Context()
+	read := v.read
+	big := []byte(use + "/*" + strings.Repeat(" ", tsInputLimit/4-len(use)-4) + "*/")
+	v.read = func(p string) []byte {
+		if strings.HasPrefix(filepath.Base(p), "use") {
+			return big
+		}
+		return read(p)
+	}
+	result, ok := v.tsMember(target, tsbridge.MemberQuery{Method: "textDocument/references", At: tsbridge.Position{Character: uint32(strings.Index(base, "keep"))}})
+	if !ok || len(result.Sites) != 5 {
+		t.Fatalf("expected five checked callers across byte-bounded programs, got %v", result.Sites)
 	}
 }

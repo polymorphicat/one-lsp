@@ -8,19 +8,30 @@ import (
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
-// ECMAImportHints returns a superset of the literal relative modules recognized
-// by the parser. Strings in comments can cause extra work, never a binding.
-// Fall back to the parser for unusual or unfinished strings.
-func (idx *Index) ECMAImportHints(path string, src []byte) ([]string, bool) {
+// ECMAImportResolver resolves relative dependency hints against the same
+// workspace manifest and root as the navigation index.
+func (idx *Index) ECMAImportResolver(path string) func(string) string {
 	dir, lang := filepath.Dir(path), Language(path)
 	root := idx.root(dir)
 	known := func(p string) bool {
 		return idx.knownModule(p) && (len(idx.roots) == 0 || root != "" && idx.root(filepath.Dir(p)) == root)
 	}
+	return func(spec string) string {
+		if !strings.HasPrefix(spec, "./") && !strings.HasPrefix(spec, "../") {
+			return ""
+		}
+		return ecmaPath(filepath.Join(dir, filepath.FromSlash(spec)), lang, known)
+	}
+}
+
+// ECMAImportHints returns a superset of the literal relative modules recognized
+// by the parser. Strings in comments can cause extra work, never a binding.
+// Fall back to the parser for unusual or unfinished strings.
+func (idx *Index) ECMAImportHints(path string, src []byte) ([]string, bool) {
+	resolve := idx.ECMAImportResolver(path)
 	var paths []string
 	ok := eachECMASpec(src, func(spec []byte) {
-		base := filepath.Join(dir, filepath.FromSlash(string(spec)))
-		if dep := ecmaPath(base, lang, known); dep != "" {
+		if dep := resolve(string(spec)); dep != "" {
 			paths = append(paths, dep)
 		}
 	})
