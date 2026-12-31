@@ -62,15 +62,44 @@ func (e *ecmaBuilder) Leave() { e.current = e.current.parent }
 
 // Clone tokens that survive finish. Temporary scope keys and local uses can
 // point into the source, but installed bindings must not retain the file.
-func (e *ecmaBuilder) Declare(id tsbridge.Token, kind int, export string) {
+func (e *ecmaBuilder) localScope(up int) *scope {
+	s := e.current
+	for range up {
+		s = s.parent
+	}
+	return s
+}
+
+func (e *ecmaBuilder) Declare(id tsbridge.Token, kind int, export string, up int) {
 	span := e.token(id)
-	e.declareBinding(e.current, id.Text, span, binding{span: span})
-	if e.current == e.top {
+	s := e.localScope(up)
+	e.declareBinding(s, id.Text, span, binding{span: span})
+	if s == e.top {
 		e.outline = append(e.outline, symbol{strings.Clone(id.Text), kind, span})
 		if export != "" {
 			e.exports[strings.Clone(export)] = binding{name: id.Text}
 		}
 	}
+}
+
+// An exports.foo assignment defines a property, not a local variable foo.
+// Its span is a declaration in its own right even when a local has that name.
+func (e *ecmaBuilder) ExportValue(id tsbridge.Token, kind int, name string) {
+	key := ecmaExportName(name)
+	target := binding{span: e.token(id)}
+	e.exports[key] = target
+	e.refs = append(e.refs, ref{target.span, target})
+	e.outline = append(e.outline, symbol{strings.Clone(id.Text), kind, target.span})
+}
+
+func (e *ecmaBuilder) ClearExports() { clear(e.exports) }
+
+// Distinguish module.exports = value from exports.default = value.
+func ecmaExportName(name string) string {
+	if name == "" {
+		return commonDefault
+	}
+	return strings.Clone(name)
 }
 
 func (e *ecmaBuilder) Use(id tsbridge.Token, name, member string) {
@@ -85,13 +114,19 @@ func (e *ecmaBuilder) Module(id tsbridge.Token, spec string) {
 	e.refs = append(e.refs, ref{e.token(id), binding{module: spec}})
 }
 
-func (e *ecmaBuilder) Import(id, original tsbridge.Token, spec, name string) {
+// A default ES import may use a CommonJS value. A property such as
+// require("./lib").default must instead exist on the exported object.
+const jsDefaultImport = "\x00jsDefaultImport"
+
+func (e *ecmaBuilder) Import(id, original tsbridge.Token, spec, name string, up int) {
 	if name == "" {
 		name = commonDefault
+	} else if e.lang == "javascript" && name == "default" && original.Text == "" {
+		name = jsDefaultImport
 	}
 	t := binding{module: strings.Clone(spec), name: strings.Clone(name)}
 	span := e.token(id)
-	e.declareBinding(e.current, id.Text, span, t)
+	e.declareBinding(e.localScope(up), id.Text, span, t)
 	e.refs = append(e.refs, ref{span, t})
 	if original.Text != "" {
 		e.refs = append(e.refs, ref{e.token(original), t})
@@ -100,7 +135,7 @@ func (e *ecmaBuilder) Import(id, original tsbridge.Token, spec, name string) {
 
 func (e *ecmaBuilder) Export(id, original tsbridge.Token, spec, name string) {
 	t := binding{module: strings.Clone(spec), name: strings.Clone(name)}
-	e.exports[strings.Clone(id.Text)] = t
+	e.exports[ecmaExportName(id.Text)] = t
 	for _, x := range []tsbridge.Token{original, id} {
 		if x.End <= x.Start {
 			continue
@@ -121,7 +156,7 @@ func (idx *Index) ImportAlias(uri, text string, at protocol.Position) bool {
 		return false
 	}
 	switch r.target.name {
-	case "", "*", commonDefault, "default":
+	case "", "*", commonDefault, jsDefaultImport, "default":
 		return false
 	}
 	spelling, _, ok := (&protocol.IdentifierCursor{Text: text}).Read(r.span)

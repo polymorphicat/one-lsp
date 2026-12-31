@@ -20,18 +20,22 @@ type Token struct {
 type Bindings interface {
 	Enter()
 	Leave()
-	Declare(id Token, kind int, export string)
+	Declare(id Token, kind int, export string, up int)
+	ExportValue(id Token, kind int, name string)
+	ClearExports()
 	Use(id Token, name, member string)
 	Module(id Token, spec string)
-	Import(id, original Token, spec, name string)
+	Import(id, original Token, spec, name string, up int)
 	Export(id, original Token, spec, name string)
 }
 
 type walker struct {
 	Bindings
-	src   string
-	js    bool
-	depth int
+	src           string
+	js            bool
+	depth         int
+	functionDepth int
+	commonJSFacts
 }
 
 // VisitBindings parses a single file with the same in-process parser as the
@@ -49,6 +53,9 @@ func VisitBindings(path, src string, out Bindings) (ok bool) {
 		return false
 	}
 	w := walker{Bindings: out, src: src, js: kind == core.ScriptKindJS || kind == core.ScriptKindJSX}
+	if w.js {
+		w.inspectCommonJS(f)
+	}
 	f.ForEachChild(w.visit)
 	return true
 }
@@ -76,7 +83,16 @@ func (w *walker) declare(n *ast.Node, kind int) {
 			export = "default"
 		}
 	}
-	w.Declare(id, kind, export)
+	w.Declare(id, kind, export, w.hoist(n))
+}
+
+// var declarations, including require aliases, belong to the enclosing
+// function. let/const, catch variables and parameters keep their own scope.
+func (w *walker) hoist(n *ast.Node) int {
+	if w.js && ast.IsVariableDeclaration(ast.GetRootDeclaration(n)) && !ast.IsBlockOrCatchScoped(n) {
+		return w.depth - w.functionDepth
+	}
+	return 0
 }
 
 func (w *walker) visit(n *ast.Node) bool {
@@ -102,6 +118,8 @@ func (w *walker) visit(n *ast.Node) bool {
 		w.declare(n, 10)
 	case ast.KindClassDeclaration:
 		w.declare(n, 5)
+	case ast.KindClassExpression:
+		nested = w.js
 	case ast.KindVariableDeclaration:
 		if w.js && w.require(n) {
 			return false
@@ -124,6 +142,9 @@ func (w *walker) visit(n *ast.Node) bool {
 		q := n.AsQualifiedName()
 		return w.member(q.Left, q.Right)
 	case ast.KindIdentifier:
+		if w.js && ast.IsJsxTagName(n) && scanner.IsIntrinsicJsxName(n.Text()) {
+			return false
+		}
 		switch n.Parent.Kind {
 		case ast.KindPropertyAssignment, ast.KindPropertyDeclaration, ast.KindPropertySignature, ast.KindMethodDeclaration,
 			ast.KindMethodSignature, ast.KindGetAccessor, ast.KindSetAccessor, ast.KindEnumMember, ast.KindJsxAttribute:
@@ -139,14 +160,22 @@ func (w *walker) visit(n *ast.Node) bool {
 		w.Use(id, id.Text, "")
 		return false
 	}
+	previous := w.functionDepth
 	if nested {
 		w.Enter()
 		w.depth++
+		if ast.IsFunctionLike(n) {
+			w.functionDepth = w.depth
+		}
+		if w.js && (ast.IsClassExpression(n) || ast.IsFunctionExpression(n)) {
+			w.declare(n, 13)
+		}
 	}
 	n.ForEachChild(w.visit)
 	if nested {
 		w.Leave()
 		w.depth--
+		w.functionDepth = previous
 	}
 	return false
 }
@@ -187,18 +216,18 @@ func (w *walker) imports(d *ast.ImportDeclaration) {
 	}
 	c := d.ImportClause.AsImportClause()
 	if c.Name() != nil {
-		w.Import(w.token(c.Name()), Token{}, mod, "default")
+		w.Import(w.token(c.Name()), Token{}, mod, "default", 0)
 	}
 	if c.NamedBindings == nil {
 		return
 	}
 	if c.NamedBindings.Kind == ast.KindNamespaceImport {
-		w.Import(w.token(c.NamedBindings.Name()), Token{}, mod, "*")
+		w.Import(w.token(c.NamedBindings.Name()), Token{}, mod, "*", 0)
 		return
 	}
 	for _, imp := range c.NamedBindings.AsNamedImports().Elements.Nodes {
 		id, remote := w.token(imp.Name()), w.token(imp.AsImportSpecifier().PropertyName)
-		w.Import(id, remote, mod, bindingName(id, remote))
+		w.Import(id, remote, mod, bindingName(id, remote), 0)
 	}
 }
 
@@ -210,87 +239,5 @@ func (w *walker) exports(d *ast.ExportDeclaration) {
 	for _, exp := range d.ExportClause.AsNamedExports().Elements.Nodes {
 		id, remote := w.token(exp.Name()), w.token(exp.AsExportSpecifier().PropertyName)
 		w.Export(id, remote, mod, bindingName(id, remote))
-	}
-}
-
-func (w *walker) require(n *ast.Node) bool {
-	v := n.AsVariableDeclaration().Initializer
-	if v == nil || v.Kind != ast.KindCallExpression {
-		return false
-	}
-	c := v.AsCallExpression()
-	if c.Expression.Kind != ast.KindIdentifier || c.Expression.Text() != "require" || len(c.Arguments.Nodes) != 1 {
-		return false
-	}
-	mod := w.module(c.Arguments.Nodes[0])
-	if !strings.HasPrefix(mod, "./") && !strings.HasPrefix(mod, "../") {
-		return false
-	}
-	switch n.Name().Kind {
-	case ast.KindIdentifier:
-		w.Import(w.token(n.Name()), Token{}, mod, "")
-	case ast.KindObjectBindingPattern:
-		for _, part := range n.Name().AsBindingPattern().Elements.Nodes {
-			if part.AsBindingElement().DotDotDotToken != nil {
-				continue
-			}
-			id, remote := w.token(part.Name()), w.token(part.AsBindingElement().PropertyName)
-			w.Import(id, remote, mod, bindingName(id, remote))
-		}
-	}
-	return true
-}
-
-func (w *walker) commonJS(x *ast.BinaryExpression) {
-	if x.OperatorToken.Kind != ast.KindEqualsToken || x.Left.Kind != ast.KindPropertyAccessExpression {
-		return
-	}
-	left := x.Left.AsPropertyAccessExpression()
-	id := w.token(left.Name())
-	moduleExport := false
-	switch w.token(left.Expression).Text {
-	case "module":
-		if id.Text != "exports" {
-			return
-		}
-		moduleExport = true
-	case "exports", "module.exports":
-	default:
-		return
-	}
-	r := x.Right
-	switch r.Kind {
-	case ast.KindIdentifier:
-		if moduleExport {
-			id = Token{Text: "default"}
-		}
-		w.Export(id, Token{}, "", w.token(r).Text)
-	case ast.KindFunctionExpression, ast.KindArrowFunction:
-		export := id.Text
-		if moduleExport {
-			export = "default"
-			if r.Name() != nil {
-				id = w.token(r.Name())
-			}
-		}
-		w.Declare(id, 12, export)
-		if !moduleExport || r.Name() == nil {
-			w.Use(id, id.Text, "")
-		}
-	case ast.KindObjectLiteralExpression:
-		if !moduleExport {
-			return
-		}
-		for _, p := range r.AsObjectLiteralExpression().Properties.Nodes {
-			switch p.Kind {
-			case ast.KindShorthandPropertyAssignment:
-				name := w.token(p.Name()).Text
-				w.Export(Token{Text: name}, Token{}, "", name)
-			case ast.KindPropertyAssignment:
-				if v := p.AsPropertyAssignment().Initializer; v.Kind == ast.KindIdentifier {
-					w.Export(w.token(p.Name()), Token{}, "", w.token(v).Text)
-				}
-			}
-		}
 	}
 }

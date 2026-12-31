@@ -86,3 +86,44 @@ test('JavaScript local import edits preserve public names', async t => {
   await assert.rejects(l.query('rename', file, 0, exported.indexOf('area'), {newName:'compute'}), {code:-32803});
   await l.stop();
 });
+
+test('JavaScript and JSX distinguish CommonJS properties from local scopes and erased exports', async t => {
+  const lib = 'exports.scale = n => 2 * n;\nconst scale = () => 0;\nscale();';
+  const caller = "const api = require('./lib');\nconst result = api.scale(7);";
+  const l = await fixture(t, {
+    'lib.js':lib, 'use.jsx':caller, 'other.js':'exports.scale = () => 3;',
+    'view.js':'export function link(){} export function Link(){}',
+  }, options);
+  await l.open('use.jsx');
+  const where = (file, line, text, name) => l.query('definition', file, line, text.indexOf(name));
+  const lookup = () => where('use.jsx', 1, caller.split('\n')[1], 'scale');
+  const check = async (query, name, line, character) => {
+    const sites = await query;
+    assert.equal(sites.length, 1);
+    assert.equal(sites[0].uri, l.uri(name));
+    assert.deepEqual(sites[0].range.start, {line, character});
+  };
+  await check(lookup(), 'lib.js', 0, 8);
+  await check(where('lib.js', 2, 'scale()', 'scale'), 'lib.js', 1, 6);
+  await l.open('lib.js');
+  let v = 1;
+  for (const source of ['', 'exports.scale=n=>n; module.exports={};',
+    'module.exports={}; exports.scale=n=>n;', 'const exports={}; exports.scale=n=>n;']) {
+    await l.change('lib.js', ++v, source);
+    assert.deepEqual(await lookup(), [], source);
+  }
+  await l.change('lib.js', ++v, 'module.exports = {scale(n) { return 2*n; }}');
+  await check(lookup(), 'lib.js', 0, 18);
+  await l.close('lib.js');
+  await check(lookup(), 'lib.js', 0, 8);
+  const shadow = "function f(require) { const api = require('./lib'); return api.scale(1); }";
+  await l.change('use.jsx', 2, shadow);
+  assert.deepEqual(await where('use.jsx', 0, shadow, 'scale'), []);
+  const tags = "import {link,Link} from './view';\nconst el = <Link><link href={link()}/></Link>;";
+  await l.change('use.jsx', 3, tags);
+  const line = tags.split('\n')[1];
+  assert.deepEqual(await where('use.jsx', 1, line, 'link href'), []);
+  await check(where('use.jsx', 1, line, 'Link'), 'view.js', 0, 41);
+  await check(where('use.jsx', 1, line, 'link()'), 'view.js', 0, 16);
+  await l.stop();
+});
