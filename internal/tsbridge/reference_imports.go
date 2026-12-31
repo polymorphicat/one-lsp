@@ -8,16 +8,17 @@ import (
 	"github.com/microsoft/typescript-go/internal/tspath"
 )
 
-// BaseImports identifies direct imports used in class heritage clauses.
+// ReceiverImports selects imports used by a member receiver or, with an
+// empty member, by the source file's class heritage clauses.
 // This is a scheduling hint only. The checker resolves the actual base type.
-type BaseImports func(name string) []string
+type ReceiverImports func(name, member string) []string
 
 // Inspect classes after loading configuration and ambient declarations.
 // Reuse these source files only when the compiler asks for exactly the
 // same parse options and content. This cache lives for one batch.
-func prepareReferenceImports(ctx context.Context, opts compiler.ProgramOptions, reserve func(BaseImports)) compiler.CompilerHost {
+func prepareReferenceImports(ctx context.Context, opts compiler.ProgramOptions, reserve func(ReceiverImports)) compiler.CompilerHost {
 	files := map[ast.SourceFileParseOptions]*ast.SourceFile{}
-	reserve(func(name string) []string {
+	reserve(func(name, member string) []string {
 		if ctx.Err() != nil {
 			return nil
 		}
@@ -30,13 +31,47 @@ func prepareReferenceImports(ctx context.Context, opts compiler.ProgramOptions, 
 			return nil
 		}
 		files[options] = f
-		return classImports(ctx, f)
+		return receiverImports(ctx, f, member)
 	})
 	return reuseHost{opts.Host, files}
 }
 
-func classImports(ctx context.Context, f *ast.SourceFile) (names []string) {
-	bases := map[string]bool{}
+// Imported classes and receiver annotations can be several edges from the
+// target. Names here only order the candidate dependencies. The language
+// service still resolves overloads, aliases, shadowing and control flow.
+func receiverImports(ctx context.Context, f *ast.SourceFile, member string) (names []string) {
+	origins := map[string][]*ast.Node{}
+	wanted := map[string]bool{}
+	inherited := member == ""
+	var queue []string
+	want := func(n *ast.Node) {
+		if n != nil && ast.IsIdentifier(n) && !wanted[n.Text()] {
+			wanted[n.Text()] = true
+			queue = append(queue, n.Text())
+		}
+	}
+	receiver := func(n *ast.Node) {
+		for n != nil {
+			switch n.Kind {
+			case ast.KindThisKeyword, ast.KindSuperKeyword:
+				inherited = true
+				return
+			case ast.KindPropertyAccessExpression:
+				want(n.Name())
+				n = n.Expression()
+			case ast.KindCallExpression, ast.KindNewExpression, ast.KindNonNullExpression, ast.KindParenthesizedExpression, ast.KindAwaitExpression:
+				n = n.Expression()
+			case ast.KindTypeReference:
+				n = n.AsTypeReferenceNode().TypeName
+			case ast.KindArrayType:
+				n = n.AsArrayTypeNode().ElementType
+			default:
+				want(n)
+				return
+			}
+		}
+	}
+	var bases []*ast.Node
 	var visit ast.Visitor
 	visit = func(n *ast.Node) bool {
 		if ctx.Err() != nil {
@@ -44,15 +79,42 @@ func classImports(ctx context.Context, f *ast.SourceFile) (names []string) {
 		}
 		if ast.IsClassLike(n) {
 			if base := ast.GetClassExtendsHeritageElement(n); base != nil {
-				if id := ast.GetLeftmostAccessExpression(base.Expression()); ast.IsIdentifier(id) {
-					bases[id.Text()] = true
+				bases = append(bases, base.Expression())
+				if id := n.Name(); id != nil && ast.IsIdentifier(id) {
+					origins[id.Text()] = append(origins[id.Text()], base.Expression())
+				}
+			}
+		}
+		if member != "" {
+			switch n.Kind {
+			case ast.KindVariableDeclaration, ast.KindParameter, ast.KindPropertyDeclaration, ast.KindPropertySignature:
+				if id := n.Name(); id != nil && ast.IsIdentifier(id) {
+					origins[id.Text()] = append(origins[id.Text()], n.Type(), n.Initializer())
+				}
+			case ast.KindPropertyAccessExpression:
+				if id := n.Name(); id != nil && ast.IsIdentifier(id) && id.Text() == member {
+					receiver(n.Expression())
+				}
+			case ast.KindMethodDeclaration:
+				if id := n.Name(); id != nil && ast.IsIdentifier(id) && id.Text() == member {
+					inherited = true
 				}
 			}
 		}
 		return n.ForEachChild(visit)
 	}
 	f.ForEachChild(visit)
-	if len(bases) == 0 || ctx.Err() != nil {
+	for i := 0; i < len(queue) && ctx.Err() == nil; i++ {
+		for _, source := range origins[queue[i]] {
+			receiver(source)
+		}
+	}
+	if inherited {
+		for _, base := range bases {
+			receiver(base)
+		}
+	}
+	if len(wanted) == 0 || ctx.Err() != nil {
 		return nil
 	}
 	f.ForEachChild(func(n *ast.Node) bool {
@@ -65,7 +127,7 @@ func classImports(ctx context.Context, f *ast.SourceFile) (names []string) {
 		}
 		var mentions ast.Visitor
 		mentions = func(child *ast.Node) bool {
-			return ast.IsIdentifier(child) && bases[child.Text()] || child.ForEachChild(mentions)
+			return ast.IsIdentifier(child) && wanted[child.Text()] || child.ForEachChild(mentions)
 		}
 		if d.ImportClause.ForEachChild(mentions) {
 			names = append(names, d.ModuleSpecifier.Text())

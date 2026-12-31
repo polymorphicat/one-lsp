@@ -129,8 +129,8 @@ func (v *typeView) tsReferenceBatches(in *tsInput, q tsbridge.MemberQuery, initi
 		if len(roots) == 1 {
 			continue
 		}
-		q.ReserveImports = func(bases tsbridge.BaseImports) {
-			v.tsBatchImports(graph, roots, word, bases)
+		q.ReserveImports = func(inspect tsbridge.ReceiverImports) {
+			v.tsBatchImports(graph, roots, word, inspect)
 		}
 		part, ok := tsbridge.Members(in.ctx, roots, graph.config, graph.files, graph.read, q)
 		if graph.unavailable || part.ReferenceTarget != target {
@@ -163,61 +163,77 @@ func mergeTSSites(sites []tsbridge.Site) []tsbridge.Site {
 	return slices.Compact(sites)
 }
 
-// Reserve shared imports before compiler traversal can exhaust the budget
-// down the first caller's side chain. Prefer types beside the declaration.
-func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, bases tsbridge.BaseImports) {
+// Scope each batch to the declarations that can describe a receiver.
+// Common imports and modules beside the target break ties deterministically.
+func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, inspect tsbridge.ReceiverImports) {
 	dir := path.Dir(roots[0])
-	counts := map[string]int{}
-	var modules, inherited []string
-	for _, root := range roots {
+	scores := map[string]int{}
+	var modules []string
+	prioritize := func(name string, weight int) {
+		if _, loaded := in.loaded[name]; loaded || name == "" {
+			return
+		}
+		if scores[name] == 0 {
+			modules = append(modules, name)
+			if path.Dir(name) == dir {
+				scores[name] = 2
+			}
+		}
+		scores[name] += weight
+	}
+	for i, root := range roots {
 		if in.ctx.Err() != nil {
 			return
 		}
 		text := in.loaded[root]
-		if strings.Contains(text, "extends") && strings.Contains(text, "."+word) {
-			inherited = append(inherited, root)
-		}
-		deps, _ := v.syntax.ECMAImportHints(filepath.FromSlash(root), []byte(text))
+		caller := filepath.FromSlash(root)
+		deps, _ := v.syntax.ECMAImportHints(caller, []byte(text))
 		for _, dep := range deps {
-			name := filepath.ToSlash(dep)
-			if _, loaded := in.loaded[name]; loaded {
-				continue
+			prioritize(filepath.ToSlash(dep), 1)
+		}
+		member := word
+		if i == 0 {
+			member = ""
+		}
+		if strings.Contains(text, "extends") || member != "" && strings.Contains(text, "."+member) {
+			resolve := v.syntax.ECMAImportResolver(caller)
+			for _, spec := range inspect(root, member) {
+				prioritize(filepath.ToSlash(resolve(spec)), len(roots))
 			}
-			if counts[name] == 0 {
-				modules = append(modules, name)
-				if path.Dir(name) == dir {
-					counts[name] = len(roots)
-				}
-			}
-			counts[name]++
 		}
 	}
-	// A this/super access can depend on several intervening base classes.
-	// Reserve those edges before unrelated dependencies of the same source.
+	slices.SortFunc(modules, func(a, b string) int {
+		return cmp.Or(cmp.Compare(scores[b], scores[a]), cmp.Compare(a, b))
+	})
+	// Reserve receiver classes and imported ancestors while there is still
+	// space for shared, contextual and compiler-discovered dependencies.
+	var inherited []string
+	for _, name := range modules {
+		if in.ctx.Err() != nil || in.limited || len(in.loaded) >= tsFileLimit*11/16 || scores[name] < len(roots) {
+			break
+		}
+		if text, ok := in.read(name); ok && strings.Contains(text, "extends") {
+			inherited = append(inherited, name)
+		}
+	}
 	for i := 0; i < len(inherited); i++ {
 		if in.ctx.Err() != nil || in.limited || len(in.loaded) >= tsFileLimit*3/4 {
 			break
 		}
 		name := inherited[i]
-		if !strings.Contains(in.loaded[name], "extends") {
-			continue
-		}
 		resolve := v.syntax.ECMAImportResolver(filepath.FromSlash(name))
-		for _, spec := range bases(name) {
+		for _, spec := range inspect(name, "") {
 			if in.ctx.Err() != nil || in.limited || len(in.loaded) >= tsFileLimit*3/4 {
 				break
 			}
 			dep := filepath.ToSlash(resolve(spec))
 			if _, loaded := in.loaded[dep]; !loaded && dep != "" {
-				if _, ok := in.read(dep); ok {
+				if text, ok := in.read(dep); ok && strings.Contains(text, "extends") {
 					inherited = append(inherited, dep)
 				}
 			}
 		}
 	}
-	slices.SortFunc(modules, func(a, b string) int {
-		return cmp.Or(cmp.Compare(counts[b], counts[a]), cmp.Compare(a, b))
-	})
 	for _, name := range modules {
 		if in.ctx.Err() != nil || in.limited || len(in.loaded) >= tsFileLimit*7/8 {
 			return

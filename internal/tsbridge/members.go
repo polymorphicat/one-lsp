@@ -59,7 +59,7 @@ type Range = lsproto.Range
 
 type MemberQuery struct {
 	Cache              *CompletionCache
-	ReserveImports     func(BaseImports)
+	ReserveImports     func(ReceiverImports)
 	Method             string
 	At                 Position
 	Offset             int
@@ -89,6 +89,11 @@ type MemberResult struct {
 	// A unique source declaration can seed a second, bounded caller graph.
 	// Never carry a compiler symbol from one program into the next.
 	ReferenceTarget Site
+
+	// In a typed object literal, the selected method defines that object.
+	// Its contextual interface and the other implementations are related
+	// sites. Exclude only this declaration after combining caller batches.
+	OmitDeclaration Site
 
 	// MemberOrder holds the complete list before prefix ranking, only when
 	// typing more of the current property name can reuse the same members.
@@ -164,7 +169,8 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	direct := q.Method == "textDocument/definition" || q.JavaScript && q.Method == "textDocument/references"
 	call := direct && node != nil && node.Parent != nil &&
 		ast.IsCallExpression(node.Parent) && node.Parent.AsCallExpression().Expression == node
-	if !call && !isMember(node) {
+	namespace := q.Method == "textDocument/references" && !q.JavaScript && namespaceFunction(node)
+	if !call && !isMember(node) && !namespace {
 		return out, false
 	}
 	if unresolvedReceiver(ctx, prog, file, node) {
@@ -199,7 +205,12 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	case "textDocument/references":
 		out.ReferenceTarget = referenceTarget(ctx, prog, file, node, host)
 		q.Cache.remember(name, prog.SourceFiles())
-		reply, err := service.ProvideReferences(ctx, &lsproto.ReferenceParams{TextDocument: doc, Position: q.At, Context: &lsproto.ReferenceContext{IncludeDeclaration: q.IncludeDeclaration}}, nil)
+		include := q.IncludeDeclaration
+		if !include && q.ReserveImports == nil && ast.IsDeclarationName(node) && node.Parent.Parent != nil && ast.IsObjectLiteralExpression(node.Parent.Parent) {
+			out.OmitDeclaration = memberSite(host.Converters(), file, node)
+			include = true
+		}
+		reply, err := service.ProvideReferences(ctx, &lsproto.ReferenceParams{TextDocument: doc, Position: q.At, Context: &lsproto.ReferenceContext{IncludeDeclaration: include}}, nil)
 		if err != nil || reply.Locations == nil {
 			return out, false
 		}
@@ -246,11 +257,40 @@ func referenceTarget(ctx context.Context, prog *compiler.Program, file *ast.Sour
 		return Site{}
 	}
 	for _, d := range s.Declarations {
-		if d == nil || d.Parent != first.Parent || !isMember(d.Name()) || d.Name().Text() != node.Text() {
+		if d == nil || d.Parent != first.Parent {
+			return Site{}
+		}
+		id := d.Name()
+		if !(isMember(id) || namespaceFunction(id)) || id.Text() != node.Text() {
 			return Site{}
 		}
 	}
 	return memberSite(host.Converters(), ast.GetSourceFileOfNode(first), first.Name())
+}
+
+// Namespace functions have a plain local declaration but callers use a
+// property access on the exported namespace. Private functions stay local.
+func namespaceFunction(id *ast.Node) bool {
+	if id == nil || !ast.IsIdentifier(id) || id.Parent == nil {
+		return false
+	}
+	d := id.Parent
+	return ast.IsFunctionDeclaration(d) && d.Name() == id &&
+		d.Parent != nil && ast.IsModuleBlock(d.Parent) && ast.GetCombinedModifierFlags(d)&ast.ModifierFlagsExport != 0
+}
+
+// NamespaceFunctionAt separates local functions from exported namespace
+// functions before building a project for a reference query.
+func NamespaceFunctionAt(path, text string, offset int) (ok bool) {
+	if !strings.Contains(text, "namespace") && !strings.Contains(text, "module") {
+		return false
+	}
+	defer func() {
+		if recover() != nil {
+			ok = false
+		}
+	}()
+	return namespaceFunction(astnav.GetTouchingPropertyName(parseBuffer(path, text), offset))
 }
 
 // A missing constructor passed to make<T extends Base>() can cause the

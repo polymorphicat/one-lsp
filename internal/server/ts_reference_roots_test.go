@@ -510,3 +510,147 @@ func TestScriptClosedReferenceByteLimit(t *testing.T) {
 		t.Fatalf("expected five checked callers across byte-bounded programs, got %v", result.Sites)
 	}
 }
+
+func TestScriptClosedReceiverImports(t *testing.T) {
+	const base = "import './busy'; export class Store { keep() {} }"
+	const provider = "import {Store} from '../lib/base'; export class Client extends Store {} export function make() { return new Client() }"
+	const caller = `import {make as create, Client as User} from '../types/client';
+const client = create(); client.keep();
+function run(value: User) { value.keep() }
+function other(client: {keep(): void}) { client.keep() }
+import {Host} from '../types/host';
+class Screen extends Host { show() { this.team.keep() } }`
+	input := map[string]string{"lib/base.ts": base, "types/client.ts": provider}
+	input["types/host.ts"] = "import {Store} from '../lib/base'; export class Host { protected team = new Store() }"
+	var busy strings.Builder
+	for i := range tsFileLimit + 1 {
+		fmt.Fprintf(&busy, "import '../noise/f%d';\n", i)
+		input[fmt.Sprintf("noise/f%d.ts", i)] = "export {}"
+	}
+	input["lib/busy.ts"] = busy.String()
+	input["app/use.ts"] = busy.String() + caller
+	s, _ := createSnapshot(t, input)
+	target := snapshotQuery(s.uri("lib/base.ts"), 0, strings.Index(base, "keep"))
+	got := snapshotRequest(t, s, "textDocument/references", target, 0).([]protocol.Location)
+	if len(got) != 3 {
+		t.Fatalf("expected an imported factory, annotated receiver and inherited field: %v", got)
+	}
+	for i, line := range []uint32{tsFileLimit + 2, tsFileLimit + 3, tsFileLimit + 6} {
+		if got[i].URI != s.uri("app/use.ts") || got[i].Range.Start.Line != line {
+			t.Fatalf("unexpected receiver: %v", got)
+		}
+	}
+}
+
+func TestTypeScriptNamespaceFunctionReferences(t *testing.T) {
+	const library = `export namespace Layout {
+  export function build() { return 1 }
+  export function delegated() { return build() }
+}`
+	const caller = `import { Layout as Style } from '../lib/layout';
+Style.build();
+function unrelated(Style: {build(): void}) { Style.build() }`
+	for _, count := range []int{0, tsFileLimit} {
+		t.Run(fmt.Sprint(count), func(t *testing.T) {
+			root := t.TempDir()
+			for _, dir := range []string{"lib", "app", "test", "noise"} {
+				if err := os.MkdirAll(filepath.Join(root, dir), 0700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write := tsGraphWriter(t, root)
+			for i := range count {
+				write(fmt.Sprintf("noise/file%d.ts", i), "export {}")
+			}
+			target := write("lib/layout.ts", library)
+			write("lib/other.ts", library)
+			write("noise/other.ts", strings.Replace(caller, "layout", "other", 1))
+			app := write("app/main.ts", caller)
+			test := write("test/main.ts", caller)
+			s := tsSession(t, root)
+			s.ctx = t.Context()
+			call := params{Document: document{URI: app}, Position: protocol.Position{Line: 1, Character: 6}}
+			decl := params{Document: document{URI: target}, Position: syntax.Positions([]byte(library))(strings.Index(library, "build"))}
+			local := params{Document: document{URI: target}, Position: syntax.Positions([]byte(library))(strings.LastIndex(library, "build"))}
+			check := func(query params, want bool) {
+				t.Helper()
+				answer, e := s.query(request{Method: "textDocument/references"}, query)
+				if e != nil {
+					t.Fatal(e)
+				}
+				got := answer.([]protocol.Location)
+				if !want && len(got) == 0 {
+					return
+				}
+				expected := map[string]protocol.Position{app: call.Position, test: call.Position, target: local.Position}
+				if !want || len(got) != len(expected) {
+					t.Fatalf("wanted references=%t for %s, got %v", want, query.Document.URI, got)
+				}
+				for _, loc := range got {
+					if at, ok := expected[loc.URI]; !ok || at != loc.Range.Start {
+						t.Fatalf("wrong namespace reference %v", loc)
+					}
+					delete(expected, loc.URI)
+				}
+			}
+			check(call, true)
+			check(decl, true)
+			check(local, true)
+			doc := document{URI: target, Text: "export namespace Layout { function hidden() {} }", Version: 1}
+			s.changeDocument("textDocument/didOpen", params{Document: doc})
+			check(call, false)
+			s.changeDocument("textDocument/didClose", params{Document: doc})
+			check(call, true)
+		})
+	}
+}
+
+func TestTypeScriptObjectLiteralReferences(t *testing.T) {
+	const model = "export interface Box { save(): void }"
+	const objects = `import {Box} from './box';
+const a = <Box>{save() {}};
+const b = <Box>{save() {}};
+const c: Box = {save: () => {}};
+const other = {save() {}};`
+	const caller = "import {Box} from './box'; function submit(b: Box) { b.save() }"
+	for _, count := range []int{0, tsFileLimit} {
+		t.Run(fmt.Sprint(count), func(t *testing.T) {
+			root := t.TempDir()
+			write := tsGraphWriter(t, root)
+			for i := range count {
+				write(fmt.Sprintf("noise%d.ts", i), "export {}")
+			}
+			target := write("box.ts", model)
+			source := write("impl.ts", objects)
+			user := write("use.ts", caller)
+			s := tsSession(t, root)
+			s.ctx = t.Context()
+			for _, line := range []uint32{1, 2, 3} {
+				p := params{Document: document{URI: source}, Position: protocol.Position{Line: line, Character: 17}}
+				for _, include := range []bool{false, true} {
+					p.Context.IncludeDeclaration = include
+					answer, e := s.query(request{Method: "textDocument/references"}, p)
+					if e != nil {
+						t.Fatal(e)
+					}
+					got := answer.([]protocol.Location)
+					want := map[string]map[uint32]bool{target: {0: true}, source: {1: true, 2: true, 3: true}, user: {0: true}}
+					if !include {
+						delete(want[source], line)
+					}
+					for _, loc := range got {
+						if !want[loc.URI][loc.Range.Start.Line] {
+							t.Fatalf("line %d include=%v: unexpected contextual site %v; all %v", line, include, loc, got)
+						}
+						delete(want[loc.URI], loc.Range.Start.Line)
+					}
+					for uri, remaining := range want {
+						if len(remaining) > 0 {
+							t.Fatalf("line %d include=%v: missing %s %v, got %v", line, include, uri, remaining, got)
+						}
+					}
+				}
+			}
+		})
+	}
+}

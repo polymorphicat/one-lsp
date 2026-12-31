@@ -34,26 +34,30 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		return empty, false
 	}
 	at := protocol.Position(q.At)
+	var namespaceCandidate bool
 	if q.Method != "textDocument/completion" {
 		if defs := v.syntax.Definition(uri, at); len(defs) > 0 {
-			// A lexical lookup points at the implementation. An overloaded
-			// call should instead select the signature for these arguments.
-			if q.Method != "textDocument/definition" || len(defs) != 1 {
+			if len(defs) != 1 {
 				return empty, false
 			}
-			if statement, arrow, ok := v.syntax.ECMADefaultRanges(defs[0]); ok {
-				if arrow != (protocol.Range{}) {
-					text := string(v.read(path))
-					if offset, valid := protocol.Offset(text, at); valid && tsbridge.DirectCall(path, text, offset) {
-						statement = arrow
-					}
+			def := defs[0]
+			switch {
+			case q.Method == "textDocument/references" && lang == "typescript" && def.URI == uri:
+				// A locally declared namespace function may have external
+				// callers that the lexical scope alone cannot enumerate.
+				namespaceCandidate = true
+				at = def.Range.Start
+				q.At = tsbridge.Position(at)
+			case q.Method == "textDocument/definition":
+				if result, ok := v.tsDefaultDefinition(path, at, def); ok {
+					return result, true
 				}
-				site := tsbridge.Site{Path: filepath.ToSlash(filePath(defs[0].URI)), Range: tsbridge.Range{
-					Start: tsbridge.Position(statement.Start), End: tsbridge.Position(statement.End),
-				}}
-				return tsbridge.MemberResult{Sites: []tsbridge.Site{site}}, true
-			}
-			if _, overloaded := v.syntax.TSFunction(defs[0]); !overloaded {
+				// A lexical lookup points at the implementation. An overloaded
+				// call should select the signature for these arguments.
+				if _, overloaded := v.syntax.TSFunction(def); !overloaded {
+					return empty, false
+				}
+			default:
 				return empty, false
 			}
 		} else if v.syntax.ConflictingECMAImport(uri, at) {
@@ -64,7 +68,7 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	}
 	text := string(v.read(path))
 	offset, ok := protocol.Offset(text, at)
-	if !ok {
+	if !ok || namespaceCandidate && !tsbridge.NamespaceFunctionAt(path, text, offset) {
 		return empty, false
 	}
 	left := strings.TrimRightFunc(text[:offset], tsIdentifierPart)
@@ -122,6 +126,7 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		return empty, false
 	}
 	if q.Method == "textDocument/references" && in.large && result.ReferenceTarget.Path != "" {
+		q.IncludeDeclaration = q.IncludeDeclaration || result.OmitDeclaration.Path != ""
 		result.Sites = v.tsReferenceBatches(in, q, result)
 		ok = len(result.Sites) > 0
 	}
@@ -129,12 +134,32 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		return empty, false
 	}
 	if q.Method == "textDocument/references" {
+		if selected := result.OmitDeclaration; selected.Path != "" {
+			result.Sites = slices.DeleteFunc(result.Sites, func(site tsbridge.Site) bool { return site == selected })
+		}
 		result.Sites = v.tsProjectReferences(in, result.Sites)
 	}
 	if q.Method == "textDocument/completion" {
 		v.manifest.storeCompletion(rememberTSCompletion(in, name, offset, result), q.Cache != nil)
 	}
 	return result, true
+}
+
+func (v *typeView) tsDefaultDefinition(path string, at protocol.Position, def protocol.Location) (tsbridge.MemberResult, bool) {
+	statement, arrow, ok := v.syntax.ECMADefaultRanges(def)
+	if !ok {
+		return tsbridge.MemberResult{}, false
+	}
+	if arrow != (protocol.Range{}) {
+		text := string(v.read(path))
+		if offset, valid := protocol.Offset(text, at); valid && tsbridge.DirectCall(path, text, offset) {
+			statement = arrow
+		}
+	}
+	site := tsbridge.Site{Path: filepath.ToSlash(filePath(def.URI)), Range: tsbridge.Range{
+		Start: tsbridge.Position(statement.Start), End: tsbridge.Position(statement.End),
+	}}
+	return tsbridge.MemberResult{Sites: []tsbridge.Site{site}}, true
 }
 
 // Share one bounded parse cache across interactive queries in this session.
