@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
-	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
 const (
@@ -21,35 +20,6 @@ func pythonChild(spec, name string) string {
 		return spec + name
 	}
 	return spec + "." + name
-}
-
-// Only a literal __all__ gives us a complete list of public names. An unknown
-// list disables star expansion, while explicit from-imports are unaffected.
-func (b *builder) pyAll(rhs *ts.Node) {
-	b.py.all = make(map[string]bool)
-	if rhs == nil || rhs.Kind() != "tuple" && rhs.Kind() != "list" || rhs.NamedChildCount() > 4096 {
-		return
-	}
-	names := make(map[string]bool)
-	for i := uint(0); i < rhs.NamedChildCount(); i++ {
-		n := rhs.NamedChild(i)
-		if n.IsExtra() {
-			continue
-		}
-		text := b.text(n)
-		if n.Kind() != "string" || len(text) < 3 || text[0] != text[len(text)-1] || (text[0] != '\'' && text[0] != '"') || strings.ContainsAny(text[1:len(text)-1], "\\'\"") {
-			return
-		}
-		names[text[1:len(text)-1]] = true
-	}
-	b.py.all = names
-}
-
-func (p *pyFile) public(name string) bool {
-	if p.all != nil {
-		return p.all[name]
-	}
-	return !strings.HasPrefix(name, "_")
 }
 
 func (b *builder) bindPython(u use, t binding, ok bool) (binding, bool) {
@@ -134,7 +104,7 @@ func (q *pyLookup) export(f *file, name string) pyDecl {
 	for i := len(f.py.stars) - 1; i >= 0 && q.budget > 0; i-- {
 		q.budget--
 		dep := q.imported(f, f.py.stars[i])
-		if dep != nil && dep.py != nil && dep.py.public(name) {
+		if dep != nil && dep.py != nil && q.exportLists(dep, nil).public(name) {
 			if d := q.export(dep, name); d.file != nil {
 				return d
 			}

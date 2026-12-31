@@ -14,7 +14,7 @@ type pyFile struct {
 	externalNames [8]uint64
 	paths         map[protocol.Range]pyPath
 	stars         []string
-	all           map[string]bool
+	all           *pyExports
 	classes       map[protocol.Range]pyClass
 	returns       map[protocol.Range]binding
 	signatures    map[protocol.Range]pySignature

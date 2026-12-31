@@ -44,6 +44,12 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			b.alias(s, id, original, target)
 			if s == b.top {
 				b.exports[b.text(id)] = target
+				if b.text(id) == "__all__" {
+					b.py.all = &pyExports{}
+					if target.name == "__all__" {
+						b.py.all = &pyExports{names: make(map[string]bool), sources: []binding{target}}
+					}
+				}
 			}
 		}
 		return
@@ -145,6 +151,14 @@ func (b *builder) python(n *ts.Node, s *scope) {
 	case "list_comprehension", "set_comprehension", "dictionary_comprehension", "generator_expression":
 		b.pyComprehension(n, s)
 		return
+	case "augmented_assignment":
+		if s == b.top && b.text(n.ChildByFieldName("left")) == "__all__" {
+			if b.text(n.ChildByFieldName("operator")) == "+=" {
+				b.pyAll(n.ChildByFieldName("right"), true)
+			} else {
+				b.py.all = &pyExports{}
+			}
+		}
 	case "assignment":
 		id := n.ChildByFieldName("left")
 		if id != nil && id.Kind() != "identifier" {
@@ -158,7 +172,7 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			if s == b.top {
 				delete(s.names, pyFactory+b.text(id))
 				if b.text(id) == "__all__" {
-					b.pyAll(n.ChildByFieldName("right"))
+					b.pyAll(n.ChildByFieldName("right"), false)
 				}
 			}
 			if b.pyCursor == nil && !n.HasError() {

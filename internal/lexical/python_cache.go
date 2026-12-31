@@ -8,9 +8,15 @@ import (
 
 func (p *pyFile) size() uint64 {
 	n := footprint.Size[pyFile]() + footprint.Entries(p.signatures) + footprint.Entries(p.locals) + footprint.Slice(p.literals)
-	n += footprint.Entries(p.paths) + footprint.Entries(p.all) + footprint.Strings(p.stars)
-	for name := range p.all {
-		n += uint64(len(name))
+	n += footprint.Entries(p.paths) + footprint.Strings(p.stars)
+	if list := p.all; list != nil {
+		n += footprint.Size[pyExports]() + footprint.Entries(list.names) + footprint.Slice(list.sources)
+		for name := range list.names {
+			n += uint64(len(name))
+		}
+		for _, src := range list.sources {
+			n += uint64(len(src.module) + len(src.name))
+		}
 	}
 	for _, path := range p.paths {
 		n += uint64(len(path.root.module)+len(path.root.name)) + footprint.Strings(path.steps)
@@ -50,9 +56,16 @@ func (p *pyFile) size() uint64 {
 func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 	e.Strings(p.stars)
 	e.Bool(p.all != nil)
-	e.Count(len(p.all))
-	for name := range p.all {
-		e.Text(name)
+	if list := p.all; list != nil {
+		e.Bool(list.names != nil)
+		e.Count(len(list.names))
+		for name := range list.names {
+			e.Text(name)
+		}
+		e.Count(len(list.sources))
+		for _, src := range list.sources {
+			write(src)
+		}
 	}
 	e.Count(len(p.paths))
 	for span, path := range p.paths {
@@ -126,14 +139,19 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 func restorePython(d *indexcache.Decoder, read func() binding) *pyFile {
 	p := newPythonFile()
 	p.stars = d.Strings()
-	hasAll := d.Bool()
-	if hasAll {
-		p.all = make(map[string]bool)
-	}
-	for range d.Count(1) {
-		name := d.Text()
-		if hasAll {
-			p.all[name] = true
+	if d.Bool() {
+		p.all = &pyExports{}
+		if d.Bool() {
+			p.all.names = make(map[string]bool)
+		}
+		for range d.Count(1) {
+			name := d.Text()
+			if p.all.names != nil {
+				p.all.names[name] = true
+			}
+		}
+		for range d.Count(6) {
+			p.all.sources = append(p.all.sources, read())
 		}
 	}
 	for range d.Count(11) {

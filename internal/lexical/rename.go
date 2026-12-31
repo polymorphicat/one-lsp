@@ -102,7 +102,7 @@ func (idx *Index) checkDeclaration(f *file, span protocol.Range, name string) er
 		if f.py.fieldName(span) != "" {
 			return fmt.Errorf("cannot verify dynamic references to a Python class member")
 		}
-		if f.py.all != nil && (len(f.py.all) == 0 || f.py.all[name]) && f.exports[name].span == span {
+		if list := f.py.all; list != nil && (list.names == nil || list.names[name] || len(list.sources) != 0) && f.exports[name].span == span {
 			return fmt.Errorf("cannot safely rename names listed in __all__")
 		}
 	}

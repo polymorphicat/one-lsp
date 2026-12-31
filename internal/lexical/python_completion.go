@@ -188,8 +188,9 @@ func (q *pyLookup) moduleNames(f *file, seen map[*file]bool, add func(string)) {
 	}
 	for _, spec := range f.py.stars {
 		dep := q.imported(f, spec)
+		lists := q.exportLists(dep, nil)
 		q.moduleNames(dep, seen, func(name string) {
-			if dep.py.public(name) {
+			if lists.public(name) {
 				add(name)
 			}
 		})
