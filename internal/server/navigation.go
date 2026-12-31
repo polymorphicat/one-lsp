@@ -21,7 +21,7 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 		load = &loadQuery{
 			work: workDone{token: p.WorkDoneToken, send: s.onWork}, ctx: s.ctx, manifest: s.manifest,
 			goIndex: s.goIndex, jvm: s.index, syntax: s.syntax,
-			peek: candidateReader(), read: func(path string) { s.reload(fileURI(path)) }, progress: s.progress,
+			symbolQuery: p.Query, peek: candidateReader(), read: func(path string) { s.reload(fileURI(path)) }, progress: s.progress,
 		}
 		defer load.finish(s.cache.Flush)
 		s.prepare(load, req.Method, uri, p.Item.URI, p.Position)
