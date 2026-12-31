@@ -230,19 +230,13 @@ func (b *builder) bind(u use) (binding, bool) {
 		u.member = ""
 	}
 	t, ok := u.scope.lookup(u.name)
+	if b.py != nil {
+		return b.bindPython(u, t, ok)
+	}
 	if ok {
 		if u.member != "" {
 			switch {
 			case t.name == "*" || t.name == commonDefault:
-				t.name = u.member
-			case b.lang == "python" && t.module == "":
-				if _, typed := b.py.locals[t.span]; !typed {
-					return binding{}, false
-				}
-				return binding{module: pythonMember, name: u.member, span: t.span}, true
-			case b.lang == "python" && t.module != "" && t.name != "":
-				// from pkg import submodule as alias; alias.member()
-				t.module += "." + t.name
 				t.name = u.member
 			case t.module == qualified:
 				t.name += "." + u.member

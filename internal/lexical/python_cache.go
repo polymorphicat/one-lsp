@@ -3,10 +3,18 @@ package lexical
 import (
 	"github.com/polymorphicat/one-lsp/internal/footprint"
 	"github.com/polymorphicat/one-lsp/internal/indexcache"
+	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
 func (p *pyFile) size() uint64 {
 	n := footprint.Size[pyFile]() + footprint.Entries(p.signatures) + footprint.Entries(p.locals) + footprint.Slice(p.literals)
+	n += footprint.Entries(p.paths) + footprint.Entries(p.all) + footprint.Strings(p.stars)
+	for name := range p.all {
+		n += uint64(len(name))
+	}
+	for _, path := range p.paths {
+		n += uint64(len(path.root.module)+len(path.root.name)) + footprint.Strings(path.steps)
+	}
 	n += footprint.Slice(p.conflicts)
 	for _, c := range p.conflicts {
 		n += uint64(len(c.annotation) + len(c.got))
@@ -40,6 +48,18 @@ func (p *pyFile) size() uint64 {
 }
 
 func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
+	e.Strings(p.stars)
+	e.Bool(p.all != nil)
+	e.Count(len(p.all))
+	for name := range p.all {
+		e.Text(name)
+	}
+	e.Count(len(p.paths))
+	for span, path := range p.paths {
+		e.Range(span)
+		write(path.root)
+		e.Strings(path.steps)
+	}
 	e.Count(len(p.classes))
 	for id, class := range p.classes {
 		e.Range(id)
@@ -53,6 +73,8 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 			e.Text(m.name)
 			e.Int(m.kind)
 			write(m.typ)
+			e.Range(m.span)
+			e.Int(int(m.receiver))
 		}
 	}
 	e.Count(len(p.returns))
@@ -78,6 +100,7 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 		e.Range(id)
 		write(v.owner)
 		e.Bool(v.optional)
+		e.Bool(v.self)
 		e.Count(len(v.narrowed))
 		for _, span := range v.narrowed {
 			e.Range(span)
@@ -102,14 +125,32 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 
 func restorePython(d *indexcache.Decoder, read func() binding) *pyFile {
 	p := newPythonFile()
+	p.stars = d.Strings()
+	hasAll := d.Bool()
+	if hasAll {
+		p.all = make(map[string]bool)
+	}
+	for range d.Count(1) {
+		name := d.Text()
+		if hasAll {
+			p.all[name] = true
+		}
+	}
+	for range d.Count(11) {
+		if p.paths == nil {
+			p.paths = make(map[protocol.Range]pyPath)
+		}
+		span := d.Range()
+		p.paths[span] = pyPath{root: read(), steps: d.Strings()}
+	}
 	for range d.Count(7) {
 		id := d.Range()
 		class := pyClass{name: d.Text()}
 		for range d.Count(6) {
 			class.bases = append(class.bases, read())
 		}
-		for range d.Count(8) {
-			class.members = append(class.members, pyMember{d.Text(), d.Int(), read()})
+		for range d.Count(12) {
+			class.members = append(class.members, pyMember{name: d.Text(), kind: d.Int(), typ: read(), span: d.Range(), receiver: pyReceiver(d.Int())})
 		}
 		p.classes[id] = class
 	}
@@ -127,7 +168,7 @@ func restorePython(d *indexcache.Decoder, read func() binding) *pyFile {
 	}
 	for range d.Count(12) {
 		id := d.Range()
-		local := pyLocal{owner: read(), optional: d.Bool()}
+		local := pyLocal{owner: read(), optional: d.Bool(), self: d.Bool()}
 		for range d.Count(4) {
 			local.narrowed = append(local.narrowed, d.Range())
 		}

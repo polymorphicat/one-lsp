@@ -206,6 +206,7 @@ type builder struct {
 	phpQuery    *phpRequest
 	pyCursor    *protocol.Position
 	pyReturn    pyHint
+	pyExits     int
 	pyPaths     map[protocol.Range]pyPath
 	cReceivers  map[protocol.Range]string
 	guard       *renameGuard
@@ -320,6 +321,9 @@ func (idx *Index) finish(uri string, b *builder) {
 		}
 		f.refs = append(f.refs, ref{u.span, target})
 	}
+	if f.py != nil {
+		f.py.paths = b.pyPaths
+	}
 	idx.install(uri, f)
 }
 
@@ -352,11 +356,18 @@ func (idx *Index) Symbols(uri, query string) []protocol.SymbolInfo {
 	out := []protocol.SymbolInfo{}
 	query = strings.ToLower(query)
 	add := func(f *file) {
+		start := len(out)
 		for _, sym := range f.outline {
 			if query == "" || strings.Contains(strings.ToLower(sym.name), query) {
 				out = append(out, protocol.SymbolInfo{Name: sym.name, Kind: sym.kind,
 					Location: protocol.Location{URI: f.uri, Range: sym.span}})
 			}
+		}
+		if f.py != nil && len(f.py.classes) > 0 {
+			out = f.appendPythonMembers(out, query)
+			slices.SortFunc(out[start:], func(a, b protocol.SymbolInfo) int {
+				return protocol.Compare(a.Location.Range.Start, b.Location.Range.Start)
+			})
 		}
 	}
 	if uri != "" {
@@ -490,6 +501,10 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 	}
 	contains := func(loc protocol.Location) bool { return loc == defs[0] || linked != nil && linked[loc] }
 	lookup := nativeLookup{Index: idx}
+	var pythonNames map[string]bool
+	if dst != nil && dst.py != nil {
+		pythonNames = idx.pythonSpellings(defs[0], related)
+	}
 	var nativeNames []string
 	for path, f := range idx.files {
 		if local && uri != f.uri || !related(path) {
@@ -523,6 +538,9 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 				continue
 			}
 			if r.target.module == dartName && leaf != "" && dartLeaf(r.target.name) != leaf {
+				continue
+			}
+			if pythonNames != nil && r.target.module != "" && !pythonNames[r.target.name] {
 				continue
 			}
 			// Lua preserves the exported leaf across table and module aliases.
