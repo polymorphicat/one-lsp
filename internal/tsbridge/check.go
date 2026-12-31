@@ -110,8 +110,8 @@ func programOptions(roots []string, config string, js bool, files *FileSet, read
 		view.optionsOnly = false
 		if parsed != nil {
 			opts = parsed.CompilerOptions()
-			if ambient {
-				roots = append(roots, files.declarationRoots(roots[0], parsed.FileNames())...)
+			if ambient || !interactive && !js {
+				roots = append(roots, files.declarationRoots(roots[0], parsed)...)
 			}
 		}
 		if len(errs) > 0 || parsed == nil || len(parsed.GetConfigFileParsingDiagnostics()) != 0 {
