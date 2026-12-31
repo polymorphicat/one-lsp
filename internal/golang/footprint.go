@@ -53,7 +53,7 @@ func (c *checked) estimate() uint64 {
 	}
 	for path, u := range c.files {
 		n += footprint.Size[unit]() + footprint.Size[token.File]() + uint64(len(path))
-		n += footprint.Slice(u.problems) + footprint.Entries(u.instances)
+		n += footprint.Slice(u.problems) + footprint.Entries(u.signatures)
 		for _, d := range u.problems {
 			n += uint64(len(d.Message))
 		}

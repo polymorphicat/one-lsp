@@ -41,7 +41,7 @@ func (idx *Index) Hover(uri string, p protocol.Position) *protocol.Hover {
 		prefix = pkg.Path() + "\n\n"
 	}
 	var description string
-	if sig := u.instances[b.span.Start]; sig != nil {
+	if sig := u.signatures[b.span.Start]; sig != nil {
 		instantiated := strings.TrimPrefix(types.TypeString(sig, u.qualify), "func")
 		description = "func " + b.obj.Name() + instantiated + " // " + types.TypeString(b.obj.Type(), u.qualify)
 	} else {

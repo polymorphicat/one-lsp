@@ -23,16 +23,26 @@ type binding struct {
 }
 
 type unit struct {
-	// Keep generic declaration identity in refs. Only instantiated functions
-	// need an extra signature, and the go/types AST can still be discarded.
-	instances map[protocol.Position]*types.Signature
-	owner     *types.Package
-	problems  []protocol.Diagnostic
-	file      *token.File
-	cols      corrections
-	refs      []binding
-	imports   []importSite
+	// Preserve declaration identity in refs, keeping a separate signature
+	// only for generic instantiations and explicit method expressions.
+	signatures map[protocol.Position]*types.Signature
+	owner      *types.Package
+	problems   []protocol.Diagnostic
+	file       *token.File
+	cols       corrections
+	refs       []binding
+	imports    []importSite
 }
+
+func (u *unit) recordSignature(pos protocol.Position, t types.Type) {
+	if sig, ok := t.(*types.Signature); ok {
+		if u.signatures == nil {
+			u.signatures = make(map[protocol.Position]*types.Signature)
+		}
+		u.signatures[pos] = sig
+	}
+}
+
 type importSite struct {
 	span   protocol.Range
 	target protocol.Location
@@ -304,6 +314,7 @@ func (idx *Index) load(dir, path, root string, v variant) *checked {
 	if local {
 		info.Uses = map[*ast.Ident]types.Object{}
 		info.Instances = map[*ast.Ident]types.Instance{}
+		info.Selections = map[*ast.SelectorExpr]*types.Selection{}
 		info.Implicits = map[ast.Node]types.Object{}
 	}
 	if local {
@@ -336,8 +347,14 @@ func (idx *Index) load(dir, path, root string, v variant) *checked {
 			u.owner = c.pkg
 			u.bindImports(file, &info, locations)
 			ast.Inspect(file, func(n ast.Node) bool {
-				if call, ok := n.(*ast.CallExpr); ok {
-					calls[baseName(call.Fun)] = true
+				switch expr := n.(type) {
+				case *ast.CallExpr:
+					calls[baseName(expr.Fun)] = true
+				case *ast.SelectorExpr:
+					if sel := info.Selections[expr]; sel != nil && sel.Kind() == types.MethodExpr {
+						// T.M takes an explicit T even when M is promoted.
+						u.recordSignature(u.cols.position(u.file, expr.Sel.Pos()), sel.Type())
+					}
 				}
 				return true
 			})
@@ -356,12 +373,7 @@ func (idx *Index) load(dir, path, root string, v variant) *checked {
 		if u != nil && (v != internalTest || (src != nil && src.variant == internalTest)) {
 			span := u.cols.span(tf, id)
 			u.refs = append(u.refs, binding{span, obj, decl, calls[id]})
-			if sig, ok := info.Instances[id].Type.(*types.Signature); ok {
-				if u.instances == nil {
-					u.instances = make(map[protocol.Position]*types.Signature)
-				}
-				u.instances[span.Start] = sig
-			}
+			u.recordSignature(span.Start, info.Instances[id].Type)
 		}
 	}
 	for id, obj := range info.Defs {
@@ -409,7 +421,7 @@ func (u *unit) qualify(p *types.Package) string {
 }
 
 func (u *unit) typeOf(b *binding) types.Type {
-	if sig := u.instances[b.span.Start]; sig != nil {
+	if sig := u.signatures[b.span.Start]; sig != nil {
 		return sig
 	}
 	return b.obj.Type()

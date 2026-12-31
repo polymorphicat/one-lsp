@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/format"
 	"go/parser"
+	"go/scanner"
 	"go/token"
 	"go/types"
 	"strings"
@@ -105,14 +106,16 @@ func (idx *Index) SignatureHelp(uri string, p protocol.Position) any {
 		return nil
 	}
 	active := 0
-	for i, arg := range call.Args {
+	for i := len(call.Args) - 1; i >= 0; i-- {
+		arg := call.Args[i]
 		if cursor < arg.Pos() {
-			break
+			continue
 		}
 		active = i
-		if cursor > arg.End() && bytes.Contains(data[tf.Offset(arg.End()):off], []byte(",")) {
+		if cursor > arg.End() && followsComma(data[tf.Offset(arg.End()):off]) {
 			active++
 		}
+		break
 	}
 	params := []map[string]string{}
 	for i := 0; i < sig.Params().Len(); i++ {
@@ -128,6 +131,18 @@ func (idx *Index) SignatureHelp(uri string, p protocol.Position) any {
 	}
 	label := id.Name + strings.TrimPrefix(types.TypeString(sig, u.qualify), "func")
 	return map[string]any{"signatures": []any{map[string]any{"label": label, "parameters": params}}, "activeSignature": 0, "activeParameter": max(0, min(active, len(params)-1))}
+}
+
+// Only the gap after the nearest argument matters. A comma in a comment
+// does not advance the active parameter.
+func followsComma(gap []byte) bool {
+	if !bytes.ContainsRune(gap, '/') {
+		return bytes.ContainsRune(gap, ',')
+	}
+	var s scanner.Scanner
+	s.Init(token.NewFileSet().AddFile("", -1, len(gap)), gap, func(token.Position, string) {}, 0)
+	_, tok, _ := s.Scan()
+	return tok == token.COMMA
 }
 
 func Format(text string) []protocol.TextEdit {
