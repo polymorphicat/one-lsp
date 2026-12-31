@@ -72,6 +72,9 @@ func fileKey(path string, data []byte) indexcache.Key {
 		if id == "shellscript" {
 			ns = "shellscript-v3:" // ShellCheck source hints and declaration bindings
 		}
+		if id == "zig" {
+			ns = "zig-v1:" // source-relative container and result paths
+		}
 		if id == "rust" {
 			ns = "rust-v4:" // grouped module imports and macro field tokens
 		}

@@ -87,6 +87,9 @@ func (idx *Index) install(uri string, f *file) {
 	if f.php != nil {
 		f.bytes += f.php.size()
 	}
+	if f.zig != nil {
+		f.bytes += f.zig.size()
+	}
 	f.bytes += footprint.Slice([]protocol.Diagnostic(f.problems))
 	f.bytes += footprint.Slice(f.nativeEvents)
 	for _, e := range f.nativeEvents {
@@ -180,6 +183,7 @@ type symbol struct {
 	span protocol.Range
 }
 type file struct {
+	zig            *zigFile
 	c              *cFile
 	cs             *csFile
 	py             *pyFile

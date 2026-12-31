@@ -113,6 +113,8 @@ func Grammar(path string) *ts.Language {
 
 func (b *builder) scan(root *ts.Node) {
 	switch b.lang {
+	case "zig":
+		b.scanZig(root)
 	case "cmake":
 		b.cmake(root, b.top)
 		if b.cmakeTarget != "" && b.cmakeTarget != ambiguous {

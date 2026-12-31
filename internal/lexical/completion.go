@@ -73,6 +73,11 @@ func (idx *Index) CompleteWithImports(uri, text string, at protocol.Position, lo
 		f = b.file
 	}
 	items := suggestions{prefix: prefix, seen: map[string]bool{}}
+	if f.zig != nil && member {
+		b.uri, b.dir = f.uri, f.dir
+		idx.suggestZig(b.file, at, &items, load)
+		return items.sorted()
+	}
 	if b.phpQuery != nil && (member || b.phpQuery.owner != "") {
 		idx.suggestPHP(f, b, &items, load)
 		return items.sorted()

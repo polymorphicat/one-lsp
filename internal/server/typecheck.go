@@ -67,6 +67,11 @@ func (s *typeView) diagnostics(uri string) (protocol.Check, []protocol.Diagnosti
 	}
 	lang := sourceLanguage(path)
 	switch lang {
+	case "zig":
+		if s.syntax.Partial(uri) {
+			return protocol.Check{}, nil, false
+		}
+		return protocol.Check{State: "incomplete", Engine: "one-lsp-zig", Reason: "zigScalarLiterals"}, s.syntax.ZigProblems(s.ctx, uri), true
 	case "php":
 		if s.syntax.Partial(uri) {
 			return protocol.Check{}, nil, false

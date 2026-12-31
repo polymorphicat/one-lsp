@@ -255,7 +255,7 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 	case "lexical":
 		q.load(path)
 		switch lexical.Family(path) {
-		case "rust", "ecma", "python":
+		case "rust", "ecma", "python", "zig":
 			q.syntax.FollowImport(path, at, q.load)
 			return
 		}
@@ -319,6 +319,9 @@ func (q *loadQuery) goImportDir(root string, includeTests bool) {
 // may additionally discover an external JVM classpath.
 func (q *loadQuery) diagnosticInputs(path string, at protocol.Position) {
 	switch sourceLanguage(path) {
+	case "zig":
+		q.load(path)
+		q.syntax.ZigInputs(path, q.load)
 	case "csharp", "php":
 		q.load(path)
 		names, includes := q.syntax.LiteralCallInputs(path)

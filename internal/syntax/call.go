@@ -59,19 +59,26 @@ func Call(src []byte, grammar *ts.Language, p protocol.Position) (protocol.Posit
 	found := false
 	AtNode(src, grammar, off-1, func(n *ts.Node) {
 		for ; n != nil; n = n.Parent() {
+			parent := n.Parent()
 			switch n.Kind() {
 			case "arguments", "argument_list", "value_arguments":
+				if n.ChildCount() == 0 || n.Child(0).Kind() != "(" {
+					return
+				}
+			case "call_expression":
+				// Zig includes the opening parenthesis and arguments directly
+				// under the call. Other grammars wrap them in an argument list.
+				if n.ChildCount() < 2 || n.Child(1).Kind() != "(" || int(n.Child(1).EndByte()) > off {
+					continue
+				}
+				parent = n
 			default:
 				continue
-			}
-			if n.ChildCount() == 0 || n.Child(0).Kind() != "(" {
-				return
 			}
 			last := n.Child(n.ChildCount() - 1)
 			if last.Kind() == ")" && !last.IsMissing() && int(last.EndByte()) <= off {
 				continue
 			}
-			parent := n.Parent()
 			if parent == nil {
 				return
 			}
@@ -143,6 +150,10 @@ func SignatureAt(src []byte, grammar *ts.Language, p protocol.Position) *Signatu
 				switch child.Kind() {
 				case "function_value_parameters":
 					params = child
+				case "parameters":
+					if params == nil {
+						params = child
+					}
 				case "function_body":
 					body = child
 				}

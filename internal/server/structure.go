@@ -123,6 +123,9 @@ func (s *session) sourceSignature(uri string, at protocol.Position) *syntax.Sign
 	if sig != nil && sourceLanguage(filePath(uri)) == "typescript" && !s.staticTSSignature(uri, at, defs[0], sig) {
 		return nil
 	}
+	if sig != nil && len(sig.Parameters) > 0 && sourceLanguage(filePath(uri)) == "zig" && s.syntax.ZigBoundMethod(uri, at) {
+		sig.Parameters = sig.Parameters[1:]
+	}
 	return sig
 }
 
