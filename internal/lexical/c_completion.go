@@ -83,7 +83,7 @@ func (idx *Index) CCompletion(ctx context.Context, uri, text string, at protocol
 	if p.SetLanguage(Grammar("unit.c")) != nil {
 		return nil, false
 	}
-	tree, src := parseActiveC(p, src)
+	tree, src := idx.parseTree(p, src, "c")
 	if tree == nil {
 		return nil, false
 	}
@@ -100,7 +100,7 @@ func (idx *Index) CCompletion(ctx context.Context, uri, text string, at protocol
 		if ctx != nil && ctx.Err() != nil {
 			return nil, true
 		}
-		header, data := parseActiveC(p, data)
+		header, data := idx.parseTree(p, data, "c")
 		if header == nil {
 			return nil, false
 		}

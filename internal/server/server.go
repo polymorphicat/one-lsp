@@ -53,6 +53,7 @@ type params struct {
 		} `json:"workspace"`
 	} `json:"capabilities"`
 	Options struct {
+		FallbackFlags      []string            `json:"fallbackFlags"`
 		ReferenceCoverage  int                 `json:"referenceCoverageVersion"`
 		Revision           string              `json:"snapshotRevision"`
 		SnapshotRoot       string              `json:"snapshotRootUri"`

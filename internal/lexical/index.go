@@ -19,6 +19,7 @@ import (
 )
 
 type Index struct {
+	native        *nativeFlags
 	guard         *renameGuard
 	manifestKnown func(string) bool
 	includePaths  map[string][]string
@@ -256,13 +257,7 @@ func (idx *Index) scanTreeAt(path string, src []byte, cursor *protocol.Position)
 	if err := p.SetLanguage(lang); err != nil {
 		return nil, err
 	}
-	var tree *ts.Tree
-	active := src
-	if Language(path) == "c" {
-		tree, active = parseActiveC(p, src)
-	} else {
-		tree = p.Parse(src, nil)
-	}
+	tree, active := idx.parseTree(p, src, Language(path))
 	if tree == nil {
 		return nil, fmt.Errorf("could not parse %s", path)
 	}
@@ -297,9 +292,11 @@ func (idx *Index) scanTreeAt(path string, src []byte, cursor *protocol.Position)
 					f.partial = tree.RootNode().HasError()
 				} else {
 					b.uses = nil
+					b.refs = nil
 				}
 			} else {
 				b.uses = nil
+				b.refs = nil
 			}
 		}
 	}

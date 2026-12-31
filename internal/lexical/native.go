@@ -109,6 +109,10 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 				}
 			}
 			b.define(id, decl, kind, exp)
+			if b.c != nil && decl == b.top && exp != "" && unknownNativeCondition(n, b.src, nil) {
+				b.exports[exp] = binding{module: ambiguous}
+				decl.put(exp, b.exports[exp])
+			}
 			if ns != "" && exp != "" {
 				b.top.put(exp, b.exports[exp])
 			}

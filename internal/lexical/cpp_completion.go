@@ -180,7 +180,7 @@ func (q *cppCompletion) parse(u *cppUnit) *ts.Node {
 		if len(q.annotations) > 0 {
 			src = q.mask(u.src)
 		}
-		u.tree = p.Parse(src, nil)
+		u.tree, _ = q.parseTree(p, src, "cpp")
 		if u.tree == nil {
 			return nil
 		}

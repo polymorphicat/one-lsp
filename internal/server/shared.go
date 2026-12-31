@@ -79,6 +79,7 @@ func (w *workspace) close() {
 }
 
 func (w *workspace) indexDisk(uri string, data []byte, key indexcache.Key) (protocol.ParseState, error) {
+	key = w.syntax.NativeCacheKey(filePath(uri), key)
 	// A tag-excluded file cannot borrow another session's selected scan.
 	if w.pool != nil && language(filePath(uri)) == "go" && !w.goIndex.Selected(filePath(uri), data) {
 		w.release(uri)

@@ -126,6 +126,9 @@ func (b *builder) nativeMacro(n *ts.Node) {
 			}
 		}
 	}
+	if b.c != nil && b.exports[key].module == "" && unknownNativeCondition(n, b.src, nil) {
+		b.exports[key] = binding{module: conditionalMacro, name: key}
+	}
 	b.top.put(key, b.exports[key])
 }
 
@@ -224,6 +227,9 @@ func (idx nativeLookup) namespaceAt(f *file, line uint32) string {
 
 func (idx nativeLookup) nativeDefinitions(f *file, t binding, visible int) []protocol.Location {
 	if t.module == conditionalMacro {
+		if f.lang == "c" {
+			return nil
+		}
 		return macroAlternatives(f, t.name)
 	}
 	if t.module != included {
@@ -240,6 +246,9 @@ func (idx nativeLookup) nativeDefinitions(f *file, t binding, visible int) []pro
 					}
 					switch found.module {
 					case conditionalMacro:
+						if f.lang == "c" {
+							return nil
+						}
 						out = macroAlternatives(h, name)
 					case "":
 						out = []protocol.Location{{URI: h.uri, Range: found.span}}

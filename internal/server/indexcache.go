@@ -85,7 +85,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "native-v4:" + id + ":" // include bodies of overloaded operators
 		}
 		if id == "c" {
-			ns = "native-v8:c:" // C declaration order, tag namespaces and active branches
+			ns = "native-v9:c:" // C declaration order, tag namespaces and active branches
 		}
 		if id == "python" {
 			ns = "python-v5:" // class members, receiver paths and package re-exports
@@ -149,7 +149,7 @@ func (w *workspace) persist(uri string, state protocol.ParseState, key indexcach
 	if strings.HasSuffix(uri, ".go") {
 		w.goIndex.Save(uri, state, w.cache, key)
 	} else if language(filePath(uri)) == "lexical" {
-		w.syntax.Save(uri, w.cache, key)
+		w.syntax.Save(uri, w.cache, w.syntax.NativeCacheKey(filePath(uri), key))
 	} else {
 		w.index.Save(uri, w.cache, key)
 	}

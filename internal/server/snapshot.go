@@ -242,6 +242,10 @@ func (s *snapshot) initialize(ctx context.Context, p params) (any, *rpcError) {
 		root: root, handle: dir, source: dir.FS(), syntax: lexical.New(root),
 		goIndex: golang.NewSnapshot(), jvm: jvm.New(), open: map[string]int{}, disk: map[string]bool{},
 	}
+	if err := next.syntax.SetFallbackFlags(p.Options.FallbackFlags); err != nil {
+		dir.Close()
+		return nil, &rpcError{-32602, err.Error()}
+	}
 	if next.manifest.lazy() {
 		next.syntax.SetManifest(next.manifest.known)
 	}

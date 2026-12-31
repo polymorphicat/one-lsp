@@ -1,0 +1,122 @@
+package lexical
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/polymorphicat/one-lsp/internal/indexcache"
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+)
+
+func TestNativeFallbackFlags(t *testing.T) {
+	const branches = "#ifdef FEATURE\nint pick(int);\n#else\nint pick(double);\n#endif\n"
+	const macro = "#ifdef FEATURE\n#define pick(x) (x)\n#else\n#define pick(x) (x + 1)\n#endif\n"
+	const braces = "#ifndef API_H\n#define API_H\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint pick(int);\n#ifdef __cplusplus\n}\n#endif\n#endif\n"
+	for _, tc := range []struct {
+		name, lang, header string
+		flags              []string
+		line               int
+	}{
+		{"defined even if zero", "c", branches, []string{"-DFEATURE=0"}, 1},
+		{"last definition", "c", branches, []string{"-UFEATURE", "-D", "FEATURE"}, 1},
+		{"last undefinition", "c", branches, []string{"-DFEATURE", "-U", "FEATURE"}, 3},
+		{"cpp disabled", "cpp", branches, []string{"-UFEATURE"}, 3},
+		{"preprocessor braces", "c", braces, []string{"-U__cplusplus"}, 5},
+		{"explicit macro", "c", macro, []string{"-UFEATURE"}, 3},
+		{"unknown alternatives", "c", macro, nil, -1},
+		{"unknown declaration", "c", "#ifdef FEATURE\nint pick(int);\n#endif\n", nil, -1},
+		{"unknown value", "c", "#if FEATURE\nint pick(int);\n#else\nint pick(double);\n#endif\n", []string{"-DFEATURE=other"}, -1},
+		{"known and unknown", "c", "#if defined(DISABLED) && UNKNOWN\nint pick(double);\n#elif FLAG || UNKNOWN\nint pick(int);\n#endif\n", []string{"-DFLAG=1", "-UDISABLED"}, 3},
+		{"nested", "c", "#if !defined(DISABLED) && (defined(FEATURE) || defined(OTHER))\n#if STATUS\nint pick(int);\n#else\nint pick(double);\n#endif\n#endif\n", []string{"-DFEATURE", "-DSTATUS=0", "-UDISABLED"}, 4},
+		{"local values", "c", "#define FEATURE 1\n#if FEATURE\nint pick(int);\n#else\nint pick(double);\n#endif\n", nil, 2},
+		{"local undefined", "c", "#undef FEATURE\nint other;\n" + branches, []string{"-DFEATURE"}, 5},
+		{"local redefinition", "c", "#undef FEATURE\n#define FEATURE 0\nint other;\n#if FEATURE\nint pick(double);\n#else\nint pick(int);\n#endif\n", []string{"-DFEATURE"}, 6},
+		{"unknown redefinition", "c", "#ifdef SYSTEM\n#undef FEATURE\n#endif\n" + branches, []string{"-DFEATURE"}, -1},
+		{"inactive redefinition", "c", "#if 0\n#undef FEATURE\n#endif\n" + branches, []string{"-DFEATURE"}, 4},
+		{"guard", "c", "#ifndef MY_API_H\n#define MY_API_H\nint pick(int);\n#endif\n", nil, 2},
+		{"commented directives", "c", "/* \n#if 0\n*/\nint pick(int);\n/*\n#endif\n*/\n", nil, 3},
+		{"opaque body", "c", "#if 0\nif(x) {\n#endif\nint pick(int);\n#if 0\n}\n#endif\n", nil, 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			idx := New("/src")
+			if err := idx.SetFallbackFlags(tc.flags); err != nil {
+				t.Fatal(err)
+			}
+			header := "file:///src/api.h"
+			if tc.lang == "cpp" {
+				header += "pp"
+			}
+			caller := "file:///src/main." + tc.lang
+			code := "#include \"" + strings.TrimPrefix(header, "file:///src/") + "\"\nint f(void){return pick(1);}\n"
+			for uri, body := range map[string]string{header: tc.header, caller: code} {
+				if err := idx.Update(uri, []byte(body)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got := idx.Definition(caller, renamePosition(strings.Split(code, "pick(")[0]))
+			if tc.line < 0 {
+				if len(got) > 0 {
+					t.Fatalf("unexpected target %v", got)
+				}
+				return
+			}
+			if len(got) != 1 || got[0].URI != header || int(got[0].Range.Start.Line) != tc.line {
+				t.Fatalf("got %v, want line %d", got, tc.line)
+			}
+		})
+	}
+}
+
+func TestNativeIncludePriority(t *testing.T) {
+	for _, tc := range []struct {
+		header string
+		flags  []string
+		want   string
+	}{
+		{`"api.h"`, []string{"-Iright"}, "src/api.h"},
+		{"<api.h>", []string{"-Iright", "-Ileft"}, "right/api.h"},
+		{"<api.h>", []string{"-I", "left", "-Iright"}, "left/api.h"},
+		{"<api.h>", []string{"-I../elsewhere"}, ""},
+		{"<api.h>", []string{"-Iabsent"}, ""},
+		{"<api.h>", []string{"-std=c17"}, "include/api.h"},
+	} {
+		idx := New("/p")
+		if err := idx.SetFallbackFlags(tc.flags); err != nil {
+			t.Fatal(err)
+		}
+		const root = "file:///p/"
+		caller := root + "src/main.c"
+		for _, path := range []string{"src/api.h", "left/api.h", "right/api.h", "include/api.h", "../elsewhere/api.h"} {
+			uri := protocol.FileURI("/p/" + path)
+			if err := idx.Update(uri, []byte("int pick(void);\n")); err != nil {
+				t.Fatal(err)
+			}
+		}
+		code := "#include " + tc.header + "\nint f(void){return pick();}\n"
+		if err := idx.Update(caller, []byte(code)); err != nil {
+			t.Fatal(err)
+		}
+		got := idx.Definition(caller, renamePosition(strings.Split(code, "pick(")[0]))
+		if tc.want == "" && len(got) != 0 || tc.want != "" && (len(got) != 1 || got[0].URI != root+tc.want) {
+			t.Errorf("include %s %v: got %v, want %q", tc.header, tc.flags, got, tc.want)
+		}
+	}
+}
+
+func TestNativeFlagInputs(t *testing.T) {
+	for _, flags := range [][]string{{"-D"}, {"-U"}, {"-I"}, {"-D1INVALID"}, {"-UNO=0"}, {"-Ibad\rpath"}, {"-D" + strings.Repeat("A", 4097)}, make([]string, 1025)} {
+		if err := New().SetFallbackFlags(flags); err == nil {
+			t.Errorf("accepted invalid input with %d flag(s)", len(flags))
+		}
+	}
+	raw := indexcache.Key{1}
+	for _, flags := range [][]string{{"-std=c17", "@args.rsp", "-Wall"}, {"-Iright"}, {"-DF=1"}} {
+		idx := New()
+		if err := idx.SetFallbackFlags(flags); err != nil {
+			t.Fatal(err)
+		}
+		if idx.NativeCacheKey("x.ts", raw) != raw || (idx.NativeCacheKey("x.h", raw) != raw) != (flags[0] == "-DF=1") {
+			t.Errorf("wrong cache scope for %v", flags)
+		}
+	}
+}
