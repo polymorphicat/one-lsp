@@ -7,6 +7,26 @@ import (
 	"github.com/microsoft/typescript-go/internal/lsp/lsproto"
 )
 
+func TestMayReferToMemberName(t *testing.T) {
+	for _, test := range []struct {
+		source string
+		want   bool
+	}{
+		{"// get a value\nconst s = 'get a value';", false},
+		{"class Counter { get size() { return 0 } }", false},
+		{"const { get: load } = box;", true},
+		{"box[\"get\"]();", true},
+		{"box. /* comment */ get ();", true},
+		{"const alias = box?.get;", true},
+		{"class Counter { get () {} }", true},
+		{"const incomplete = box[", true},
+	} {
+		if got := MayReferTo("/client.ts", test.source, "get"); got != test.want {
+			t.Errorf("%q: got %t, want %t", test.source, got, test.want)
+		}
+	}
+}
+
 func TestExtendableMember(t *testing.T) {
 	for _, tc := range []struct {
 		source               string

@@ -8,6 +8,24 @@ import (
 	"github.com/microsoft/typescript-go/internal/tspath"
 )
 
+// MayReferTo uses the name table that the TypeScript language service
+// consults before searching a file. A word in prose or a contextual keyword
+// such as an accessor's "get" is insufficient to make the file a caller.
+// Keep uncertain sources so the configured compiler still sees them.
+func MayReferTo(name, text, member string) (possible bool) {
+	defer func() {
+		if recover() != nil {
+			possible = true
+		}
+	}()
+	f := parseBuffer(name, text)
+	if len(f.Diagnostics()) != 0 || len(f.JSDiagnostics()) != 0 {
+		return true
+	}
+	_, possible = f.GetNameTable()[member]
+	return possible
+}
+
 // ReceiverImports selects imports used by a member receiver or, with an
 // empty member, by the source file's class heritage clauses.
 // This is a scheduling hint only. The checker resolves the actual base type.

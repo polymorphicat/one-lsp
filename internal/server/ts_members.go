@@ -92,6 +92,12 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	if in == nil {
 		return empty, false
 	}
+	if c := v.manifest.tsReferences; q.Method == "textDocument/references" && c != nil &&
+		c.active == name && c.at == q.At && c.valid(v, in, c.target, q.IncludeDeclaration) {
+		sites := mergeTSSites(append(slices.Clone(c.sites), c.primary...))
+		sites = v.tsProjectReferences(in, sites)
+		return tsbridge.MemberResult{ReferenceTarget: c.target, Sites: sites}, len(sites) > 0
+	}
 	navigation := q.Method == "textDocument/definition" || q.Method == "textDocument/references"
 	// From a declaration the needed receiver types belong to its callers.
 	// Don't spend their budget on the declaration's outbound imports.
@@ -127,7 +133,7 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	}
 	if q.Method == "textDocument/references" && in.large && result.ReferenceTarget.Path != "" {
 		q.IncludeDeclaration = q.IncludeDeclaration || result.OmitDeclaration.Path != ""
-		result.Sites = v.tsReferenceBatches(in, q, result)
+		result.Sites = v.tsReferenceBatches(in, name, q, result)
 		ok = len(result.Sites) > 0
 	}
 	if !ok || in.ctx.Err() != nil {

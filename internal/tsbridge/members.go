@@ -147,6 +147,10 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	if file == nil || ctx.Err() != nil {
 		return out, false
 	}
+	if q.ReserveImports != nil {
+		q.Cache.rememberImports(roots[1:], prog.SourceFiles())
+		q.Cache = nil
+	}
 	if q.Method == "textDocument/rename" || q.Method == "textDocument/references" {
 		for _, root := range roots {
 			f := prog.GetSourceFile(root)

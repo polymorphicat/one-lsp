@@ -403,6 +403,9 @@ func TestScriptClosedReferenceBatches(t *testing.T) {
 	if first == nil || len(first.inputs) <= tsFileLimit || first.size > tsReferenceCacheBudget {
 		t.Fatal("expected a bounded reusable result for all batches")
 	}
+	if first.active != filepath.ToSlash(filePath(target)) || first.at != tsbridge.Position(p.Position) {
+		t.Fatal("cached primary graph does not identify its source and cursor")
+	}
 	check(users, false)
 	if s.manifest.tsReferences != first {
 		t.Fatal("did not reuse checked batches")
@@ -426,6 +429,48 @@ func TestScriptClosedReferenceBatches(t *testing.T) {
 	if edits, err := s.query(request{Method: "textDocument/rename"}, p); err == nil || edits != nil {
 		t.Fatal("partial programs authorized a rename")
 	}
+}
+
+func TestScriptClosedReferenceCacheSelection(t *testing.T) {
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	for i := range tsFileLimit {
+		write(fmt.Sprintf("noise%d.ts", i), "export {}")
+	}
+	const model = "export class Store { save() {} }"
+	a, b := write("a.ts", model), write("b.ts", model)
+	const caller = `import {Store as A} from './a';
+import {Store as B} from './b';
+new A().save();
+new B().save();`
+	user := write("client.ts", caller)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	doc := document{URI: user, Text: caller, Version: 1}
+	s.changeDocument("textDocument/didOpen", params{Document: doc})
+	check := func(line uint32, decl string) {
+		t.Helper()
+		q := params{Document: doc, Position: protocol.Position{Line: line, Character: 8}}
+		q.Context.IncludeDeclaration = true
+		out, err := s.query(request{Method: "textDocument/references"}, q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := out.([]protocol.Location)
+		if len(got) != 2 || got[0].URI != decl || got[1].URI != user || got[1].Range.Start != q.Position {
+			t.Fatalf("selection on line %d returned %v", line, got)
+		}
+	}
+	check(2, a)
+	check(2, a)
+	check(3, b)
+	doc.Version++
+	doc.Text = strings.NewReplacer("new A", "new B", "new B", "new A").Replace(caller)
+	s.changeDocument("textDocument/didChange", params{Document: doc, Changes: []struct {
+		Text string `json:"text"`
+	}{{doc.Text}}})
+	check(3, a)
+	check(2, b)
 }
 
 func TestScriptClosedReferenceBatchCancellation(t *testing.T) {

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"cmp"
 	"hash/maphash"
 	"path"
@@ -21,6 +22,7 @@ type tsCaller struct {
 // source, including overlays, and never mix two tsconfig resolution contexts.
 func (v *typeView) tsCallerCandidates(in *tsInput, name, word string) []tsCaller {
 	needle := []byte(word)
+	access, call := []byte("."+word), []byte(word+"(")
 	hash := maphash.Bytes(tsWordSeed, needle)
 	ascii := true
 	for _, ch := range needle {
@@ -62,9 +64,16 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string) []tsCaller
 			data = v.read(p)
 		}
 		v.manifest.rememberTSWords(p, data)
-		if containsIdentifier(data, needle) {
-			matches = append(matches, tsCaller{other, len(data)})
+		if !containsIdentifier(data, needle) {
+			continue
 		}
+		// Obvious accesses need no speculative parse. For other spellings
+		// use the compiler's own name table, including quoted property
+		// names, destructuring patterns and names separated by trivia.
+		if len(data) <= tsInputLimit && !bytes.Contains(data, access) && !bytes.Contains(data, call) && !tsbridge.MayReferTo(other, string(data), word) {
+			continue
+		}
+		matches = append(matches, tsCaller{other, len(data)})
 	}
 	// Keep related callers and their shared imports together.
 	slices.SortFunc(matches, func(a, b tsCaller) int { return cmp.Compare(a.name, b.name) })
@@ -74,7 +83,7 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string) []tsCaller
 // Start each graph at the declaration independently identified by the
 // checker, not the active caller's imports. All graph-local results must
 // resolve back to that same declaration before they can contribute sites.
-func (v *typeView) tsReferenceBatches(in *tsInput, q tsbridge.MemberQuery, initial tsbridge.MemberResult) []tsbridge.Site {
+func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.MemberQuery, initial tsbridge.MemberResult) []tsbridge.Site {
 	target := initial.ReferenceTarget
 	text, found := in.loaded[target.Path]
 	if !found || !v.sameTSProject(in, target.Path) {
@@ -89,6 +98,7 @@ func (v *typeView) tsReferenceBatches(in *tsInput, q tsbridge.MemberQuery, initi
 	}
 	v.manifest.tsReferences = nil
 	pending := newTSReferenceCache(target, in.config, q.IncludeDeclaration)
+	pending.active, pending.at = active, q.At
 	q.At, q.Offset = target.Range.Start, offset
 	q.JavaScript = sourceLanguage(filepath.FromSlash(target.Path)) == "javascript"
 	var cache tsbridge.CompletionCache
@@ -148,7 +158,7 @@ func (v *typeView) tsReferenceBatches(in *tsInput, q tsbridge.MemberQuery, initi
 		return nil
 	}
 	sites = mergeTSSites(sites)
-	if pending != nil && pending.save(sites) {
+	if pending != nil && pending.remember(in) && pending.save(sites, initial) {
 		v.manifest.tsReferences = pending
 	}
 	return mergeTSSites(append(initial.Sites, sites...))

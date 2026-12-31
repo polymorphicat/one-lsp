@@ -9,8 +9,9 @@ import (
 	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
 )
 
-// Keep one declaration's checked batches. The primary query still determines
-// the receiver afresh. No source text, compiler host or program is retained.
+// Keep one declaration's checked batches. Only an identical query can also
+// reuse the primary graph's sites. Revalidate all input contents on a hit.
+// No source text, compiler host or program is retained.
 const tsReferenceCacheBudget = 2 << 20
 
 type tsReferenceCache struct {
@@ -20,6 +21,10 @@ type tsReferenceCache struct {
 	inputs  map[string][sha256.Size]byte
 	sites   []tsbridge.Site
 	size    int
+
+	active  string
+	at      tsbridge.Position
+	primary []tsbridge.Site
 }
 
 func newTSReferenceCache(target tsbridge.Site, config string, include bool) *tsReferenceCache {
@@ -69,22 +74,35 @@ func (c *tsReferenceCache) remember(graph *tsInput) bool {
 	return true
 }
 
-func (c *tsReferenceCache) save(sites []tsbridge.Site) bool {
+func (c *tsReferenceCache) copySites(sites []tsbridge.Site) ([]tsbridge.Site, bool) {
 	c.size += len(sites) * 32
 	if c.size > tsReferenceCacheBudget {
-		return false
+		return nil, false
 	}
-	c.sites = slices.Clone(sites)
+	out := slices.Clone(sites)
 	var prev string
-	for i, site := range c.sites {
+	for i, site := range out {
 		if site.Path != prev {
 			c.size += len(site.Path)
 			if c.size > tsReferenceCacheBudget {
-				return false
+				return nil, false
 			}
 			prev = strings.Clone(site.Path)
 		}
-		c.sites[i].Path = prev
+		out[i].Path = prev
 	}
-	return true
+	return out, true
+}
+
+func (c *tsReferenceCache) save(sites []tsbridge.Site, initial tsbridge.MemberResult) bool {
+	var ok bool
+	c.sites, ok = c.copySites(sites)
+	if ok && initial.OmitDeclaration.Path == "" {
+		c.primary, ok = c.copySites(initial.Sites)
+	} else {
+		// Contextual declarations change the include flag inside the bridge.
+		// Recheck that selection even when the supplemental sites are valid.
+		c.active = ""
+	}
+	return ok
 }

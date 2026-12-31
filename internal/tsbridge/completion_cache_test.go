@@ -65,6 +65,26 @@ func TestDependencyCacheBoundedToLastGraph(t *testing.T) {
 	}
 }
 
+func TestBatchCacheKeepsImportsButNotCallers(t *testing.T) {
+	current := parseBuffer("/target.ts", "export class Store { get() {} }")
+	caller := parseBuffer("/use.ts", "import { Store } from './target'; new Store().get()")
+	large := parseBuffer("/big.ts", "//"+strings.Repeat("a", 3<<20))
+	sources := []*ast.SourceFile{caller, current, large}
+	for i := range 150 {
+		sources = append(sources, parseBuffer(fmt.Sprintf("/dependency%d.ts", i), "export const a=1;"))
+	}
+	var cache CompletionCache
+	cache.rememberImports([]string{caller.FileName()}, sources)
+	if len(cache.dependencies) != 128 || cache.dependencies[current.ParseOptions()] != current ||
+		cache.dependencies[caller.ParseOptions()] != nil || cache.dependencies[large.ParseOptions()] != nil {
+		t.Fatal("expected only a bounded set of shared dependencies and the target")
+	}
+	cache.rememberImports(nil, sources[3:4])
+	if len(cache.dependencies) != 1 || cache.dependencies[current.ParseOptions()] != nil {
+		t.Fatal("retained the previous batch")
+	}
+}
+
 // The full program and the completion program use identical compiler options.
 // Only the discarded tsconfig source list can differ.
 func TestCompletionOptionsUseCurrentConfig(t *testing.T) {
