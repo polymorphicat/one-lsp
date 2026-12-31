@@ -118,6 +118,35 @@ def navigation(data):
     return lines
 
 
+def second_sample(data):
+    samples = data["second"]
+    callers = sum(v["counts"]["callers"] for v in samples.values())
+    targets = sum(v["counts"]["targets"] for v in samples.values())
+    lines = ["## Second navigation sample", "",
+             "A second seed (20270101) selected another 100 cross-file queries in each pinned source tree. "
+             "These inputs helped identify defects and are now regression cases. The two samples overlap. "
+             f"Together they span {callers:,} unique caller positions and {targets:,} distinct target positions. "
+             "All counts below use the second sample only. Both close and retained sessions contribute to the "
+             "edit columns. The default and strict Lua module paths are reported separately in the "
+             "[raw data](second/accuracy).", "",
+             *heading("Language", "Unique callers across both", "Definition agreement",
+                      "References, same / One / native", "Reference errors, One / native",
+                      "Extra ref reverse checks, native", "Expected hits", "Expected empty", "Outlines")]
+    for key, sample in samples.items():
+        scores = sample["accuracy"]
+        defs, refs, rev = (scores[k] for k in ("definition", "references", "reverse"))
+        tests = sample["strict"]
+        modes = [tests[k]["routing"] for k in ("close", "retain")]
+        lines.append(row(NAMES[key], sample["counts"]["callers"],
+                         f"{defs['exactNonempty']}/{defs['scored']}",
+                         f"{refs['matched']:,} / {refs['returned']:,} / {refs['expected']:,}",
+                         f"{refs['oneErrors']} / {refs['nativeErrors']}",
+                         f"{rev['confirmed']:,}/{rev['total']:,}" if rev["total"] else "—",
+                         sum(v["positive"] for v in modes), sum(v["negative"] for v in modes),
+                         f"{tests['outlines']['passed']}/{tests['outlines']['total']}"))
+    return lines
+
+
 def edits(data):
     lines = ["## Definition safety under edits", "",
              "Each pair is checked with a fresh caller and with an unrelated file kept open. The unmodified caller, "
@@ -297,11 +326,11 @@ def render(data):
            "- " + " · ".join(f"{name} {value}" for name, value in tools.items() if name != "native"),
            f"- One LSP SHA-256 `{one['sha256']}`", "",
            "Use [environment.json](environment.json) for exact tool output. The `accuracy` folder "
-           "contains paired sets and reverse lookups, `strict` contains mutations, `search` contains "
+           "contains paired sets and reverse lookups, `second` repeats the navigation checks, `strict` contains mutations, `search` contains "
            "symbol fingerprints, `contracts` and `soak` contain index samples and `performance` contains each trial. "
            "Run `python3 -B bench/report.py --results OUTPUT_DIRECTORY` from the matching source tree "
            "to recheck the raw observations and regenerate this report.", ""]
-    blocks = [intro, navigation(data), edits(data), additional(data["extra"]), churn(data), footprint(data), performance(data), end]
+    blocks = [intro, navigation(data), edits(data), second_sample(data), additional(data["extra"]), churn(data), footprint(data), performance(data), end]
     return "\n\n".join("\n".join(block).rstrip() for block in blocks if block) + "\n"
 
 

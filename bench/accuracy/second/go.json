@@ -1,0 +1,1116 @@
+{
+  "repo": "kubernetes/kubernetes",
+  "revision": "70d3cc986aa8221cd1dfb1121852688902d3bf53",
+  "language": "go",
+  "seed": 20270101,
+  "requested": 100,
+  "limit": 5000,
+  "rejected": {
+    "external": 78,
+    "sameFile": 45,
+    "unresolved": 10,
+    "duplicate": 12
+  },
+  "queries": [
+    {
+      "path": "pkg/registry/resource/resourceclaimtemplate/storage/storage_test.go",
+      "line": 64,
+      "character": 6,
+      "symbol": "TestCreate",
+      "definition": {
+        "path": "staging/src/k8s.io/apiserver/pkg/registry/generic/testing/tester.go",
+        "line": 77,
+        "character": 17
+      }
+    },
+    {
+      "path": "pkg/apis/core/validation/validation_test.go",
+      "line": 12658,
+      "character": 17,
+      "symbol": "MakePod",
+      "definition": {
+        "path": "pkg/api/pod/testing/make.go",
+        "line": 35,
+        "character": 5
+      }
+    },
+    {
+      "path": "cmd/kubeadm/app/cmd/upgrade/common.go",
+      "line": 217,
+      "character": 26,
+      "symbol": "GetKubeletConfigReactor",
+      "definition": {
+        "path": "cmd/kubeadm/app/util/apiclient/dryrun.go",
+        "line": 437,
+        "character": 17
+      }
+    },
+    {
+      "path": "pkg/registry/core/service/portallocator/allocator_test.go",
+      "line": 121,
+      "character": 16,
+      "symbol": "ParsePortRange",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/util/net/port_range.go",
+        "line": 133,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/controller/statefulset/stateful_set_control_test.go",
+      "line": 2851,
+      "character": 11,
+      "symbol": "ascendingOrdinal",
+      "definition": {
+        "path": "pkg/controller/statefulset/stateful_set_utils.go",
+        "line": 654,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/controller/volume/persistentvolume/pv_controller_test.go",
+      "line": 163,
+      "character": 12,
+      "symbol": "DeleteVolumeEvent",
+      "definition": {
+        "path": "pkg/controller/volume/persistentvolume/testing/testing.go",
+        "line": 441,
+        "character": 24
+      }
+    },
+    {
+      "path": "pkg/scheduler/framework/plugins/podtopologyspread/filtering_test.go",
+      "line": 1102,
+      "character": 18,
+      "symbol": "Name",
+      "definition": {
+        "path": "pkg/scheduler/testing/wrappers.go",
+        "line": 820,
+        "character": 22
+      }
+    },
+    {
+      "path": "cmd/kubeadm/app/cmd/upgrade/plan.go",
+      "line": 119,
+      "character": 17,
+      "symbol": "TypeMismatchErr",
+      "definition": {
+        "path": "cmd/kubeadm/app/cmd/util/cmdutil.go",
+        "line": 130,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apimachinery/pkg/api/apitesting/roundtrip/roundtrip.go",
+      "line": 317,
+      "character": 57,
+      "symbol": "Pretty",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/util/dump/dump.go",
+        "line": 41,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/client-go/tools/clientcmd/api/v1/conversion.go",
+      "line": 67,
+      "character": 12,
+      "symbol": "Convert_v1_AuthInfo_To_api_AuthInfo",
+      "definition": {
+        "path": "staging/src/k8s.io/client-go/tools/clientcmd/api/v1/zz_generated.conversion.go",
+        "line": 191,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/kubelet/volumemanager/reconciler/reconciler_test.go",
+      "line": 1950,
+      "character": 26,
+      "symbol": "PodExistsInVolume",
+      "definition": {
+        "path": "pkg/kubelet/volumemanager/cache/actual_state_of_world.go",
+        "line": 112,
+        "character": 1
+      }
+    },
+    {
+      "path": "pkg/controller/volume/persistentvolume/recycle_test.go",
+      "line": 244,
+      "character": 20,
+      "symbol": "newVolumeArray",
+      "definition": {
+        "path": "pkg/controller/volume/persistentvolume/framework_test.go",
+        "line": 430,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/component-base/metrics/timing_histogram.go",
+      "line": 176,
+      "character": 46,
+      "symbol": "FQName",
+      "definition": {
+        "path": "staging/src/k8s.io/component-base/metrics/metric.go",
+        "line": 186,
+        "character": 21
+      }
+    },
+    {
+      "path": "pkg/controller/disruption/disruption_test.go",
+      "line": 485,
+      "character": 4,
+      "symbol": "sync",
+      "definition": {
+        "path": "pkg/controller/disruption/disruption.go",
+        "line": 686,
+        "character": 32
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apiserver/pkg/storage/testing/store_tests.go",
+      "line": 2180,
+      "character": 24,
+      "symbol": "createObject",
+      "definition": {
+        "path": "staging/src/k8s.io/apiserver/pkg/storage/testing/utils.go",
+        "line": 361,
+        "character": 34
+      }
+    },
+    {
+      "path": "pkg/scheduler/framework/plugins/podtopologyspread/scoring_test.go",
+      "line": 935,
+      "character": 62,
+      "symbol": "Obj",
+      "definition": {
+        "path": "pkg/scheduler/testing/wrappers.go",
+        "line": 302,
+        "character": 21
+      }
+    },
+    {
+      "path": "pkg/apis/certificates/validation/validation_test.go",
+      "line": 1025,
+      "character": 14,
+      "symbol": "Delete",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/util/sets/string.go",
+        "line": 43,
+        "character": 16
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apiserver/pkg/endpoints/handlers/patch.go",
+      "line": 145,
+      "character": 10,
+      "symbol": "err",
+      "definition": {
+        "path": "staging/src/k8s.io/apiserver/pkg/endpoints/handlers/rest.go",
+        "line": 111,
+        "character": 27
+      }
+    },
+    {
+      "path": "pkg/kubelet/kuberuntime/kuberuntime_manager.go",
+      "line": 1374,
+      "character": 142,
+      "symbol": "KObj",
+      "definition": {
+        "path": "vendor/k8s.io/klog/v2/k8s_references.go",
+        "line": 77,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/kubectl/pkg/cmd/plugin/plugin.go",
+      "line": 102,
+      "character": 11,
+      "symbol": "CheckErr",
+      "definition": {
+        "path": "staging/src/k8s.io/kubectl/pkg/cmd/util/helpers.go",
+        "line": 119,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apiserver/pkg/server/filters/maxinflight.go",
+      "line": 119,
+      "character": 13,
+      "symbol": "InfoS",
+      "definition": {
+        "path": "vendor/k8s.io/klog/v2/klog.go",
+        "line": 1450,
+        "character": 17
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/client-go/examples/workqueue/main.go",
+      "line": 111,
+      "character": 9,
+      "symbol": "Forget",
+      "definition": {
+        "path": "staging/src/k8s.io/client-go/util/workqueue/rate_limiting_queue.go",
+        "line": 35,
+        "character": 1
+      }
+    },
+    {
+      "path": "pkg/controller/garbagecollector/dump_test.go",
+      "line": 295,
+      "character": 4,
+      "symbol": "NewDOTVertex",
+      "definition": {
+        "path": "pkg/controller/garbagecollector/dump.go",
+        "line": 139,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/scheduler/framework/plugins/volumebinding/volume_binding_test.go",
+      "line": 321,
+      "character": 5,
+      "symbol": "withPhase",
+      "definition": {
+        "path": "pkg/scheduler/framework/plugins/volumebinding/test_utils.go",
+        "line": 99,
+        "character": 21
+      }
+    },
+    {
+      "path": "pkg/volume/csi/csi_attacher_test.go",
+      "line": 557,
+      "character": 32,
+      "symbol": "WaitForAttach",
+      "definition": {
+        "path": "pkg/volume/csi/csi_attacher.go",
+        "line": 145,
+        "character": 22
+      }
+    },
+    {
+      "path": "pkg/kubelet/cm/topologymanager/policy_none_test.go",
+      "line": 104,
+      "character": 12,
+      "symbol": "NewNonePolicy",
+      "definition": {
+        "path": "pkg/kubelet/cm/topologymanager/policy_none.go",
+        "line": 26,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/registry/core/service/ipallocator/bitmap_test.go",
+      "line": 615,
+      "character": 11,
+      "symbol": "NewInMemory",
+      "definition": {
+        "path": "pkg/registry/core/service/ipallocator/bitmap.go",
+        "line": 109,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/scheduler/backend/queue/scheduling_queue.go",
+      "line": 551,
+      "character": 19,
+      "symbol": "ObservePluginDurationAsync",
+      "definition": {
+        "path": "pkg/scheduler/metrics/metric_recorder.go",
+        "line": 142,
+        "character": 30
+      }
+    },
+    {
+      "path": "pkg/kubelet/kubelet_pods_test.go",
+      "line": 185,
+      "character": 11,
+      "symbol": "NoError",
+      "definition": {
+        "path": "vendor/github.com/stretchr/testify/require/require.go",
+        "line": 1349,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/code-generator/cmd/client-gen/generators/generator_for_clientset.go",
+      "line": 59,
+      "character": 121,
+      "symbol": "NonEmpty",
+      "definition": {
+        "path": "staging/src/k8s.io/code-generator/cmd/client-gen/types/types.go",
+        "line": 26,
+        "character": 17
+      }
+    },
+    {
+      "path": "pkg/scheduler/framework/plugins/noderesources/balanced_allocation_test.go",
+      "line": 179,
+      "character": 31,
+      "symbol": "Labels",
+      "definition": {
+        "path": "pkg/scheduler/testing/wrappers.go",
+        "line": 717,
+        "character": 21
+      }
+    },
+    {
+      "path": "pkg/kubelet/server/stats/handler.go",
+      "line": 180,
+      "character": 11,
+      "symbol": "WriteErrorString",
+      "definition": {
+        "path": "vendor/github.com/emicklei/go-restful/v3/response.go",
+        "line": 198,
+        "character": 19
+      }
+    },
+    {
+      "path": "pkg/registry/core/node/strategy_test.go",
+      "line": 211,
+      "character": 9,
+      "symbol": "ResourceName",
+      "definition": {
+        "path": "pkg/apis/core/types.go",
+        "line": 5421,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/kubectl/pkg/cmd/apply/apply_test.go",
+      "line": 1831,
+      "character": 37,
+      "symbol": "UnstructuredPlusDefaultContentConfig",
+      "definition": {
+        "path": "staging/src/k8s.io/cli-runtime/pkg/resource/scheme.go",
+        "line": 69,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/volume/iscsi/disk_manager.go",
+      "line": 82,
+      "character": 29,
+      "symbol": "IsLikelyNotMountPoint",
+      "definition": {
+        "path": "staging/src/k8s.io/mount-utils/mount.go",
+        "line": 66,
+        "character": 1
+      }
+    },
+    {
+      "path": "cmd/kube-controller-manager/app/apps.go",
+      "line": 71,
+      "character": 43,
+      "symbol": "V1",
+      "definition": {
+        "path": "staging/src/k8s.io/client-go/informers/core/interface.go",
+        "line": 28,
+        "character": 1
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/kubectl/pkg/cmd/rollout/rollout_restart_test.go",
+      "line": 175,
+      "character": 35,
+      "symbol": "WithNamespace",
+      "definition": {
+        "path": "staging/src/k8s.io/kubectl/pkg/cmd/testing/fake.go",
+        "line": 463,
+        "character": 22
+      }
+    },
+    {
+      "path": "pkg/kubelet/eviction/eviction_manager_test.go",
+      "line": 739,
+      "character": 18,
+      "symbol": "synchronize",
+      "definition": {
+        "path": "pkg/kubelet/eviction/eviction_manager.go",
+        "line": 242,
+        "character": 22
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apiserver/pkg/cel/environment/environment_test.go",
+      "line": 124,
+      "character": 83,
+      "symbol": "Variable",
+      "definition": {
+        "path": "vendor/github.com/google/cel-go/cel/decls.go",
+        "line": 143,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/controller/nodeipam/ipam/range_allocator.go",
+      "line": 131,
+      "character": 25,
+      "symbol": "AddEventHandler",
+      "definition": {
+        "path": "staging/src/k8s.io/client-go/tools/cache/shared_informer.go",
+        "line": 144,
+        "character": 1
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/client-go/rest/request_test.go",
+      "line": 539,
+      "character": 12,
+      "symbol": "NewRequestWithClient",
+      "definition": {
+        "path": "staging/src/k8s.io/client-go/rest/request.go",
+        "line": 182,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/controller/volume/attachdetach/cache/actual_state_of_world_test.go",
+      "line": 559,
+      "character": 39,
+      "symbol": "GetTestVolumeSpec",
+      "definition": {
+        "path": "pkg/controller/volume/attachdetach/testing/testvolumespec.go",
+        "line": 34,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/apis/core/validation/validation.go",
+      "line": 702,
+      "character": 85,
+      "symbol": "Child",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/field/path.go",
+        "line": 72,
+        "character": 15
+      }
+    },
+    {
+      "path": "pkg/controller/certificates/approver/sarapprove_test.go",
+      "line": 227,
+      "character": 38,
+      "symbol": "ParseCSR",
+      "definition": {
+        "path": "pkg/apis/certificates/v1/helpers.go",
+        "line": 25,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/registry/core/namespace/storage/storage_test.go",
+      "line": 324,
+      "character": 57,
+      "symbol": "NewContext",
+      "definition": {
+        "path": "staging/src/k8s.io/apiserver/pkg/endpoints/request/context.go",
+        "line": 37,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/schema/cel/celcoststability_test.go",
+      "line": 2016,
+      "character": 9,
+      "symbol": "listType",
+      "definition": {
+        "path": "staging/src/k8s.io/apiextensions-apiserver/pkg/apiserver/schema/cel/validation_test.go",
+        "line": 5019,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/kubelet/cm/topologymanager/bitmask/bitmask_test.go",
+      "line": 334,
+      "character": 13,
+      "symbol": "NewBitMask",
+      "definition": {
+        "path": "pkg/kubelet/cm/topologymanager/bitmask/bitmask.go",
+        "line": 53,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/client-go/tools/cache/store_test.go",
+      "line": 98,
+      "character": 22,
+      "symbol": "NewString",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/util/sets/string.go",
+        "line": 27,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/apis/core/validation/validation.go",
+      "line": 4421,
+      "character": 35,
+      "symbol": "Forbidden",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go",
+        "line": 218,
+        "character": 5
+      }
+    },
+    {
+      "path": "cmd/kubeadm/app/apis/kubeadm/validation/validation.go",
+      "line": 273,
+      "character": 26,
+      "symbol": "ValidateBootstrapGroupName",
+      "definition": {
+        "path": "staging/src/k8s.io/cluster-bootstrap/token/util/helpers.go",
+        "line": 133,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/registry/core/service/storage/storage_test.go",
+      "line": 4877,
+      "character": 18,
+      "symbol": "MakeService",
+      "definition": {
+        "path": "pkg/api/service/testing/make.go",
+        "line": 33,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/features/client_adapter_test.go",
+      "line": 28,
+      "character": 19,
+      "symbol": "NewFeatureGate",
+      "definition": {
+        "path": "staging/src/k8s.io/component-base/featuregate/feature_gate.go",
+        "line": 275,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apiserver/pkg/cel/common/values.go",
+      "line": 204,
+      "character": 11,
+      "symbol": "IsXPreserveUnknownFields",
+      "definition": {
+        "path": "staging/src/k8s.io/apiserver/pkg/cel/common/adaptor.go",
+        "line": 85,
+        "character": 1
+      }
+    },
+    {
+      "path": "pkg/apis/core/validation/validation_test.go",
+      "line": 13432,
+      "character": 12,
+      "symbol": "SetAffinity",
+      "definition": {
+        "path": "pkg/api/pod/testing/make.go",
+        "line": 138,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/kubectl/pkg/cmd/apply/applyset.go",
+      "line": 467,
+      "character": 18,
+      "symbol": "Patch",
+      "definition": {
+        "path": "staging/src/k8s.io/cli-runtime/pkg/resource/helper.go",
+        "line": 248,
+        "character": 17
+      }
+    },
+    {
+      "path": "pkg/registry/storage/storageclass/storage/storage_test.go",
+      "line": 160,
+      "character": 14,
+      "symbol": "AssertShortNames",
+      "definition": {
+        "path": "pkg/registry/registrytest/shortNamesProvider.go",
+        "line": 25,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/client-go/dynamic/client_test.go",
+      "line": 406,
+      "character": 17,
+      "symbol": "Resource",
+      "definition": {
+        "path": "staging/src/k8s.io/client-go/dynamic/interface.go",
+        "line": 29,
+        "character": 1
+      }
+    },
+    {
+      "path": "pkg/registry/core/pod/storage/storage_test.go",
+      "line": 117,
+      "character": 14,
+      "symbol": "Terminate",
+      "definition": {
+        "path": "staging/src/k8s.io/apiserver/pkg/storage/etcd3/testing/test_server.go",
+        "line": 32,
+        "character": 25
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/cli-runtime/pkg/resource/builder_test.go",
+      "line": 690,
+      "character": 4,
+      "symbol": "NamespaceParam",
+      "definition": {
+        "path": "staging/src/k8s.io/cli-runtime/pkg/resource/builder.go",
+        "line": 529,
+        "character": 18
+      }
+    },
+    {
+      "path": "pkg/scheduler/framework/plugins/podtopologyspread/filtering_test.go",
+      "line": 2216,
+      "character": 56,
+      "symbol": "Label",
+      "definition": {
+        "path": "pkg/scheduler/testing/wrappers.go",
+        "line": 832,
+        "character": 22
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apimachinery/pkg/api/errors/errors.go",
+      "line": 303,
+      "character": 24,
+      "symbol": "ToAggregate",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go",
+        "line": 288,
+        "character": 22
+      }
+    },
+    {
+      "path": "pkg/kubelet/stats/cadvisor_stats_provider_test.go",
+      "line": 66,
+      "character": 27,
+      "symbol": "getTerminatedContainerInfo",
+      "definition": {
+        "path": "pkg/kubelet/stats/provider_test.go",
+        "line": 220,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/scheduler/framework/plugins/interpodaffinity/plugin_test.go",
+      "line": 139,
+      "character": 23,
+      "symbol": "SetupPluginWithInformers",
+      "definition": {
+        "path": "pkg/scheduler/framework/plugins/testing/testing.go",
+        "line": 35,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/endpointslice/utils_test.go",
+      "line": 578,
+      "character": 22,
+      "symbol": "Int32",
+      "definition": {
+        "path": "vendor/k8s.io/utils/pointer/pointer.go",
+        "line": 55,
+        "character": 4
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/client-go/kubernetes/typed/core/v1/namespace_expansion.go",
+      "line": 34,
+      "character": 27,
+      "symbol": "Resource",
+      "definition": {
+        "path": "staging/src/k8s.io/client-go/rest/request.go",
+        "line": 244,
+        "character": 18
+      }
+    },
+    {
+      "path": "cmd/kubeadm/app/util/apiclient/idempotency_test.go",
+      "line": 358,
+      "character": 33,
+      "symbol": "NewAlreadyExists",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/api/errors/errors.go",
+        "line": 159,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/volume/csi/csi_block.go",
+      "line": 107,
+      "character": 16,
+      "symbol": "log",
+      "definition": {
+        "path": "pkg/volume/csi/csi_util.go",
+        "line": 106,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apiserver/pkg/admission/plugin/webhook/mutating/plugin_test.go",
+      "line": 155,
+      "character": 26,
+      "symbol": "NewAttribute",
+      "definition": {
+        "path": "staging/src/k8s.io/apiserver/pkg/admission/plugin/webhook/testing/testcase.go",
+        "line": 168,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/apis/admissionregistration/validation/validation_test.go",
+      "line": 5815,
+      "character": 34,
+      "symbol": "To",
+      "definition": {
+        "path": "vendor/k8s.io/utils/ptr/ptr.go",
+        "line": 49,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/pod-security-admission/policy/check_appArmorProfile.go",
+      "line": 109,
+      "character": 4,
+      "symbol": "joinQuote",
+      "definition": {
+        "path": "staging/src/k8s.io/pod-security-admission/policy/helpers.go",
+        "line": 25,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/code-generator/cmd/deepcopy-gen/output_tests/wholepkg/deepcopy_test.go",
+      "line": 41,
+      "character": 3,
+      "symbol": "DeepCopyInto",
+      "definition": {
+        "path": "staging/src/k8s.io/code-generator/cmd/deepcopy-gen/output_tests/wholepkg/zz_generated.deepcopy.go",
+        "line": 512,
+        "character": 28
+      }
+    },
+    {
+      "path": "pkg/controller/volume/attachdetach/attach_detach_controller_test.go",
+      "line": 56,
+      "character": 18,
+      "symbol": "Core",
+      "definition": {
+        "path": "staging/src/k8s.io/client-go/informers/factory.go",
+        "line": 282,
+        "character": 1
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apiserver/pkg/util/proxy/streamtunnel_test.go",
+      "line": 376,
+      "character": 22,
+      "symbol": "SetWriteDeadline",
+      "definition": {
+        "path": "staging/src/k8s.io/apiserver/pkg/util/proxy/streamtunnel.go",
+        "line": 457,
+        "character": 41
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apiserver/pkg/cel/common/values.go",
+      "line": 77,
+      "character": 52,
+      "symbol": "AdditionalProperties",
+      "definition": {
+        "path": "staging/src/k8s.io/apiserver/pkg/cel/common/adaptor.go",
+        "line": 41,
+        "character": 1
+      }
+    },
+    {
+      "path": "pkg/registry/core/service/ipallocator/controller/repairip_test.go",
+      "line": 57,
+      "character": 54,
+      "symbol": "GetIndexer",
+      "definition": {
+        "path": "staging/src/k8s.io/client-go/tools/cache/shared_informer.go",
+        "line": 235,
+        "character": 1
+      }
+    },
+    {
+      "path": "pkg/apis/batch/validation/validation_test.go",
+      "line": 2927,
+      "character": 20,
+      "symbol": "UID",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/types/uid.go",
+        "line": 21,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/scheduler/backend/queue/scheduling_queue_test.go",
+      "line": 928,
+      "character": 3,
+      "symbol": "Add",
+      "definition": {
+        "path": "pkg/scheduler/backend/queue/scheduling_queue.go",
+        "line": 597,
+        "character": 24
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/kubectl/pkg/cmd/util/helpers_test.go",
+      "line": 344,
+      "character": 133,
+      "symbol": "NewPath",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/field/path.go",
+        "line": 55,
+        "character": 5
+      }
+    },
+    {
+      "path": "plugin/pkg/admission/resourcequota/admission_test.go",
+      "line": 604,
+      "character": 116,
+      "symbol": "Difference",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/util/sets/string.go",
+        "line": 73,
+        "character": 17
+      }
+    },
+    {
+      "path": "pkg/apis/core/validation/validation.go",
+      "line": 8438,
+      "character": 27,
+      "symbol": "DeepEqual",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/third_party/forked/golang/reflect/deep_equal.go",
+        "line": 271,
+        "character": 20
+      }
+    },
+    {
+      "path": "pkg/volume/flexvolume/attacher.go",
+      "line": 83,
+      "character": 6,
+      "symbol": "Append",
+      "definition": {
+        "path": "pkg/volume/flexvolume/driver-call.go",
+        "line": 97,
+        "character": 22
+      }
+    },
+    {
+      "path": "pkg/kubelet/cm/containermap/container_map_test.go",
+      "line": 76,
+      "character": 19,
+      "symbol": "GetContainerID",
+      "definition": {
+        "path": "pkg/kubelet/cm/containermap/container_map.go",
+        "line": 67,
+        "character": 23
+      }
+    },
+    {
+      "path": "pkg/controller/servicecidrs/servicecidrs_controller.go",
+      "line": 312,
+      "character": 41,
+      "symbol": "ServiceCIDRs",
+      "definition": {
+        "path": "staging/src/k8s.io/client-go/kubernetes/typed/networking/v1beta1/servicecidr.go",
+        "line": 35,
+        "character": 1
+      }
+    },
+    {
+      "path": "cmd/kubeadm/app/phases/uploadconfig/uploadconfig_test.go",
+      "line": 66,
+      "character": 14,
+      "symbol": "UploadConfiguration",
+      "definition": {
+        "path": "cmd/kubeadm/app/phases/uploadconfig/uploadconfig.go",
+        "line": 41,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/kubelet/cm/memorymanager/policy_static_test.go",
+      "line": 2684,
+      "character": 36,
+      "symbol": "MustParse",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/api/resource/quantity.go",
+        "line": 137,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/apimachinery/pkg/api/resource/quantity_test.go",
+      "line": 190,
+      "character": 7,
+      "symbol": "Sub",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/api/resource/amount.go",
+        "line": 201,
+        "character": 22
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/metrics/pkg/client/custom_metrics/converter.go",
+      "line": 95,
+      "character": 30,
+      "symbol": "Decode",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/runtime/codec.go",
+        "line": 55,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/apis/core/validation/validation.go",
+      "line": 5071,
+      "character": 36,
+      "symbol": "Invalid",
+      "definition": {
+        "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go",
+        "line": 195,
+        "character": 5
+      }
+    },
+    {
+      "path": "cmd/kube-controller-manager/app/policy.go",
+      "line": 53,
+      "character": 48,
+      "symbol": "ReplicaSets",
+      "definition": {
+        "path": "staging/src/k8s.io/client-go/informers/apps/v1/interface.go",
+        "line": 33,
+        "character": 1
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/kubectl/pkg/cmd/config/set_credentials.go",
+      "line": 440,
+      "character": 34,
+      "symbol": "Value",
+      "definition": {
+        "path": "staging/src/k8s.io/component-base/cli/flag/string_flag.go",
+        "line": 38,
+        "character": 20
+      }
+    },
+    {
+      "path": "cmd/kubeadm/app/phases/kubeconfig/kubeconfig_test.go",
+      "line": 1144,
+      "character": 10,
+      "symbol": "SetupEmptyFiles",
+      "definition": {
+        "path": "cmd/kubeadm/test/util.go",
+        "line": 42,
+        "character": 5
+      }
+    },
+    {
+      "path": "pkg/kubelet/eviction/eviction_manager_test.go",
+      "line": 2940,
+      "character": 80,
+      "symbol": "Times",
+      "definition": {
+        "path": "vendor/github.com/stretchr/testify/mock/mock.go",
+        "line": 146,
+        "character": 15
+      }
+    },
+    {
+      "path": "pkg/kubelet/cm/devicemanager/plugin/v1beta1/stub.go",
+      "line": 296,
+      "character": 12,
+      "symbol": "Close",
+      "definition": {
+        "path": "vendor/google.golang.org/grpc/clientconn.go",
+        "line": 1122,
+        "character": 22
+      }
+    },
+    {
+      "path": "pkg/scheduler/framework/plugins/defaultpreemption/default_preemption_test.go",
+      "line": 1582,
+      "character": 73,
+      "symbol": "Exists",
+      "definition": {
+        "path": "pkg/scheduler/testing/wrappers.go",
+        "line": 131,
+        "character": 31
+      }
+    },
+    {
+      "path": "pkg/scheduler/framework/plugins/podtopologyspread/filtering_test.go",
+      "line": 3207,
+      "character": 21,
+      "symbol": "Name",
+      "definition": {
+        "path": "pkg/scheduler/testing/wrappers.go",
+        "line": 307,
+        "character": 21
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/component-base/metrics/testutil/metrics_test.go",
+      "line": 584,
+      "character": 47,
+      "symbol": "Observe",
+      "definition": {
+        "path": "staging/src/k8s.io/component-base/metrics/wrappers.go",
+        "line": 129,
+        "character": 1
+      }
+    },
+    {
+      "path": "pkg/volume/csi/csi_attacher.go",
+      "line": 634,
+      "character": 7,
+      "symbol": "Error",
+      "definition": {
+        "path": "vendor/k8s.io/klog/v2/klog.go",
+        "line": 1571,
+        "character": 5
+      }
+    },
+    {
+      "path": "plugin/pkg/auth/authorizer/rbac/bootstrappolicy/controller_policy.go",
+      "line": 487,
+      "character": 41,
+      "symbol": "RuleOrDie",
+      "definition": {
+        "path": "pkg/apis/rbac/v1/helpers.go",
+        "line": 63,
+        "character": 28
+      }
+    },
+    {
+      "path": "pkg/apis/autoscaling/validation/validation_test.go",
+      "line": 1649,
+      "character": 13,
+      "symbol": "ValidateHorizontalPodAutoscalerUpdate",
+      "definition": {
+        "path": "pkg/apis/autoscaling/validation/validation.go",
+        "line": 123,
+        "character": 5
+      }
+    },
+    {
+      "path": "staging/src/k8s.io/pod-security-admission/test/fixtures_seccompProfile_baseline.go",
+      "line": 94,
+      "character": 4,
+      "symbol": "tweak",
+      "definition": {
+        "path": "staging/src/k8s.io/pod-security-admission/test/helpers.go",
+        "line": 24,
+        "character": 5
+      }
+    }
+  ]
+}

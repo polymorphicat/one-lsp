@@ -1,0 +1,1116 @@
+{
+  "repo": "zigtools/zls",
+  "revision": "7ca5d2f35aeb996c7ced24213145bdffa48dd2f1",
+  "language": "zig",
+  "seed": 20270101,
+  "requested": 100,
+  "limit": 5000,
+  "rejected": {
+    "external": 605,
+    "sameFile": 407,
+    "unresolved": 154,
+    "duplicate": 52
+  },
+  "queries": [
+    {
+      "path": "src/features/completions.zig",
+      "line": 1733,
+      "character": 19,
+      "symbol": "getAllTypesWithHandlesArraySet",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 3997,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 6340,
+      "character": 38,
+      "symbol": "getDocumentScope",
+      "definition": {
+        "path": "src/DocumentStore.zig",
+        "line": 178,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/features/workspace_symbols.zig",
+      "line": 35,
+      "character": 51,
+      "symbol": "getCached",
+      "definition": {
+        "path": "src/DocumentStore.zig",
+        "line": 600,
+        "character": 19
+      }
+    },
+    {
+      "path": "src/DiagnosticsCollection.zig",
+      "line": 247,
+      "character": 16,
+      "symbol": "deinit",
+      "definition": {
+        "path": "src/Uri.zig",
+        "line": 149,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/DiagnosticsCollection.zig",
+      "line": 575,
+      "character": 30,
+      "symbol": "fromPath",
+      "definition": {
+        "path": "src/Uri.zig",
+        "line": 187,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/semantic_tokens.zig",
+      "line": 545,
+      "character": 33,
+      "symbol": "fullFor",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 400,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/DocumentScope.zig",
+      "line": 1238,
+      "character": 14,
+      "symbol": "next",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 1435,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/features/completions.zig",
+      "line": 1626,
+      "character": 42,
+      "symbol": "resolveDeclLiteralResultType",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 4342,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/features/inlay_hints.zig",
+      "line": 161,
+      "character": 41,
+      "symbol": "getHandle",
+      "definition": {
+        "path": "src/DocumentStore.zig",
+        "line": 684,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analyser/InternPool.zig",
+      "line": 4580,
+      "character": 40,
+      "symbol": "getOrPutString",
+      "definition": {
+        "path": "src/analyser/string_pool.zig",
+        "line": 76,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/features/signature_help.zig",
+      "line": 316,
+      "character": 41,
+      "symbol": "getFieldAccessType",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 4979,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/goto.zig",
+      "line": 294,
+      "character": 19,
+      "symbol": "deinit",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 65,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/completions.zig",
+      "line": 845,
+      "character": 31,
+      "symbol": "indexToKey",
+      "definition": {
+        "path": "src/analyser/InternPool.zig",
+        "line": 1187,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/code_actions.zig",
+      "line": 610,
+      "character": 37,
+      "symbol": "sourceIndexToTokenIndex",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 120,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/signature_help.zig",
+      "line": 330,
+      "character": 41,
+      "symbol": "identifierLocFromIndex",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 304,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/diff.zig",
+      "line": 139,
+      "character": 23,
+      "symbol": "positionToIndex",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 19,
+        "character": 10
+      }
+    },
+    {
+      "path": "src/analyser/InternPool.zig",
+      "line": 1523,
+      "character": 47,
+      "symbol": "count",
+      "definition": {
+        "path": "src/analyser/segmented_list.zig",
+        "line": 143,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/features/code_actions.zig",
+      "line": 156,
+      "character": 76,
+      "symbol": "pickPreferred",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 83,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/DocumentStore.zig",
+      "line": 608,
+      "character": 53,
+      "symbol": "init",
+      "definition": {
+        "path": "src/DocumentScope.zig",
+        "line": 487,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analyser/completions.zig",
+      "line": 391,
+      "character": 30,
+      "symbol": "get",
+      "definition": {
+        "path": "src/analyser/InternPool.zig",
+        "line": 1253,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/bsp.zig",
+      "line": 560,
+      "character": 32,
+      "symbol": "clearErrorBundle",
+      "definition": {
+        "path": "src/DiagnosticsCollection.zig",
+        "line": 185,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analyser/completions.zig",
+      "line": 88,
+      "character": 72,
+      "symbol": "fmt",
+      "definition": {
+        "path": "src/analyser/InternPool.zig",
+        "line": 690,
+        "character": 18
+      }
+    },
+    {
+      "path": "src/analyser/InternPool.zig",
+      "line": 1485,
+      "character": 22,
+      "symbol": "at",
+      "definition": {
+        "path": "src/analyser/segmented_list.zig",
+        "line": 138,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/features/semantic_tokens.zig",
+      "line": 423,
+      "character": 62,
+      "symbol": "innermostContainer",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 6210,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/Server.zig",
+      "line": 1388,
+      "character": 26,
+      "symbol": "deinit",
+      "definition": {
+        "path": "src/DocumentStore.zig",
+        "line": 658,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/Server.zig",
+      "line": 855,
+      "character": 45,
+      "symbol": "loadDirectoryRecursive",
+      "definition": {
+        "path": "src/DocumentStore.zig",
+        "line": 932,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/semantic_tokens.zig",
+      "line": 440,
+      "character": 22,
+      "symbol": "next",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 985,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/features/references.zig",
+      "line": 201,
+      "character": 41,
+      "symbol": "identifierTokenToNameSlice",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 299,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/code_actions.zig",
+      "line": 253,
+      "character": 36,
+      "symbol": "tokenToSlice",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 452,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/diagnostics.zig",
+      "line": 161,
+      "character": 16,
+      "symbol": "isBuiltinCall",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 937,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/references.zig",
+      "line": 392,
+      "character": 38,
+      "symbol": "getAssociatedBuildFile",
+      "definition": {
+        "path": "src/DocumentStore.zig",
+        "line": 232,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/TrigramStore.zig",
+      "line": 49,
+      "character": 22,
+      "symbol": "next",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 1569,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 4698,
+      "character": 60,
+      "symbol": "getScopeAstNode",
+      "definition": {
+        "path": "src/DocumentScope.zig",
+        "line": 1257,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/completions.zig",
+      "line": 1479,
+      "character": 31,
+      "symbol": "onePossibleValue",
+      "definition": {
+        "path": "src/analyser/InternPool.zig",
+        "line": 3608,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/print_ast.zig",
+      "line": 385,
+      "character": 39,
+      "symbol": "fullWhile",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 391,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/signature_help.zig",
+      "line": 309,
+      "character": 68,
+      "symbol": "getSymbolEnumLiteral",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 6861,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/Server.zig",
+      "line": 1127,
+      "character": 29,
+      "symbol": "parse",
+      "definition": {
+        "path": "src/Uri.zig",
+        "line": 15,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/semantic_tokens.zig",
+      "line": 420,
+      "character": 28,
+      "symbol": "isTypeFunc",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 4355,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 592,
+      "character": 19,
+      "symbol": "tokensToSlice",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 456,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 6203,
+      "character": 41,
+      "symbol": "getScopeTag",
+      "definition": {
+        "path": "src/DocumentScope.zig",
+        "line": 1243,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/goto.zig",
+      "line": 172,
+      "character": 54,
+      "symbol": "tokenToRange",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 466,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 572,
+      "character": 62,
+      "symbol": "tokenToLoc",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 394,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/selection_range.zig",
+      "line": 33,
+      "character": 21,
+      "symbol": "deinit",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 1559,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 2167,
+      "character": 33,
+      "symbol": "fullPtrType",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 373,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/references.zig",
+      "line": 423,
+      "character": 24,
+      "symbol": "ArrayHashMap",
+      "definition": {
+        "path": "src/Uri.zig",
+        "line": 169,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/DiagnosticsCollection.zig",
+      "line": 88,
+      "character": 39,
+      "symbol": "dupe",
+      "definition": {
+        "path": "src/Uri.zig",
+        "line": 153,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analyser/completions.zig",
+      "line": 327,
+      "character": 35,
+      "symbol": "getUnknown",
+      "definition": {
+        "path": "src/analyser/InternPool.zig",
+        "line": 3868,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/references.zig",
+      "line": 608,
+      "character": 26,
+      "symbol": "nextIgnoreClose",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 1586,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/analyser/completions.zig",
+      "line": 52,
+      "character": 69,
+      "symbol": "fmtId",
+      "definition": {
+        "path": "src/analyser/InternPool.zig",
+        "line": 4199,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/code_actions.zig",
+      "line": 967,
+      "character": 60,
+      "symbol": "getDocCommentTokenIndex",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 107,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/goto.zig",
+      "line": 57,
+      "character": 39,
+      "symbol": "definitionToken",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 5672,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/analyser/degibberish.zig",
+      "line": 273,
+      "character": 13,
+      "symbol": "deinit",
+      "definition": {
+        "path": "src/analyser/InternPool.zig",
+        "line": 1161,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/hover.zig",
+      "line": 534,
+      "character": 37,
+      "symbol": "getPositionContext",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 5335,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/hover.zig",
+      "line": 295,
+      "character": 79,
+      "symbol": "typeOf",
+      "definition": {
+        "path": "src/analyser/InternPool.zig",
+        "line": 3056,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/document_symbol.zig",
+      "line": 100,
+      "character": 25,
+      "symbol": "isContainer",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 916,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/references.zig",
+      "line": 298,
+      "character": 42,
+      "symbol": "resolveVarDeclAlias",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 679,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/completions.zig",
+      "line": 1662,
+      "character": 26,
+      "symbol": "nodesOverlappingIndexIncludingParseErrors",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 1641,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/semantic_tokens.zig",
+      "line": 1032,
+      "character": 63,
+      "symbol": "isFunc",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 4377,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 4828,
+      "character": 38,
+      "symbol": "uriFromImportStr",
+      "definition": {
+        "path": "src/DocumentStore.zig",
+        "line": 1557,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analyser/InternPool.zig",
+      "line": 1516,
+      "character": 17,
+      "symbol": "append",
+      "definition": {
+        "path": "src/analyser/segmented_list.zig",
+        "line": 147,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/features/code_actions.zig",
+      "line": 358,
+      "character": 36,
+      "symbol": "locToSlice",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 26,
+        "character": 10
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 5969,
+      "character": 37,
+      "symbol": "getCase",
+      "definition": {
+        "path": "src/DocumentScope.zig",
+        "line": 142,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/bsp.zig",
+      "line": 1196,
+      "character": 40,
+      "symbol": "pushErrorBundle",
+      "definition": {
+        "path": "src/DiagnosticsCollection.zig",
+        "line": 111,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/references.zig",
+      "line": 181,
+      "character": 68,
+      "symbol": "of",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 3147,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/features/diagnostics.zig",
+      "line": 430,
+      "character": 39,
+      "symbol": "lineLocAtIndex",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 31,
+        "character": 10
+      }
+    },
+    {
+      "path": "src/features/semantic_tokens.zig",
+      "line": 1101,
+      "character": 91,
+      "symbol": "isStatic",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 5845,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/Server.zig",
+      "line": 718,
+      "character": 33,
+      "symbol": "toFsPath",
+      "definition": {
+        "path": "src/Uri.zig",
+        "line": 336,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/semantic_tokens.zig",
+      "line": 1093,
+      "character": 31,
+      "symbol": "isConst",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 5737,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/features/inlay_hints.zig",
+      "line": 185,
+      "character": 19,
+      "symbol": "skip",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 1595,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 6056,
+      "character": 39,
+      "symbol": "getScopeDeclarationsConst",
+      "definition": {
+        "path": "src/DocumentScope.zig",
+        "line": 1281,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/diagnostics.zig",
+      "line": 136,
+      "character": 24,
+      "symbol": "indexToPosition",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 18,
+        "character": 10
+      }
+    },
+    {
+      "path": "src/features/inlay_hints.zig",
+      "line": 390,
+      "character": 37,
+      "symbol": "resolveType",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 5875,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/diff.zig",
+      "line": 58,
+      "character": 37,
+      "symbol": "locToRange",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 27,
+        "character": 10
+      }
+    },
+    {
+      "path": "src/features/inlay_hints.zig",
+      "line": 295,
+      "character": 29,
+      "symbol": "isInstanceCall",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 425,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/completions.zig",
+      "line": 923,
+      "character": 29,
+      "symbol": "unlockConfig",
+      "definition": {
+        "path": "src/DocumentStore.zig",
+        "line": 79,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 6202,
+      "character": 33,
+      "symbol": "unwrap",
+      "definition": {
+        "path": "src/DocumentScope.zig",
+        "line": 302,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 6885,
+      "character": 26,
+      "symbol": "nodesOverlappingIndex",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 1613,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/goto.zig",
+      "line": 65,
+      "character": 37,
+      "symbol": "resolveOptionalUnwrap",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 887,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/bsp.zig",
+      "line": 1129,
+      "character": 28,
+      "symbol": "publishDiagnostics",
+      "definition": {
+        "path": "src/DiagnosticsCollection.zig",
+        "line": 263,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/completions.zig",
+      "line": 191,
+      "character": 56,
+      "symbol": "dotCompletions",
+      "definition": {
+        "path": "src/analyser/completions.zig",
+        "line": 10,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/code_actions.zig",
+      "line": 460,
+      "character": 29,
+      "symbol": "lastToken",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 439,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/signature_help.zig",
+      "line": 65,
+      "character": 31,
+      "symbol": "stringifyFunction",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 246,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/signature_help.zig",
+      "line": 119,
+      "character": 43,
+      "symbol": "innermostScopeAtIndexWithTag",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 6195,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/semantic_tokens.zig",
+      "line": 632,
+      "character": 75,
+      "symbol": "toNode",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 4809,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/features/code_actions.zig",
+      "line": 1064,
+      "character": 29,
+      "symbol": "lineSliceUntilIndex",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 38,
+        "character": 10
+      }
+    },
+    {
+      "path": "src/features/hover.zig",
+      "line": 242,
+      "character": 35,
+      "symbol": "renderBuiltinFunctionSignature",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 399,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/document_symbol.zig",
+      "line": 100,
+      "character": 50,
+      "symbol": "parentNode",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 1600,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/features/inlay_hints.zig",
+      "line": 182,
+      "character": 46,
+      "symbol": "nodeToLoc",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 536,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/Server.zig",
+      "line": 496,
+      "character": 38,
+      "symbol": "setConfiguration",
+      "definition": {
+        "path": "src/configuration.zig",
+        "line": 86,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/features/hover.zig",
+      "line": 329,
+      "character": 39,
+      "symbol": "resolveStructInitType",
+      "definition": {
+        "path": "src/analysis.zig",
+        "line": 6876,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 6162,
+      "character": 45,
+      "symbol": "toOptional",
+      "definition": {
+        "path": "src/DocumentScope.zig",
+        "line": 292,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/DocumentStore.zig",
+      "line": 1438,
+      "character": 37,
+      "symbol": "isFileScheme",
+      "definition": {
+        "path": "src/Uri.zig",
+        "line": 327,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 566,
+      "character": 50,
+      "symbol": "lineLocUntilIndex",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 36,
+        "character": 10
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 1696,
+      "character": 53,
+      "symbol": "zigTypeTag",
+      "definition": {
+        "path": "src/analyser/InternPool.zig",
+        "line": 2963,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analyser/completions.zig",
+      "line": 236,
+      "character": 30,
+      "symbol": "init",
+      "definition": {
+        "path": "src/analyser/InternPool.zig",
+        "line": 1034,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/semantic_tokens.zig",
+      "line": 216,
+      "character": 31,
+      "symbol": "locLength",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 23,
+        "character": 10
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 3354,
+      "character": 46,
+      "symbol": "getIndexSlice",
+      "definition": {
+        "path": "src/analyser/InternPool.zig",
+        "line": 1430,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 2590,
+      "character": 121,
+      "symbol": "nodeToSlice",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 540,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/analysis.zig",
+      "line": 6968,
+      "character": 29,
+      "symbol": "locMerge",
+      "definition": {
+        "path": "src/offsets.zig",
+        "line": 645,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/features/selection_range.zig",
+      "line": 65,
+      "character": 46,
+      "symbol": "paramLoc",
+      "definition": {
+        "path": "src/ast.zig",
+        "line": 895,
+        "character": 7
+      }
+    }
+  ]
+}

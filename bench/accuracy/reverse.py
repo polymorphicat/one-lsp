@@ -13,7 +13,7 @@ from verification import reference_probes, review_probes, roundtrip_probes
 
 
 def replay(args, key):
-    data = (HERE / "plans" / f"{key}.json").read_bytes()
+    data = (args.plans / f"{key}.json").read_bytes()
     root = (args.sources / key).resolve()
     plan = json.loads(data)
     identity = {"planSha256": sha256(data).hexdigest(), "sourceSha256": validate(root, key, plan)}
@@ -71,6 +71,7 @@ def check(folder, root, key, scores, identity, server, probes, mode, binary=None
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--plans", type=Path, default=HERE / "plans")
     cli.add_argument("--sources", required=True, type=Path)
     cli.add_argument("--out", required=True, type=Path, help="accuracy output with both sets of raw replies")
     cli.add_argument("--projects", nargs="+", choices=PROJECTS, default=list(PROJECTS))

@@ -9,7 +9,7 @@ native process trees run concurrently.
 
 | Question | Evidence |
 | --- | --- |
-| Can the server navigate these symbols? | The same 800 seeded sites in eight pinned projects, including 54 named imports and 46 Groovy static calls. Every site has a different cross-file destination in its project. The native response can itself be wrong. |
+| Can the server navigate these symbols? | Two seeded samples of 800 queries each in eight pinned projects. Within each sample every site has a distinct cross-file destination in its project. The report measures overlap across samples. The native response can itself be wrong. |
 | Can stale links survive an edit? | Change the name, restore it, empty the target in memory and close the target. Repeat with a sibling file held open. A stale or extra location fails the run. |
 | Will a quick answer be useful? | Verify the startup target before crediting the time. Publish counts for valid, empty, mismatched, failed and timed-out replies alongside P50, P95 and P99. |
 | What happens under load? | Open 20 real files, send 50 unsaved edits and issue 100 requests for each of four operations, with up to eight requests in flight. Sample RSS of each process and its descendants. Compare cold and warm restarts separately. |

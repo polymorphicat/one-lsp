@@ -1,0 +1,1117 @@
+{
+  "repo": "tokio-rs/tokio",
+  "revision": "556820ff84030b37e74e11b86b7733f5795770ea",
+  "language": "rust",
+  "seed": 20270101,
+  "requested": 100,
+  "limit": 5000,
+  "rejected": {
+    "sameFile": 104,
+    "unresolved": 269,
+    "external": 307,
+    "duplicate": 22,
+    "ambiguous": 1
+  },
+  "queries": [
+    {
+      "path": "tokio/src/runtime/scheduler/multi_thread/worker.rs",
+      "line": 888,
+      "character": 17,
+      "symbol": "steal_into",
+      "definition": {
+        "path": "tokio/src/runtime/scheduler/multi_thread/queue.rs",
+        "line": 407,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/net/unix/split_owned.rs",
+      "line": 328,
+      "character": 19,
+      "symbol": "try_write",
+      "definition": {
+        "path": "tokio/src/net/unix/stream.rs",
+        "line": 636,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/blocking/pool.rs",
+      "line": 71,
+      "character": 25,
+      "symbol": "decrement",
+      "definition": {
+        "path": "tokio/src/util/metric_atomics.rs",
+        "line": 77,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/net/unix/split_owned.rs",
+      "line": 400,
+      "character": 29,
+      "symbol": "shutdown_std",
+      "definition": {
+        "path": "tokio/src/net/unix/stream.rs",
+        "line": 952,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/time/sleep.rs",
+      "line": 401,
+      "character": 29,
+      "symbol": "trace_leaf",
+      "definition": {
+        "path": "tokio/src/lib.rs",
+        "line": 578,
+        "character": 22
+      }
+    },
+    {
+      "path": "tokio/src/runtime/time/tests/mod.rs",
+      "line": 262,
+      "character": 35,
+      "symbol": "driver",
+      "definition": {
+        "path": "tokio/src/runtime/scheduler/mod.rs",
+        "line": 53,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/task/id.rs",
+      "line": 58,
+      "character": 13,
+      "symbol": "current_task_id",
+      "definition": {
+        "path": "tokio/src/runtime/context.rs",
+        "line": 157,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/io/util/read_to_string.rs",
+      "line": 63,
+      "character": 4,
+      "symbol": "finish_string_read",
+      "definition": {
+        "path": "tokio/src/io/util/read_line.rs",
+        "line": 55,
+        "character": 14
+      }
+    },
+    {
+      "path": "tokio/src/io/async_read.rs",
+      "line": 127,
+      "character": 12,
+      "symbol": "put_slice",
+      "definition": {
+        "path": "tokio/src/io/read_buf.rs",
+        "line": 249,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/handle.rs",
+      "line": 445,
+      "character": 31,
+      "symbol": "MultiThread",
+      "definition": {
+        "path": "tokio/src/runtime/scheduler/mod.rs",
+        "line": 34,
+        "character": 4
+      }
+    },
+    {
+      "path": "tokio/src/sync/tests/semaphore_batch.rs",
+      "line": 76,
+      "character": 17,
+      "symbol": "available_permits",
+      "definition": {
+        "path": "tokio/src/sync/batch_semaphore.rs",
+        "line": 223,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio-util/src/io/reader_stream.rs",
+      "line": 101,
+      "character": 14,
+      "symbol": "poll_read_buf",
+      "definition": {
+        "path": "tokio-util/src/util/poll_buf.rs",
+        "line": 46,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/sync/tests/notify.rs",
+      "line": 77,
+      "character": 15,
+      "symbol": "notify_waiters",
+      "definition": {
+        "path": "tokio/src/sync/notify.rs",
+        "line": 742,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/scheduler/inject/shared.rs",
+      "line": 77,
+      "character": 36,
+      "symbol": "get_queue_next",
+      "definition": {
+        "path": "tokio/src/runtime/task/raw.rs",
+        "line": 303,
+        "character": 25
+      }
+    },
+    {
+      "path": "tokio/src/runtime/task/harness.rs",
+      "line": 534,
+      "character": 29,
+      "symbol": "poll",
+      "definition": {
+        "path": "tokio/src/runtime/task/core.rs",
+        "line": 351,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/blocking/pool.rs",
+      "line": 37,
+      "character": 25,
+      "symbol": "load",
+      "definition": {
+        "path": "tokio/src/util/metric_atomics.rs",
+        "line": 65,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/io/util/buf_writer.rs",
+      "line": 63,
+      "character": 43,
+      "symbol": "poll_write",
+      "definition": {
+        "path": "tokio/src/io/async_write.rs",
+        "line": 57,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/net/unix/datagram/socket.rs",
+      "line": 1229,
+      "character": 13,
+      "symbol": "poll_write_io",
+      "definition": {
+        "path": "tokio/src/runtime/io/registration.rs",
+        "line": 131,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/sync/tests/semaphore_batch.rs",
+      "line": 166,
+      "character": 6,
+      "symbol": "release",
+      "definition": {
+        "path": "tokio/src/sync/batch_semaphore.rs",
+        "line": 230,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/time/tests/mod.rs",
+      "line": 244,
+      "character": 30,
+      "symbol": "clock",
+      "definition": {
+        "path": "tokio/src/runtime/driver.rs",
+        "line": 115,
+        "character": 22
+      }
+    },
+    {
+      "path": "tokio/src/sync/mpsc/bounded.rs",
+      "line": 1279,
+      "character": 26,
+      "symbol": "SendError",
+      "definition": {
+        "path": "tokio/src/sync/mpsc/error.rs",
+        "line": 7,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/time/tests/mod.rs",
+      "line": 210,
+      "character": 42,
+      "symbol": "now",
+      "definition": {
+        "path": "tokio/src/time/clock.rs",
+        "line": 307,
+        "character": 22
+      }
+    },
+    {
+      "path": "tokio/src/util/idle_notified_set.rs",
+      "line": 427,
+      "character": 30,
+      "symbol": "is_empty",
+      "definition": {
+        "path": "tokio/src/util/linked_list.rs",
+        "line": 180,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/io/split.rs",
+      "line": 129,
+      "character": 45,
+      "symbol": "poll_flush",
+      "definition": {
+        "path": "tokio/src/io/async_write.rs",
+        "line": 72,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/io/util/buf_stream.rs",
+      "line": 126,
+      "character": 29,
+      "symbol": "poll_write",
+      "definition": {
+        "path": "tokio/src/io/util/buf_reader.rs",
+        "line": 261,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/io/async_fd.rs",
+      "line": 855,
+      "character": 13,
+      "symbol": "async_io",
+      "definition": {
+        "path": "tokio/src/runtime/io/registration.rs",
+        "line": 213,
+        "character": 24
+      }
+    },
+    {
+      "path": "tokio/src/sync/mpsc/bounded.rs",
+      "line": 1641,
+      "character": 18,
+      "symbol": "strong_count",
+      "definition": {
+        "path": "tokio/src/sync/mpsc/chan.rs",
+        "line": 543,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/signal/registry.rs",
+      "line": 103,
+      "character": 29,
+      "symbol": "send",
+      "definition": {
+        "path": "tokio/src/sync/watch.rs",
+        "line": 1063,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/time/sleep.rs",
+      "line": 369,
+      "character": 26,
+      "symbol": "reset",
+      "definition": {
+        "path": "tokio/src/runtime/time/entry.rs",
+        "line": 570,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/tests/mod.rs",
+      "line": 57,
+      "character": 34,
+      "symbol": "unowned",
+      "definition": {
+        "path": "tokio/src/runtime/task/mod.rs",
+        "line": 361,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/io/util/copy.rs",
+      "line": 147,
+      "character": 37,
+      "symbol": "made_progress",
+      "definition": {
+        "path": "tokio/src/task/coop/mod.rs",
+        "line": 272,
+        "character": 15
+      }
+    },
+    {
+      "path": "tokio/src/fs/file/tests.rs",
+      "line": 141,
+      "character": 10,
+      "symbol": "run_one",
+      "definition": {
+        "path": "tokio/src/fs/mocks.rs",
+        "line": 168,
+        "character": 28
+      }
+    },
+    {
+      "path": "tokio/src/runtime/task/harness.rs",
+      "line": 104,
+      "character": 21,
+      "symbol": "schedule",
+      "definition": {
+        "path": "tokio/src/runtime/task/raw.rs",
+        "line": 257,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/io/util/read_to_end.rs",
+      "line": 113,
+      "character": 8,
+      "symbol": "apply_read_buf",
+      "definition": {
+        "path": "tokio/src/io/util/vec_with_initialized.rs",
+        "line": 95,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/sync/mpsc/list.rs",
+      "line": 363,
+      "character": 20,
+      "symbol": "yield_now",
+      "definition": {
+        "path": "tokio/src/loom/std/mod.rs",
+        "line": 113,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/task/local.rs",
+      "line": 424,
+      "character": 77,
+      "symbol": "as_u64",
+      "definition": {
+        "path": "tokio/src/runtime/task/id.rs",
+        "line": 88,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/net/tcp/stream.rs",
+      "line": 922,
+      "character": 13,
+      "symbol": "try_io",
+      "definition": {
+        "path": "tokio/src/runtime/io/registration.rs",
+        "line": 182,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/net/tcp/split_owned.rs",
+      "line": 328,
+      "character": 19,
+      "symbol": "local_addr",
+      "definition": {
+        "path": "tokio/src/net/tcp/stream.rs",
+        "line": 296,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/net/tcp/listener.rs",
+      "line": 278,
+      "character": 17,
+      "symbol": "into_inner",
+      "definition": {
+        "path": "tokio/src/io/poll_evented.rs",
+        "line": 134,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio-util/src/time/wheel/mod.rs",
+      "line": 110,
+      "character": 17,
+      "symbol": "next_expiration",
+      "definition": {
+        "path": "tokio-util/src/time/wheel/level.rs",
+        "line": 50,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/time/mod.rs",
+      "line": 351,
+      "character": 42,
+      "symbol": "insert",
+      "definition": {
+        "path": "tokio/src/runtime/time/wheel/mod.rs",
+        "line": 89,
+        "character": 25
+      }
+    },
+    {
+      "path": "tokio/src/sync/tests/notify.rs",
+      "line": 105,
+      "character": 38,
+      "symbol": "new_current_thread",
+      "definition": {
+        "path": "tokio/src/runtime/builder.rs",
+        "line": 239,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/scheduler/multi_thread/worker.rs",
+      "line": 676,
+      "character": 21,
+      "symbol": "run",
+      "definition": {
+        "path": "tokio/src/runtime/task/mod.rs",
+        "line": 505,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/task/waker.rs",
+      "line": 83,
+      "character": 23,
+      "symbol": "from_raw",
+      "definition": {
+        "path": "tokio/src/runtime/task/raw.rs",
+        "line": 224,
+        "character": 25
+      }
+    },
+    {
+      "path": "tokio-util/src/codec/framed_impl.rs",
+      "line": 285,
+      "character": 27,
+      "symbol": "poll_write_buf",
+      "definition": {
+        "path": "tokio-util/src/util/poll_buf.rs",
+        "line": 120,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/runtime/scheduler/inject/shared.rs",
+      "line": 74,
+      "character": 24,
+      "symbol": "into_raw",
+      "definition": {
+        "path": "tokio/src/runtime/task/mod.rs",
+        "line": 487,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio-util/src/sync/poll_semaphore.rs",
+      "line": 140,
+      "character": 23,
+      "symbol": "add_permits",
+      "definition": {
+        "path": "tokio/src/sync/semaphore.rs",
+        "line": 538,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/time/tests/mod.rs",
+      "line": 215,
+      "character": 13,
+      "symbol": "poll_elapsed",
+      "definition": {
+        "path": "tokio/src/runtime/time/entry.rs",
+        "line": 597,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/blocking/pool.rs",
+      "line": 262,
+      "character": 28,
+      "symbol": "wait",
+      "definition": {
+        "path": "tokio/src/runtime/blocking/shutdown.rs",
+        "line": 36,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/scheduler/multi_thread/worker.rs",
+      "line": 1120,
+      "character": 36,
+      "symbol": "pop",
+      "definition": {
+        "path": "tokio/src/runtime/scheduler/inject/shared.rs",
+        "line": 96,
+        "character": 25
+      }
+    },
+    {
+      "path": "tokio-stream/src/wrappers/broadcast.rs",
+      "line": 80,
+      "character": 19,
+      "symbol": "set",
+      "definition": {
+        "path": "tokio-util/src/sync/reusable_box.rs",
+        "line": 31,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/scheduler/multi_thread/worker.rs",
+      "line": 268,
+      "character": 60,
+      "symbol": "next_seed",
+      "definition": {
+        "path": "tokio/src/util/rand/rt.rs",
+        "line": 28,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/fs/file/tests.rs",
+      "line": 520,
+      "character": 33,
+      "symbol": "read",
+      "definition": {
+        "path": "tokio/src/io/util/async_read_ext.rs",
+        "line": 176,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/io/async_fd.rs",
+      "line": 1066,
+      "character": 28,
+      "symbol": "is_empty",
+      "definition": {
+        "path": "tokio/src/io/ready.rs",
+        "line": 110,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/blocking/pool.rs",
+      "line": 473,
+      "character": 21,
+      "symbol": "blocking_spawner",
+      "definition": {
+        "path": "tokio/src/runtime/scheduler/mod.rs",
+        "line": 96,
+        "character": 22
+      }
+    },
+    {
+      "path": "tokio-stream/src/stream_ext/peekable.rs",
+      "line": 32,
+      "character": 29,
+      "symbol": "next",
+      "definition": {
+        "path": "tokio-stream/src/stream_ext.rs",
+        "line": 143,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/fs/file/tests.rs",
+      "line": 755,
+      "character": 33,
+      "symbol": "sync_all",
+      "definition": {
+        "path": "tokio/src/fs/file.rs",
+        "line": 311,
+        "character": 17
+      }
+    },
+    {
+      "path": "tokio/src/io/util/read_to_end.rs",
+      "line": 87,
+      "character": 38,
+      "symbol": "filled",
+      "definition": {
+        "path": "tokio/src/io/read_buf.rs",
+        "line": 63,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/blocking/pool.rs",
+      "line": 51,
+      "character": 25,
+      "symbol": "increment",
+      "definition": {
+        "path": "tokio/src/util/metric_atomics.rs",
+        "line": 73,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/io/blocking.rs",
+      "line": 82,
+      "character": 68,
+      "symbol": "poll",
+      "definition": {
+        "path": "tokio/src/runtime/task/join.rs",
+        "line": 322,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/runtime/builder.rs",
+      "line": 1594,
+      "character": 51,
+      "symbol": "clone",
+      "definition": {
+        "path": "tokio/src/runtime/metrics/mock.rs",
+        "line": 4,
+        "character": 9
+      }
+    },
+    {
+      "path": "tokio-util/src/sync/mpsc.rs",
+      "line": 188,
+      "character": 70,
+      "symbol": "send",
+      "definition": {
+        "path": "tokio/src/sync/mpsc/bounded.rs",
+        "line": 1815,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/net/unix/datagram/socket.rs",
+      "line": 1184,
+      "character": 39,
+      "symbol": "registration",
+      "definition": {
+        "path": "tokio/src/io/poll_evented.rs",
+        "line": 128,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/builder.rs",
+      "line": 1517,
+      "character": 23,
+      "symbol": "CurrentThread",
+      "definition": {
+        "path": "tokio/src/runtime/runtime.rs",
+        "line": 121,
+        "character": 4
+      }
+    },
+    {
+      "path": "tokio/src/runtime/scheduler/current_thread/mod.rs",
+      "line": 734,
+      "character": 25,
+      "symbol": "start_processing_scheduled_tasks",
+      "definition": {
+        "path": "tokio/src/runtime/metrics/batch.rs",
+        "line": 191,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/scheduler/multi_thread/mod.rs",
+      "line": 65,
+      "character": 39,
+      "symbol": "create",
+      "definition": {
+        "path": "tokio/src/runtime/scheduler/multi_thread/worker.rs",
+        "line": 236,
+        "character": 14
+      }
+    },
+    {
+      "path": "tokio/src/net/tcp/stream.rs",
+      "line": 1397,
+      "character": 16,
+      "symbol": "poll_write_vectored",
+      "definition": {
+        "path": "tokio/src/io/poll_evented.rs",
+        "line": 257,
+        "character": 22
+      }
+    },
+    {
+      "path": "tokio/src/runtime/tests/inject.rs",
+      "line": 9,
+      "character": 26,
+      "symbol": "len",
+      "definition": {
+        "path": "tokio/src/runtime/scheduler/inject/shared.rs",
+        "line": 56,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/sync/tests/notify.rs",
+      "line": 40,
+      "character": 24,
+      "symbol": "notified",
+      "definition": {
+        "path": "tokio/src/sync/notify.rs",
+        "line": 564,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/scheduler/multi_thread/worker.rs",
+      "line": 1031,
+      "character": 13,
+      "symbol": "shutdown",
+      "definition": {
+        "path": "tokio/src/runtime/scheduler/multi_thread/park.rs",
+        "line": 88,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio-util/src/codec/framed.rs",
+      "line": 336,
+      "character": 29,
+      "symbol": "poll_flush",
+      "definition": {
+        "path": "tokio-util/src/codec/framed_impl.rs",
+        "line": 276,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/sync/oneshot.rs",
+      "line": 1290,
+      "character": 45,
+      "symbol": "poll_proceed",
+      "definition": {
+        "path": "tokio/src/task/coop/mod.rs",
+        "line": 342,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio-stream/src/stream_ext/peekable.rs",
+      "line": 20,
+      "character": 28,
+      "symbol": "fuse",
+      "definition": {
+        "path": "tokio-stream/src/stream_ext.rs",
+        "line": 542,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/io/util/vec_with_initialized.rs",
+      "line": 90,
+      "character": 17,
+      "symbol": "set_filled",
+      "definition": {
+        "path": "tokio/src/io/read_buf.rs",
+        "line": 218,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/task/harness.rs",
+      "line": 160,
+      "character": 21,
+      "symbol": "yield_now",
+      "definition": {
+        "path": "tokio/src/runtime/task/mod.rs",
+        "line": 312,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/runtime/scheduler/multi_thread/worker.rs",
+      "line": 850,
+      "character": 28,
+      "symbol": "next",
+      "definition": {
+        "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+        "line": 25,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/fs/file/tests.rs",
+      "line": 352,
+      "character": 40,
+      "symbol": "write",
+      "definition": {
+        "path": "tokio/src/io/util/async_write_ext.rs",
+        "line": 129,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/tests/inject.rs",
+      "line": 49,
+      "character": 23,
+      "symbol": "pop_n",
+      "definition": {
+        "path": "tokio/src/runtime/scheduler/inject/shared.rs",
+        "line": 105,
+        "character": 25
+      }
+    },
+    {
+      "path": "tokio/src/runtime/io/scheduled_io.rs",
+      "line": 538,
+      "character": 47,
+      "symbol": "unpack",
+      "definition": {
+        "path": "tokio/src/util/bit.rs",
+        "line": 39,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/fs/file.rs",
+      "line": 385,
+      "character": 35,
+      "symbol": "lock",
+      "definition": {
+        "path": "tokio/src/sync/mutex.rs",
+        "line": 433,
+        "character": 17
+      }
+    },
+    {
+      "path": "tokio/src/time/clock.rs",
+      "line": 223,
+      "character": 28,
+      "symbol": "from_std",
+      "definition": {
+        "path": "tokio/src/time/instant.rs",
+        "line": 52,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/fs/canonicalize.rs",
+      "line": 47,
+      "character": 4,
+      "symbol": "asyncify",
+      "definition": {
+        "path": "tokio/src/fs/mod.rs",
+        "line": 307,
+        "character": 20
+      }
+    },
+    {
+      "path": "tokio/src/runtime/task/list.rs",
+      "line": 297,
+      "character": 66,
+      "symbol": "pop_back",
+      "definition": {
+        "path": "tokio/src/util/linked_list.rs",
+        "line": 161,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/sync/mpsc/bounded.rs",
+      "line": 1891,
+      "character": 36,
+      "symbol": "same_channel",
+      "definition": {
+        "path": "tokio/src/sync/mpsc/chan.rs",
+        "line": 189,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio-util/src/codec/framed_impl.rs",
+      "line": 200,
+      "character": 50,
+      "symbol": "decode",
+      "definition": {
+        "path": "tokio-util/src/codec/decoder.rs",
+        "line": 123,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/io/util/buf_stream.rs",
+      "line": 184,
+      "character": 29,
+      "symbol": "poll_complete",
+      "definition": {
+        "path": "tokio/src/io/util/buf_reader.rs",
+        "line": 186,
+        "character": 7
+      }
+    },
+    {
+      "path": "tokio/src/runtime/time/entry.rs",
+      "line": 225,
+      "character": 29,
+      "symbol": "with_mut",
+      "definition": {
+        "path": "tokio/src/loom/std/unsafe_cell.rs",
+        "line": 14,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/sync/semaphore.rs",
+      "line": 505,
+      "character": 35,
+      "symbol": "const_new",
+      "definition": {
+        "path": "tokio/src/sync/batch_semaphore.rs",
+        "line": 181,
+        "character": 24
+      }
+    },
+    {
+      "path": "tokio/src/io/stdio_common.rs",
+      "line": 207,
+      "character": 25,
+      "symbol": "write_all",
+      "definition": {
+        "path": "tokio/src/io/util/async_write_ext.rs",
+        "line": 386,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/time/mod.rs",
+      "line": 191,
+      "character": 21,
+      "symbol": "tick_to_duration",
+      "definition": {
+        "path": "tokio/src/runtime/time/source.rs",
+        "line": 31,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/scheduler/current_thread/mod.rs",
+      "line": 460,
+      "character": 22,
+      "symbol": "spawn",
+      "definition": {
+        "path": "tokio/src/runtime/task_hooks.rs",
+        "line": 4,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/task/harness.rs",
+      "line": 333,
+      "character": 36,
+      "symbol": "transition_to_complete",
+      "definition": {
+        "path": "tokio/src/runtime/task/state.rs",
+        "line": 183,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio-util/src/either.rs",
+      "line": 230,
+      "character": 63,
+      "symbol": "repeat",
+      "definition": {
+        "path": "tokio/src/io/util/repeat.rs",
+        "line": 46,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/runtime/task/join.rs",
+      "line": 359,
+      "character": 17,
+      "symbol": "drop_join_handle_slow",
+      "definition": {
+        "path": "tokio/src/runtime/task/raw.rs",
+        "line": 276,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/net/tcp/split.rs",
+      "line": 302,
+      "character": 15,
+      "symbol": "ready",
+      "definition": {
+        "path": "tokio/src/net/tcp/stream.rs",
+        "line": 464,
+        "character": 17
+      }
+    },
+    {
+      "path": "tokio/src/sync/tests/atomic_waker.rs",
+      "line": 111,
+      "character": 25,
+      "symbol": "take_waker",
+      "definition": {
+        "path": "tokio/src/sync/task/atomic_waker.rs",
+        "line": 312,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio-util/src/io/sync_bridge.rs",
+      "line": 393,
+      "character": 59,
+      "symbol": "current",
+      "definition": {
+        "path": "tokio/src/runtime/handle.rs",
+        "line": 144,
+        "character": 11
+      }
+    },
+    {
+      "path": "tokio/src/task/local.rs",
+      "line": 1110,
+      "character": 46,
+      "symbol": "lock",
+      "definition": {
+        "path": "tokio/src/loom/std/mutex.rs",
+        "line": 20,
+        "character": 18
+      }
+    },
+    {
+      "path": "tokio/src/runtime/builder.rs",
+      "line": 1733,
+      "character": 26,
+      "symbol": "create_blocking_pool",
+      "definition": {
+        "path": "tokio/src/runtime/blocking/mod.rs",
+        "line": 23,
+        "character": 14
+      }
+    },
+    {
+      "path": "tokio/src/runtime/task/harness.rs",
+      "line": 479,
+      "character": 27,
+      "symbol": "set_join_waker",
+      "definition": {
+        "path": "tokio/src/runtime/task/state.rs",
+        "line": 431,
+        "character": 18
+      }
+    }
+  ]
+}

@@ -9,6 +9,53 @@ from contracts import CASES, distinct_edit
 from supplement import supplemental
 
 
+
+class TwoSamples(unittest.TestCase):
+    def test_each_sample_gets_its_own_controls_and_edits(self):
+        from suite import navigation
+        calls = []
+        out = Path("output")
+        navigation(lambda name, *args, **kwargs: calls.append((name, list(args))),
+                   {"one", "strict", "reverse", "native"}, Path("server"), Path("sources"), out)
+        groups = {}
+        for name, args in calls:
+            dest = args[args.index("--out") + 1]
+            sample = args[args.index("--plans") + 1].name
+            self.assertEqual(sample == "second", dest.is_relative_to(out / "second"))
+            self.assertEqual("--rss" in args, sample == "plans" and name == "accuracy/run.py"
+                             and args[args.index("--side") + 1] in ("one", "native")
+                             and "--lua-path" not in args)
+            groups.setdefault(sample, []).append((name, "--retain" in args, "--lua-path" in args))
+        self.assertEqual(groups["plans"], groups["second"])
+        checks = groups["second"]
+        for mode in (True, False):
+            self.assertIn(("accuracy/strict.py", mode, False), checks)
+        self.assertIn(("accuracy/run.py", False, True), checks)
+        self.assertIn(("accuracy/search.py", False, False), checks)
+        self.assertIn(("accuracy/outline.py", False, False), checks)
+
+    def test_overlap_is_counted_by_location(self):
+        from analysis import distinct_sites
+        a = {"path": "a.rs", "line": 1, "character": 2}
+        first = dict(a, definition=dict(a, path="b.rs"))
+        other = dict(first, character=3)
+        self.assertEqual(distinct_sites([first], [other, first]),
+                         {"queries": 3, "callers": 2, "targets": 1})
+
+    def test_pinned_samples_are_distinct(self):
+        from analysis import ALL, HERE, read, distinct_sites
+        for key in ALL:
+            first, next_sample = (read(HERE / "accuracy" / folder / f"{key}.json")
+                                  for folder in ("plans", "second"))
+            self.assertEqual(first["seed"], 20261231)
+            self.assertEqual(next_sample["seed"], 20270101)
+            self.assertEqual(first["revision"], next_sample["revision"])
+            totals = distinct_sites(first["queries"], next_sample["queries"])
+            self.assertEqual(totals["queries"], 200)
+            self.assertGreater(totals["callers"], 100)
+            self.assertGreater(totals["targets"], 100)
+
+
 class Navigation(unittest.TestCase):
     def setUp(self):
         self.target = {"path": "src/decl.ts", "line": 8, "character": 15}

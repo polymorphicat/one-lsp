@@ -47,7 +47,16 @@ Each project produces these files under `$OUT`.
 
 ## How the sample is selected
 
-`plans/KEY.json` is the frozen, replayable input. To inspect how the native server
+`plans/KEY.json` and `second/KEY.json` contain two frozen sets of requests.
+The native server selected each set using a different seed on the same source
+revision. Defects found in both samples informed fixes. Both sets now serve
+as regression tests. The report gives their overlap by caller and target.
+The standard run repeats forward, reverse, negative, recovery, outline and
+workspace search checks with both sets. It measures performance on the first.
+Use `--plans bench/accuracy/second` with the individual replay scripts to
+select the second set and a separate output folder to preserve the first set.
+
+To inspect how the native server
 selects a fresh plan, run the generator separately, for example
 
 ```sh
@@ -63,7 +72,7 @@ prefix. Only native regeneration can verify the reasons for each rejection.
 The Go candidate pass uses `go tool dist list` to recognize platform suffixes.
 
 The generator never launches One LSP. Candidate order is the SHA-256 order of
-`20261231/project-key/relative-path/line/UTF-16-column`. For the first seven projects it checks up to 5,000
+`seed/project-key/relative-path/line/UTF-16-column`. The seeds are `20261231` and `20270101`. For the first seven projects it checks up to 5,000
 **call-shaped ASCII identifiers** followed by `(` on the same line. Simple rules
 skip common keywords, declaration prefixes, comment lines, symlink files and
 TypeScript declaration files. This lexical pass can include text in strings,

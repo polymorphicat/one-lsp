@@ -88,6 +88,34 @@ def execute(command, seconds, env):
         raise
 
 
+def navigation(invoke, select, binary, sources, output):
+    for name, plans in [("", "plans"), ("second", "second")]:
+        folder = output / name
+        accuracy = folder / "accuracy"
+        common = ["--sources", sources, "--plans", HERE / "accuracy" / plans]
+        # Measure memory on the first workload only. Every lookup is scored
+        # against the corresponding native sample and each server starts fresh.
+        rss = [] if name else ["--rss"]
+        if "native" in select:
+            invoke("accuracy/run.py", *common, "--out", accuracy, "--side", "native", *rss)
+            invoke("accuracy/run.py", *common, "--out", accuracy / "lua-path",
+                   "--side", "native", "--projects", "lua", "--lua-path")
+        if "one" in select:
+            invoke("accuracy/run.py", *common, "--out", accuracy, "--side", "one",
+                   "--one-lsp", binary, *rss)
+            invoke("accuracy/run.py", *common, "--out", accuracy, "--side", "score")
+        if "reverse" in select:
+            for projects, extra in [([k for k in ALL if k != "gvy"], []), (["gvy"], ["--roundtrip", binary])]:
+                invoke("accuracy/reverse.py", *common, "--out", accuracy, "--projects", *projects,
+                       "--one-lsp", binary, *extra, limit=14400)
+        if "strict" in select:
+            for mode, flags in [("close", []), ("retain", ["--retain"])]:
+                invoke("accuracy/strict.py", *common, "--out", folder / "strict" / mode,
+                       "--one-lsp", binary, *flags, limit=18000)
+            for check in ("outline", "search"):
+                invoke(f"accuracy/{check}.py", *common, "--out", folder / check, "--one-lsp", binary)
+
+
 def run(args):
     select = set(args.phase or PHASES)
     out, sources = args.out.resolve(), args.sources.resolve()
@@ -129,10 +157,6 @@ def run(args):
             if previous.exists() and json.loads(previous.read_text()) != meta:
                 raise ValueError("environment changed. Keep the old results and choose a fresh --out")
             previous.write_text(json.dumps(meta, indent=2) + "\n")
-    if "native" in select:
-        invoke("accuracy/run.py", "--sources", sources, "--out", out / "accuracy", "--side", "native", "--rss")
-        invoke("accuracy/run.py", "--sources", sources, "--out", out / "accuracy" / "lua-path",
-               "--side", "native", "--projects", "lua", "--lua-path")
     if "contracts" in select:
         invoke("contracts.py", "--one-lsp", binary, "--out", out / "contracts", "--rounds", "120")
     if "soak" in select:
@@ -140,22 +164,7 @@ def run(args):
                "--rounds", "12000", "--distinct-edits")
         invoke("contracts.py", "--one-lsp", binary, "--out", out / "long-soak",
                "--rounds", "120000", "--distinct-edits", "--languages", "typescript", "rust")
-    if "one" in select:
-        invoke("accuracy/run.py", "--sources", sources, "--out", out / "accuracy",
-               "--side", "one", "--one-lsp", binary, "--rss")
-        invoke("accuracy/run.py", "--out", out / "accuracy", "--side", "score")
-    if "reverse" in select:
-        for projects, extra in [([k for k in ALL if k != "gvy"], []), (["gvy"], ["--roundtrip", binary])]:
-            invoke("accuracy/reverse.py", "--sources", sources, "--out", out / "accuracy",
-                   "--projects", *projects, "--one-lsp", binary, *extra, limit=14400)
-    if "strict" in select:
-        for mode, flags in [("close", []), ("retain", ["--retain"])]:
-            invoke("accuracy/strict.py", "--sources", sources, "--out", out / "strict" / mode,
-                   "--one-lsp", binary, *flags, limit=18000)
-        invoke("accuracy/outline.py", "--sources", sources, "--out", out / "outline",
-               "--one-lsp", binary)
-        invoke("accuracy/search.py", "--sources", sources, "--out", out / "search",
-               "--one-lsp", binary)
+    navigation(invoke, select, binary, sources, out)
     if "performance" in select:
         for i in range(1, args.repetitions + 1):
             for side in (["one", "native"] if i % 2 else ["native", "one"]):

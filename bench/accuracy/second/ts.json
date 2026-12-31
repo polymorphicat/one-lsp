@@ -1,0 +1,1117 @@
+{
+  "repo": "microsoft/vscode",
+  "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+  "language": "typescript",
+  "seed": 20270101,
+  "requested": 100,
+  "limit": 5000,
+  "rejected": {
+    "unresolved": 37,
+    "sameFile": 98,
+    "external": 37,
+    "ambiguous": 31,
+    "duplicate": 40
+  },
+  "queries": [
+    {
+      "path": "src/vs/base/common/keybindingLabels.ts",
+      "line": 83,
+      "character": 15,
+      "symbol": "localize",
+      "definition": {
+        "path": "src/vs/nls.ts",
+        "line": 61,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/base/test/browser/ui/list/rangeMap.test.ts",
+      "line": 279,
+      "character": 31,
+      "symbol": "indexAt",
+      "definition": {
+        "path": "src/vs/base/browser/ui/list/rangeMap.ts",
+        "line": 157,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/api/node/extHostLoggerService.ts",
+      "line": 29,
+      "character": 15,
+      "symbol": "deregisterLogger",
+      "definition": {
+        "path": "src/vs/workbench/api/common/extHost.protocol.ts",
+        "line": 2569,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/editor/browser/controller/editContext/native/nativeEditContext.ts",
+      "line": 105,
+      "character": 7,
+      "symbol": "_register",
+      "definition": {
+        "path": "src/vs/base/common/lifecycle.ts",
+        "line": 492,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/vs/workbench/api/test/browser/extHostTypes.test.ts",
+      "line": 584,
+      "character": 5,
+      "symbol": "appendChoice",
+      "definition": {
+        "path": "src/vs/workbench/api/common/extHostTypes.ts",
+        "line": 1039,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/testing/browser/testCoverageView.ts",
+      "line": 659,
+      "character": 20,
+      "symbol": "pick",
+      "definition": {
+        "path": "src/vs/platform/quickinput/common/quickInput.ts",
+        "line": 868,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/terminalContrib/links/test/browser/terminalUriLinkDetector.test.ts",
+      "line": 129,
+      "character": 40,
+      "symbol": "parse",
+      "definition": {
+        "path": "src/vs/base/common/uri.ts",
+        "line": 266,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/editor/test/browser/editorGroupsService.test.ts",
+      "line": 1090,
+      "character": 8,
+      "symbol": "moveEditor",
+      "definition": {
+        "path": "src/vs/workbench/services/editor/common/editorGroupsService.ts",
+        "line": 839,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/tasks/common/taskConfiguration.ts",
+      "line": 906,
+      "character": 14,
+      "symbol": "isString",
+      "definition": {
+        "path": "src/vs/base/common/types.ts",
+        "line": 8,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/editor/test/browser/editorService.test.ts",
+      "line": 1915,
+      "character": 25,
+      "symbol": "openEditor",
+      "definition": {
+        "path": "src/vs/workbench/services/editor/browser/editorService.ts",
+        "line": 520,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/notebook/browser/services/notebookKeymapServiceImpl.ts",
+      "line": 94,
+      "character": 49,
+      "symbol": "localize",
+      "definition": {
+        "path": "src/vs/nls.ts",
+        "line": 75,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/search/test/browser/searchViewlet.test.ts",
+      "line": 92,
+      "character": 61,
+      "symbol": "file",
+      "definition": {
+        "path": "src/vs/base/common/uri.ts",
+        "line": 302,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/editor/test/common/viewLayout/linesLayout.test.ts",
+      "line": 611,
+      "character": 33,
+      "symbol": "getVerticalOffsetForLineNumber",
+      "definition": {
+        "path": "src/vs/editor/common/viewLayout/linesLayout.ts",
+        "line": 484,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/terminal/browser/terminalIcons.ts",
+      "line": 15,
+      "character": 44,
+      "symbol": "registerIcon",
+      "definition": {
+        "path": "src/vs/platform/theme/common/iconRegistry.ts",
+        "line": 291,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/snippets/test/browser/snippetsService.test.ts",
+      "line": 712,
+      "character": 26,
+      "symbol": "provideCompletionItems",
+      "definition": {
+        "path": "src/vs/workbench/contrib/snippets/browser/snippetCompletionProvider.ts",
+        "line": 90,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/configuration/test/browser/configurationService.test.ts",
+      "line": 2135,
+      "character": 19,
+      "symbol": "reloadConfiguration",
+      "definition": {
+        "path": "src/vs/workbench/services/configuration/browser/configurationService.ts",
+        "line": 362,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/vs/editor/browser/services/abstractCodeEditorService.ts",
+      "line": 237,
+      "character": 24,
+      "symbol": "toString",
+      "definition": {
+        "path": "src/vs/base/common/uri.ts",
+        "line": 381,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/debug/browser/debugConfigurationManager.ts",
+      "line": 471,
+      "character": 22,
+      "symbol": "store",
+      "definition": {
+        "path": "src/vs/platform/storage/common/storage.ts",
+        "line": 148,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/editor/common/commands/shiftCommand.ts",
+      "line": 61,
+      "character": 50,
+      "symbol": "visibleColumnFromColumn",
+      "definition": {
+        "path": "src/vs/editor/common/core/cursorColumns.ts",
+        "line": 40,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/vs/editor/contrib/codeAction/browser/lightBulbWidget.ts",
+      "line": 98,
+      "character": 25,
+      "symbol": "ignoreTarget",
+      "definition": {
+        "path": "src/vs/base/browser/touch.ts",
+        "line": 113,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/vs/editor/common/core/textEdit.ts",
+      "line": 57,
+      "character": 28,
+      "symbol": "getStartPosition",
+      "definition": {
+        "path": "src/vs/editor/common/core/range.ts",
+        "line": 299,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/editor/browser/widget/diffEditor/features/overviewRulerFeature.ts",
+      "line": 51,
+      "character": 21,
+      "symbol": "setPosition",
+      "definition": {
+        "path": "src/vs/base/browser/fastDomNode.ts",
+        "line": 236,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/workbench/browser/parts/views/treeView.ts",
+      "line": 667,
+      "character": 23,
+      "symbol": "add",
+      "definition": {
+        "path": "src/vs/base/common/lifecycle.ts",
+        "line": 413,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/webviewPanel/browser/webviewCommands.ts",
+      "line": 128,
+      "character": 32,
+      "symbol": "get",
+      "definition": {
+        "path": "src/vs/platform/instantiation/common/instantiation.ts",
+        "line": 32,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/base/browser/ui/table/tableWidget.ts",
+      "line": 344,
+      "character": 12,
+      "symbol": "focusFirst",
+      "definition": {
+        "path": "src/vs/base/browser/ui/list/listWidget.ts",
+        "line": 1835,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/testing/browser/testResultsView/testResultsOutput.ts",
+      "line": 174,
+      "character": 13,
+      "symbol": "clear",
+      "definition": {
+        "path": "src/vs/base/common/lifecycle.ts",
+        "line": 533,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/editor/browser/widget/diffEditor/features/hideUnchangedRegionsFeature.ts",
+      "line": 309,
+      "character": 3,
+      "symbol": "h",
+      "definition": {
+        "path": "src/vs/base/browser/dom.ts",
+        "line": 2258,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/search/browser/searchWidget.ts",
+      "line": 772,
+      "character": 23,
+      "symbol": "fire",
+      "definition": {
+        "path": "src/vs/base/common/event.ts",
+        "line": 1262,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/debug/browser/debugService.ts",
+      "line": 1409,
+      "character": 19,
+      "symbol": "getTopStackFrame",
+      "definition": {
+        "path": "src/vs/workbench/contrib/debug/common/debug.ts",
+        "line": 518,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/platform/userDataSync/test/common/synchronizer.test.ts",
+      "line": 548,
+      "character": 88,
+      "symbol": "createInstance",
+      "definition": {
+        "path": "src/vs/platform/instantiation/common/instantiationService.ts",
+        "line": 116,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/remote/browser/tunnelView.ts",
+      "line": 1048,
+      "character": 26,
+      "symbol": "set",
+      "definition": {
+        "path": "src/vs/platform/contextkey/common/contextkey.ts",
+        "line": 2018,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/codeEditor/browser/suggestEnabledInput/suggestEnabledInput.ts",
+      "line": 169,
+      "character": 44,
+      "symbol": "getSomeEditorContributions",
+      "definition": {
+        "path": "src/vs/editor/browser/editorExtensions.ts",
+        "line": 560,
+        "character": 17
+      }
+    },
+    {
+      "path": "src/vs/platform/userDataSync/test/common/snippetsSync.test.ts",
+      "line": 428,
+      "character": 41,
+      "symbol": "getResourceManifest",
+      "definition": {
+        "path": "src/vs/platform/userDataSync/test/common/userDataSyncClient.ts",
+        "line": 152,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/configuration/browser/configurationService.ts",
+      "line": 674,
+      "character": 38,
+      "symbol": "reload",
+      "definition": {
+        "path": "src/vs/workbench/services/configuration/browser/configuration.ts",
+        "line": 664,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/vs/editor/test/browser/services/openerService.test.ts",
+      "line": 298,
+      "character": 32,
+      "symbol": "open",
+      "definition": {
+        "path": "src/vs/editor/browser/services/openerService.ts",
+        "line": 170,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/vs/platform/files/node/watcher/parcel/parcelWatcher.ts",
+      "line": 701,
+      "character": 20,
+      "symbol": "findSubstr",
+      "definition": {
+        "path": "src/vs/base/common/ternarySearchTree.ts",
+        "line": 631,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/remote/common/tunnelModel.ts",
+      "line": 706,
+      "character": 30,
+      "symbol": "activateByEvent",
+      "definition": {
+        "path": "src/vs/workbench/services/extensions/common/extensions.ts",
+        "line": 461,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/platform/userDataSync/common/globalStateSync.ts",
+      "line": 113,
+      "character": 17,
+      "symbol": "triggerLocalChange",
+      "definition": {
+        "path": "src/vs/platform/userDataSync/common/abstractSynchronizer.ts",
+        "line": 171,
+        "character": 11
+      }
+    },
+    {
+      "path": "src/vs/workbench/api/common/configurationExtensionPoint.ts",
+      "line": 160,
+      "character": 53,
+      "symbol": "deepClone",
+      "definition": {
+        "path": "src/vs/base/common/objects.ts",
+        "line": 7,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/notebook/browser/controller/foldingController.ts",
+      "line": 107,
+      "character": 5,
+      "symbol": "updateFoldingRanges",
+      "definition": {
+        "path": "src/vs/workbench/contrib/notebook/browser/viewModel/notebookViewModelImpl.ts",
+        "line": 441,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/editor/contrib/hover/browser/hoverContribution.ts",
+      "line": 19,
+      "character": 0,
+      "symbol": "registerEditorContribution",
+      "definition": {
+        "path": "src/vs/editor/browser/editorExtensions.ts",
+        "line": 534,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/debug/browser/debug.contribution.ts",
+      "line": 141,
+      "character": 86,
+      "symbol": "and",
+      "definition": {
+        "path": "src/vs/platform/contextkey/common/contextkey.ts",
+        "line": 607,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/workingCopy/electron-sandbox/workingCopyBackupTracker.ts",
+      "line": 219,
+      "character": 8,
+      "symbol": "getFileNamesMessage",
+      "definition": {
+        "path": "src/vs/platform/dialogs/common/dialogs.ts",
+        "line": 593,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/terminalContrib/quickFix/test/browser/quickFixAddon.test.ts",
+      "line": 353,
+      "character": 23,
+      "symbol": "gitPushSetUpstream",
+      "definition": {
+        "path": "src/vs/workbench/contrib/terminalContrib/quickFix/browser/terminalQuickFixBuiltinActions.ts",
+        "line": 146,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/workingCopy/test/browser/storedFileWorkingCopyManager.test.ts",
+      "line": 380,
+      "character": 32,
+      "symbol": "resolve",
+      "definition": {
+        "path": "src/vs/workbench/services/workingCopy/common/storedFileWorkingCopyManager.ts",
+        "line": 99,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/notebook/browser/notebook.contribution.ts",
+      "line": 834,
+      "character": 26,
+      "symbol": "parse",
+      "definition": {
+        "path": "src/vs/workbench/contrib/notebook/common/notebookCommon.ts",
+        "line": 598,
+        "character": 17
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/editor/test/browser/editorResolverService.test.ts",
+      "line": 225,
+      "character": 41,
+      "symbol": "registerEditor",
+      "definition": {
+        "path": "src/vs/workbench/services/editor/browser/editorResolverService.ts",
+        "line": 231,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/base/test/common/objects.test.ts",
+      "line": 214,
+      "character": 17,
+      "symbol": "distinct",
+      "definition": {
+        "path": "src/vs/base/common/objects.ts",
+        "line": 197,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/extensions/electron-sandbox/debugExtensionHostAction.ts",
+      "line": 103,
+      "character": 20,
+      "symbol": "withProgress",
+      "definition": {
+        "path": "src/vs/platform/progress/common/progress.ts",
+        "line": 21,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/terminal/browser/terminalTabbedView.ts",
+      "line": 426,
+      "character": 17,
+      "symbol": "setFocus",
+      "definition": {
+        "path": "src/vs/base/browser/ui/list/listWidget.ts",
+        "line": 1725,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/api/common/extHostApiCommands.ts",
+      "line": 447,
+      "character": 5,
+      "symbol": "optional",
+      "definition": {
+        "path": "src/vs/workbench/api/common/extHostCommands.ts",
+        "line": 469,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/platform/observable/common/wrapInHotClass.ts",
+      "line": 44,
+      "character": 57,
+      "symbol": "createInstance",
+      "definition": {
+        "path": "src/vs/platform/instantiation/common/instantiation.ts",
+        "line": 54,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/base/browser/ui/table/tableWidget.ts",
+      "line": 356,
+      "character": 19,
+      "symbol": "getFocusedElements",
+      "definition": {
+        "path": "src/vs/base/browser/ui/list/listWidget.ts",
+        "line": 1889,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/editor/contrib/format/browser/formatActions.ts",
+      "line": 188,
+      "character": 19,
+      "symbol": "hasModel",
+      "definition": {
+        "path": "src/vs/editor/browser/editorBrowser.ts",
+        "line": 1169,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/editor/contrib/inlineCompletions/test/browser/inlineCompletionsModel.test.ts",
+      "line": 37,
+      "character": 20,
+      "symbol": "createTextModel",
+      "definition": {
+        "path": "src/vs/editor/test/common/testTextModel.ts",
+        "line": 78,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/files/browser/fileActions.contribution.ts",
+      "line": 384,
+      "character": 13,
+      "symbol": "appendMenuItem",
+      "definition": {
+        "path": "src/vs/platform/actions/common/actions.ts",
+        "line": 375,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsWorkbenchService.test.ts",
+      "line": 979,
+      "character": 25,
+      "symbol": "stubPromise",
+      "definition": {
+        "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+        "line": 74,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/userDataProfile/browser/userDataProfileImportExportService.ts",
+      "line": 619,
+      "character": 26,
+      "symbol": "getContent",
+      "definition": {
+        "path": "src/vs/workbench/services/userDataProfile/browser/settingsResource.ts",
+        "line": 139,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/textfile/test/browser/textFileEditorModelManager.test.ts",
+      "line": 282,
+      "character": 14,
+      "symbol": "isDirty",
+      "definition": {
+        "path": "src/vs/workbench/services/textfile/common/textfiles.ts",
+        "line": 531,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/editor/contrib/find/test/browser/findModel.test.ts",
+      "line": 2050,
+      "character": 12,
+      "symbol": "dispose",
+      "definition": {
+        "path": "src/vs/editor/contrib/find/browser/findModel.ts",
+        "line": 135,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/editor/contrib/suggest/browser/wordDistance.ts",
+      "line": 48,
+      "character": 29,
+      "symbol": "getWordUntilPosition",
+      "definition": {
+        "path": "src/vs/editor/common/model.ts",
+        "line": 1002,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/extensionManagement/electron-sandbox/extensionManagementServerService.ts",
+      "line": 34,
+      "character": 148,
+      "symbol": "getChannel",
+      "definition": {
+        "path": "src/vs/platform/ipc/common/services.ts",
+        "line": 11,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/api/common/extHost.api.impl.ts",
+      "line": 1483,
+      "character": 29,
+      "symbol": "registerEmbeddingsProvider",
+      "definition": {
+        "path": "src/vs/workbench/api/common/extHostEmbedding.ts",
+        "line": 30,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsActions.test.ts",
+      "line": 1290,
+      "character": 48,
+      "symbol": "get",
+      "definition": {
+        "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+        "line": 29,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/editor/test/common/model/textModelWithTokens.test.ts",
+      "line": 111,
+      "character": 39,
+      "symbol": "findPrevBracket",
+      "definition": {
+        "path": "src/vs/editor/common/textModelBracketPairs.ts",
+        "line": 45,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/platform/userDataSync/test/common/synchronizer.test.ts",
+      "line": 439,
+      "character": 21,
+      "symbol": "writeFile",
+      "definition": {
+        "path": "src/vs/platform/files/common/files.ts",
+        "line": 155,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/preferences/test/browser/keybindingsEditorModel.test.ts",
+      "line": 170,
+      "character": 99,
+      "symbol": "getAriaLabel",
+      "definition": {
+        "path": "src/vs/base/common/keybindings.ts",
+        "line": 247,
+        "character": 17
+      }
+    },
+    {
+      "path": "src/vs/platform/files/test/node/diskFileService.integrationTest.ts",
+      "line": 2422,
+      "character": 11,
+      "symbol": "writeFile",
+      "definition": {
+        "path": "src/vs/platform/files/common/fileService.ts",
+        "line": 367,
+        "character": 7
+      }
+    },
+    {
+      "path": "src/vs/editor/common/cursor/cursorTypeEditOperations.ts",
+      "line": 910,
+      "character": 10,
+      "symbol": "addTrackedEditOperation",
+      "definition": {
+        "path": "src/vs/editor/common/editorCommon.ts",
+        "line": 36,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/chat/browser/chatEditing/chatEditingSession.ts",
+      "line": 416,
+      "character": 9,
+      "symbol": "dispose",
+      "definition": {
+        "path": "src/vs/base/common/lifecycle.ts",
+        "line": 483,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/platform/files/node/diskFileSystemProvider.ts",
+      "line": 187,
+      "character": 11,
+      "symbol": "open",
+      "definition": {
+        "path": "src/vs/base/common/async.ts",
+        "line": 484,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/debug/browser/debugViewlet.ts",
+      "line": 137,
+      "character": 8,
+      "symbol": "addPanes",
+      "definition": {
+        "path": "src/vs/workbench/browser/parts/views/viewPaneContainer.ts",
+        "line": 667,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/notebook/test/browser/contrib/outputCopyTests.test.ts",
+      "line": 123,
+      "character": 8,
+      "symbol": "copyCellOutput",
+      "definition": {
+        "path": "src/vs/workbench/contrib/notebook/browser/contrib/clipboard/cellOutputClipboard.ts",
+        "line": 10,
+        "character": 22
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/extensionManagement/common/extensionManagementService.ts",
+      "line": 703,
+      "character": 104,
+      "symbol": "getExtensionsControlManifest",
+      "definition": {
+        "path": "src/vs/platform/extensionManagement/common/extensionManagement.ts",
+        "line": 571,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/debug/browser/breakpointEditorContribution.ts",
+      "line": 817,
+      "character": 48,
+      "symbol": "asCSSSelector",
+      "definition": {
+        "path": "src/vs/base/common/themables.ts",
+        "line": 56,
+        "character": 17
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/notebook/test/browser/notebookTextModel.test.ts",
+      "line": 1296,
+      "character": 58,
+      "symbol": "toString",
+      "definition": {
+        "path": "src/vs/base/common/buffer.ts",
+        "line": 113,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/extensions/browser/extensionsActivationProgress.ts",
+      "line": 44,
+      "character": 15,
+      "symbol": "complete",
+      "definition": {
+        "path": "src/vs/base/common/async.ts",
+        "line": 1651,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/search/test/browser/queryBuilder.test.ts",
+      "line": 490,
+      "character": 16,
+      "symbol": "text",
+      "definition": {
+        "path": "src/vs/workbench/services/search/common/queryBuilder.ts",
+        "line": 139,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/editor/test/browser/viewModel/modelLineProjection.test.ts",
+      "line": 177,
+      "character": 38,
+      "symbol": "getViewLineMinColumn",
+      "definition": {
+        "path": "src/vs/editor/common/viewModel/viewModelLines.ts",
+        "line": 732,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/editor/browser/widget/multiDiffEditor/multiDiffEditorWidget.ts",
+      "line": 81,
+      "character": 32,
+      "symbol": "tryGetCodeEditor",
+      "definition": {
+        "path": "src/vs/editor/browser/widget/multiDiffEditor/multiDiffEditorWidgetImpl.ts",
+        "line": 281,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/views/browser/viewDescriptorService.ts",
+      "line": 776,
+      "character": 20,
+      "symbol": "registerAction2",
+      "definition": {
+        "path": "src/vs/platform/actions/common/actions.ts",
+        "line": 627,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/editor/browser/widget/codeEditor/codeEditorWidget.ts",
+      "line": 1641,
+      "character": 22,
+      "symbol": "setModelLineCount",
+      "definition": {
+        "path": "src/vs/editor/common/config/editorConfiguration.ts",
+        "line": 53,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/extensions/test/electron-sandbox/extensionsWorkbenchService.test.ts",
+      "line": 124,
+      "character": 23,
+      "symbol": "stub",
+      "definition": {
+        "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+        "line": 42,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/platform/contextkey/test/common/contextkey.test.ts",
+      "line": 58,
+      "character": 28,
+      "symbol": "greater",
+      "definition": {
+        "path": "src/vs/platform/contextkey/common/contextkey.ts",
+        "line": 613,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/chat/electron-sandbox/actions/voiceChatActions.ts",
+      "line": 158,
+      "character": 18,
+      "symbol": "hasInputFocus",
+      "definition": {
+        "path": "src/vs/workbench/contrib/chat/browser/chat.ts",
+        "line": 192,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/editor/contrib/dropOrPasteInto/browser/copyPasteController.ts",
+      "line": 579,
+      "character": 30,
+      "symbol": "dispose",
+      "definition": {
+        "path": "src/vs/base/common/lifecycle.ts",
+        "line": 378,
+        "character": 8
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/search/browser/searchTreeModel/searchResult.ts",
+      "line": 204,
+      "character": 31,
+      "symbol": "add",
+      "definition": {
+        "path": "src/vs/workbench/contrib/search/browser/searchTreeModel/textSearchHeading.ts",
+        "line": 84,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/editor/browser/widget/diffEditor/diffEditorWidget.ts",
+      "line": 462,
+      "character": 20,
+      "symbol": "get",
+      "definition": {
+        "path": "src/vs/base/common/observableInternal/base.ts",
+        "line": 27,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/textfile/test/browser/textFileEditorModel.test.ts",
+      "line": 783,
+      "character": 14,
+      "symbol": "resolve",
+      "definition": {
+        "path": "src/vs/workbench/services/textfile/common/textFileEditorModel.ts",
+        "line": 281,
+        "character": 16
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/notebook/browser/notebook.contribution.ts",
+      "line": 576,
+      "character": 7,
+      "symbol": "dispose",
+      "definition": {
+        "path": "src/vs/base/common/lifecycle.ts",
+        "line": 277,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/notebook/browser/contrib/multicursor/notebookMulticursor.ts",
+      "line": 402,
+      "character": 23,
+      "symbol": "pushElement",
+      "definition": {
+        "path": "src/vs/platform/undoRedo/common/undoRedo.ts",
+        "line": 151,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/platform/actions/browser/menuEntryActionViewItem.ts",
+      "line": 495,
+      "character": 23,
+      "symbol": "render",
+      "definition": {
+        "path": "src/vs/base/browser/ui/actionbar/actionViewItems.ts",
+        "line": 291,
+        "character": 10
+      }
+    },
+    {
+      "path": "src/vs/editor/browser/widget/diffEditor/diffEditorWidget.ts",
+      "line": 128,
+      "character": 64,
+      "symbol": "read",
+      "definition": {
+        "path": "src/vs/base/common/observableInternal/base.ts",
+        "line": 57,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/api/test/browser/extHostApiCommands.test.ts",
+      "line": 1364,
+      "character": 3,
+      "symbol": "provideInlayHints",
+      "definition": {
+        "path": "src/vscode-dts/vscode.d.ts",
+        "line": 5648,
+        "character": 2
+      }
+    },
+    {
+      "path": "src/vs/workbench/api/test/browser/extHostLanguageFeatures.test.ts",
+      "line": 698,
+      "character": 20,
+      "symbol": "sync",
+      "definition": {
+        "path": "src/vs/workbench/api/test/common/testRPCProtocol.ts",
+        "line": 76,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/api/common/extHostQuickOpen.ts",
+      "line": 598,
+      "character": 48,
+      "symbol": "fromStrict",
+      "definition": {
+        "path": "src/vs/workbench/api/common/extHostTypeConverters.ts",
+        "line": 436,
+        "character": 17
+      }
+    },
+    {
+      "path": "src/vs/editor/contrib/bracketMatching/test/browser/bracketMatching.test.ts",
+      "line": 57,
+      "character": 9,
+      "symbol": "setPosition",
+      "definition": {
+        "path": "src/vs/editor/common/editorCommon.ts",
+        "line": 320,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/platform/userDataSync/test/common/userDataProfilesManifestSync.test.ts",
+      "line": 266,
+      "character": 84,
+      "symbol": "createProfile",
+      "definition": {
+        "path": "src/vs/platform/userDataProfile/common/userDataProfile.ts",
+        "line": 111,
+        "character": 1
+      }
+    },
+    {
+      "path": "src/vs/workbench/contrib/debug/browser/watchExpressionsView.ts",
+      "line": 563,
+      "character": 25,
+      "symbol": "equals",
+      "definition": {
+        "path": "src/vs/platform/contextkey/common/contextkey.ts",
+        "line": 589,
+        "character": 15
+      }
+    },
+    {
+      "path": "src/vs/workbench/services/extensions/test/common/extensionManifestPropertiesService.test.ts",
+      "line": 33,
+      "character": 1,
+      "symbol": "ensureNoDisposablesAreLeakedInTestSuite",
+      "definition": {
+        "path": "src/vs/base/test/common/utils.ts",
+        "line": 52,
+        "character": 16
+      }
+    }
+  ]
+}

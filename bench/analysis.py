@@ -44,11 +44,12 @@ def check_binary(meta, server):
             "results from different One LSP binaries")
 
 
-def agreement(base, meta, key):
-    path = HERE / "accuracy" / "plans" / f"{key}.json"
+def agreement(base, meta, key, sample="plans"):
+    path = HERE / "accuracy" / sample / f"{key}.json"
     plan = read(path)
     require(plan["revision"] == PROJECTS[key]["revision"] and plan["repo"] == PROJECTS[key]["repo"],
             f"{key}: changed project")
+    require(plan["seed"] == {"plans": 20261231, "second": 20270101}[sample], f"{key}: changed sampling seed")
     queries = plan["queries"]
     require(len(queries) == plan["requested"] == 100, f"{key}: expected 100 queries")
     targets = {(q["definition"]["path"], q["definition"]["line"], q["definition"]["character"]) for q in queries}
@@ -117,6 +118,8 @@ def agreement(base, meta, key):
         require(exact(row["definition"], target), f"{key}: missed or incorrect target {i}")
     summary["externalModules"] = external
     summary["externalQueries"] = [queries[i] for i in external]
+    if sample == "second":
+        return summary
     summary["memory"] = {}
     for side in SIDES:
         data = read(base / "memory" / f"{key}-{side}.json")
@@ -133,8 +136,8 @@ def verify_source(raw, meta, accuracy):
     require(all(raw[k] == accuracy[k] for k in ("sourceSha256", "planSha256")), "different query inputs")
 
 
-def verification(base, meta, key, accuracy):
-    plan = read(HERE / "accuracy" / "plans" / f"{key}.json")
+def verification(base, meta, key, accuracy, sample="plans"):
+    plan = read(HERE / "accuracy" / sample / f"{key}.json")
     verified = {}
     used = {q["path"] for q in plan["queries"]} | {q["definition"]["path"] for q in plan["queries"]}
     for mode in ("close", "retain"):
@@ -312,11 +315,32 @@ def aggregate(runs):
     return result
 
 
+def distinct_sites(first, second):
+    def at(location):
+        return location["path"], location["line"], location["character"]
+
+    queries = [*first, *second]
+    return {"queries": len(queries), "callers": len({at(x) for x in queries}),
+            "targets": len({at(x["definition"]) for x in queries})}
+
+
+def second_sample(base, meta):
+    result = {}
+    for key in ALL:
+        plans = HERE / "accuracy"
+        inputs = [read(plans / sample / f"{key}.json")["queries"] for sample in ("plans", "second")]
+        scores = agreement(base / "accuracy", meta, key, "second")
+        result[key] = {"counts": distinct_sites(*inputs), "accuracy": scores,
+                       "strict": verification(base, meta, key, scores, "second")}
+    return result
+
+
 def analyze(base):
     meta = read(base / "environment.json")
     require(1 <= meta["repetitions"] <= 10, "invalid trial count")
     accuracy = {key: agreement(base / "accuracy", meta, key) for key in ALL}
     strict = {key: verification(base, meta, key, accuracy[key]) for key in ALL}
+    second = second_sample(base / "second", meta)
     checks = {lang: functional(base / "contracts", meta, lang) for lang in CASES}
     memory = {lang: soak(base / "soak", meta, lang) for lang in CASES}
     longer = {lang: soak(base / "long-soak", meta, lang, 120000) for lang in ("typescript", "rust")}
@@ -338,6 +362,6 @@ def analyze(base):
                 for k in ("settings", "planSha256"):
                     require(pair[side][cache][k] == pair["one"]["cold"][k], f"{group}: workloads differ")
         measurements[group] = pair
-    return {"environment": meta, "accuracy": accuracy, "checks": checks,
+    return {"environment": meta, "accuracy": accuracy, "checks": checks, "second": second,
             "strict": strict, "measurements": measurements, "soak": memory, "longSoak": longer,
             "extra": supplemental(base / "extra", meta["one"]["sha256"])}

@@ -47,6 +47,7 @@ def observe(binary, root, key, mode, names, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--one-lsp", type=Path, required=True)
+    parser.add_argument("--plans", type=Path, default=HERE / "plans")
     parser.add_argument("--sources", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--projects", nargs="+", choices=PROJECTS, default=list(PROJECTS))
@@ -54,7 +55,7 @@ def main():
     binary = args.one_lsp.resolve()
     for key in args.projects:
         root = (args.sources / key).resolve()
-        data = (HERE / "plans" / f"{key}.json").read_bytes()
+        data = (args.plans / f"{key}.json").read_bytes()
         plan = json.loads(data)
         names = search_queries(plan)
         results = {"server": describe(key, binary), "sourceSha256": validate(root, key, plan),
