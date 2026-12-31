@@ -87,6 +87,11 @@ func (p *typePass) actual(n *node, depth int) string {
 			}
 		}
 		return "Int"
+	case "unary_expression":
+		if !p.kotlin && !p.scala && (childToken(n, "+") || childToken(n, "-")) {
+			typ := p.actual(n.ChildByFieldName("operand"), depth+1)
+			return javaPromotion(typ, typ)
+		}
 	case "parenthesized_expression":
 		return p.actual(n.NamedChild(0), depth+1)
 	case "binary_expression":
@@ -101,8 +106,13 @@ func (p *typePass) actual(n *node, depth int) string {
 		if childToken(n, "+") && (a == "String" || !p.kotlin && b == "String") {
 			return "String"
 		}
-		if a == b && literalFamily(a) == "number" && (childToken(n, "+") || childToken(n, "-") || childToken(n, "*") || childToken(n, "/")) {
-			return a
+		if childToken(n, "+") || childToken(n, "-") || childToken(n, "*") || childToken(n, "/") {
+			if !p.kotlin && !p.scala {
+				return javaPromotion(a, b)
+			}
+			if a == b && literalFamily(a) == "number" {
+				return a
+			}
 		}
 		return ""
 	case "identifier":
@@ -206,11 +216,23 @@ func (p *typePass) mismatch(expected string, n *node) (string, bool) {
 		return "", false
 	}
 	got := p.valueType(n)
+	// On reassignment the left side is a simplified type, so the
+	// primitive/boxed distinction needed by javaMismatch is unavailable.
+	if !p.kotlin && !p.scala && n.Parent().Kind() != "assignment_expression" {
+		return got, p.javaMismatch(expected, got, n)
+	}
 	return got, incompatible(expected, got, p.kotlin, p.literal(n))
 }
 
 func (p *typePass) report(code, want, got string, n *node) {
 	p.items = append(p.items, protocol.Diagnostic{Range: p.span(n), Code: "jvm." + code, Severity: 1, Source: "one-lsp-jvm", Message: fmt.Sprintf("Expected %s, found %s", want, got)})
+}
+
+func (p *typePass) argumentMismatch(expected, got string, n *node, javaSource bool) bool {
+	if javaSource {
+		return p.javaMismatch(expected, got, nil)
+	}
+	return incompatible(expected, got, p.kotlin, p.literal(n))
 }
 
 func (p *typePass) callTypes(n *node) {
@@ -317,7 +339,7 @@ func (p *typePass) callTypes(n *node) {
 				actual = strings.TrimSuffix(got, "?")
 			}
 			if got == "null" && s.file.kotlin != p.kotlin ||
-				!incompatible(t, actual, p.kotlin, p.literal(arg)) ||
+				!p.argumentMismatch(t, actual, arg, javaSource) ||
 				javaSource && !typeParam && p.javaDeclaredScalar(s, t) == "" {
 				expected = nil
 				break
