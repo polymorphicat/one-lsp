@@ -45,7 +45,7 @@ func (c *nativeDirectives) save(e *indexcache.Encoder) {
 		e.Int(int(a.at.Character))
 		e.Int(int(a.min))
 		e.Int(int(a.max))
-		e.Bool(a.template)
+		e.Uint(a.flags())
 	}
 	e.Strings(c.pending)
 	e.Count(len(c.optional))
@@ -76,7 +76,11 @@ func restoreNativeDirectives(d *indexcache.Decoder) *nativeDirectives {
 		a.at.Character = uint32(d.Int())
 		a.min = uint8(d.Int())
 		a.max = uint8(d.Int())
-		a.template = d.Bool()
+		flags := d.Uint()
+		if flags > 3 {
+			d.Reject()
+		}
+		a.template, a.method = flags&1 != 0, flags&2 != 0
 	}
 	c.pending = d.Strings()
 	for range d.Count(1) {

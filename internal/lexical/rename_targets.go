@@ -83,6 +83,9 @@ func (idx *Index) nativeRenameGroup(ctx context.Context, def protocol.Location, 
 	if !idx.knownNativeRename(ctx, target, old, name) {
 		return nil, fmt.Errorf("unresolved preprocessor condition may use %q or %q", old, name)
 	}
+	if cppSource(path) && idx.cppImplicitUse(ctx, target, old, name) {
+		return nil, fmt.Errorf("cannot verify implicit C++ calls to %q", old)
+	}
 	if target.c != nil {
 		for _, sym := range target.outline {
 			if sym.kind == 8 && sym.span == def.Range {

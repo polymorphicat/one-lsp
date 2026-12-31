@@ -118,6 +118,9 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 			d := n.Child(i)
 			id, params := declarator(d)
 			if id == nil || id.IsMissing() {
+				if b.lang == "cpp" && nodeKind == "function_definition" && cppDestructor(params) != nil {
+					b.nativeFunctionBody(n, params, &scope{parent: s})
+				}
 				continue
 			}
 			kind := 13
@@ -164,7 +167,7 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 			if params != nil {
 				inner := &scope{parent: s}
 				b.native(params, inner, "")
-				b.native(n.ChildByFieldName("body"), inner, "")
+				b.nativeFunctionBody(n, params, inner)
 			}
 			b.native(d.ChildByFieldName("value"), s, ns)
 		}

@@ -270,12 +270,9 @@ func (q *cppCompletion) prototypeKey(u *cppUnit, id *ts.Node, body bool) string 
 	result, args, _ := strings.Cut(tail, "\x00")
 	if macroIdentifier(result) {
 		decl := nativeQualifiedName(id).Parent().Parent()
-		if decl != nil {
-			t := decl.ChildByFieldName("type")
-			if t != nil && u.text(t) == result {
-				if qualified := q.recordBinding(u, t); qualified != "" {
-					key = name + "\x00" + qualified + "\x00" + args
-				}
+		if t := decl.ChildByFieldName("type"); t != nil && u.text(t) == result {
+			if qualified := q.recordBinding(u, t); qualified != "" {
+				key = name + "\x00" + qualified + "\x00" + args
 			}
 		}
 	}
@@ -300,6 +297,9 @@ func (q *cppCompletion) recordBinding(u *cppUnit, t *ts.Node) string {
 		}
 		target, span = q.files[protocol.FilePath(loc[0].URI)], loc[0].Range
 	default:
+		return ""
+	}
+	if target == nil {
 		return ""
 	}
 	name := u.text(t)
@@ -423,7 +423,10 @@ func (q *cppCompletion) qualifiedReturn(u *cppUnit, id *ts.Node, got, want strin
 	for candidate := range use.names() {
 		rec := lookup.record(candidate)
 		if rec.node != nil {
-			return candidate == qualified && rec.node.Kind() != "alias_declaration" && q.definiteHeader(u.file, rec.u.file, use.visible, lookup.headers)
+			if candidate != qualified || rec.node.Kind() == "alias_declaration" || rec.u.file == u.file && rec.node.StartByte() >= id.StartByte() {
+				return false
+			}
+			return q.definiteHeader(u.file, rec.u.file, use.visible, lookup.headers)
 		}
 		for _, h := range lookup.headers {
 			if _, exists := h.exports[candidate]; exists {
