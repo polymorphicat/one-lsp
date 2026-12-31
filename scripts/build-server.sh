@@ -32,7 +32,9 @@ go build "${rust_flags[@]}" -trimpath -buildvcs=false -o "$out/$binary" ./cmd/on
     LC_ALL=C sort -u | while read -r module version dir; do
       if [ -z "$module" ] || [ "$module" = github.com/microsoft/typescript-go/one-lsp-bridge ]; then continue; fi
       printf '\n%s %s\nhttps://pkg.go.dev/%s@%s\n' "$module" "$version" "$module" "$version"
-      cat "$dir/LICENSE"
+      license="$dir/LICENSE"
+      if [ ! -f "$license" ]; then license="$dir/LICENSE.md"; fi
+      cat "$license"
       if [ -f "$dir/NOTICE" ]; then cat "$dir/NOTICE"; fi
       if [ -f "$dir/NOTICE.txt" ]; then cat "$dir/NOTICE.txt"; fi
     done

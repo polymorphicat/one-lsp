@@ -595,7 +595,7 @@ func (w *workspace) prepareDocument(q *loadQuery, method, uri string, at protoco
 			switch lexical.Family(path) {
 			case "native", "shellscript":
 				q.imports(path)
-			case "ecma", "rust":
+			case "ecma", "rust", "dart", "lua", "zig":
 				for _, dep := range q.syntax.Dependencies(path, q.known) {
 					q.load(dep)
 				}

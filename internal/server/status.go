@@ -32,6 +32,9 @@ type indexMemory struct {
 	Rust       footprint.Usage `json:"rust"`
 	CSharp     footprint.Usage `json:"csharp"`
 	PHP        footprint.Usage `json:"php"`
+	Dart       footprint.Usage `json:"dart"`
+	Lua        footprint.Usage `json:"lua"`
+	Zig        footprint.Usage `json:"zig"`
 	Shell      footprint.Usage `json:"shellscript"`
 	Config     footprint.Usage `json:"buildInputs"`
 	Build      footprint.Usage `json:"jvmBuild"`
@@ -85,6 +88,7 @@ func (w *workspace) stats() serverStatus {
 	lexicalUsage := map[string]*footprint.Usage{
 		"cmake": &mem.CMake, "typescript": &mem.TypeScript, "javascript": &mem.JavaScript, "python": &mem.Python, "c": &mem.C,
 		"cpp": &mem.CPP, "rust": &mem.Rust, "csharp": &mem.CSharp, "php": &mem.PHP, "shellscript": &mem.Shell,
+		"dart": &mem.Dart, "lua": &mem.Lua, "zig": &mem.Zig,
 	}
 	for lang, usage := range lexicalUsage {
 		*usage = w.syntax.Usage(lang)

@@ -6,11 +6,14 @@ require (
 	deps.dev/util/maven v0.0.0-20261210221507-d305aa4f6a17
 	deps.dev/util/semver v0.0.0-20240109040450-1e316b822bc4
 	github.com/Microsoft/go-winio v0.6.2
+	github.com/UserNobody14/tree-sitter-dart v0.0.0-20261018035034-0038280b774b
 	github.com/golang/snappy v1.0.0
 	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/microsoft/typescript-go/one-lsp-bridge v0.0.0
 	github.com/pelletier/go-toml/v2 v2.3.0
 	github.com/tree-sitter-grammars/tree-sitter-kotlin v1.1.0
+	github.com/tree-sitter-grammars/tree-sitter-lua v0.5.0
+	github.com/tree-sitter-grammars/tree-sitter-zig v1.1.2
 	github.com/tree-sitter/go-tree-sitter v0.25.0
 	github.com/tree-sitter/tree-sitter-bash v0.23.3
 	github.com/tree-sitter/tree-sitter-c v0.23.4

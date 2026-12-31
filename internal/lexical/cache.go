@@ -6,7 +6,11 @@ import (
 )
 
 func cacheProblems(partial bool, lang string) bool {
-	return partial || lang == "rust" || lang == "shellscript"
+	switch lang {
+	case "rust", "shellscript", "dart", "lua", "zig":
+		return true
+	}
+	return partial
 }
 
 // Only source-local spans and import specifiers are serialized. On restore,

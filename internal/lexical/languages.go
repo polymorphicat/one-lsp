@@ -6,6 +6,9 @@ import (
 	"slices"
 	"strings"
 
+	dart "github.com/UserNobody14/tree-sitter-dart/bindings/go"
+	lua "github.com/tree-sitter-grammars/tree-sitter-lua/bindings/go"
+	zig "github.com/tree-sitter-grammars/tree-sitter-zig/bindings/go"
 	ts "github.com/tree-sitter/go-tree-sitter"
 	bash "github.com/tree-sitter/tree-sitter-bash/bindings/go"
 	cs "github.com/tree-sitter/tree-sitter-c-sharp/bindings/go"
@@ -40,6 +43,12 @@ func Language(path string) string {
 		return "csharp"
 	case ".php":
 		return "php"
+	case ".dart":
+		return "dart"
+	case ".lua":
+		return "lua"
+	case ".zig":
+		return "zig"
 	case ".sh", ".bash":
 		return "shellscript"
 	}
@@ -90,6 +99,12 @@ func Grammar(path string) *ts.Language {
 		return ts.NewLanguage(cs.Language())
 	case "php":
 		return ts.NewLanguage(php.LanguagePHP())
+	case "dart":
+		return ts.NewLanguage(dart.Language())
+	case "lua":
+		return ts.NewLanguage(lua.Language())
+	case "zig":
+		return ts.NewLanguage(zig.Language())
 	case "shellscript":
 		return ts.NewLanguage(bash.Language())
 	}
