@@ -116,3 +116,30 @@ test('Lua signature help survives typing the opening parenthesis or a comma', as
   assert.equal(await l.query('signatureHelp','caller.lua',0,16), null);
   await l.stop();
 });
+
+for (const indexMode of ['onDemand','preload']) {
+  test('Lua requires the requested module path, even when a wrapper has the same filename '+indexMode, async t=>{
+    const wrapper='app/tools/codec.lua', main='app/plugins/log.lua';
+    const code = 'local api = require "codec"\nreturn api.scale(7)';
+    const l = await fixture(t,{[wrapper]:helper,[main]:code},{...options,indexMode});
+    await l.open(main);
+    const def = ()=>l.query('definition',main,1,12);
+    assert.deepEqual(await def(),[]);
+    await l.change(main,2,code.replace('"codec"', '"app.tools.codec"'));
+    const [qualified] = await def();
+    assert.equal(qualified.uri,l.uri(wrapper));
+    assert.deepEqual(qualified.range.start,{line:1,character:11});
+    await l.change(main,3,code);
+    assert.deepEqual(await def(),[]);
+    l.write('codec.lua',helper);
+    await l.notify('workspace/didChangeWatchedFiles',{changes:[{uri:l.uri('codec.lua'),type:1}]});
+    const [direct] = await def();
+    assert.equal(direct.uri,l.uri('codec.lua'));
+    await l.open('codec.lua');
+    await l.change('codec.lua',2,'return {}');
+    assert.deepEqual(await def(),[]);
+    await l.close('codec.lua');
+    assert.deepEqual(await def(),[direct]);
+    await l.stop();
+  });
+}
