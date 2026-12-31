@@ -119,7 +119,18 @@ func (s *session) sourceSignature(uri string, at protocol.Position) *syntax.Sign
 			return sig
 		}
 	}
-	return syntax.SignatureAt(data, grammar, defs[0].Range.Start)
+	sig := syntax.SignatureAt(data, grammar, defs[0].Range.Start)
+	if sig != nil && sourceLanguage(filePath(uri)) == "typescript" && !s.staticTSSignature(uri, at, defs[0], sig) {
+		return nil
+	}
+	return sig
+}
+
+func (s *session) sourceHover(uri string, at protocol.Position) any {
+	if sig := s.sourceSignature(uri, at); sig != nil {
+		return map[string]any{"contents": map[string]string{"kind": "plaintext", "value": sig.Label}}
+	}
+	return nil
 }
 
 func (s *session) sourceHelp(load *loadQuery, uri string, p protocol.Position) any {

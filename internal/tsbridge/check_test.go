@@ -2,6 +2,7 @@ package tsbridge
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -124,5 +125,88 @@ func TestCheckPreCancelled(t *testing.T) {
 	})
 	if len(got) != 0 || reason != "typescriptUnavailable" {
 		t.Fatalf("cancelled check: %v (%q)", got, reason)
+	}
+}
+
+func TestConfiguredDeclarations(t *testing.T) {
+	const main = "/p/src/main.ts"
+	const config = "/p/tsconfig.json"
+	const ambient = "/p/types/env.d.ts"
+	const ignored = "/p/types/ignored.d.ts"
+	for _, tc := range []struct {
+		name, spec string
+		applies    bool
+	}{
+		{"include with exclusion", `"include":["src","types"], "exclude":["types/ignored.d.ts"]`, true},
+		{"explicit declarations", `"files":["src/main.ts", "types/env.d.ts"]`, true},
+		{"not selected", `"include":["src"]`, false},
+		{"active outside project", `"files":["types/env.d.ts"]`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			texts := map[string]string{
+				main:                  "const value: string = token;",
+				config:                `{"compilerOptions":{"strict":true},` + tc.spec + `}`,
+				ambient:               "declare const token: number;",
+				ignored:               "declare const token: string;",
+				"/p/src/unrelated.ts": "const token = '';",
+			}
+			var readAmbient bool
+			for _, completion := range []bool{false, true} {
+				roots := []string{main}
+				opts, _ := programOptions(roots, config, false, NewFileSet(texts), func(name string) (string, bool) {
+					if name != config {
+						t.Fatalf("unexpected source read while parsing config: %q", name)
+					}
+					return texts[name], true
+				}, completion)
+				want := roots
+				if tc.applies {
+					want = []string{main, ambient}
+				}
+				if !slices.Equal(opts.Config.FileNames(), want) {
+					t.Fatalf("completion %v: roots %v, want %v", completion, opts.Config.FileNames(), want)
+				}
+			}
+			items, _ := Check(t.Context(), main, config, false, NewFileSet(texts), func(name string) (string, bool) {
+				switch name {
+				case ambient:
+					readAmbient = true
+				case main, config:
+				default:
+					t.Fatalf("read unrelated declaration or source: %q", name)
+				}
+				return texts[name], true
+			})
+			wantCode := int32(2304)
+			if tc.applies {
+				wantCode = 2322
+			}
+			if readAmbient != tc.applies || len(items) != 1 || items[0].Code != wantCode {
+				t.Fatalf("ambient read %v, diagnostics %v, want TS%d", readAmbient, items, wantCode)
+			}
+		})
+	}
+}
+
+func TestLargeDeclarationSetKeepsImportGraph(t *testing.T) {
+	const main = "/p/main.ts"
+	const config = "/p/tsconfig.json"
+	const referenced = "/p/env.d.ts"
+	texts := map[string]string{
+		main:       "/// <reference path=\"./env.d.ts\" />\nconst n: string = flag;",
+		config:     `{"compilerOptions":{"strict":true}}`,
+		referenced: "declare const flag: number;",
+	}
+	for i := 0; i < maxAmbientFiles; i++ {
+		texts[fmt.Sprintf("/p/extra-%d.d.ts", i)] = "declare const extra: string;"
+	}
+	got, _ := Check(t.Context(), main, config, false, NewFileSet(texts), func(name string) (string, bool) {
+		if name != main && name != config && name != referenced {
+			t.Fatalf("large graph read unrelated declaration: %q", name)
+		}
+		return texts[name], true
+	})
+	if len(got) != 1 || got[0].Code != 2322 {
+		t.Fatalf("explicitly referenced declaration lost: %v", got)
 	}
 }

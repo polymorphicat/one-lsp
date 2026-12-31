@@ -7,33 +7,41 @@ import (
 	"github.com/microsoft/typescript-go/internal/ast"
 	"github.com/microsoft/typescript-go/internal/astnav"
 	"github.com/microsoft/typescript-go/internal/checker"
+	"github.com/microsoft/typescript-go/internal/compiler"
 	"github.com/microsoft/typescript-go/internal/ls"
 	"github.com/microsoft/typescript-go/internal/ls/lsconv"
 	"github.com/microsoft/typescript-go/internal/lsp/lsproto"
 	"github.com/microsoft/typescript-go/internal/spanmap"
 )
 
-type JavaScriptInfo struct {
+type ScriptInfo struct {
 	MemberResult
+	Hover     string
 	Signature *lsproto.SignatureHelp
 }
 
-// JavaScript uses the diagnostic host and the compiler's JSDoc parser. Only
-// this document is a root. A local alias never requires edits in its exporter.
-func JavaScript(ctx context.Context, name, config string, files *FileSet, read func(string) (string, bool), q MemberQuery) (out JavaScriptInfo, ok bool) {
+// Inspect uses the diagnostic host for TypeScript and JavaScript quick info,
+// signatures and aliases. A local alias never requires edits in its exporter.
+func Inspect(ctx context.Context, name, config string, files *FileSet, read func(string) (string, bool), q MemberQuery) (out ScriptInfo, ok bool) {
 	defer func() {
 		if recover() != nil {
-			out, ok = JavaScriptInfo{}, false
+			out, ok = ScriptInfo{}, false
 		}
 	}()
 	if ctx.Err() != nil {
 		return out, false
 	}
-	prog, reason := newProgram([]string{name}, config, true, files, read)
+	quick := q.Method != "textDocument/rename"
+	options, reason := programOptions([]string{name}, config, q.JavaScript, files, read, quick)
+	if q.Cache != nil {
+		options.Host = reuseHost{options.Host, q.Cache.dependencies}
+	}
+	prog := compiler.NewProgram(options)
 	file := prog.GetSourceFile(name)
 	if file == nil || ctx.Err() != nil {
 		return out, false
 	}
+	q.Cache.remember(name, prog.SourceFiles())
 	service, host := newLanguageService(prog, name)
 	uri := lsconv.FileNameToDocumentURI(name)
 	doc := lsproto.TextDocumentIdentifier{Uri: uri}
@@ -58,7 +66,7 @@ func JavaScript(ctx context.Context, name, config string, files *FileSet, read f
 		if reply.Hover.Range != nil {
 			out.Range = *reply.Hover.Range
 		}
-		if alias {
+		if q.JavaScript && alias {
 			// The default CommonJS hover prints the exported property's name.
 			// Display the in-scope binding and its inferred callable type.
 			checker, done := prog.GetTypeCheckerForFile(ctx, file)
@@ -102,6 +110,10 @@ func explicitImportAlias(file *ast.SourceFile, symbol *ast.Symbol) bool {
 	return false
 }
 
+// A TypeScript import can introduce both a type and a value. A local type
+// parameter, for example, must not capture a renamed type reference.
+const aliasMeanings = ast.SymbolFlagsValue | ast.SymbolFlagsType | ast.SymbolFlagsNamespace | ast.SymbolFlagsAlias
+
 // Accept only exact replacements for this symbol in this file. Shorthand
 // properties, public re-exports and captured names require a different edit.
 func aliasEdits(ctx context.Context, service *ls.LanguageService, host memberHost, file *ast.SourceFile, symbol *ast.Symbol, params *lsproto.RenameParams) []Site {
@@ -127,7 +139,7 @@ func aliasEdits(ctx context.Context, service *ls.LanguageService, host memberHos
 		if node == nil || !ast.IsIdentifier(node) || checker.GetSymbolAtLocation(node) != symbol {
 			return nil
 		}
-		if checker.ResolveName(params.NewName, node, ast.SymbolFlagsValue|ast.SymbolFlagsAlias, false) != nil {
+		if checker.ResolveName(params.NewName, node, aliasMeanings, false) != nil {
 			return nil
 		}
 		declared = declared || node == symbol.Declarations[0].Name()
@@ -142,7 +154,6 @@ func aliasEdits(ctx context.Context, service *ls.LanguageService, host memberHos
 // A previously unbound reference to the new name would silently acquire the
 // alias even when every proposed edit is individually collision-free.
 func capturesUse(ctx context.Context, c *checker.Checker, file *ast.SourceFile, symbol *ast.Symbol, name string) bool {
-	const values = ast.SymbolFlagsValue | ast.SymbolFlagsAlias
 	var visit ast.Visitor
 	visit = func(n *ast.Node) bool {
 		if ctx.Err() != nil {
@@ -152,8 +163,8 @@ func capturesUse(ctx context.Context, c *checker.Checker, file *ast.SourceFile, 
 			return n.ForEachChild(visit)
 		}
 		return n.Text() == name && !ast.IsIdentifierName(n) &&
-			c.ResolveName(name, n, values, false) == nil &&
-			c.ResolveName(symbol.Name, n, values, false) == symbol
+			c.ResolveName(name, n, aliasMeanings, false) == nil &&
+			c.ResolveName(symbol.Name, n, aliasMeanings, false) == symbol
 	}
 	return file.ForEachChild(visit)
 }

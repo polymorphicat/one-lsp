@@ -127,3 +127,18 @@ func (idx *Index) ImportAlias(uri, text string, at protocol.Position) bool {
 	spelling, _, ok := (&protocol.IdentifierCursor{Text: text}).Read(r.span)
 	return ok && spelling != r.target.name
 }
+
+// A lexical lookup picks the implementation of an overloaded function. Its
+// parameter list isn't a call signature, so defer such sites to the compiler.
+func (idx *Index) SingleTSFunction(def protocol.Location) bool {
+	f := idx.files[protocol.FilePath(def.URI)]
+	if f == nil || f.lang != "typescript" {
+		return false
+	}
+	for _, sym := range f.outline {
+		if sym.span == def.Range && sym.kind == 12 {
+			return idx.checkDeclaration(f, sym.span, sym.name) == nil
+		}
+	}
+	return false
+}

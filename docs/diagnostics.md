@@ -92,10 +92,11 @@ Go 的 `go.syntax`、`go.import`、`go.type` 均为错误级别，每份文档�
 
 ## TypeScript 和 JavaScript
 
-VS Code 用户启用 `one-lsp.typescriptNavigation`，或把 `javascript` 加入 `one-lsp.navigationLanguages` 后重载。自建客户端在 `initializationOptions.languages` 传入所需的 `typescript`、`javascript`。两种语言互相导入时同时启用。使用[固定版本的 TypeScript Go 编译器](../internal/tsbridge)，构建需要 Go 1.26 以上。桥接模块只存在于本仓，使用上游内部接口，更新编译器时需一起验证。
+VS Code 通用扩展默认包含这两种语言。自建客户端在 `initializationOptions.languages` 传入所需的 `typescript`、`javascript`。两种语言互相导入时同时启用。使用[固定版本的 TypeScript Go 编译器](../internal/tsbridge)，构建需要 Go 1.26 以上。桥接模块只存在于本仓，使用上游内部接口，更新编译器时需一起验证。
 
 - 来源 `typescript-go`。例如 `TS2345` 表示参数类型不匹配，`TS2322` 表示赋值不兼容。使用 TypeScript 标准声明、JSDoc、泛型、控制流和相对导入。向上找最近的 `tsconfig.json` 或适用于 JS 的 `jsconfig.json`。无配置时 TS 默认开启严格检查，JS 默认开启类型检查，支持 `@ts-check` 和 `@ts-nocheck`。
-- 每次请求只将当前文档作为入口，按需读取同一根下的可见依赖和打开缓冲区。上限为 5 万个可见文件名、256 个实际读取文件、16 MiB 源码。诊断查询结束后释放编译器程序。活动编辑会话可保留一份补全依赖树集合，工作区依赖最多 64 个文件、1 MiB 源码和 128000 个节点。最近的四个补全结果共享 64 KiB 内容预算，复用前重新检查文档、配置及依赖版本。关闭 JS 或 TS 文档会清空该会话的补全状态。不执行插件，不读全局 npm 或未提交的 node_modules。未解析包会标记 `typescriptMissingDependency`。未覆盖项目引用、任意配置继承和全部全局声明，结果为 `incomplete`。
+- 当同一工作区根内可见的 TypeScript 声明文件不超过 32 个时，TS 和 TSX 会自动加入配置同时选中的声明，例如定义全局类型和 JSX 标签的 `.d.ts` 文件。超出此预算或当前文件未被配置选中时，仍会沿显式导入和三斜线引用读取依赖。
+- 每次诊断从当前文档和上述声明出发，按需读取同一根下的可见依赖和打开缓冲区。上限为 5 万个可见文件名、256 个实际读取文件、16 MiB 源码。诊断查询结束后释放编译器程序。同一活动编辑会话的补全、TypeScript 悬浮和参数提示可共用一份依赖语法树缓存，工作区依赖最多 64 个文件、1 MiB 源码和 128000 个节点。最近的四个补全结果共享 64 KiB 内容预算，复用前重新检查文档、配置及依赖版本。关闭 JS 或 TS 文档会清空该会话的补全和依赖缓存。不执行插件，不读全局 npm 或未提交的 node_modules。未解析包会标记 `typescriptMissingDependency`。未覆盖项目引用、任意配置继承和全部全局声明，结果为 `incomplete`。
 - 快照只通过修订自身的读取接口访问源文件和配置。固定 Git 清单中的文件必须通过对象 ID 校验，依赖版本变化时返回 `snapshotVersionUnavailable`。
 
 ## Java 和 Kotlin

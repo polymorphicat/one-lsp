@@ -82,7 +82,6 @@ type Candidate struct {
 type MemberResult struct {
 	Name  string
 	Range Range
-	Hover string
 	Items []Candidate
 	Sites []Site
 
@@ -160,16 +159,6 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		if reply.Location != nil {
 			locations = append(locations, *reply.Location)
 		}
-	case "textDocument/hover":
-		reply, err := service.ProvideHover(ctx, &lsproto.HoverParams{TextDocument: doc, Position: q.At})
-		if err != nil || reply.Hover == nil || reply.Hover.Contents.MarkupContent == nil {
-			return out, false
-		}
-		out.Hover = strings.Clone(reply.Hover.Contents.MarkupContent.Value)
-		if reply.Hover.Range != nil {
-			out.Range = *reply.Hover.Range
-		}
-		return out, true
 	case "textDocument/references":
 		reply, err := service.ProvideReferences(ctx, &lsproto.ReferenceParams{TextDocument: doc, Position: q.At, Context: &lsproto.ReferenceContext{IncludeDeclaration: q.IncludeDeclaration}}, nil)
 		if err != nil || reply.Locations == nil {

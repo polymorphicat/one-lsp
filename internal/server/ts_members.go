@@ -72,11 +72,8 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		}
 		slices.Sort(roots[1:])
 	}
-	if q.Method == "textDocument/completion" && v.isOpen != nil && v.isOpen(path) {
-		if e := v.manifest.tsEditor; e == nil || e.files != in.files {
-			v.manifest.tsEditor = &tsEditor{root: in.root, roots: slices.Clone(v.roots), configs: in.configs, files: in.files}
-		}
-		q.Cache = &v.manifest.tsEditor.cache
+	if q.Method == "textDocument/completion" {
+		q.Cache = v.tsParseCache(path, in)
 	}
 	result, ok := tsbridge.Members(in.ctx, roots, in.config, in.files, in.read, q)
 	if !ok || in.limited || in.ctx.Err() != nil {
@@ -86,6 +83,17 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		v.manifest.storeCompletion(rememberTSCompletion(in, name, offset, result), q.Cache != nil)
 	}
 	return result, true
+}
+
+// Share one bounded parse cache across interactive queries in this session.
+func (v *typeView) tsParseCache(path string, in *tsInput) *tsbridge.CompletionCache {
+	if v.isOpen == nil || !v.isOpen(path) {
+		return nil
+	}
+	if e := v.manifest.tsEditor; e == nil || e.files != in.files {
+		v.manifest.tsEditor = &tsEditor{root: in.root, roots: slices.Clone(v.roots), configs: in.configs, files: in.files}
+	}
+	return &v.manifest.tsEditor.cache
 }
 
 func tsIdentifierPart(r rune) bool {
@@ -110,7 +118,7 @@ func possibleMember(text string, offset int, completion bool) bool {
 
 func (s *session) tsMemberQuery(method, uri string, p params) (any, bool) {
 	switch method {
-	case "textDocument/definition", "textDocument/references", "textDocument/hover", "textDocument/completion":
+	case "textDocument/definition", "textDocument/references", "textDocument/completion":
 	default:
 		return nil, false
 	}
@@ -120,8 +128,6 @@ func (s *session) tsMemberQuery(method, uri string, p params) (any, bool) {
 		return nil, false
 	}
 	switch method {
-	case "textDocument/hover":
-		return protocol.Hover{Contents: r.Hover, Range: tsRange(r.Range)}, true
 	case "textDocument/completion":
 		items := make([]protocol.Completion, 0, len(r.Items))
 		for i, item := range r.Items {

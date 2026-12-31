@@ -214,12 +214,11 @@ func (s *session) completions(uri string, at protocol.Position, load *loadQuery)
 
 func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (any, bool) {
 	path := filePath(uri)
-	if sourceLanguage(path) == "javascript" {
-		if result, ok := s.javascriptQuery(method, path, p.Position); ok {
+	lang := sourceLanguage(path)
+	if (lang == "typescript" || lang == "javascript") && s.accepts(path) && s.inScope(path) && s.manifest.known(path) {
+		if result, ok := s.scriptQuery(method, uri, p.Position, load); ok {
 			return result, true
 		}
-	}
-	if sourceLanguage(path) == "typescript" && s.accepts(path) && s.inScope(path) {
 		if result, ok := s.tsMemberQuery(method, uri, p); ok {
 			return result, true
 		}
@@ -277,10 +276,7 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 				return hover, true
 			}
 		}
-		if sig := s.sourceSignature(uri, p.Position); sig != nil {
-			return map[string]any{"contents": map[string]string{"kind": "plaintext", "value": sig.Label}}, true
-		}
-		return nil, true
+		return s.sourceHover(uri, p.Position), true
 	case "textDocument/completion":
 		data, _ := s.syntaxInput(uri)
 		if data == nil {
