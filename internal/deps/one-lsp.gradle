@@ -1,0 +1,70 @@
+// This init script is installed only for an explicit build import. Resolve
+// actual artifact views, including plugin rules, substitutions and constraints.
+import groovy.json.JsonOutput
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    // A Gradle task may resolve only its own project's configurations.
+    // Use one file per task so parallel execution keeps module order stable.
+    def dest = new File(System.getProperty('oneLsp.export'))
+    def reports = []
+    def tasks = []
+    root.allprojects.eachWithIndex { p, i ->
+        def report = new File(dest.parentFile, "module-${i}.json")
+        reports.add(report)
+        tasks.add(p.tasks.register('oneLspResolveClasspath') {
+            doLast {
+                def main = new LinkedHashSet()
+                def test = new LinkedHashSet()
+                def resolve = { String name, paths ->
+                    def conf = p.configurations.findByName(name)
+                    if (conf != null && conf.canBeResolved) {
+                        def view = conf.incoming.artifactView {
+                            componentFilter { id -> !(id instanceof ProjectComponentIdentifier) }
+                        }
+                        view.files.each { f ->
+                            if (f.name.endsWith('.jar') || f.name.endsWith('.aar')) {
+                                paths.add(f.absolutePath)
+                            }
+                        }
+                    }
+                }
+                def sets = []
+                // Runtime-only artifacts cannot satisfy source references.
+                ['compileClasspath', 'jvmCompileClasspath'].each {
+                    resolve(it, main)
+                }
+                ['testCompileClasspath', 'jvmTestCompileClasspath'].each {
+                    resolve(it, test)
+                }
+                if (p.plugins.hasPlugin("com.android.library") || p.plugins.hasPlugin("com.android.application")) {
+                    resolve("debugCompileClasspath", main)
+                    resolve("debugUnitTestCompileClasspath", test)
+                    def androidTest = new LinkedHashSet()
+                    resolve("debugAndroidTestCompileClasspath", androidTest)
+                    if (androidTest) sets.add([dirs: [p.file("src/androidTest").absolutePath], jars: androidTest])
+                }
+                if (p.plugins.hasPlugin('java')) {
+                    p.extensions.getByName('sourceSets').each { set ->
+                        def dirs = set.allSource.srcDirs.findAll { it.isDirectory() }.collect { it.absolutePath }
+                        if (dirs) {
+                            def jars = new LinkedHashSet()
+                            resolve(set.compileClasspathConfigurationName, jars)
+                            sets.add([dirs: dirs, jars: jars])
+                        }
+                    }
+                }
+                if (test.isEmpty()) test.addAll(main)
+                def module = [dir: p.projectDir.absolutePath, main: main, test: test, sets: sets]
+                report.setText(JsonOutput.toJson(module), 'UTF-8')
+            }
+        })
+    }
+    root.tasks.register('oneLspExportClasspath') {
+        dependsOn(tasks)
+        doLast {
+            dest.setText('[' + reports.collect { it.getText('UTF-8') }.join(',') + ']', 'UTF-8')
+        }
+    }
+}

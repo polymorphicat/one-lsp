@@ -1,0 +1,22 @@
+{
+  "empty": {
+    "discovered": 0,
+    "loaded": 0,
+    "failed": 0,
+    "files": 0,
+    "sharedIndex": {
+      "residentFiles": 0,
+      "sessionFiles": 0,
+      "reuseHits": 0
+    },
+    "rssMiB": 21.46,
+    "cache": {
+      "hits": 0,
+      "misses": 0
+    }
+  },
+  "allDisconnectedMiB": 134.05,
+  "completed": true,
+  "maxProcesses": 1,
+  "peakMiB": 2216.16
+}

@@ -1,0 +1,161 @@
+package lexical
+
+import (
+	"strings"
+
+	ts "github.com/tree-sitter/go-tree-sitter"
+)
+
+func (b *builder) rustUse(n *ts.Node, s *scope, prefix string, publish bool) {
+	if n == nil {
+		return
+	}
+	switch n.Kind() {
+	case "scoped_use_list":
+		b.rustUse(n.ChildByFieldName("list"), s, prefix+b.text(n.ChildByFieldName("path"))+"::", publish)
+		return
+	case "use_list":
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			b.rustUse(n.NamedChild(i), s, prefix, publish)
+		}
+		return
+	case "use_wildcard":
+		return
+	}
+	id, orig := named(n)
+	path := orig
+	if path == nil {
+		path = id
+	}
+	if path == nil {
+		return
+	}
+	full := prefix + b.text(path)
+	k := strings.LastIndex(full, "::")
+	if k < 0 {
+		return
+	}
+	spec, name := full[:k], full[k+2:]
+	// A grouped import of self binds its parent module (possibly
+	// renamed), not a symbol literally called "self" in that module.
+	if name == "self" && prefix != "" {
+		local := spec
+		if split := strings.LastIndex(spec, "::"); split >= 0 {
+			local = spec[split+2:]
+		}
+		if orig != nil {
+			local = b.text(id)
+		}
+		target := binding{module: spec, name: "*"}
+		s.put(local, target)
+		b.module(path, spec)
+		if orig != nil {
+			b.reference(id, target)
+		}
+		if publish {
+			b.exports[local] = target
+		}
+		return
+	}
+	if path.Kind() == "scoped_identifier" {
+		orig = path.ChildByFieldName("name")
+		if id == path {
+			id, orig = orig, nil
+		}
+	}
+	b.module(path.ChildByFieldName("path"), spec)
+	target := binding{module: spec, name: name}
+	b.alias(s, id, orig, target)
+	if id != nil {
+		macro := binding{module: spec, name: macroKey + name}
+		s.put(macroKey+b.text(id), macro)
+		if publish {
+			b.exports[macroKey+b.text(id)] = macro
+		}
+	}
+	if publish && id != nil {
+		b.exports[b.text(id)] = target
+	}
+}
+
+func (b *builder) rust(n *ts.Node, s *scope) {
+	if n == nil {
+		return
+	}
+	if b.rustMacro(n, s) {
+		return
+	}
+	switch n.Kind() {
+	case "call_expression":
+		id, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
+		if id != nil && args != nil && id.Kind() == "identifier" {
+			b.calls = append(b.calls, rustCall{id, args, s})
+		}
+	case "mod_item":
+		id := n.ChildByFieldName("name")
+		if body := n.ChildByFieldName("body"); body != nil {
+			b.rust(body, &scope{parent: s})
+			return
+		}
+		spec := b.text(id)
+		b.module(nil, spec)
+		b.alias(s, id, nil, binding{module: spec, name: "*"})
+		return
+	case "use_declaration":
+		first := n.NamedChild(0)
+		b.rustUse(n.ChildByFieldName("argument"), s, "", s == b.top && first != nil && first.Kind() == "visibility_modifier")
+		return
+	case "scoped_identifier", "scoped_type_identifier":
+		path, name := n.ChildByFieldName("path"), n.ChildByFieldName("name")
+		spec := b.text(path)
+		if t, ok := s.lookup("\x00derive:" + spec); ok {
+			t.name += "::" + spec + "::" + b.text(name)
+			b.use(path, s, spec, "")
+			b.reference(name, t)
+			return
+		}
+		if t, ok := s.lookup(spec); ok && t.name == "*" && t.module != "" {
+			spec = t.module
+		}
+		b.module(path, spec)
+		b.reference(name, binding{module: spec, name: b.text(name)})
+		return
+	case "function_item", "struct_item", "enum_item", "trait_item", "const_item", "static_item", "type_item":
+		id := n.ChildByFieldName("name")
+		kind := map[string]int{"function_item": 12, "struct_item": 23, "enum_item": 10, "trait_item": 11, "const_item": 14, "static_item": 13, "type_item": 5}[n.Kind()]
+		exp := ""
+		if s == b.top {
+			exp = b.text(id)
+		}
+		b.define(id, s, kind, exp)
+		inner := &scope{parent: s}
+		b.rust(n.ChildByFieldName("parameters"), inner)
+		b.rust(n.ChildByFieldName("return_type"), s)
+		b.rust(n.ChildByFieldName("body"), inner)
+		b.rust(n.ChildByFieldName("value"), s)
+		return
+	case "impl_item", "block":
+		s = &scope{parent: s}
+	case "let_declaration", "parameter":
+		id := n.ChildByFieldName("pattern")
+		if id != nil && id.Kind() == "identifier" {
+			b.define(id, s, 13, "")
+		}
+		b.rust(n.ChildByFieldName("type"), s)
+		b.rust(n.ChildByFieldName("value"), s)
+		return
+	case "identifier", "type_identifier":
+		// A token tree does not classify fields. In log!(x.name), name
+		// belongs to the receiver and cannot refer to a free function.
+		if parent := n.Parent(); parent != nil && parent.Kind() == "token_tree" {
+			if prev := n.PrevSibling(); prev != nil && prev.Kind() == "." {
+				return
+			}
+		}
+		b.use(n, s, b.text(n), "")
+		return
+	}
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		b.rust(n.NamedChild(i), s)
+	}
+}

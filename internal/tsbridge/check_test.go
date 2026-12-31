@@ -1,0 +1,128 @@
+package tsbridge
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/microsoft/typescript-go/internal/vfs/vfstest"
+)
+
+func TestDirectoryIndexMatchesManifest(t *testing.T) {
+	for _, root := range []string{"/", "C:/"} {
+		files := map[string]string{
+			root + "src/model/a.ts": "",
+			root + "src/model/b.ts": "",
+			root + "src/test/c.ts":  "",
+			root + "src/app.ts":     "",
+			root + "tsconfig.json":  "",
+		}
+		base := vfstest.FromMap(files, true)
+		view := &overlay{FileSet: NewFileSet(files)}
+		for _, d := range []string{"", "src", "src/model", "src/test", "missing"} {
+			want, got := base.GetAccessibleEntries(root+d), view.GetAccessibleEntries(root+d)
+			if !slices.Equal(want.Files, got.Files) || !slices.Equal(want.Directories, got.Directories) {
+				t.Errorf("%s: got %v, want %v", root+d, got, want)
+			}
+		}
+	}
+}
+
+func TestOverlayOnlyReadsExactSubmittedNames(t *testing.T) {
+	for _, root := range []string{"/project/", "C:/project/"} {
+		names := map[string]string{root + "src/item.ts": "", root + "src/Item.tsx": ""}
+		files := NewFileSet(names)
+		reads := 0
+		view := &overlay{FileSet: files, read: func(name string) (string, bool) {
+			reads++
+			return "from current version", true
+		}}
+		for _, name := range []string{"src", "src/", "src/item.ts", "src/item.d.ts", "src/Item.tsx", "src/item.tsx", "src/missing"} {
+			p := root + name
+			_, ok := names[p]
+			if view.FileExists(p) != ok || view.DirectoryExists(p) != (name == "src" || name == "src/") {
+				t.Fatalf("bad path lookup for %s", p)
+			}
+		}
+		if reads != 0 {
+			t.Fatal("existence probes read source files")
+		}
+		for _, name := range []string{root + "missing", root + "src/../src/item.ts", root + "src/item.d.ts", root + "src"} {
+			if _, ok := view.ReadFile(name); ok {
+				t.Errorf("unexpected read %q", name)
+			}
+		}
+		if text, ok := view.ReadFile(root + "src/item.ts"); !ok || text != "from current version" || reads != 1 {
+			t.Fatal("did not read exactly one current version")
+		}
+		if err := view.WriteFile(root+"other.ts", ""); err == nil || view.FileExists(root+"other.ts") {
+			t.Fatal("overlay accepted a write")
+		}
+	}
+}
+
+func TestCheckSyntaxAndFileDirectives(t *testing.T) {
+	const disabled = "typescriptCheckDisabled"
+	const jsType = "/** @type {number} */\nconst value = 'bad';"
+	for _, tc := range []struct {
+		name, file, text, config, reason string
+		codes                            []int32
+	}{
+		{"both phases", "main.ts", "const count = 012; const value: number = 'bad';", "", "", []int32{1121, 2322}},
+		{"invalid Unicode scalar", "main.js", `const text = '\u{110000}';`, "", "", []int32{1198}},
+		{"missing dependency", "main.ts", "import {value} from './missing'; const count = 09; value();", "", "typescriptMissingDependency", []int32{1489}},
+		{"invalid reference", "main.ts", "/// <reference path=abc />\nconst n = 1;", "", "", []int32{1084}},
+		{"no check TS", "main.ts", "// @ts-nocheck\nconst n = 09; const value: number = 'bad';", "", disabled, []int32{1489}},
+		{"no check JS", "main.js", "// @ts-nocheck\nconst n = 012;\n" + jsType, "", disabled, []int32{1121}},
+		{"unchecked JS syntax", "main.js", "const count: number = 1;", `{"checkJs":false}`, disabled, []int32{8010}},
+		{"JS file opt-in", "main.js", "// @ts-check\n" + jsType, `{"checkJs":false}`, "", []int32{2322}},
+		{"config noCheck", "main.ts", "const n = 09; const value: number = 'bad';", `{"noCheck":true}`, disabled, []int32{1489}},
+		{"valid octal and suppressed type", "main.ts", "const count = 0o12;\n// @ts-expect-error\nconst value: string = count;", "", "", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			name := "/project/" + tc.file
+			files := map[string]string{name: tc.text}
+			var config string
+			if tc.config != "" {
+				config = "/project/tsconfig.json"
+				files[config] = `{"compilerOptions":` + tc.config + `,"files":["` + tc.file + `"]}`
+			}
+			got, reason := Check(t.Context(), name, config, strings.HasSuffix(name, ".js"), NewFileSet(files), func(path string) (string, bool) {
+				text, ok := files[path]
+				return text, ok
+			})
+			var codes []int32
+			for _, d := range got {
+				codes = append(codes, d.Code)
+			}
+			if reason != tc.reason || !slices.Equal(codes, tc.codes) {
+				t.Fatalf("got %v (%q), want %v (%q)", got, reason, tc.codes, tc.reason)
+			}
+		})
+	}
+}
+
+func TestCheckSyntaxLimit(t *testing.T) {
+	const name = "/project/main.ts"
+	text := strings.Repeat("09;\n", 105)
+	got, reason := Check(t.Context(), name, "", false, NewFileSet(map[string]string{name: ""}), func(path string) (string, bool) {
+		return text, path == name
+	})
+	if len(got) != 100 || reason != "typescriptDiagnosticLimit" || got[99].Start != 99*4 {
+		t.Fatalf("syntax limit: got %d diagnostics (%q)", len(got), reason)
+	}
+}
+
+func TestCheckPreCancelled(t *testing.T) {
+	const name = "/project/main.ts"
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	got, reason := Check(ctx, name, "", false, NewFileSet(map[string]string{name: ""}), func(path string) (string, bool) {
+		t.Fatalf("read %q after cancellation", path)
+		return "", false
+	})
+	if len(got) != 0 || reason != "typescriptUnavailable" {
+		t.Fatalf("cancelled check: %v (%q)", got, reason)
+	}
+}

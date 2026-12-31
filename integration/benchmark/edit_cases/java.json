@@ -1,0 +1,20 @@
+{
+  "tabSize": 2,
+  "insertSpaces": true,
+  "completion": [
+    {"name":"enhanced for over Map.Entry with value call","file":"gson/src/main/java/com/google/gson/JsonObject.java","line":56,"from":"entry.getValue().deepCopy","to":"entry.getValue().de§","want":"deepCopy"},
+    {"name":"imported generic static factory","file":"gson/src/main/java/com/google/gson/Gson.java","line":408,"from":"TypeToken.get","to":"TypeToken.ge§","want":"get","also":["getParameterized","getArray"],"absent":["getType","getRawType"]},
+    {"name":"typed adapter field inside nested class","file":"gson/src/main/java/com/google/gson/internal/bind/MapTypeAdapterFactory.java","line":261,"from":"keyTypeAdapter.toJsonTree","to":"keyTypeAdapter.toJ§","want":"toJsonTree","also":["toJson"]},
+    {"name":"class qualifier excludes legacy instance overloads","file":"gson/src/test/java/com/google/gson/JsonObjectTest.java","line":152,"from":"JsonParser.parseString","to":"JsonParser.pa§","want":"parseString","also":["parseReader"],"absent":["parse"]},
+    {"name":"static factory result in test source set","file":"gson/src/test/java/com/google/gson/JsonObjectTest.java","line":152,"from":".getAsJsonObject()", "to":".getAsJ§()","want":"getAsJsonObject","also":["getAsJsonArray","getAsJsonPrimitive"]},
+    {"name":"builder to serializer method chain","file":"gson/src/test/java/com/google/gson/MixedStreamTest.java","line":201,"from":".create().toJson","to":".create().toJ§","want":"toJson","also":["toJsonTree"]},
+    {"name":"overridden adapter method through static field","file":"gson/src/test/java/com/google/gson/internal/bind/JsonElementTypeAdapterTest.java","line":142,"from":".read(jsonReader).getAsJsonPrimitive()", "to":".read(jsonReader).getAsJ§()","want":"getAsJsonPrimitive","also":["getAsJsonArray","getAsJsonObject"]},
+    {"name":"switch adapter call to inherited generic overload","file":"gson/src/test/java/com/google/gson/internal/bind/JsonElementTypeAdapterTest.java","line":142,"from":".read(jsonReader).getAsJsonPrimitive()", "to":".fromJson(numberJson).getAsJ§()","want":"getAsJsonPrimitive","also":["getAsJsonArray","getAsJsonObject"]}
+  ],
+  "format": [
+    {"name":"local assignment","file":"gson/src/main/java/com/google/gson/JsonObject.java","line":54,"from":"result = new","to":"result=new"},
+    {"name":"enhanced for header","file":"gson/src/main/java/com/google/gson/JsonObject.java","line":55,"from":"for (","to":"for("},
+    {"name":"loop body indentation","file":"gson/src/main/java/com/google/gson/JsonObject.java","line":56,"from":"      result.add(","to":" result.add("},
+    {"name":"conditional argument after comma","file":"gson/src/main/java/com/google/gson/JsonObject.java","line":70,"from":"members.put(property, value == null","to":"members.put(property,value == null"}
+  ]
+}

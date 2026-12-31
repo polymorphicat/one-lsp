@@ -1,0 +1,17 @@
+{
+  "tabSize": 2,
+  "insertSpaces": true,
+  "completion": [
+    {"name": "namespace constructor and nested field", "file":"test/util.cc", "line":17, "from":"pipe.write_end.write(", "to":"pipe.write_end.w§(", "want":"write", "absent":["write_end"]},
+    {"name":"class template through include", "file":"test/args-test.cc", "line":16, "from":"store.push_back(", "to":"store.pu§(", "want":"push_back", "absent":["put","push_front"]},
+    {"name":"template alias and base", "file":"test/format-impl-test.cc", "line":45, "from":"buffer.resize(", "to":"buffer.re§(", "want":"resize", "also":["reserve"], "absent":["read","remove_prefix"]},
+    {"name":"aliased string view parameter", "file":"test/os-test.cc", "line":140, "from":"s.data()", "to":"s.da§()", "want":"data", "absent":["data_"]},
+    {"name":"trailing return type in macro argument", "file":"test/os-test.cc", "line":548, "from":"pipe.read_end.fdopen(\"r\").get()", "to":"pipe.read_end.fdopen(\"r\").g§()", "want":"get", "absent":["grow","get_allocator"]}
+  ],
+  "format": [
+    {"name":"nested try block", "file":"test/util.cc", "line":31, "from":"    return std::locale(name);", "to":"return std::locale(name);"},
+    {"name":"initialization", "file":"test/util.cc", "line":38, "from":"auto loc = do_get_locale(name)", "to":"auto loc=do_get_locale(name)"},
+    {"name":"compound condition", "file":"test/util.cc", "line":39, "from":"if (loc == std::locale::classic() && alt_name)", "to":"if(loc==std::locale::classic()&&alt_name)"},
+    {"name":"qualified call with literal argument", "file":"test/util.cc", "line":46, "from":"fmt::print(stderr, \"{} locale is missing.\\n\", name)", "to":"fmt::print( stderr ,\"{} locale is missing.\\n\",name )"}
+  ]
+}

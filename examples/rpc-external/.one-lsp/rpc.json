@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "manifests": ["deployment.yaml"],
+  "services": [
+    { "namespace": "shop", "name": "checkout", "root": "checkout", "container": "api" },
+    { "namespace": "shop", "name": "catalog", "root": "catalog", "workload": "catalog-v2" },
+    { "namespace": "billing", "name": "pricing", "root": "pricing" }
+  ]
+}

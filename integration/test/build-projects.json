@@ -1,0 +1,11 @@
+{
+  "apache/kafka": "84caaa6e9da06435411510a81fa321d4f99c351f",
+  "apache/spark": "7c29c664cdc9321205a98a14858aaf8daaa19db2",
+  "scala/scala": "3f6bdaeafde17d790023cc3f299b81eaaf876ca3",
+  "square/okio": "a695cf0b0b0a5ce9b7b7addfd42fd786380f6e15",
+  "google/gson": "e44a74aa314719656369f5f6773fe0d358f8a8cd",
+  "spring-projects/spring-petclinic": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+  "spring-petclinic/spring-petclinic-kotlin": "c8a715b8d1f4cf03b4fee687ea61eed0f3dd26ae",
+  "fmtlib/fmt": "9c5558403cd34cd812b3add6416bd9faec6f6fb6",
+  "google/googletest": "b514bdc898e2951020cbdca1304b75f5950d1f59"
+}

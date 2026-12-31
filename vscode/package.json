@@ -1,0 +1,232 @@
+{
+  "name": "one-lsp",
+  "displayName": "One LSP · Core",
+  "description": "%description%",
+  "publisher": "rivetcat",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/polymorphicat/one-lsp.git",
+    "directory": "vscode"
+  },
+  "version": "0.27.1",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "%trust%"
+    }
+  },
+  "activationEvents": [
+    "onLanguage:go",
+    "onLanguage:java",
+    "onLanguage:kotlin",
+    "onLanguage:gradle-kotlin-dsl",
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact",
+    "onLanguage:javascript",
+    "onLanguage:javascriptreact",
+    "onLanguage:python",
+    "onLanguage:c",
+    "onLanguage:cpp",
+    "onLanguage:rust",
+    "onLanguage:csharp",
+    "onLanguage:php",
+    "onLanguage:shellscript",
+    "onLanguage:scala",
+    "onLanguage:sbt",
+    "onLanguage:groovy",
+    "onLanguage:xml",
+    "onLanguage:cmake",
+    "onLanguage:gradle",
+    "onLanguage:toml",
+    "onLanguage:json",
+    "onLanguage:jsonc",
+    "onLanguage:plaintext"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "jsonValidation": [
+      {
+        "fileMatch": "**/.one-lsp/rpc.json",
+        "url": "./schemas/rpc.schema.json"
+      },
+      {
+        "fileMatch": "**/.one-lsp/rpc-bindings.json",
+        "url": "./schemas/rpc-bindings.schema.json"
+      }
+    ],
+    "configuration": {
+      "title": "One LSP",
+      "properties": {
+        "one-lsp.navigationLanguages": {
+          "type": "array",
+          "scope": "machine",
+          "items": {
+            "type": "string",
+            "enum": ["javascript", "python", "c", "cpp", "rust", "csharp", "php", "shellscript", "scala"]
+          },
+          "uniqueItems": true,
+          "default": [],
+          "description": "%config.navigationLanguages%"
+        },
+        "one-lsp.typescriptNavigation": {
+          "type": "boolean",
+          "scope": "machine",
+          "default": false,
+          "description": "%config.typescriptNavigation%"
+        },
+        "one-lsp.autoDownloadSources": {
+          "type": "boolean",
+          "scope": "machine",
+          "default": true,
+          "description": "%config.autoDownloadSources%"
+        },
+        "one-lsp.sourceDownloadGroups": {
+          "type": "array",
+          "scope": "machine",
+          "items": { "type": "string" },
+          "uniqueItems": true,
+          "default": [
+            "org.jetbrains.kotlin", "org.jetbrains.kotlinx", "org.jetbrains",
+            "org.springframework", "org.springframework.boot", "org.springframework.data", "org.springframework.security",
+            "org.junit", "org.junit.jupiter", "org.junit.platform", "junit", "org.assertj", "org.mockito",
+            "org.slf4j", "org.apache.commons", "com.fasterxml.jackson.core", "com.google.code.gson", "com.google.guava",
+            "com.squareup.okio", "com.squareup.okhttp3", "com.squareup.retrofit2", "io.projectreactor",
+            "androidx.core", "androidx.lifecycle", "androidx.annotation"
+          ],
+          "description": "%config.sourceDownloadGroups%"
+        },
+        "one-lsp.shareWorkspaceIndex": {
+          "type": "boolean",
+          "scope": "machine",
+          "default": true,
+          "description": "%config.shareWorkspaceIndex%"
+        },
+        "one-lsp.indexMode": {
+          "type": "string",
+          "enum": ["onDemand", "preload"],
+          "enumDescriptions": [
+            "%config.onDemand%",
+            "%config.preload%"
+          ],
+          "scope": "window",
+          "default": "onDemand",
+          "description": "%config.indexMode%"
+        },
+        "one-lsp.goBuild": {
+          "scope": "window",
+          "type": "object",
+          "default": {},
+          "additionalProperties": false,
+          "description": "%config.goBuild%",
+          "properties": {
+            "tags": { "type": "array", "items": { "type":"string" }, "uniqueItems": true },
+            "mod": { "type":"string", "enum":["auto","vendor","mod","readonly"] },
+            "goWork": { "type":"string", "description":"%config.goWork%" }
+          }
+        },
+        "one-lsp.indexCache": {
+          "type": "boolean",
+          "scope": "machine",
+          "default": true,
+          "description": "%config.indexCache%"
+        },
+        "one-lsp.rpcEnvironment": {
+          "type": "object",
+          "scope": "machine",
+          "default": {},
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "%config.rpcEnvironment%"
+        },
+        "one-lsp.mavenArguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "restricted": true,
+          "description": "%config.mavenArguments%"
+        },
+        "one-lsp.gradleArguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "restricted": true,
+          "description": "%config.gradleArguments%"
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "one-lsp.rescan",
+        "title": "%command.rescan%",
+        "enablement": "isWorkspaceTrusted && oneLsp.running"
+      },
+      {
+        "command": "one-lsp.showStatus",
+        "title": "%command.showStatus%",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "one-lsp.previewRPCBindings",
+        "title": "%command.previewRPCBindings%",
+        "enablement": "isWorkspaceTrusted && oneLsp.running"
+      },
+      {
+        "command": "one-lsp.showRPC",
+        "title": "%command.showRPC%",
+        "enablement": "isWorkspaceTrusted && oneLsp.running"
+      },
+      {
+        "command": "one-lsp.importBuild",
+        "title": "%command.importBuild%",
+        "enablement": "isWorkspaceTrusted && oneLsp.jvm"
+      },
+      {
+        "command": "one-lsp.forgetBuild",
+        "title": "%command.forgetBuild%",
+        "enablement": "isWorkspaceTrusted && oneLsp.jvm"
+      },
+      {
+        "command": "one-lsp.syncSources",
+        "title": "%command.syncSources%",
+        "enablement": "isWorkspaceTrusted && oneLsp.jvm"
+      },
+      {
+        "command": "one-lsp.syncDependencies",
+        "title": "%command.syncDependencies%",
+        "enablement": "isWorkspaceTrusted && oneLsp.jvm"
+      },
+      {
+        "command": "one-lsp.reloadClasspath",
+        "title": "%command.reloadClasspath%",
+        "enablement": "isWorkspaceTrusted && oneLsp.jvm"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "bash ../scripts/package-vsix.sh --development",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "vscode-languageclient": "9.0.1"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1"
+  }
+}

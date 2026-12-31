@@ -1,0 +1,74 @@
+{
+  "flask": {
+    "name": "flask",
+    "repo": "pallets/flask",
+    "revision": "49943b5a94413a530761350f04e896f76e8d620e",
+    "language": "python",
+    "symbol": "get_debug_flag",
+    "caller": "src/flask/app.py",
+    "callLine": 723,
+    "target": "src/flask/helpers.py",
+    "defLine": 28,
+    "original": "get_debug_flag"
+  },
+  "Dapper": {
+    "name": "Dapper",
+    "repo": "DapperLib/Dapper",
+    "revision": "a0407f36ec3feaeee5619b8aab4db7407646618e",
+    "language": "csharp",
+    "symbol": "SanitizeParameterValue",
+    "caller": "Dapper/DbString.cs",
+    "callLine": 89,
+    "target": "Dapper/SqlMapper.cs",
+    "defLine": 2440,
+    "original": "SanitizeParameterValue"
+  },
+  "monolog": {
+    "name": "monolog",
+    "repo": "Seldaek/monolog",
+    "revision": "b68d165f6e9fe355967ea5d59da48cb0985b25bd",
+    "language": "php",
+    "symbol": "HandlerInterface",
+    "caller": "src/Monolog/Logger.php",
+    "callLine": 215,
+    "target": "src/Monolog/Handler/HandlerInterface.php",
+    "defLine": 21,
+    "original": "HandlerInterface"
+  },
+  "bats-core": {
+    "name": "bats-core",
+    "repo": "bats-core/bats-core",
+    "revision": "76427d91811320feb57b36edb6107ef6791af692",
+    "language": "shellscript",
+    "symbol": "bats_load_safe",
+    "caller": "lib/bats-core/test_functions.bash",
+    "callLine": 150,
+    "target": "lib/bats-core/test_functions.bash",
+    "defLine": 91,
+    "original": "bats_load_safe"
+  },
+  "scala": {
+    "name": "scala",
+    "repo": "scala/scala",
+    "revision": "3f6bdaeafde17d790023cc3f299b81eaaf876ca3",
+    "language": "scala",
+    "symbol": "ListBuffer",
+    "caller": "src/library/scala/App.scala",
+    "callLine": 18,
+    "target": "src/library/scala/collection/mutable/ListBuffer.scala",
+    "defLine": 40,
+    "original": "ListBuffer"
+  },
+  "parsers": {
+    "name": "Scala Parser Combinators",
+    "repo": "scala/scala-parser-combinators",
+    "revision": "1a1b2c0e79cb20039c03d08da07c851bc65f81de",
+    "language": "scala",
+    "symbol": "RegexParsers",
+    "caller": "shared/src/main/scala/scala/util/parsing/combinator/JavaTokenParsers.scala",
+    "callLine": 25,
+    "target": "shared/src/main/scala/scala/util/parsing/combinator/RegexParsers.scala",
+    "defLine": 58,
+    "original": "RegexParsers"
+  }
+}

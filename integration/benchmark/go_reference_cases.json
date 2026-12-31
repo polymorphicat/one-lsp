@@ -1,0 +1,54 @@
+{
+  "revision": "70d3cc986aa8221cd1dfb1121852688902d3bf53",
+  "oracle": "gopls v0.25.0 (linux/amd64)",
+  "symbols": {
+    "IsValidPortNum": {
+      "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+      "line": 302,
+      "count": 17,
+      "sha256": "5d1dfc51ca8358e6e8cf3da17102bc4e2647e6ed75e401dfc34bff8addf3e694"
+    },
+    "IsValidPortName": {
+      "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+      "line": 352,
+      "count": 7,
+      "sha256": "6cdaf52085b7227ad1e5f8715d21dac74eb4fac671e817f30c552df2efc26a49"
+    },
+    "IsValidIP": {
+      "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+      "line": 373,
+      "count": 10,
+      "sha256": "5869b5a9785eb16298c0292a12ceccc371213d0ba9307a33557e79c777ab2d01"
+    },
+    "IsDNS1123Subdomain": {
+      "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+      "line": 220,
+      "count": 34,
+      "sha256": "c60440fc729800b3de33dad15be2ffc1dea8f011d79dc9c9264f470a7061cae2"
+    },
+    "IsQualifiedName": {
+      "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+      "line": 42,
+      "count": 30,
+      "sha256": "0485be5a5580315bf4b0f708f5decbd48c3418d096d9de5644a0ea4cc4083da9"
+    },
+    "Invalid": {
+      "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go",
+      "line": 196,
+      "count": 1476,
+      "sha256": "8c82518d22974c3d5dc236674c60fef03620666548164d4394507ba50f8f423c"
+    },
+    "Required": {
+      "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/field/errors.go",
+      "line": 184,
+      "count": 579,
+      "sha256": "8b31da82231243306e5d55f19b5d1d333f5e2913fcc869726de07b19bc5043ac"
+    },
+    "NewPath": {
+      "path": "staging/src/k8s.io/apimachinery/pkg/util/validation/field/path.go",
+      "line": 56,
+      "count": 1372,
+      "sha256": "696021f9ee0369504e98ce3a5f0b32302916a18f82810adbb276ba56a9037d2f"
+    }
+  }
+}

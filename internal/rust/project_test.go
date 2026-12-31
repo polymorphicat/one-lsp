@@ -1,0 +1,340 @@
+//go:build rust_analyzer
+
+package rust
+
+import (
+	"encoding/json"
+	"fmt"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+)
+
+const cargo = "[package]\nversion='0.1.0'\nedition='2021'\nname="
+
+func problems(t *testing.T, e *Engine, path string) ([]string, protocol.Check) {
+	t.Helper()
+	out, check := e.Query(path, Request{Method: "textDocument/diagnostic"})
+	var items []protocol.Diagnostic
+	if err := json.Unmarshal(out, &items); err != nil || check.Engine != "rust-analyzer" {
+		t.Fatalf("unexpected response %s %v %v", out, check, err)
+	}
+	var codes []string
+	for _, item := range items {
+		codes = append(codes, item.Code)
+	}
+	return codes, check
+}
+
+func TestVirtualCargoIsolation(t *testing.T) {
+	root := t.TempDir()
+	path := func(p string) string { return filepath.Join(root, p) }
+	main, lib := path("app/src/main.rs"), path("math/src/lib.rs")
+	files := map[string]string{
+		path("app/Cargo.toml"):   cargo + "'app'\n[dependencies]\nscale={package='math',path='../math'}",
+		path("math/Cargo.toml"):  cargo + "'math'",
+		main:                     "fn main(){scale::take(false);}",
+		lib:                      "pub fn take(x:i32){}",
+		path("other/Cargo.toml"): cargo + "'other'",
+		path("other/src/lib.rs"): "// unused",
+	}
+	var paths []string
+	for k := range files {
+		paths = append(paths, k)
+	}
+	paths = append(paths, filepath.Join(root, "..", "private.rs"))
+	read := func(p string) ([]byte, error) {
+		if p == path("other/src/lib.rs") || files[p] == "" {
+			t.Fatalf("unexpected read: %s", p)
+		}
+		return []byte(files[p]), nil
+	}
+	var a, b Engine
+	for _, e := range []*Engine{&a, &b} {
+		if err := e.Load(root, main, paths, read, ""); err != nil {
+			t.Fatal(err)
+		}
+		defer e.Close()
+		if e.Status().Files != 2 {
+			t.Fatal(e.Status())
+		}
+		if list, check := problems(t, e, main); !slices.Contains(list, "E0308") || check.State != "incomplete" || check.Reason != "rustStdlibUnavailable" {
+			t.Fatal(list, check)
+		}
+	}
+	a.Change(lib, "pub fn take(x:bool){}")
+	if list, _ := problems(t, &a, main); slices.Contains(list, "E0308") {
+		t.Fatal(list)
+	}
+	a.Close()
+	if a.Status() != nil {
+		t.Fatal("closed database is still active")
+	}
+	if list, _ := problems(t, &b, main); !slices.Contains(list, "E0308") {
+		t.Fatal(list)
+	}
+	b.Change(lib, strings.Repeat(" ", (8<<20)+1))
+	if b.Status() != nil {
+		t.Fatal("oversized edit left stale types")
+	}
+}
+
+func TestNoImplicitExternalCrates(t *testing.T) {
+	root := t.TempDir()
+	main, manifest := filepath.Join(root, "src/main.rs"), filepath.Join(root, "Cargo.toml")
+	for _, test := range []struct{ config, reason string }{
+		{"\n[dependencies]\nother={path='../outside'}", "rustDependenciesUnavailable"},
+		{"\nbuild='generate.rs'", "rustGeneratedCode"},
+		{"\n[dependencies]\nother={workspace=true}", "cargoWorkspaceInheritance"},
+	} {
+		t.Run(test.reason, func(t *testing.T) {
+			var engine Engine
+			defer engine.Close()
+			err := engine.Load(root, main, []string{manifest, main}, func(p string) ([]byte, error) {
+				switch p {
+				case manifest:
+					return []byte(cargo + "'example'" + test.config), nil
+				case main:
+					return []byte("fn main(){}"), nil
+				default:
+					return nil, fmt.Errorf("unlisted input %q", p)
+				}
+			}, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, check := problems(t, &engine, main); check.State != "incomplete" || check.Reason != test.reason {
+				t.Fatal(check)
+			}
+		})
+	}
+}
+
+func TestCargoWorkspaceFeatures(t *testing.T) {
+	root := t.TempDir()
+	path := func(name string) string { return filepath.Join(root, name) }
+	files := map[string]string{
+		path("Cargo.toml"):      "[workspace]\nmembers=['app','math']\n[workspace.package]\nversion='1.0.0'\nedition='2024'\n[workspace.dependencies]\ncalc={package='math',path='math',features=['enabled'],default-features=false}",
+		path("app/Cargo.toml"):  "[package]\nname='app'\nversion.workspace=true\nedition.workspace=true\n[dependencies]\ncalc.workspace=true",
+		path("math/Cargo.toml"): cargo + "'math'\n[features]\nenabled=[]\ndefault=['use_bool']\nuse_bool=[]",
+		path("app/src/main.rs"): "fn main(){calc::take(false);}",
+		path("math/src/lib.rs"): `#[cfg(all(feature="enabled", not(feature="use_bool")))] pub fn take(x:i32){}
+#[cfg(feature="use_bool")] pub fn take(x:bool){}`,
+	}
+	var e Engine
+	defer e.Close()
+	var paths []string
+	for f := range files {
+		paths = append(paths, f)
+	}
+	main := path("app/src/main.rs")
+	if err := e.Load(root, main, paths, func(p string) ([]byte, error) { return []byte(files[p]), nil }, ""); err != nil {
+		t.Fatal(err)
+	}
+	if codes, check := problems(t, &e, main); !slices.Contains(codes, "E0308") || check.Reason != "rustStdlibUnavailable" {
+		t.Fatal(codes, check)
+	}
+}
+
+func TestCargoDevelopmentTargets(t *testing.T) {
+	root := t.TempDir()
+	path := func(name string) string { return filepath.Join(root, name) }
+	files := map[string]string{
+		path("Cargo.toml"):           cargo + "'demo'\n[dev-dependencies]\ntools={path='tools'}\n[[test]]\nname='explicit'\npath='checks/special.rs'",
+		path("src/lib.rs"):           "pub fn value()->i32{1}",
+		path("src/bin/tool/main.rs"): "fn main(){ let a:bool=demo::value(); }",
+		path("tools/Cargo.toml"):     cargo + "'tools'",
+		path("tools/src/lib.rs"):     "pub fn take(x:i32){}",
+		path("tests/regression.rs"):  "#[cfg(test)] fn run(){tools::take(false);}",
+		path("checks/special.rs"):    "#[cfg(test)] fn run(){tools::take(false);}",
+		path("examples/demo.rs"):     "fn main(){tools::take(false);}",
+	}
+	var e Engine
+	defer e.Close()
+	var paths []string
+	for f := range files {
+		paths = append(paths, f)
+	}
+	for _, name := range []string{"src/lib.rs", "tests/regression.rs", "checks/special.rs", "examples/demo.rs", "src/bin/tool/main.rs"} {
+		f := path(name)
+		if err := e.Load(root, f, paths, func(p string) ([]byte, error) { return []byte(files[p]), nil }, ""); err != nil {
+			t.Fatal(err)
+		}
+		dev := !strings.HasPrefix(name, "src/")
+		if e.Contains(path("tools/src/lib.rs")) != dev || f != path("tests/regression.rs") && e.Contains(path("tests/regression.rs")) {
+			t.Fatalf("wrong graph for %s: %v", name, e.files)
+		}
+		if codes, check := problems(t, &e, f); slices.Contains(codes, "E0308") != (name != "src/lib.rs") || check.Reason != "rustStdlibUnavailable" {
+			t.Fatal(name, codes, check)
+		}
+		if !dev || !compilerEnabled {
+			continue
+		}
+		for _, k := range e.compiler.crates {
+			if k.Kind == "" && k.Deps["tools"] != "" {
+				t.Fatal("dev dependency leaked into library", k)
+			}
+		}
+	}
+}
+
+func TestCargoIncomingWorkspaceFeatureSelection(t *testing.T) {
+	// Only the member patterns are globs, never the checkout directory.
+	root := filepath.Join(t.TempDir(), "checkout[2]")
+	f := func(name string) string { return filepath.Join(root, name) }
+	target := f("lib/src/lib.rs")
+	for _, tc := range []struct {
+		ws     string
+		active bool
+	}{
+		{"", true},
+		{"exclude=['apps/consumer']", false},
+		{"default-members=['lib']", false},
+		{"default-members=['apps/consumer']", true},
+	} {
+		files := map[string]string{
+			f("Cargo.toml"):               "[workspace]\nmembers=['apps/*','lib','middle']\n" + tc.ws + "\n[workspace.dependencies]\napi={package='lib',path='lib'}",
+			f("apps/consumer/Cargo.toml"): cargo + "'consumer'\n[dependencies]\nmiddle={path='../../middle',features=['enabled']}",
+			f("middle/Cargo.toml"):        cargo + "'middle'\n[dependencies]\napi={workspace=true,optional=true}\n[features]\nenabled=['api/sync']",
+			f("lib/Cargo.toml"):           cargo + "'lib'\n[features]\nsync=[]",
+			f("other/Cargo.toml"):         cargo + "'other'\n[dependencies]\nlib={path='../lib',features=['sync']}",
+			target: `#[cfg(feature="sync")] fn take(n: i32){}
+#[cfg(not(feature="sync"))] fn take(n: bool){}
+pub fn main(){take(true);}`,
+		}
+		var paths []string
+		for p := range files {
+			paths = append(paths, p)
+		}
+		var e Engine
+		if err := e.Load(root, target, paths, func(p string) ([]byte, error) { return []byte(files[p]), nil }, ""); err != nil {
+			t.Fatal(err)
+		}
+		codes, _ := problems(t, &e, target)
+		count := e.Status().Files
+		e.Close()
+		if count != 1 || slices.Contains(codes, "E0308") != tc.active {
+			t.Errorf("settings %q: files=%d diagnostics=%v", tc.ws, count, codes)
+		}
+	}
+}
+
+func TestDevTargetAddsFeaturesToNormalDependency(t *testing.T) {
+	root := t.TempDir()
+	f := func(name string) string { return filepath.Join(root, name) }
+	files := map[string]string{
+		f("Cargo.toml"): cargo + `'app'
+[dependencies]
+helper={path="helper"}
+[dev-dependencies]
+helper={path="helper",features=["extra"]}`,
+		f("helper/Cargo.toml"): cargo + "'helper'\n[features]\nextra=[]",
+		f("helper/src/lib.rs"): `#[cfg(feature="extra")] pub fn take(n:i32) {}
+#[cfg(not(feature="extra"))] pub fn take(n:bool) {}`,
+		f("src/lib.rs"):     "pub fn run(){helper::take(true);}",
+		f("tests/check.rs"): "pub fn run(){helper::take(true);}",
+	}
+	var paths []string
+	for path := range files {
+		paths = append(paths, path)
+	}
+	var e Engine
+	defer e.Close()
+	for _, target := range []string{"src/lib.rs", "tests/check.rs", "src/lib.rs"} {
+		if err := e.Load(root, f(target), paths, func(p string) ([]byte, error) { return []byte(files[p]), nil }, ""); err != nil {
+			t.Fatal(err)
+		}
+		codes, check := problems(t, &e, f(target))
+		if slices.Contains(codes, "E0308") != (target == "tests/check.rs") || check.Reason != "rustStdlibUnavailable" {
+			t.Fatalf("%s: %v %+v", target, codes, check)
+		}
+	}
+}
+
+func TestCargoPlatformAndCfgAgree(t *testing.T) {
+	root := t.TempDir()
+	f := func(name string) string { return filepath.Join(root, name) }
+	target := f("src/lib.rs")
+	files := map[string]string{
+		f("Cargo.toml"): cargo + `'app'
+[target.'cfg(all(any(unix,windows),not(target_os="none")))'.dependencies]
+math={path='math', features=['selected']}
+[target.'cfg(target_os="none")'.dependencies]
+math={path='absent'}`,
+		f("math/Cargo.toml"): cargo + "'math'\n[features]\nselected=[]",
+		f("math/src/lib.rs"): `#[cfg(all(feature="selected",target_has_atomic="ptr"))] pub fn take(n:i32){}`,
+		target:               `pub fn run(){math::take(false);}`,
+	}
+	var paths []string
+	for p := range files {
+		paths = append(paths, p)
+	}
+	var e Engine
+	defer e.Close()
+	if err := e.Load(root, target, paths, func(p string) ([]byte, error) { return []byte(files[p]), nil }, ""); err != nil {
+		t.Fatal(err)
+	}
+	if codes, check := problems(t, &e, target); !slices.Contains(codes, "E0308") || check.Reason != "rustStdlibUnavailable" {
+		t.Fatal(codes, check)
+	}
+	if _, valid := matchTarget("cfg(any("); valid {
+		t.Fatal("invalid cfg accepted")
+	}
+	if enabled, valid := matchTarget("cfg(any())"); !valid || enabled {
+		t.Fatal("empty disjunction")
+	}
+}
+
+func TestCargoBuildOverlayInvalidatesGraph(t *testing.T) {
+	root := t.TempDir()
+	f := func(name string) string { return filepath.Join(root, name) }
+	target, build := f("src/lib.rs"), f("custom.rs")
+	files := map[string]string{
+		f("Cargo.toml"): cargo + "'demo'\nbuild='custom.rs'",
+		target: `#[cfg(all(works, mode = "local"))] fn take(n:i32){}
+#[cfg(not(all(works, mode = "local")))] fn take(n:bool){}
+pub fn run(){take(true);}`,
+	}
+	paths := []string{f("Cargo.toml"), target, build}
+	read := func(p string) ([]byte, error) { return []byte(files[p]), nil }
+	var e Engine
+	defer e.Close()
+	for _, tc := range []struct {
+		script string
+		bad    bool
+		reason string
+	}{
+		{`fn main(){println!("cargo::rustc-cfg=works"); println!("cargo:rustc-cfg=mode=\"local\"");}`, true, "rustStdlibUnavailable"},
+		{`fn main(){}`, false, "rustStdlibUnavailable"},
+		{`fn main(){println!("cargo::rustc-cfg=works"); println!(r#"cargo:rustc-cfg=mode="local""#); other();}`, false, "rustGeneratedCode"},
+	} {
+		e.Change(build, tc.script)
+		if e.Contains(target) {
+			t.Fatal("changed build script kept old graph")
+		}
+		files[build] = tc.script
+		if err := e.Load(root, target, paths, read, ""); err != nil {
+			t.Fatal(err)
+		}
+		if codes, check := problems(t, &e, target); slices.Contains(codes, "E0308") != tc.bad || check.Reason != tc.reason {
+			t.Errorf("script %q: %v %+v", tc.script, codes, check)
+		}
+	}
+}
+
+func TestFailedLoadReleasesPartialGraph(t *testing.T) {
+	root := t.TempDir()
+	paths := make([]string, 4097)
+	for i := range paths {
+		paths[i] = filepath.Join(root, fmt.Sprintf("%04d.rs", i))
+	}
+	var e Engine
+	defer e.Close()
+	err := e.Load(root, paths[0], paths, func(string) ([]byte, error) { return []byte("fn run(){}"), nil }, "")
+	if err == nil || e.Contains(paths[0]) || e.Status() != nil || len(e.files) != 0 || e.bytes != 0 {
+		t.Fatalf("failed project retained %d files, %d bytes, err=%v", len(e.files), e.bytes, err)
+	}
+}

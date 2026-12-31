@@ -1,0 +1,539 @@
+// Package lexical indexes source declarations and static import edges. Its only
+// inputs are supplied by the session. Imports never access the filesystem.
+package lexical
+
+import (
+	"context"
+	"fmt"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
+
+	"github.com/polymorphicat/one-lsp/internal/footprint"
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+	ts "github.com/tree-sitter/go-tree-sitter"
+)
+
+type Index struct {
+	guard         *renameGuard
+	manifestKnown func(string) bool
+	includePaths  map[string][]string
+	crates        map[string]map[string]string
+	files         map[string]*file
+	roots         []string
+	usage         map[string]footprint.Usage
+	qualified     map[string][]*file
+}
+
+func New(roots ...string) *Index {
+	return &Index{files: map[string]*file{}, roots: roots, usage: map[string]footprint.Usage{}, qualified: map[string][]*file{}}
+}
+func (idx *Index) AddRoot(root string) {
+	if !slices.Contains(idx.roots, root) {
+		idx.roots = append(idx.roots, root)
+		idx.includePaths = nil
+	}
+}
+func (idx *Index) Remove(uri string) {
+	path := protocol.FilePath(uri)
+	if filepath.Base(path) == "CMakeLists.txt" {
+		idx.includePaths = nil
+	} else {
+		delete(idx.includePaths, filepath.Dir(path))
+	}
+	if f := idx.files[path]; f != nil {
+		u := idx.usage[f.lang]
+		u.Files--
+		u.Bytes -= f.bytes
+		idx.usage[f.lang] = u
+		if NeedsNamespace(path) {
+			for key := range f.exports {
+				idx.qualified[key] = slices.DeleteFunc(idx.qualified[key], func(candidate *file) bool { return candidate == f })
+				if len(idx.qualified[key]) == 0 {
+					delete(idx.qualified, key)
+				}
+			}
+		}
+		delete(idx.files, path)
+	}
+}
+
+func (idx *Index) Usage(lang string) footprint.Usage {
+	if idx == nil {
+		return footprint.Usage{}
+	}
+	return idx.usage[lang]
+}
+
+func (idx *Index) install(uri string, f *file) {
+	path := protocol.FilePath(uri)
+	f.uri, f.dir, f.lang = uri, filepath.Dir(path), Language(path)
+	f.bytes = footprint.Size[file]() + footprint.Size[string]() + footprint.Size[*file]() + uint64(len(path)+len(uri))
+	f.bytes += footprint.Strings(f.spaces) + footprint.Strings(f.imports) + footprint.Entries(f.exports)
+	f.bytes += footprint.Strings(f.includeDirs)
+	if f.c != nil {
+		f.bytes += f.c.size()
+	}
+	if f.cs != nil {
+		f.bytes += f.cs.size()
+	}
+	if f.py != nil {
+		f.bytes += f.py.size()
+	}
+	if f.php != nil {
+		f.bytes += f.php.size()
+	}
+	f.bytes += footprint.Slice([]protocol.Diagnostic(f.problems))
+	f.bytes += footprint.Slice(f.nativeEvents)
+	for _, e := range f.nativeEvents {
+		f.bytes += uint64(len(e.name) + len(e.value))
+	}
+	f.bytes += footprint.Slice(f.refs) + footprint.Slice(f.outline)
+	if NeedsNamespace(path) {
+		f.bytes += uint64(len(f.exports)) * (footprint.Size[*file]() + footprint.Size[[]*file]() + footprint.Size[string]())
+	}
+	for _, sym := range f.outline {
+		f.bytes += uint64(len(sym.name))
+	}
+	for name, b := range f.exports {
+		f.bytes += uint64(len(name) + len(b.module) + len(b.name))
+	}
+	for _, r := range f.refs {
+		f.bytes += uint64(len(r.target.module) + len(r.target.name))
+	}
+	idx.Attach(DiskFile{f})
+}
+
+// DiskFile holds an immutable, path-bound scan. Cross-file resolution always
+// uses the attaching session's own index, including its unsaved edits.
+type DiskFile struct{ f *file }
+
+func (d DiskFile) EstimatedBytes() uint64 {
+	if d.f == nil {
+		return 0
+	}
+	return d.f.bytes
+}
+
+func (idx *Index) DiskFile(uri string) DiskFile { return DiskFile{idx.files[protocol.FilePath(uri)]} }
+func (idx *Index) Attach(src DiskFile) {
+	idx.Remove(src.f.uri)
+	idx.files[protocol.FilePath(src.f.uri)] = src.f
+	f := src.f
+	u := idx.usage[f.lang]
+	u.Files++
+	u.Bytes += f.bytes
+	idx.usage[f.lang] = u
+	if f.lang == "csharp" || f.lang == "php" {
+		for key := range f.exports {
+			idx.qualified[key] = append(idx.qualified[key], f)
+		}
+	}
+}
+
+func (idx *Index) Partial(uri string) bool {
+	f := idx.files[protocol.FilePath(uri)]
+	return f != nil && f.partial
+}
+
+type binding struct {
+	span         protocol.Range
+	module, name string
+}
+type scope struct {
+	template bool
+	parent   *scope
+	names    map[string]binding
+}
+
+func (s *scope) lookup(name string) (binding, bool) {
+	for ; s != nil; s = s.parent {
+		if b, ok := s.names[name]; ok {
+			return b, true
+		}
+		// PHP function variables never implicitly capture script globals.
+		if strings.HasPrefix(name, "$") {
+			if _, function := s.names[phpNamespace]; function {
+				break
+			}
+		}
+	}
+	return binding{}, false
+}
+
+type use struct {
+	span         protocol.Range
+	scope        *scope
+	name, member string
+}
+type ref struct {
+	span   protocol.Range
+	target binding
+}
+type symbol struct {
+	name string
+	kind int
+	span protocol.Range
+}
+type file struct {
+	c              *cFile
+	cs             *csFile
+	py             *pyFile
+	php            *phpFile
+	includeDirs    []string
+	nativeEvents   []nativeEvent
+	problems       syntax.Problems
+	partial        bool
+	bytes          uint64
+	uri, dir, lang string
+	spaces         []string
+	exports        map[string]binding
+	refs           []ref
+	imports        []string
+	outline        []symbol
+}
+type builder struct {
+	phpQuery    *phpRequest
+	pyCursor    *protocol.Position
+	pyReturn    pyHint
+	pyPaths     map[protocol.Range]pyPath
+	cReceivers  map[protocol.Range]string
+	guard       *renameGuard
+	cmakeTarget string
+	targetDirs  []string
+	branches    map[string]branch
+	calls       []rustCall
+	generators  map[protocol.Range]int
+	*file
+	top  *scope
+	uses []use
+	src  []byte
+	// Extra UTF-8 bytes that do not contribute to UTF-16 columns.
+	extra []int
+}
+
+func (idx *Index) Update(uri string, src []byte) error {
+	b, err := idx.scanSource(protocol.FilePath(uri), src)
+	if err != nil {
+		return err
+	}
+	idx.finish(uri, b)
+	return nil
+}
+
+// Keep transient scopes separate from the compact, shareable file index.
+func (idx *Index) scanSource(path string, src []byte) (*builder, error) {
+	if Family(path) == "ecma" {
+		if b := idx.scanECMA(path, src); b != nil {
+			return b, nil
+		}
+	}
+	return idx.scanTree(path, src)
+}
+
+func (idx *Index) scanTree(path string, src []byte) (*builder, error) {
+	return idx.scanTreeAt(path, src, nil)
+}
+
+func (idx *Index) scanTreeAt(path string, src []byte, cursor *protocol.Position) (*builder, error) {
+	lang := Grammar(path)
+	if lang == nil {
+		return nil, fmt.Errorf("unsupported language: %s", path)
+	}
+	p := ts.NewParser()
+	defer p.Close()
+	if err := p.SetLanguage(lang); err != nil {
+		return nil, err
+	}
+	tree := p.Parse(src, nil)
+	if tree == nil {
+		return nil, fmt.Errorf("could not parse %s", path)
+	}
+	if filepath.Ext(path) == ".h" {
+		tree = parseHeader(p, tree, src)
+	}
+	defer tree.Close()
+	f := &file{lang: Language(path), partial: tree.RootNode().HasError(), exports: map[string]binding{}}
+	b := builder{pyCursor: cursor, file: f, top: &scope{}, src: src, guard: idx.guard}
+	if f.lang == "php" && cursor != nil {
+		b.phpQuery = &phpRequest{at: *cursor}
+	}
+	for i := 0; i < len(src); {
+		r, n := utf8.DecodeRune(src[i:])
+		for j := utf16.RuneLen(r); j < n; j++ {
+			b.extra = append(b.extra, i+j)
+		}
+		i += n
+	}
+	if f.lang == "cpp" || f.lang == "c" {
+		if repaired := b.nativeUses(tree.RootNode()); repaired != nil && p.SetLanguage(lang) == nil {
+			if retry := p.Parse(repaired, nil); retry != nil {
+				defer retry.Close()
+				if headerErrors(retry.RootNode()) <= headerErrors(tree.RootNode()) {
+					tree = retry
+					f.partial = tree.RootNode().HasError()
+				} else {
+					b.uses = nil
+				}
+			} else {
+				b.uses = nil
+			}
+		}
+	}
+	if f.partial {
+		f.problems = syntax.Collect(tree.RootNode(), b.span)
+	}
+	b.scan(tree.RootNode())
+	return &b, nil
+}
+
+func (idx *Index) finish(uri string, b *builder) {
+	f := b.file
+	// Resolve lexical scopes once after all declarations are known. Retain
+	// relative imports as names so changing another file needs no reparse.
+	for name, target := range f.exports {
+		if target.module == "" && target.name != "" {
+			if local, ok := b.top.lookup(target.name); ok {
+				f.exports[name] = local
+			} else {
+				delete(f.exports, name)
+			}
+		}
+	}
+	for _, u := range b.uses {
+		target, ok := b.bind(u)
+		if !ok {
+			continue
+		}
+		f.refs = append(f.refs, ref{u.span, target})
+	}
+	idx.install(uri, f)
+}
+
+func (b *builder) text(n *ts.Node) string {
+	if n == nil {
+		return ""
+	}
+	return n.Utf8Text(b.src)
+}
+func (b *builder) point(pt ts.Point, offset uint) protocol.Position {
+	extra := sort.SearchInts(b.extra, int(offset)) - sort.SearchInts(b.extra, int(offset-pt.Column))
+	return protocol.Position{Line: uint32(pt.Row), Character: uint32(int(pt.Column) - extra)}
+}
+func (b *builder) span(n *ts.Node) protocol.Range {
+	return protocol.Range{Start: b.point(n.StartPosition(), n.StartByte()), End: b.point(n.EndPosition(), n.EndByte())}
+}
+func (b *builder) use(n *ts.Node, s *scope, name, member string) {
+	if n != nil && !n.IsMissing() {
+		b.uses = append(b.uses, use{b.span(n), s, name, member})
+	}
+}
+func (idx *Index) FileCount() int {
+	if idx == nil {
+		return 0
+	}
+	return len(idx.files)
+}
+
+func (idx *Index) Symbols(uri, query string) []protocol.SymbolInfo {
+	out := []protocol.SymbolInfo{}
+	query = strings.ToLower(query)
+	add := func(f *file) {
+		for _, sym := range f.outline {
+			if query == "" || strings.Contains(strings.ToLower(sym.name), query) {
+				out = append(out, protocol.SymbolInfo{Name: sym.name, Kind: sym.kind,
+					Location: protocol.Location{URI: f.uri, Range: sym.span}})
+			}
+		}
+	}
+	if uri != "" {
+		if f := idx.files[protocol.FilePath(uri)]; f != nil {
+			add(f)
+		}
+		return out
+	}
+	for _, f := range idx.files {
+		add(f)
+	}
+	slices.SortStableFunc(out, func(a, b protocol.SymbolInfo) int {
+		return strings.Compare(a.Location.URI, b.Location.URI)
+	})
+	return out
+}
+
+// Dependencies includes re-exports. Like resolution, it only considers
+// candidates supplied by the current revision or workspace.
+func (idx *Index) Dependencies(path string, known func(string) bool) []string {
+	var paths []string
+	if f := idx.files[path]; f != nil {
+		for _, spec := range f.imports {
+			if dep := idx.modulePath(f, spec, known); dep != "" {
+				paths = append(paths, dep)
+			}
+		}
+	}
+	return paths
+}
+
+// LookupScope describes the files a single definition query can need.
+// A local lookup must not mark all future queries in this file as prepared.
+type LookupScope int
+
+const (
+	Local LookupScope = iota
+	Imports
+	Namespace
+)
+
+func (f *file) refAt(at protocol.Position) (ref, bool) {
+	if f != nil {
+		for _, r := range f.refs {
+			if r.span.Contains(at) {
+				return r, true
+			}
+		}
+	}
+	return ref{}, false
+}
+
+func (idx *Index) ScopeAt(path string, at protocol.Position) LookupScope {
+	r, ok := idx.files[path].refAt(at)
+	if !ok || r.target.module == "" {
+		return Local
+	}
+	if r.target.module == qualified {
+		return Namespace
+	}
+	return Imports
+}
+
+func (idx *Index) Definition(uri string, at protocol.Position) []protocol.Location {
+	f := idx.files[protocol.FilePath(uri)]
+	if r, ok := f.refAt(at); ok {
+		if (f.lang == "cpp" || f.lang == "c") && (r.target.module == included || r.target.module == conditionalMacro) {
+			lookup := nativeLookup{Index: idx}
+			if hits := lookup.nativeDefinitions(f, r.target); len(hits) > 0 {
+				return hits
+			}
+			return []protocol.Location{}
+		}
+		if loc := idx.resolve(f, r); loc.URI != "" {
+			return []protocol.Location{loc}
+		}
+	}
+	return []protocol.Location{}
+}
+
+func (idx *Index) References(ctx context.Context, uri string, at protocol.Position, include bool) []protocol.Location {
+	return idx.references(ctx, uri, at, include, false)
+}
+func (idx *Index) Highlights(ctx context.Context, uri string, at protocol.Position) []protocol.Location {
+	return idx.references(ctx, uri, at, true, true)
+}
+func (idx *Index) references(ctx context.Context, uri string, at protocol.Position, include, local bool) []protocol.Location {
+	defs := idx.Definition(uri, at)
+	if len(defs) == 1 && !local && Language(protocol.FilePath(uri)) == "c" {
+		defs = idx.cReferenceGroup(ctx, defs)
+	}
+	if len(defs) == 1 && Language(protocol.FilePath(uri)) == "csharp" {
+		defs, _ = idx.csDispatch(ctx, defs[0])
+	}
+	return idx.referencesTo(ctx, uri, defs, include, local)
+}
+
+func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.Location, include, local bool) []protocol.Location {
+	out := []protocol.Location{}
+	if len(defs) == 0 {
+		return out
+	}
+	related := idx.RelatedFiles(protocol.FilePath(uri))
+	dst := idx.files[protocol.FilePath(defs[0].URI)]
+	// A namespace lookup must end in the declared identifier, even when
+	// the source spells its container through an alias.
+	var leaf string
+	if NeedsNamespace(protocol.FilePath(uri)) {
+		leaf = idx.LookupName(protocol.FilePath(defs[0].URI), defs[0].Range.Start)
+	}
+	// An interface may have many implementations. Test membership once
+	// per reference without scanning the entire group for every token.
+	var linked map[protocol.Location]bool
+	if len(defs) > 1 {
+		linked = make(map[protocol.Location]bool, len(defs))
+		for _, decl := range defs {
+			linked[decl] = true
+		}
+	}
+	contains := func(loc protocol.Location) bool { return loc == defs[0] || linked != nil && linked[loc] }
+	lookup := nativeLookup{Index: idx}
+	var nativeNames []string
+	for path, f := range idx.files {
+		if local && uri != f.uri || !related(path) {
+			continue
+		}
+		// Only names exported by the selected header/script could reach it
+		// via an include. Avoid walking the include graph for every token.
+		var native func(ref) bool
+		if f.lang == "c" || f.lang == "cpp" {
+			if lookup.edges == nil {
+				lookup.edges = make(map[*file][]*file)
+				nativeNames = nativeSpellings(dst, defs[0].Range)
+			}
+			native = lookup.nativeReferences(f, defs, nativeNames)
+		}
+		resolved := make(map[binding]protocol.Location)
+		for i, r := range f.refs {
+			if i%128 == 0 && ctx.Err() != nil {
+				return nil
+			}
+			if native != nil {
+				if native(r) {
+					loc := protocol.Location{URI: f.uri, Range: r.span}
+					if include || !contains(loc) {
+						out = append(out, loc)
+					}
+				}
+				continue
+			}
+			if r.target.module == "" && len(defs) == 1 && f.uri != defs[0].URI {
+				continue
+			}
+			if r.target.module == qualified && leaf != "" && lookupName(f.lang, r.target.name) != leaf {
+				continue
+			}
+			if r.target.module == included {
+				if t, ok := dst.exports[r.target.name]; !ok || t.span != defs[0].Range {
+					continue
+				}
+			}
+			target, ok := resolved[r.target]
+			if !ok {
+				target = idx.resolve(f, r)
+				if r.target.module != "" {
+					resolved[r.target] = target
+				}
+			}
+			loc := protocol.Location{URI: f.uri, Range: r.span}
+			if contains(target) && (include || !contains(loc)) {
+				out = append(out, loc)
+			}
+		}
+	}
+	slices.SortFunc(out, func(a, b protocol.Location) int {
+		if n := strings.Compare(a.URI, b.URI); n != 0 {
+			return n
+		}
+		return protocol.Compare(a.Range.Start, b.Range.Start)
+	})
+	return out
+}
+
+func (idx *Index) Problems(uri string) []protocol.Diagnostic {
+	if f := idx.files[protocol.FilePath(uri)]; f != nil {
+		return f.problems
+	}
+	return nil
+}

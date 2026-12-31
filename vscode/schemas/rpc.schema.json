@@ -1,0 +1,32 @@
+{
+  "$schema":"http://json-schema.org/draft-07/schema#",
+  "title":"One LSP services and deployment",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["version","services"],
+  "properties":{
+    "version":{"const":1},
+    "clusterDomain":{"type":"string","default":"cluster.local","description":"Kubernetes DNS suffix after .svc."},
+    "manifests":{"type":"array","items":{"type":"string","minLength":1},"description":"Rendered Kubernetes manifests relative to the workspace folder. List a single environment."},
+    "services":{
+      "type":"array","minItems":1,
+      "items":{
+        "type":"object",
+        "required":["name","root"],
+        "additionalProperties":false,
+        "properties":{
+          "name":{"$ref":"#/definitions/name"},
+          "namespace":{"$ref":"#/definitions/name"},
+          "root":{"type":"string","minLength":1,"description":"Source directory relative to the workspace folder. The deepest matching service root wins."},
+          "workload":{"type":"string","description":"Deployment, StatefulSet or DaemonSet. Defaults to name."},
+          "container":{"type":"string","description":"Select a container when the workload has multiple containers."},
+          "aliases":{"type":"array","items":{"type":"string"},"description":"Explicit host or host:port mappings for this service."},
+          "env":{"type":"object","additionalProperties":{"type":"string"},"description":"Endpoint overrides for this caller. Use non-secret addresses only."}
+        }
+      }
+    }
+  },
+  "definitions":{
+    "name":{"type":"string","pattern":"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$","description":"Lowercase service or namespace label. Namespace defaults to default."}
+  }
+}

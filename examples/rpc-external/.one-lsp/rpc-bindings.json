@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "calls": [
+    {
+      "service": "shop/checkout",
+      "caller": "checkout.Lookup",
+      "call": "http.Get",
+      "operation": "GET /items/{id}",
+      "via": "env:CATALOG_URL"
+    },
+    {
+      "service": "shop/catalog",
+      "caller": "shop.Catalog.item",
+      "call": "pricing.quote",
+      "operation": "grpc /shop.Pricing/Quote",
+      "via": "env:PRICING_ADDR"
+    }
+  ],
+  "handlers": [
+    {
+      "service": "billing/pricing",
+      "handler": "pricing.Server.Quote",
+      "operation": "grpc /shop.Pricing/Quote"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "summary": {
+    "discovered": 2,
+    "loaded": 1,
+    "failed": 1,
+    "files": 1,
+    "rssMiB": 24.66,
+    "cache": {
+      "hits": 0,
+      "misses": 2
+    }
+  },
+  "extensions/vscode-colorize-tests/test/colorize-fixtures/test-13777.go": {
+    "state": "failed",
+    "codes": [
+      "go.syntax",
+      "go.syntax"
+    ]
+  },
+  "extensions/vscode-colorize-tests/test/colorize-fixtures/test.go": {
+    "state": "parsed",
+    "codes": [
+      "go.type",
+      "go.type",
+      "go.type",
+      "go.type",
+      "go.type"
+    ]
+  }
+}

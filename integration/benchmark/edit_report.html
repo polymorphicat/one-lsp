@@ -1,0 +1,112 @@
+<style>
+#edits{font:15px/1.67 system-ui,sans-serif;margin:18px auto 26px;max-width:1100px;color:#132f3d;scroll-margin-top:16px}
+#edits *{box-sizing:border-box}
+#edits h1{font-size:clamp(24px,4vw,35px);line-height:1.32;letter-spacing:-.02em;margin:.35em 0}
+#edits h2{font-size:22px;margin:32px 0 8px}
+#edits h3{font-size:17px;margin:20px 0 8px}
+#edits p{margin:10px 0 14px;color:#465e70}
+#edits a{color:#006758;font-weight:620}
+#edits .kicker{font-size:12px;letter-spacing:1.8px;font-weight:700;color:#006758}
+#edits .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:22px 0 18px}
+#edits .stats div{padding:13px 15px;background:#edf6f4;border-radius:10px;color:#164e4c}
+#edits small{color:#516778;font-size:12px}
+#edits .stats strong{display:block;font-size:25px;line-height:1.5;letter-spacing:-.02em}
+#edits details{padding:10px 14px;border:1px solid #d4dfea;margin:10px 0;border-radius:10px;scroll-margin-top:16px}
+#edits summary{cursor:pointer;font-weight:610;color:#2c5064}
+#edits details[open]>summary{color:#016759}
+#edits code,#edits pre{font-size:13px;overflow-wrap:anywhere}
+#edits pre{white-space:pre-wrap;background:#132f3d;color:#d2eee4;max-height:465px;overflow:auto;padding:16px;border-radius:9px}
+#edits .scroll{overflow:auto;border:1px solid #d4dfea;border-radius:10px;margin:14px 0}
+#edits table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;font-size:14px}
+#edits th,#edits td{padding:10px 12px;border-bottom:1px solid #e4ebf0;min-width:auto;white-space:nowrap;text-align:left}
+#edits th{font-weight:650;color:#134c4b;background:#edf6f4}
+#edits tr:nth-child(even){background:#f7fafc}
+#edits tr:hover{background:#edf4f9}
+#edits select{font:inherit;color:#113f49;border:1px solid #b9cdd8;background:white;border-radius:6px;padding:5px 8px}
+#edits .controls{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:14px 0}
+#edits .key{font-size:13px;color:#006758;font-weight:650}
+#edits .key.alt{color:#52598e}
+#edits .key::before{content:"";display:inline-block;border-radius:4px;width:13px;height:9px;margin-right:6px;background:currentColor}
+#edits .plotrow{display:grid;grid-template-columns:minmax(80px,1fr) minmax(60px,3.5fr) minmax(155px,1.65fr);align-items:center;gap:10px;font-variant-numeric:tabular-nums;border-bottom:1px solid #e3ecf2;padding:6px 0;font-size:14px}
+#edits .plotrow i{display:block;background:#087660;border-radius:1px 4px 4px 1px;height:7px;margin:2px 0}
+#edits .plotrow i+i{background:#626aa5}
+#edits .plotrow span{text-align:right}
+#edits .note{border-left:3px solid #73b7a6;background:#f4f8fa;padding:12px 14px}
+@media(max-width:560px){#edits .plotrow{grid-template-columns:75px 1fr 120px;font-size:12px;gap:5px}#edits .stats{grid-template-columns:1fr 1fr}#edits .stats div{padding:8px}#edits .stats strong{font-size:20px}}
+@media print{#edits .controls,#edits .plotrow{display:none}#edits table{font-size:11px}#edits td,#edits th{padding:5px}#edits .scroll{overflow:visible}}
+</style>
+<section id="edits">
+<div class="kicker">ONE LSP 0.25.0　/　EDITING BENCHMARK　·　LINUX X64</div>
+<h1>真实工程中的智能补全与格式化</h1>
+<p>13 个固定修订的开源项目。按语言单独启动服务，用相同的未保存修改向两端发送 LSP 请求。每端 {{ROUNDS}} 轮，每个补全位置和格式化文件重复请求 {{REPEAT}} 次。旧版 0.24.0 另跑一轮作为功能基线。</p>
+<div class="stats">
+<div>智能补全<strong>{{ONEC}} / {{COUNTC}}</strong><small>旧版 {{BASELINEC}}　参照 {{NATIVEC}}</small></div>
+<div>格式化改动<strong>{{ONEF}} / {{COUNTF}}</strong><small>旧版 {{BASELINEF}}　参照 {{NATIVEF}}</small></div>
+<div>项目与语言<strong>13 / 13</strong><small>逐个启动，无编辑器</small></div>
+<div>原始记录<strong><a download="project-edits.jsonl" href="data:application/x-ndjson;base64,{{RAW}}">JSONL ↓</a></strong><small>含耗时、进程与输入摘要</small></div>
+</div>
+<p><a href="#edit-time">耗时明细</a>　<a href="#edit-pass">命中与排序</a>　<a href="#edit-detail">逐语言样例</a>　{{MEMLINK}}<a href="#navigation-history">历史导航对照</a></p>
+<div id="plot" hidden>
+<div class="controls"><label>指标 <select id="metric">
+<option value="first">启动至正确补全</option><option value="change">修改后补全</option>
+<option value="warm">重复补全</option><option value="formatMs">整文件格式化</option>
+<option value="peak">进程树峰值 RSS</option><option value="init">初始化</option></select></label>
+<label>统计 <select id="quant"><option value="p50">中位数</option><option value="p95">P95</option></select></label>
+<span class="key">One LSP</span><span class="key alt">参照服务</span></div>
+<div id="bars" aria-live="polite"></div><p id="reading"></p></div>
+<h2 id="edit-time">性能与峰值内存</h2>
+<p>每格按 <b>One LSP / 参照服务</b> 排列。时间为毫秒中位数，RSS 为所有轮次的最高采样值。破折号表示没有双方都通过的同一组输入。点击语言查看 P95、进程数和每个用例。</p>
+{{PERF}}
+<p class="note">首个结果必须命中预期候选。修改后补全统计后续未保存修改到首次正确结果的时间，包含必要的重试。重复补全仅统计同一版本的连续请求。两端都通过的用例才进入配对耗时。Python 与 Scala 的格式化由独立的 Ruff 和 Metals 进程测量，内存列仍对应 Pyright 与 Dotty。</p>
+<h2 id="edit-pass">功能命中与候选排序</h2>
+<p>在每一轮都找到目标、满足附加候选并排除指定错误候选才记为通过。首位按未经编辑器二次处理的服务端顺序统计。每处格式化改动单独计分，整文件性能对比另有更严格的条件。</p>
+{{QUALITY}}
+<details><summary>计时方法、工程环境和判定边界</summary>
+<p>本次测试使用 Linux x86-64，容器限额为 4 核、32 GiB。Go 1.27.5、Rust 1.100.1、Node 24.22.3、Python 3.12.14。两端采用相同的环境变量。<a href="https://github.com/polymorphicat/one-lsp/blob/dev/integration/benchmark/editing.md">复现步骤及参数</a></p>
+<p>每轮使用新进程、工程副本和索引目录，交替两端启动顺序。系统文件缓存和工具链缓存可复用。用进程树每 20 ms 采样 RSS，可能漏掉短峰值或重复计算共享页。内存覆盖本轮补全和格式化，不代表常驻占用或泄漏结论。</p>
+<p>初始化包括进程启动至 initialize 响应。冷启动包含打开文件、修改及第一项补全，若原生服务尚未就绪，会重试并累计等待时间。重复补全从发请求到收响应计时。格式化每次重新发送扰动文本，计入 didChange 和 LSP 往返，不计客户端应用编辑耗时。P95 用最近秩计算，少量启动样本的 P95 可能就是最大值。</p>
+<p>先各自格式化原始文件与扰动文件，比较两者的完整文本，再对结果做第二次格式化。局部缩进评分忽略 CRLF 与 LF 的差别。整文件比较保留换行符差异。重复结果稳定、两份输出收敛、再次格式化不变且非空白字符序列与原文相同，才把文件纳入配对计时。该检查无法证明任意程序的语义等价。原始样例、目标和负例可在下方逐个查看。</p>
+<p>One LSP 使用按需索引和内嵌 Rust 分析器。TypeScript 原生服务直接等待语义服务。Java 以 Eclipse 源码目录导入，C# 用本地 SDK 工程，Kotlin 仅配置标准库与仓库源码，Scala 只加载共享源码。clangd 关闭后台索引。没有执行上游 Gradle / Maven 构建或 Rust 构建脚本。结果仅涵盖这些文件与用例。</p>
+</details>
+<h2 id="edit-detail">逐语言样例和测试输入</h2>
+{{DETAILS}}
+{{MEMORY}}
+{{HISTORY}}
+</section>
+<script>
+(()=>{
+const data={{DATA}};
+const el=id=>document.getElementById(id);
+const metric=el("metric"), quant=el("quant"), bars=el("bars");
+function draw(){
+  const key=metric.value, unit=key==="peak"?"MiB":"ms";
+  quant.disabled=key==="peak";
+  bars.replaceChildren();
+  let total=0, lower=0;
+  for(const [id,name,result] of data){
+    const ref=key==="formatMs"?result.formatSide:"native";
+    const at=s=>key==="peak"?s?.peak:s?.[key]?.[quant.value];
+    const a=at(result.one),b=at(result[ref]);
+    const row=document.createElement("div"),label=document.createElement("a");
+    label.href="#edit-"+id; label.textContent=name; row.className="plotrow";
+    const area=document.createElement("div"),values=document.createElement("span");
+    if(a!=null&&b!=null){
+      total++; if(a<b) lower++;
+      for(const n of [a,b]){
+        const track=document.createElement("i");
+        track.style.width=(100*n/Math.max(a,b,0.01))+"%";
+        if(n>0)track.style.minWidth="1px";
+        area.append(track);
+      }
+      values.textContent=a+" / "+b+" "+unit;
+    }else values.textContent="无可比数据";
+    row.append(label,area,values); bars.append(row);
+  }
+  el("reading").textContent="同一行以两端较大值为满刻度，越短越好。可比较的 "+total+" 种语言中，One LSP 有 "+lower+" 种数值更低。";
+}
+metric.onchange=quant.onchange=draw; draw(); el("plot").hidden=false;
+document.querySelectorAll('#edits a[href^="#"]').forEach(a=>a.addEventListener("click",()=>{
+ const target=el(a.hash.slice(1)); if(target?.tagName==="DETAILS")target.open=true;
+}));
+})();
+</script>

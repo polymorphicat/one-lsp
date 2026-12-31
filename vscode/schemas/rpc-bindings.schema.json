@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "One LSP RPC bindings",
+  "description": "Map source symbols to RPC calls and handlers without editing application code. Service IDs come from rpc.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "anyOf": [{"required":["calls"]},{"required":["handlers"]}],
+  "default": {"version":1,"calls":[],"handlers":[]},
+  "properties": {
+    "version": {"const": 1},
+    "calls": {
+      "type": "array",
+      "description": "Client calls. Both the declaration and the call inside it must be unique.",
+      "items": {
+        "type": "object",
+        "required": ["service","caller","call","operation","via"],
+        "additionalProperties": false,
+        "properties": {
+          "service": {"$ref":"#/definitions/service"},
+          "caller": {"type":"string","minLength":1,"description":"Exact enclosing function, including package and class or receiver, e.g. checkout.Lookup or shop.Catalog.item."},
+          "call": {"type":"string","minLength":1,"description":"Call name or dotted selector as written in the source, e.g. http.Get. Omit parentheses."},
+          "operation": {"$ref":"#/definitions/operation"},
+          "via": {"type":"string","minLength":1,"pattern":"^\\S+$","description":"Use env:NAME, service:namespace/name or a plain endpoint. Keep secrets out of the file."},
+          "file": {"$ref":"#/definitions/file"},
+          "arity": {"$ref":"#/definitions/arity"}
+        },
+        "defaultSnippets": [
+          {"label":"HTTP call", "body":{"service":"shop/checkout","caller":"checkout.Lookup","call":"http.Get","operation":"GET /items/{id}","via":"env:CATALOG_URL"}},
+          {"label":"gRPC call", "body":{"service":"shop/catalog","caller":"shop.Catalog.item","call":"pricing.quote","operation":"grpc /shop.Pricing/Quote","via":"env:PRICING_ADDR"}}
+        ]
+      }
+    },
+    "handlers": {
+      "type": "array",
+      "description": "Server declarations. Spring MVC routes are also discovered directly.",
+      "items": {
+        "type":"object",
+        "required":["service","handler","operation"],
+        "additionalProperties":false,
+        "properties": {
+          "service":{"$ref":"#/definitions/service"},
+          "handler":{"type":"string","minLength":1,"description":"Exact handler declaration, e.g. pricing.Server.Quote."},
+          "operation":{"$ref":"#/definitions/operation"},
+          "file":{"$ref":"#/definitions/file"},
+          "arity":{"$ref":"#/definitions/arity"}
+        },
+        "defaultSnippets": [
+          {"label":"gRPC handler", "body":{"service":"billing/pricing","handler":"pricing.Server.Quote","operation":"grpc /shop.Pricing/Quote"}}
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "service":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$","description":"Service owning this declaration in rpc.json, e.g. default/api."},
+    "file":{"type":"string","minLength":1,"pattern":"^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$","description":"Optional path relative to this service's root. Omit to allow moves within the service."},
+    "arity":{"type":"integer","minimum":0,"description":"Number of parameters on the caller or handler declaration. Exclude the receiver."},
+    "operation":{"type":"string","pattern":"^((GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|ANY) /\\S*|grpc /[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*/[A-Za-z_][A-Za-z0-9_]*)$","description":"HTTP verb and path, or grpc /package.Service/Method."}
+  }
+}

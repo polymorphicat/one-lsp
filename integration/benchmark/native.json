@@ -1,0 +1,15 @@
+{
+  "go": ["gopls", "serve"],
+  "rust": ["rust-analyzer"],
+  "typescript": ["typescript-language-server", "--stdio"],
+  "javascript": ["typescript-language-server", "--stdio"],
+  "python": ["pyright-langserver", "--stdio"],
+  "c": ["clangd", "--background-index=false"],
+  "cpp": ["clangd", "--background-index=false"],
+  "csharp": ["OmniSharp", "--languageserver", "-s", "{root}"],
+  "java": ["jdtls", "-data", "{state}"],
+  "kotlin": ["kotlin-language-server"],
+  "scala": ["java", "-cp", "{dotty}", "dotty.tools.languageserver.Main", "-stdio"],
+  "php": ["intelephense", "--stdio"],
+  "shellscript": ["bash-language-server", "start"]
+}

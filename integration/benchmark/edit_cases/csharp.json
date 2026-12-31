@@ -1,0 +1,18 @@
+{
+  "tabSize": 4,
+  "insertSpaces": true,
+  "completion": [
+    {"name":"properties of struct parameter","file":"Dapper/SqlMapper.Async.cs","line":425,"from":"command.CommandText","to":"command.CommandT§","want":"CommandText","also":["CommandTimeout"],"absent":["CommandBehavior","CommandTextError"]},
+    {"name":"aliased nested type in local function","file":"tests/Dapper.Tests/DynamicParametersCacheTests.cs","line":45,"from":"connection.LastParameterCount","to":"connection.LastP§","want":"LastParameterCount","also":["LastParameterNames","LastParameterValues"],"absent":["LastParameterIndex"]},
+    {"name":"static factory return property","file":"Dapper/SqlMapper.cs","line":2212,"from":"FeatureSupport.Get(command.Connection).Arrays","to":"FeatureSupport.Get(command.Connection).Ar§","want":"Arrays","absent":["Get","Array"]},
+    {"name":"nested static settings","file":"Dapper/CommandDefinition.cs","line":135,"from":"SqlMapper.Settings.CommandTimeout","to":"SqlMapper.Settings.Command§","want":"CommandTimeout","absent":["CommandText","CommandType"]},
+    {"name":"dictionary value inferred in partial class","file":"Dapper/DynamicParameters.cs","line":348,"from":"paramInfo.AttachedParam","to":"paramInfo.At§","want":"AttachedParam","absent":["Attribute","Add"]},
+    {"name":"private factory in another partial declaration","file":"Dapper/SqlMapper.Async.cs","line":429,"from":"info.ParamReader","to":"info.Par§","want":"ParamReader","absent":["Parameters","ParameterDirection"]}
+  ],
+  "format": [
+    {"name":"expression-bodied property","file":"Dapper/CommandDefinition.cs","line":57,"from":"Buffered => (Flags & CommandFlags.Buffered) != 0","to":"Buffered=>(Flags&CommandFlags.Buffered)!=0"},
+    {"name":"assignment and null coalescing","file":"Dapper/CommandDefinition.cs","line":93,"from":"CommandTypeDirect = commandType ?? InferCommandType","to":"CommandTypeDirect=commandType??InferCommandType"},
+    {"name":"generic call with out declaration","file":"Dapper/CommandDefinition.cs","line":160,"from":"TryGet(commandInitCache, commandType, out Action<IDbCommand>? action)","to":"TryGet( commandInitCache,commandType ,out Action<IDbCommand>? action )"},
+    {"name":"nested if indentation","file":"Dapper/CommandDefinition.cs","line":198,"from":"                        il.Emit(OpCodes.Ldc_I8, snapshot);","to":"   il.Emit(OpCodes.Ldc_I8, snapshot);"}
+  ]
+}

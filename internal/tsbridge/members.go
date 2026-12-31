@@ -1,0 +1,362 @@
+package tsbridge
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	"github.com/microsoft/typescript-go/internal/ast"
+	"github.com/microsoft/typescript-go/internal/astnav"
+	"github.com/microsoft/typescript-go/internal/compiler"
+	"github.com/microsoft/typescript-go/internal/core"
+	"github.com/microsoft/typescript-go/internal/ls"
+	"github.com/microsoft/typescript-go/internal/ls/autoimport"
+	"github.com/microsoft/typescript-go/internal/ls/lsconv"
+	"github.com/microsoft/typescript-go/internal/ls/lsutil"
+	"github.com/microsoft/typescript-go/internal/lsp/lsproto"
+	"github.com/microsoft/typescript-go/internal/scanner"
+	"github.com/microsoft/typescript-go/internal/sourcemap"
+	"github.com/microsoft/typescript-go/internal/spanmap"
+	"github.com/microsoft/typescript-go/internal/vfs"
+)
+
+// memberHost provides converters for the compiler's language service. Disable
+// directory discovery and auto-imports. Only the client's graph is visible.
+type memberHost struct {
+	vfs.FS
+	lines map[string]*lsconv.LSPLineMap
+}
+
+func (h memberHost) Converters() *lsconv.Converters {
+	return lsconv.NewConverters(lsproto.PositionEncodingKindUTF16, func(name string) *lsconv.LSPLineMap {
+		if h.lines[name] == nil {
+			text, _ := h.ReadFile(name)
+			h.lines[name] = lsconv.ComputeLSPLineStarts(text)
+		}
+		return h.lines[name]
+	})
+}
+
+func (h memberHost) GetECMALineInfo(name string) *sourcemap.ECMALineInfo {
+	text, ok := h.ReadFile(name)
+	if !ok {
+		return nil
+	}
+	return sourcemap.CreateECMALineInfo(text, core.ComputeECMALineStarts(text))
+}
+
+func (memberHost) GetPreferences(string) lsutil.UserPreferences {
+	return lsutil.UserPreferences{IncludeCompletionsForModuleExports: core.TSFalse}
+}
+func (memberHost) AutoImportRegistry() *autoimport.Registry { return nil }
+func (memberHost) ReadDirectory(string, string, []string, []string, []string, int) []string {
+	return nil
+}
+func (memberHost) GetDirectories(string) []string { return nil }
+
+type Position = lsproto.Position
+type Range = lsproto.Range
+
+type MemberQuery struct {
+	Cache              *CompletionCache
+	Method             string
+	At                 Position
+	Offset             int
+	Prefix             string
+	Contextual         bool
+	JavaScript         bool
+	IncludeDeclaration bool
+	NewName            string
+}
+
+type Site struct {
+	Path  string
+	Range Range
+}
+
+type Candidate struct {
+	Label string
+	Kind  int
+}
+
+type MemberResult struct {
+	Name  string
+	Range Range
+	Hover string
+	Items []Candidate
+	Sites []Site
+
+	// MemberOrder holds the complete list before prefix ranking, only when
+	// typing more of the current property name can reuse the same members.
+	MemberOrder []Candidate
+}
+
+// Members is request-local. Never return a node, symbol, or service to the
+// caller. A compiler failure cannot leak partial rename results.
+func Members(ctx context.Context, roots []string, config string, files *FileSet, read func(string) (string, bool), q MemberQuery) (out MemberResult, ok bool) {
+	defer func() {
+		if recover() != nil {
+			out = MemberResult{}
+			ok = false
+		}
+	}()
+	if len(roots) == 0 || ctx.Err() != nil {
+		return out, false
+	}
+	name := roots[0]
+	if q.Contextual {
+		// Reject ordinary statement blocks and function argument lists
+		// before constructing the project or reading any dependencies.
+		text, found := read(name)
+		if !found || !contextualKey(parseBuffer(name, text), q.Offset-len(q.Prefix)) {
+			return out, false
+		}
+	}
+	completing := q.Method == "textDocument/completion"
+	options, reason := programOptions(roots, config, q.JavaScript, files, read, completing)
+	if completing && q.Cache != nil {
+		options.Host = reuseHost{options.Host, q.Cache.dependencies}
+	}
+	if q.JavaScript {
+		options.Host = javascriptCompletionHost(ctx, name, options)
+	}
+	prog := compiler.NewProgram(options)
+	file := prog.GetSourceFile(name)
+	if file == nil || ctx.Err() != nil {
+		return out, false
+	}
+	if q.Method == "textDocument/rename" || q.Method == "textDocument/references" {
+		for _, root := range roots {
+			f := prog.GetSourceFile(root)
+			if f == nil || (q.NewName != "" && (len(f.Diagnostics()) != 0 || len(f.JSDiagnostics()) != 0)) {
+				return out, false
+			}
+		}
+	}
+	service, host := newLanguageService(prog, name)
+	uri := lsconv.FileNameToDocumentURI(name)
+	doc := lsproto.TextDocumentIdentifier{Uri: uri}
+	if q.Method == "textDocument/completion" {
+		out, ok := memberCompletion(ctx, service, uri, file, q)
+		if ok && ctx.Err() == nil {
+			q.Cache.remember(name, prog.SourceFiles())
+		}
+		return out, ok
+	}
+	node := astnav.GetTouchingPropertyName(file, q.Offset)
+	if !isMember(node) {
+		return out, false
+	}
+	var locations []lsproto.Location
+	switch q.Method {
+	case "textDocument/definition":
+		reply, err := service.ProvideDefinition(ctx, uri, q.At)
+		if err != nil {
+			return out, false
+		}
+		if reply.Locations != nil {
+			locations = *reply.Locations
+		}
+		if reply.Location != nil {
+			locations = append(locations, *reply.Location)
+		}
+	case "textDocument/hover":
+		reply, err := service.ProvideHover(ctx, &lsproto.HoverParams{TextDocument: doc, Position: q.At})
+		if err != nil || reply.Hover == nil || reply.Hover.Contents.MarkupContent == nil {
+			return out, false
+		}
+		out.Hover = strings.Clone(reply.Hover.Contents.MarkupContent.Value)
+		if reply.Hover.Range != nil {
+			out.Range = *reply.Hover.Range
+		}
+		return out, true
+	case "textDocument/references":
+		reply, err := service.ProvideReferences(ctx, &lsproto.ReferenceParams{TextDocument: doc, Position: q.At, Context: &lsproto.ReferenceContext{IncludeDeclaration: q.IncludeDeclaration}}, nil)
+		if err != nil || reply.Locations == nil {
+			return out, false
+		}
+		locations = *reply.Locations
+	case "textDocument/rename":
+		if reason == "typescriptConfigPartial" {
+			return out, false
+		}
+		info := service.GetRenameInfo(ctx, q.NewName, uri, q.At)
+		if !info.CanRename || info.FileToRename != "" {
+			return out, false
+		}
+		out.Name = strings.Clone(node.Text())
+		out.Range = info.TriggerSpan
+		if q.NewName == "" {
+			return out, true
+		}
+		locations = memberRename(ctx, service, host, doc, q.At, q.NewName)
+	}
+	for _, loc := range locations {
+		path := loc.Uri.FileName()
+		if !files.Contains(path) {
+			if q.Method == "textDocument/rename" {
+				return MemberResult{}, false
+			}
+			continue
+		}
+		out.Sites = append(out.Sites, Site{path, loc.Range})
+	}
+	return out, len(out.Sites) > 0
+}
+
+func newLanguageService(prog *compiler.Program, name string) (*ls.LanguageService, memberHost) {
+	host := memberHost{FS: prog.Host().FS(), lines: map[string]*lsconv.LSPLineMap{}}
+	return ls.NewLanguageService("", prog, host, name), host
+}
+
+func contextualKey(file *ast.SourceFile, start int) bool {
+	token := astnav.FindPrecedingToken(file, start)
+	if token == nil || token.Parent == nil {
+		return false
+	}
+	switch token.Parent.Kind {
+	case ast.KindObjectLiteralExpression, ast.KindObjectBindingPattern, ast.KindNamedImports, ast.KindNamedExports:
+		return true
+	}
+	return false
+}
+
+const memberLimit = 256
+
+// Assignments can introduce properties. Avoid inferred return types and
+// contextual arguments where changing the callee can feed back into the receiver.
+func extendableMember(file *ast.SourceFile, q MemberQuery, list *lsproto.CompletionList) bool {
+	if list.IsIncomplete || len(list.Items) == 0 || len(list.Items) > memberLimit {
+		return false
+	}
+	if q.Contextual || q.Prefix == "" || len(file.Diagnostics()) != 0 {
+		return false
+	}
+	name := astnav.GetTouchingPropertyName(file, q.Offset)
+	if !isMember(name) || !ast.IsPropertyAccessExpression(name.Parent) ||
+		name.End() != q.Offset || name.Text() != q.Prefix {
+		return false
+	}
+	expr := name.Parent
+	if ast.IsCallExpression(expr.Parent) && expr.Parent.Expression() == expr {
+		expr = expr.Parent
+		if ast.IsReturnStatement(expr.Parent) {
+			fn := ast.GetContainingFunction(expr)
+			return fn != nil && fn.Type() != nil
+		}
+	} else if q.JavaScript {
+		// JS property writes and inferred declarations can introduce members.
+		// Only extend a call, never a bare property.
+		return false
+	}
+	return ast.IsExpressionStatement(expr.Parent)
+}
+
+// IsIdentifierExtension uses the compiler's identifier rules for inserted text.
+func IsIdentifierExtension(text string) bool {
+	for _, ch := range text {
+		if !scanner.IsIdentifierPart(ch) {
+			return false
+		}
+	}
+	return text != ""
+}
+
+func memberCompletion(ctx context.Context, service *ls.LanguageService, uri lsproto.DocumentUri, file *ast.SourceFile, q MemberQuery) (MemberResult, bool) {
+	var out MemberResult
+	reply, err := service.ProvideCompletion(ctx, uri, q.At, nil)
+	if err != nil || reply.List == nil {
+		return out, false
+	}
+	if q.JavaScript {
+		// Unchecked JS offers every word in the current file. Remove these
+		// before deciding whether we have a complete list of real members.
+		reply.List.Items = slices.DeleteFunc(reply.List.Items, func(item *lsproto.CompletionItem) bool {
+			return item.SortText != nil && *item.SortText == string(ls.SortTextJavascriptIdentifiers)
+		})
+	}
+	if extendableMember(file, q, reply.List) {
+		out.MemberOrder = make([]Candidate, len(reply.List.Items))
+	}
+	// Prioritize the typed prefix before truncating wide interfaces. Keep
+	// other candidates for clients doing their own fuzzy matching.
+	for _, matching := range []bool{true, false} {
+		for i, item := range reply.List.Items {
+			if strings.HasPrefix(item.Label, q.Prefix) != matching {
+				continue
+			}
+			c := Candidate{Label: strings.Clone(item.Label)}
+			if item.Kind != nil {
+				c.Kind = int(*item.Kind)
+			}
+			if out.MemberOrder != nil {
+				out.MemberOrder[i] = c
+			}
+			out.Items = append(out.Items, c)
+			if len(out.Items) >= memberLimit {
+				return out, true
+			}
+		}
+		if q.Prefix == "" {
+			break
+		}
+	}
+	return out, true
+}
+
+// The compiler may return alias rewrites or an edit which would capture an
+// existing property. Accept only uniform, collision-free replacements. The
+// server separately verifies each spelling, source version and edit range.
+func memberRename(ctx context.Context, service *ls.LanguageService, host memberHost, doc lsproto.TextDocumentIdentifier, at Position, newName string) []lsproto.Location {
+	var locations []lsproto.Location
+	reply, err := service.ProvideRename(ctx, &lsproto.RenameParams{TextDocument: doc, Position: at, NewName: newName}, nil)
+	if err != nil || reply.WorkspaceEdit == nil || reply.WorkspaceEdit.Changes == nil {
+		return nil
+	}
+	for target, edits := range *reply.WorkspaceEdit.Changes {
+		for _, edit := range edits {
+			if edit.NewText != newName || collides(ctx, service.GetProgram(), host, target, edit.Range.Start, newName) {
+				return nil
+			}
+			locations = append(locations, lsproto.Location{Uri: target, Range: edit.Range})
+		}
+	}
+	return locations
+}
+
+func isMember(n *ast.Node) bool {
+	if n == nil || n.Parent == nil || !ast.IsIdentifier(n) {
+		return false
+	}
+	switch n.Parent.Kind {
+	case ast.KindPropertyAccessExpression, ast.KindPropertySignature, ast.KindPropertyDeclaration, ast.KindMethodDeclaration, ast.KindMethodSignature, ast.KindPropertyAssignment:
+		return n.Parent.Name() == n
+	}
+	return false
+}
+
+func collides(ctx context.Context, prog *compiler.Program, host memberHost, uri lsproto.DocumentUri, at Position, name string) bool {
+	file := prog.GetSourceFile(uri.FileName())
+	if file == nil {
+		return true
+	}
+	positions := lsconv.FromLSPPositionForSourceFile(host.Converters(), file, at, spanmap.FeatureRename)
+	if len(positions) != 1 {
+		return true
+	}
+	atByte := positions[0].Position
+	node := astnav.GetTouchingPropertyName(file, int(atByte))
+	if !isMember(node) {
+		return true
+	}
+	if node.Text() == name {
+		return false
+	}
+	checker, done := prog.GetTypeChecker(ctx)
+	defer done()
+	receiver := node.Parent.Parent
+	if ast.IsPropertyAccessExpression(node.Parent) {
+		receiver = node.Parent.Expression()
+	}
+	return checker.GetPropertyOfType(checker.GetTypeAtLocation(receiver), name) != nil
+}

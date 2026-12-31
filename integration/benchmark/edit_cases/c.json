@@ -1,0 +1,16 @@
+{
+  "tabSize": 4, "insertSpaces": true,
+  "completion": [
+    {"name":"recursive pointer through transitive include","file":"cJSON_Utils.c","line":421,"from":"array->child->prev","to":"array->child->§","want":"prev","also":["next","child","valuestring"],"absent":["allocate","offset","malloc_fn"]},
+    {"name":"embedded allocator callback","file":"cJSON.c","line":357,"from":"input_buffer->hooks.allocate","to":"input_buffer->hooks.§","want":"allocate","also":["deallocate","reallocate"],"absent":["length","malloc_fn","content"]},
+    {"name":"callback in public typedef","file":"cJSON.c","line":221,"from":"hooks->malloc_fn","to":"hooks->m§","want":"malloc_fn","absent":["malloc","memcpy"]},
+    {"name":"array subscript with expression","file":"tests/misc_tests.c","line":49,"from":"elements[i + 1].prev","to":"elements[i + 1].pr§","want":"prev","absent":["printbuffer"]},
+    {"name":"macro-declared function result","file":"tests/misc_tests.c","line":712,"from":"->valuestring","to":"->val§","want":"valuestring","also":["valueint","valuedouble"],"absent":["value","values"]}
+  ],
+  "format": [
+    {"name":"nested body after overflow check","file":"cJSON.c","line":528,"from":"            newsize = INT_MAX;","to":" newsize = INT_MAX;"},
+    {"name":"compound assignment and sum","file":"cJSON.c","line":512,"from":"needed += p->offset + 1","to":"needed+=p->offset+1"},
+    {"name":"conditional and comparisons","file":"cJSON.c","line":500,"from":"if ((p->length > 0) && (p->offset >= p->length))","to":"if((p->length>0)&&(p->offset>=p->length))"},
+    {"name":"nested call argument list","file":"cJSON.c","line":363,"from":"memcpy(number_c_string, buffer_at_offset(input_buffer), number_string_length)","to":"memcpy( number_c_string ,buffer_at_offset(input_buffer) ,number_string_length )"}
+  ]
+}

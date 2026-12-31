@@ -1,0 +1,19 @@
+{
+  "tabSize": 8,
+  "insertSpaces": false,
+  "completion": [
+    {"name":"variadic chain returning HandlerFunc","file":"mux.go","line":209,"from":"HandlerFunc(hFn).ServeHTTP","to":"HandlerFunc(hFn).Ser§","want":"ServeHTTP","absent":["ServeFile"]},
+    {"name":"keyed Mux struct literal","file":"mux.go","line":259,"from":"notFoundHandler:","to":"notF§:","want":"notFoundHandler","absent":["NotFound"]},
+    {"name":"field of inferred endpoint map value","file":"mux.go","line":386,"from":"e.pattern","to":"e.pa§","want":"pattern","also":["paramKeys"],"absent":["parent"]},
+    {"name":"promoted ResponseWriter method","file":"middleware/compress.go","line":279,"from":"cw.Header()","to":"cw.He§()","want":"Header","absent":["HeaderMap"]},
+    {"name":"method on http.Header result","file":"middleware/compress.go","line":316,"from":"cw.Header().Set","to":"cw.Header().Se§","want":"Set","absent":["ServeHTTP"]},
+    {"name":"method via zero argument Unwrap","file":"middleware/compress.go","line":305,"from":"cw.Header()","to":"cw.He§()","want":"Unwrap().Header","also":["Header"],"absent":["Hijack().Header"]},
+    {"name":"request URL field","file":"middleware/clean_path.go","line":21,"from":"r.URL.Path","to":"r.Pa§","want":"URL.Path","absent":["URL.RawPath"]},
+    {"name":"method on request Header field","file":"middleware/request_id.go","line":70,"from":"r.Header.Get","to":"r.Ge§","want":"Header.Get","absent":["URL.Get"]}
+  ],
+  "format": [
+    {"name":"compound indexed condition","file":"mux.go","line":323,"from":"n >= 0 && rctx.URLParams.Keys[n] == ","to":"n>=0&&rctx.URLParams.Keys[n]=="},
+    {"name":"nested subrouter call arguments","file":"mux.go","line":390,"from":"Find(rctx, method, rctx.RoutePath)","to":"Find(  rctx,method ,rctx.RoutePath   )"},
+    {"name":"nested if indentation","file":"mux.go","line":477,"from":"\t\t\tsetPathValue(rctx, r)","to":"    setPathValue(rctx, r)"}
+  ]
+}

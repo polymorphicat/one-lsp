@@ -1,0 +1,54 @@
+{
+  "go": {
+    "repo": "go-chi/chi",
+    "revision": "71307f9b7e4e9527638bc951c42b782cd1560331"
+  },
+  "rust": {
+    "repo": "tokio-rs/tokio",
+    "revision": "556820ff84030b37e74e11b86b7733f5795770ea"
+  },
+  "typescript": {
+    "repo": "microsoft/vscode",
+    "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813"
+  },
+  "javascript": {
+    "repo": "webpack/webpack",
+    "revision": "3612d36e44bda5644dc3b353e2cade7fe442ba59"
+  },
+  "python": {
+    "repo": "pallets/flask",
+    "revision": "49943b5a94413a530761350f04e896f76e8d620e"
+  },
+  "c": {
+    "repo": "DaveGamble/cJSON",
+    "revision": "6d9f2443ab071f86e5d9b43025a40929ec41c46c"
+  },
+  "cpp": {
+    "repo": "fmtlib/fmt",
+    "revision": "9c5558403cd34cd812b3add6416bd9faec6f6fb6"
+  },
+  "csharp": {
+    "repo": "DapperLib/Dapper",
+    "revision": "a0407f36ec3feaeee5619b8aab4db7407646618e"
+  },
+  "java": {
+    "repo": "google/gson",
+    "revision": "e44a74aa314719656369f5f6773fe0d358f8a8cd"
+  },
+  "kotlin": {
+    "repo": "spring-petclinic/spring-petclinic-kotlin",
+    "revision": "c8a715b8d1f4cf03b4fee687ea61eed0f3dd26ae"
+  },
+  "scala": {
+    "repo": "scala/scala-parser-combinators",
+    "revision": "1a1b2c0e79cb20039c03d08da07c851bc65f81de"
+  },
+  "php": {
+    "repo": "Seldaek/monolog",
+    "revision": "b68d165f6e9fe355967ea5d59da48cb0985b25bd"
+  },
+  "shellscript": {
+    "repo": "bats-core/bats-core",
+    "revision": "76427d91811320feb57b36edb6107ef6791af692"
+  }
+}

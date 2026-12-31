@@ -1,0 +1,319 @@
+package rust
+
+import (
+	"errors"
+	"maps"
+	"path/filepath"
+	"slices"
+
+	"github.com/pelletier/go-toml/v2"
+)
+
+const (
+	maxSourceFiles = 4096
+	maxSourceBytes = 32 << 20
+)
+
+// cargoInputs lives for one load. Workspace paths are supplied by the session.
+// Only a verified registry package may contribute additional source bytes.
+type cargoInputs struct {
+	root, target, base, workspace string
+	paths                         map[string]string // local path -> analysis path
+	manifests                     map[string]manifest
+	lock                          lockfile
+	entries                       map[string]cargoTarget
+	selectedDirs                  map[string]bool
+	registry                      map[string][]byte
+	cached                        map[string]string
+	budget                        int
+}
+
+func collectInputs(root, target string, paths []string, read func(string) ([]byte, error)) (*cargoInputs, error) {
+	in := &cargoInputs{
+		root: root, target: target, paths: map[string]string{}, manifests: map[string]manifest{},
+		registry: map[string][]byte{}, cached: map[string]string{}, budget: maxSourceBytes,
+	}
+	locks := map[string]lockfile{}
+	for _, path := range paths {
+		rel, err := filepath.Rel(root, path)
+		if err != nil || !filepath.IsLocal(rel) {
+			continue
+		}
+		dir := filepath.Dir(path)
+		switch {
+		case filepath.Ext(path) == ".rs":
+			in.paths[path] = "/src/" + filepath.ToSlash(rel)
+		case filepath.Base(path) == "Cargo.lock":
+			data, err := read(path)
+			var lock lockfile
+			if err == nil && len(data) <= 4<<20 && toml.Unmarshal(data, &lock) == nil {
+				locks[dir] = lock
+			}
+		case filepath.Base(path) == "Cargo.toml":
+			data, err := read(path)
+			var m manifest
+			if err == nil && toml.Unmarshal(data, &m) == nil {
+				in.manifests[dir] = m
+			}
+		}
+	}
+	if in.paths[target] == "" {
+		return nil, errors.New("Rust file not supplied")
+	}
+	in.base = in.owner(target)
+	in.workspace = in.workspaceRoot(locks)
+	in.lock = locks[in.workspace]
+	in.entries = in.manifests[in.base].targets(in.base, in.paths)
+	return in, nil
+}
+
+func (in *cargoInputs) owner(path string) string {
+	for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
+		if _, ok := in.manifests[dir]; ok {
+			return dir
+		}
+		if dir == in.root || filepath.Dir(dir) == dir {
+			return ""
+		}
+	}
+}
+
+func (in *cargoInputs) workspaceRoot(locks map[string]lockfile) string {
+	for dir := in.base; dir != ""; dir = filepath.Dir(dir) {
+		w := in.manifests[dir].Workspace
+		if w.Members != nil || w.Package.Edition != "" || w.Package.Version != "" || w.Dependencies != nil || locks[dir].Package != nil {
+			return dir
+		}
+		if dir == in.root || filepath.Dir(dir) == dir {
+			break
+		}
+	}
+	return in.base
+}
+
+func (in *cargoInputs) selectedEntry(path string) bool {
+	return path == in.target || path == filepath.Join(in.base, "src/main.rs")
+}
+
+func (in *cargoInputs) selected(path string) bool {
+	if !in.selectedDirs[in.owner(path)] {
+		return false
+	}
+	if _, isEntry := in.entries[path]; isEntry && !in.selectedEntry(path) {
+		return false
+	}
+	return in.base != "" || filepath.Dir(path) == filepath.Dir(in.target)
+}
+
+func (in *cargoInputs) library(dir string) string {
+	path := in.manifests[dir].Lib.Path
+	if path == "" {
+		path = "src/lib.rs"
+	}
+	return in.paths[filepath.Join(dir, path)]
+}
+
+func (in *cargoInputs) registryDir(pin lockedPackage) string {
+	key := pin.Name + "@" + pin.Version
+	if dir, ok := in.cached[key]; ok {
+		return dir
+	}
+	if len(in.cached) >= 128 {
+		return ""
+	}
+	dir, m, src := readRegistry(pin, in.budget)
+	if dir == "" || len(src)+len(in.registry) > maxSourceFiles {
+		in.cached[key] = ""
+		return ""
+	}
+	in.cached[key] = dir
+	in.manifests[dir] = m
+	for file, data := range src {
+		in.budget -= len(data)
+		rel, _ := filepath.Rel(dir, file)
+		in.paths[file] = "/registry/" + key + "/" + filepath.ToSlash(rel)
+		in.registry[file] = data
+	}
+	return dir
+}
+
+// Resolution has no access to the editor or the native analysis database.
+// A dependency can add features to an already processed crate, so process it
+// again only when its requested feature set grows.
+type cargoResolver struct {
+	*cargoInputs
+	queue      featureQueue
+	limitation string
+}
+
+func (r *cargoResolver) incomplete(reason string) {
+	if r.limitation == "" {
+		r.limitation = reason
+	}
+}
+
+func (in *cargoInputs) resolve() (project, string) {
+	r := cargoResolver{cargoInputs: in, queue: newFeatureQueue()}
+	r.queue.add(in.base, workspaceFeatures(in.manifests, in.workspace, in.base))
+	crates := map[string][]crate{}
+	for len(r.queue.pending) > 0 {
+		dir := r.queue.pop()
+		crates[dir] = r.packageCrates(dir)
+	}
+	in.selectedDirs = make(map[string]bool, len(crates))
+	var p project
+	for _, dir := range slices.Sorted(maps.Keys(crates)) {
+		in.selectedDirs[dir] = true
+		p.Crates = append(p.Crates, crates[dir]...)
+	}
+	if len(p.Crates) == 0 {
+		r.incomplete("standaloneRustFile")
+		p.Crates = []crate{{Name: "one_lsp", Root: in.paths[in.target], Edition: "2021", Deps: map[string]string{}}}
+	}
+	return p, r.limitation
+}
+
+func (r *cargoResolver) packageCrates(dir string) []crate {
+	m := r.manifests[dir]
+	if m.Package.Name == "" {
+		return nil
+	}
+	edition := r.inheritPackage(&m)
+	build := r.buildScript(dir, m.Package.Build)
+	if m.Lib.Macro {
+		r.incomplete("rustProcMacroPartial")
+	}
+	target, hasTarget := r.entries[r.target]
+	dev := dir == r.base && hasTarget && target.kind != "bin"
+	if !m.selectTarget(dev) {
+		r.incomplete("cargoTargetDependencies")
+	}
+	features, optional, children := activeFeatures(m, r.queue.requested[dir])
+	deps := r.links(dir, m, m.Dependencies, optional, children)
+	var devLinks map[string]string
+	if dev {
+		// A dependency may be both normal and dev-only with additional
+		// features. Process both edges; only test-like targets get dev links.
+		devLinks = r.links(dir, m, m.DevDependencies, optional, children)
+	}
+	template := crate{buildPath: build, Features: features, Edition: edition, Dir: virtualDir(r.root, dir)}
+	var result []crate
+	lib := r.library(dir)
+	if lib != "" {
+		k := template
+		k.Name = m.Lib.Name
+		if k.Name == "" {
+			k.Name = m.Package.Name
+		}
+		k.Root, k.Deps, k.ProcMacro = lib, maps.Clone(deps), m.Lib.Macro
+		result = append(result, k)
+		deps[k.Name] = lib
+	}
+	if dir != r.base {
+		return result
+	}
+	for _, path := range slices.Sorted(maps.Keys(r.entries)) {
+		if !r.selectedEntry(path) || r.paths[path] == "" || r.paths[path] == lib {
+			continue
+		}
+		t := r.entries[path]
+		k := template
+		k.Name, k.Kind, k.Root, k.Deps = t.Name, t.kind, r.paths[path], maps.Clone(deps)
+		if t.kind != "bin" {
+			maps.Copy(k.Deps, devLinks)
+		}
+		result = append(result, k)
+	}
+	return result
+}
+
+func (r *cargoResolver) inheritPackage(m *manifest) string {
+	pkg := r.manifests[r.workspace].Workspace.Package
+	if inherited(m.Package.Version) {
+		m.Package.Version = pkg.Version
+		if pkg.Version == "" {
+			r.incomplete("cargoWorkspaceInheritance")
+		}
+	} else if m.Package.Version == nil {
+		m.Package.Version = "0.0.0"
+	}
+	edition, _ := m.Package.Edition.(string)
+	if inherited(m.Package.Edition) {
+		edition = pkg.Edition
+	}
+	if edition != "" {
+		return edition
+	}
+	if m.Package.Edition != nil {
+		r.incomplete("cargoWorkspaceInheritance")
+	}
+	return "2015"
+}
+
+func (r *cargoResolver) buildScript(dir string, value any) string {
+	if value == false {
+		return ""
+	}
+	name, explicit := value.(string)
+	if !explicit {
+		name = "build.rs"
+	}
+	path := filepath.Join(dir, name)
+	if filepath.IsLocal(name) && r.owner(path) == dir && r.paths[path] != "" {
+		return r.paths[path]
+	}
+	if value != nil {
+		r.incomplete("rustGeneratedCode")
+	}
+	return ""
+}
+
+func (r *cargoResolver) links(dir string, m manifest, specs map[string]any, optional map[string]bool, children map[string][]string) map[string]string {
+	deps := map[string]string{}
+	shared := r.manifests[r.workspace].Workspace.Dependencies
+	for _, name := range slices.Sorted(maps.Keys(specs)) {
+		spec, from, extra := dependencySpec(dir, r.workspace, name, specs[name], shared, m.registry)
+		if spec == nil {
+			r.incomplete("cargoWorkspaceInheritance")
+			continue
+		}
+		if spec["optional"] == true && !optional[name] {
+			continue
+		}
+		pkg := dependencyName(name, spec)
+		to := r.destination(m, from, pkg, spec)
+		if to == "" || r.manifests[to].Package.Name != pkg || r.library(to) == "" {
+			r.incomplete("rustDependenciesUnavailable")
+			continue
+		}
+		alias := name
+		if lib := r.manifests[to].Lib.Name; spec["package"] == nil && lib != "" {
+			alias = lib
+		}
+		deps[alias] = r.library(to)
+		r.queue.require(to, spec, extra, children[name])
+	}
+	return deps
+}
+
+func (r *cargoResolver) destination(m manifest, from, pkg string, spec map[string]any) string {
+	if path, _ := spec["path"].(string); path != "" {
+		if filepath.IsAbs(path) || m.registry {
+			return ""
+		}
+		dir := filepath.Join(from, path)
+		if r.manifests[dir].registry {
+			return ""
+		}
+		return dir
+	}
+	version, ok := spec["version"].(string)
+	if !ok || spec["git"] != nil || spec["registry"] != nil {
+		return ""
+	}
+	pin, ok := r.lock.resolve(m, pkg, version)
+	if !ok {
+		return ""
+	}
+	return r.registryDir(pin)
+}

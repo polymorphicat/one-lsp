@@ -1,0 +1,164 @@
+package server
+
+import (
+	"bytes"
+	"maps"
+	"strconv"
+	"strings"
+
+	"github.com/polymorphicat/one-lsp/internal/lexical"
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+)
+
+// A matched spelling only selects files to parse. Resolve namespace aliases,
+// conflicting definitions and transitive includes with the ordinary index.
+func (q *loadQuery) namedReferences(path string, at protocol.Position) bool {
+	q.load(path)
+	name := q.syntax.LookupName(path, at)
+	if name == "" {
+		return false
+	}
+	lang := lexical.Language(path)
+	related := q.syntax.RelatedFiles(path)
+	search := q.lastSearch
+	key := "\x00" + name
+	if search == nil || search.path != path || search.name != key {
+		search = &callerSearch{path: path, name: key}
+		q.loadFiles(q.scanCandidates(related, func(_ string, src []byte) bool {
+			return bytes.Contains(src, []byte(name))
+		}))
+	} else if search.ready {
+		return true
+	}
+	if lang == "csharp" {
+		q.namespaceSuppliers(path, q.syntax.CSharpExtensionTypes(path, name))
+	} else {
+		for caller := range q.files {
+			if q.cancelled() {
+				return true
+			}
+			if !q.pending(caller) && related(caller) && q.syntax.UsesInclude(caller, name) {
+				q.imports(caller)
+			}
+		}
+	}
+	q.rememberSearch(search)
+	return true
+}
+
+func (q *loadQuery) pythonReferences(path string, at protocol.Position) bool {
+	q.load(path)
+	def := q.syntax.FollowImport(path, at, q.load)
+	target := filePath(def.URI)
+	if target == "" {
+		return false
+	}
+	name := q.syntax.LookupName(target, def.Range.Start)
+	if name == "" || def.Range == (protocol.Range{}) {
+		return false // A module itself has no single required spelling.
+	}
+	search := q.lastSearch
+	key := "\x00" + name
+	if search == nil || search.path != target || search.name != key {
+		search = &callerSearch{path: target, name: key, hints: make(map[string][]string)}
+	} else if search.ready {
+		return true
+	}
+	// Keep partial scans private if a request is cancelled or a read fails.
+	scanned := maps.Clone(search.hints)
+	related := q.syntax.RelatedFiles(path)
+	seen := make(map[string]bool)
+	queue := []string{name}
+	for len(queue) != 0 {
+		name, queue = queue[0], queue[1:]
+		if seen[name] {
+			continue
+		}
+		// Bound rescans for generated re-export chains and cycles. Exhaustive
+		// loading is cheaper and preserves all aliases in this case.
+		if len(seen) >= 4 {
+			return false
+		}
+		seen[name] = true
+		if _, ok := scanned[name]; !ok {
+			q.loadFiles(q.scanCandidates(related, func(_ string, data []byte) bool {
+				return bytes.Contains(data, []byte(name))
+			}))
+			scanned[name] = nil
+		}
+		for caller := range q.files {
+			if q.cancelled() {
+				return true
+			}
+			if !q.pending(caller) && related(caller) {
+				queue = append(queue, q.syntax.PythonCallers(caller, name, q.load)...)
+			}
+		}
+	}
+	q.rememberSearch(&callerSearch{path: target, name: key, hints: scanned})
+	return true
+}
+
+// Select all candidate namespace signatures in one manifest pass. Running a fresh
+// scan for every literal argument would repeatedly read the same cold files.
+func (q *loadQuery) namespaceSuppliers(path string, names []string) {
+	if len(names) == 0 || q.loaded == len(q.files) {
+		return
+	}
+	related := q.syntax.RelatedFiles(path)
+	if q.peek == nil || len(q.files) < 32 || len(names) > 32 {
+		q.expand(related)
+		return
+	}
+	q.loadFiles(q.scanCandidates(related, func(_ string, data []byte) bool {
+		for _, name := range names {
+			if bytes.Contains(data, []byte(name)) {
+				return true
+			}
+		}
+		return false
+	}))
+}
+
+// A completion prefix changes with each keystroke. Reuse the receiver's
+// candidate set until a file is added, removed or invalidated.
+func (q *loadQuery) completeNamespace(path, text string, at protocol.Position) []protocol.Completion {
+	if q == nil || !lexical.NeedsNamespace(path) || q.loaded == len(q.files) {
+		return nil
+	}
+	if lexical.Language(path) == "php" {
+		return q.phpCompletion(path, text, at)
+	}
+	owner := q.syntax.CompletionOwner(path, text, at)
+	if owner == "" {
+		return nil
+	}
+	key := "\x00receiver:" + owner
+	csharp := lexical.Language(path) == "csharp"
+	if csharp {
+		// Different call chains can start at the same receiver. Reuse the
+		// selected files only for the same dot across prefix changes.
+		prefix, end, _ := protocol.CompletionPrefix(text, at)
+		key += ":" + strconv.Itoa(end-len(prefix))
+	}
+	if last := q.lastSearch; last == nil || last.path != path || last.name != key {
+		q.namespaceSuppliers(path, []string{owner[strings.LastIndexByte(owner, '.')+1:]})
+	} else if last.ready {
+		return nil
+	}
+	if csharp {
+		// Each step can introduce one new receiver declaration. Stop at
+		// the first unresolved step or repeated type.
+		for range 8 {
+			next := q.syntax.CSharpCompletionResult(path, text, at)
+			if next == "" || next == owner || q.cancelled() {
+				break
+			}
+			owner = next
+			q.namespaceSuppliers(path, []string{owner[strings.LastIndexByte(owner, '.')+1:]})
+		}
+	}
+	q.namespaceSuppliers(path, q.syntax.CompletionBases(path, owner))
+	q.rememberSearch(&callerSearch{path: path, name: key})
+	return nil
+}

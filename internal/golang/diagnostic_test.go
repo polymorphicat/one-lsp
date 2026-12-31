@@ -1,0 +1,95 @@
+package golang
+
+import (
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+)
+
+func TestImportEditsAreConservative(t *testing.T) {
+	const header = "// license\npackage demo\n\n/*\n#include <stdlib.h>\n*/\nimport \"C\"\n"
+	const src = header + "import (\n\t_ \"embed\"\n\talias \"strings\" // keep\n)\nfunc F(){fmt.Println(alias.ToUpper(\"x\"))}\n"
+	e, ok := importEdit(src, []string{"fmt"}, map[string]bool{"C": true, "embed": true, "strings": true})
+	if !ok {
+		t.Fatal("no edit")
+	}
+	a, _ := protocol.Offset(src, e.Range.Start)
+	b, _ := protocol.Offset(src, e.Range.End)
+	out := src[:a] + e.NewText + src[b:]
+	if !strings.HasPrefix(out, header) || !strings.Contains(out, `alias "strings" // keep`) || !strings.Contains(out, `_ "embed"`) || !strings.Contains(out, `import "fmt"`) {
+		t.Fatal(out)
+	}
+	if _, err := parser.ParseFile(token.NewFileSet(), "", out, parser.AllErrors|parser.ParseComments); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := importEdit(out, nil, nil); ok {
+		t.Fatal("not idempotent")
+	}
+	idx, uri := example(t, map[string]string{"go.mod": "module test\ngo 1.24", "a.go": "package test\nfunc F(){rand.Read(nil)}"})
+	if edits := idx.Organize(uri("a.go")); len(edits) > 0 {
+		t.Fatal("ambiguous crypto/rand and math/rand", edits)
+	}
+}
+func TestConfigAndDiagnosticBoundaries(t *testing.T) {
+	env := filepath.Join(t.TempDir(), "go.env")
+	root := filepath.Join(t.TempDir(), "go")
+	if err := os.WriteFile(env, []byte("GOPATH="+root+"\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GOENV", env)
+	t.Setenv("GOPATH", "")
+	t.Setenv("GOMODCACHE", "")
+	if idx := New(); idx.cache != filepath.Join(root, "pkg/mod") {
+		t.Fatal(idx.cache)
+	}
+	isolated := NewSnapshot()
+	if isolated.cache != "" || isolated.build.GOROOT != "" {
+		t.Fatal("snapshot read SDK")
+	}
+	idx, uri := example(t, map[string]string{"main.go": "package p\nvar X = 0"})
+	u := uri("main.go")
+	if state, _ := idx.Diagnostics(u); state.State != "incomplete" {
+		t.Fatal(state)
+	}
+	for _, src := range []string{"", "//line elsewhere.go:155\npackage p\nvar X int = \"bad\"", "package p\nfunc fail(", "package p\n" + strings.Repeat("var _ = missing\n", 250)} {
+		idx.Update(u, []byte(src), true)
+		_, items := idx.Diagnostics(u)
+		if len(items) == 0 || len(items) > maxProblems {
+			t.Fatalf("%d errors for %d bytes", len(items), len(src))
+		}
+		for _, d := range items {
+			_, a := protocol.Offset(src, d.Range.Start)
+			_, b := protocol.Offset(src, d.Range.End)
+			if !a || !b {
+				t.Fatalf("out of bounds %+v for %q", d.Range, src)
+			}
+		}
+	}
+	idx.Update(u, []byte("package p"), true)
+	if _, items := idx.Diagnostics(u); len(items) != 0 {
+		t.Fatal(items)
+	}
+}
+
+func TestMissingWorkspaceMemberCannotSelectDependencyVersion(t *testing.T) {
+	const src = "package p\nimport \"example.org/lib\"\nvar _ = lib.Value()"
+	idx, uri := example(t, map[string]string{
+		"go.work":    "go 1.24\nuse (\n ./app\n ./other\n)\nreplace example.org/lib v1.0.0 => ./lib",
+		"app/go.mod": "module example.org/app\ngo 1.24\nrequire example.org/lib v1.0.0",
+		"app/a.go":   src, "lib/go.mod": "module example.org/lib\ngo 1.24", "lib/lib.go": "package lib\nfunc Value() int {return 1}",
+	})
+	u := uri("app/a.go")
+	at := mark(t, src, "lib.|Value")
+	if check, _ := idx.Diagnostics(u); check.Reason != "missingWorkspaceMember" || len(idx.Definition(u, at)) != 0 {
+		t.Fatal(check)
+	}
+	idx.Config(protocol.FilePath(uri("other/go.mod")), []byte("module example.org/other\ngo 1.24"))
+	if check, items := idx.Diagnostics(u); check.State != "checked" || len(items) != 0 || len(idx.Definition(u, at)) != 1 {
+		t.Fatal(check, items)
+	}
+}

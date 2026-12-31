@@ -1,0 +1,18 @@
+{
+  "tabSize": 4,
+  "insertSpaces": true,
+  "completion": [
+    {"name":"inherited provider from constructor field","file":"src/flask/testing.py","line":94,"from":"self.app.json.dumps","to":"self.app.json.du§","want":"dumps","also":["dump"],"absent":["json_dumps","do_teardown_request"]},
+    {"name":"typed parameter with conditional import","file":"src/flask/ctx.py","line":326,"from":"app.create_url_adapter","to":"app.create_§","want":"create_url_adapter","also":["create_jinja_environment"],"absent":["create_app","match_request"]},
+    {"name":"instance field from annotated constructor parameter","file":"src/flask/ctx.py","line":490,"from":"self.app.do_teardown_request","to":"self.app.do_te§","want":"do_teardown_request","also":["do_teardown_appcontext"],"absent":["match_request"]},
+    {"name":"alias of an imported session interface","file":"src/flask/ctx.py","line":388,"from":"si.open_session","to":"si.op§","want":"open_session","absent":["open_resource"]},
+    {"name":"package constructor and inherited decorator","file":"tests/test_basic.py","line":1483,"from":"app.route","to":"app.rou§","want":"route","absent":["routing_exception"]},
+    {"name":"re-exported constructor and method","file":"tests/test_basic.py","line":1439,"from":"app.test_client","to":"app.test_§","want":"test_client","also":["test_request_context","test_cli_runner"],"absent":["test_static_url_path"]}
+  ],
+  "format": [
+    {"name":"annotated assignment","file":"src/flask/ctx.py","line":312,"from":"self.g: _AppCtxGlobals = app.app_ctx_globals_class()","to":"self.g :_AppCtxGlobals=app.app_ctx_globals_class()"},
+    {"name":"nested call with keyword","file":"src/flask/ctx.py","line":434,"from":"appcontext_pushed.send(self.app, _async_wrapper=self.app.ensure_sync)","to":"appcontext_pushed.send( self.app ,_async_wrapper = self.app.ensure_sync )"},
+    {"name":"augmented assignment","file":"src/flask/ctx.py","line":481,"from":"self._push_count -= 1","to":"self._push_count-=1"},
+    {"name":"comparison","file":"src/flask/ctx.py","line":483,"from":"self._push_count > 0","to":"self._push_count>0"}
+  ]
+}

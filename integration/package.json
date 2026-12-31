@@ -1,0 +1,14 @@
+{
+  "name": "one-lsp-integration",
+  "private": true,
+  "scripts": {
+    "build": "go build -trimpath -buildvcs=false -o ./bin/ ../cmd/one-lsp",
+    "test": "npm run build && node --test test/*.test.js",
+    "test:rpc": "npm run build && node --test test/rpc-project.js",
+    "test:go": "npm run build && node test/go-projects.js",
+    "test:projects": "npm run build && node test/projects.js"
+  },
+  "devDependencies": {
+    "vscode-jsonrpc": "8.2.0"
+  }
+}

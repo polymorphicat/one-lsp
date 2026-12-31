@@ -1,0 +1,17 @@
+{
+  "tabSize": 2,
+  "insertSpaces": false,
+  "completion": [
+    {"name":"CommonJS generic collection on this","file":"lib/ChunkGroup.js","line":282,"from":"this._children.getFromCache","to":"this._children.getFromC§","want":"getFromCache","also":["sortWith"],"absent":["getChildren","_invalidateCache"]},
+    {"name":"JSDoc import via nullable record member","file":"lib/ChunkGroup.js","line":63,"from":"a.module.identifier","to":"a.module.ident§","want":"identifier","also":["getSourceTypes"],"absent":["request","getChildren"]},
+    {"name":"destructured CommonJS exports","file":"lib/Chunk.js","line":10,"from":"{ intersect }","to":"{ inter§ }","want":"intersect","also":["isSubset"],"absent":["compareModulesByIdentifier","mergeRuntime"]},
+    {"name":"narrowed generic Map entry in callback","file":"lib/util/AsyncQueue.js","line":153,"from":"entry.result","to":"entry.res§","want":"result","also":["callbacks"],"absent":["enqueue","_entries"]},
+    {"name":"symbol keyed iterator call","file":"lib/util/Queue.js","line":45,"from":"[Symbol.iterator]().next","to":"[Symbol.iterator]().ne§","want":"next","absent":["enqueue","add"]}
+  ],
+  "format": [
+    {"name":"callback arguments in arrow function","file":"lib/util/AsyncQueue.js","line":153,"from":"callback(entry.error, entry.result)","to":"callback( entry.error ,entry.result )"},
+    {"name":"nested queue branch indentation","file":"lib/util/AsyncQueue.js","line":161,"from":"\t\t\t\t\tentry.callbacks.push","to":"\tentry.callbacks.push"},
+    {"name":"default parallelism assignment","file":"lib/util/AsyncQueue.js","line":79,"from":"this._parallelism = parallelism || 1","to":"this._parallelism=parallelism||1"},
+    {"name":"state guard spacing","file":"lib/util/AsyncQueue.js","line":151,"from":"if (entry.state === DONE_STATE) {","to":"if(entry.state===DONE_STATE){"}
+  ]
+}

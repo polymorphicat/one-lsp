@@ -1,0 +1,32 @@
+name: Incorrect result or installation problem
+description: Share a minimal, sanitized reproduction. English and Chinese reports are welcome.
+body:
+  - type: markdown
+    attributes:
+      value: Do not post security details, secrets, private code or full logs. See SECURITY.md for private reporting.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and platform
+      description: OS, CPU, VS Code, One LSP --version, running service version and selected extensions
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Language, build tool and index mode
+      placeholder: Kotlin, Gradle KTS, onDemand
+  - type: textarea
+    id: steps
+    attributes:
+      label: Minimal steps and example
+      description: Use invented files. Include the symbol, cursor location, edit state and exact command or action.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+      description: For memory reports include the number of windows, approximate file count, RSS before and after closing, and elapsed time.
+    validations:
+      required: true

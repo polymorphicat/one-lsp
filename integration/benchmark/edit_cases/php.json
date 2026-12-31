@@ -1,0 +1,20 @@
+{
+  "tabSize": 4,
+  "insertSpaces": true,
+  "completion": [
+    {"name": "imported record through a promoted enum property", "file": "src/Monolog/Handler/PsrHandler.php", "line": 66, "from": "$record->level->toPsrLogLevel()", "to": "$record->level->to§()", "want": "toPsrLogLevel", "also": ["toRFC5424Level"], "absent": ["toArray", "toMonologLevel"]},
+    {"name": "nullable formatter interface", "file": "src/Monolog/Handler/PsrHandler.php", "line": 59, "from": "$this->formatter->format($record)", "to": "$this->formatter?->fo§($record)", "want": "format", "also": ["formatBatch"], "absent": ["formatter", "formatted"]},
+    {"name": "imported parameter and promoted fields", "file": "src/Monolog/Handler/PsrHandler.php", "line": 60, "from": "$record->message", "to": "$record->§", "want": "message", "also": ["level", "channel", "toArray"], "absent": ["formatter", "logger", "handle"]},
+    {"name": "method result after nested arguments", "file": "src/Monolog/Handler/FingersCrossedHandler.php", "line": 118, "from": "->handleBatch($this->buffer)", "to": "->ha§($this->buffer)", "want": "handleBatch", "also": ["handle"], "absent": ["handler"]},
+    {"name": "multiline fluent self returns", "file": "src/Monolog/Handler/Slack/SlackRecord.php", "line": 99, "from": "->setFormatter($formatter)", "to": "->set§($formatter)", "want": "setFormatter", "also": ["setChannel", "setUserIcon"], "absent": ["setLevel"]},
+    {"name": "inherited handler method", "file": "src/Monolog/Handler/PsrHandler.php", "line": 54, "from": "$this->isHandling($record)", "to": "$this->is§($record)", "want": "isHandling", "absent": ["isHandlerActivated"]}
+  ],
+  "format": [
+    {"name": "typed constructor defaults", "file": "src/Monolog/Handler/PsrHandler.php", "line": 41, "from": "$level = Level::Debug, bool $bubble = true", "to": "$level=Level::Debug, bool $bubble=  true"},
+    {"name": "return type annotation", "file": "src/Monolog/Handler/PsrHandler.php", "line": 74, "from": "$formatter): HandlerInterface", "to": "$formatter) :HandlerInterface"},
+    {"name": "nested return indentation", "file": "src/Monolog/Handler/PsrHandler.php", "line": 55, "from": "            return false;", "to": "    return false;"},
+    {"name": "strict comparison and assignment", "file": "src/Monolog/Handler/PsrHandler.php", "line": 58, "from": "$message = $this->formatter !== null", "to": "$message=$this->formatter!==null"},
+    {"name": "nested call argument list", "file": "src/Monolog/Handler/PsrHandler.php", "line": 66, "from": "log($record->level->toPsrLogLevel(), $message, $context)", "to": "log( $record->level->toPsrLogLevel() ,$message,   $context )"},
+    {"name": "conditional control spacing", "file": "src/Monolog/Handler/PsrHandler.php", "line": 86, "from": "if ($this->formatter === null) {", "to": "if($this->formatter===null){"}
+  ]
+}

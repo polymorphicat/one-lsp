@@ -1,0 +1,58 @@
+{
+  "ts": {
+    "name": "VS Code", "repo": "microsoft/vscode", "tag": "1.95.3", "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+    "language": "typescript", "symbol": "clamp",
+    "caller": "src/vs/editor/common/services/languageFeatureDebounce.ts", "callLine": 110,
+    "target": "src/vs/base/common/numbers.ts", "defLine": 6,
+    "original": "clamp(value,", "mutant": "clamp(\"wrong\","
+  },
+  "js": {
+    "name": "webpack", "repo": "webpack/webpack", "tag": "v5.97.1", "revision": "3612d36e44bda5644dc3b353e2cade7fe442ba59",
+    "language": "javascript", "symbol": "propertyAccess",
+    "caller": "lib/library/AssignLibraryPlugin.js", "callLine": 69,
+    "target": "lib/util/propertyAccess.js", "defLine": 15,
+    "original": "propertyAccess(propsSoFar)", "mutant": "propertyAccess(propsSoFar, \"wrong\")"
+  },
+  "java": {
+    "name": "Kafka", "repo": "apache/kafka", "tag": "3.9.0", "revision": "84caaa6e9da06435411510a81fa321d4f99c351f",
+    "language": "java", "symbol": "sleep",
+    "caller": "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java", "callLine": 46,
+    "target": "clients/src/main/java/org/apache/kafka/common/utils/Utils.java", "defLine": 385,
+    "original": "Utils.sleep(ms)", "mutant": "Utils.sleep(\"wrong\")"
+  },
+  "kt": {
+    "name": "Ktor", "repo": "ktorio/ktor", "tag": "3.1.2", "revision": "7b5e3138f10d6353ec589fd5fa643bcd23df9c6a",
+    "language": "kotlin", "symbol": "parseHeaderValue",
+    "caller": "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt", "callLine": 70,
+    "target": "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt", "defLine": 85,
+    "original": "parseHeaderValue(value)", "mutant": "parseHeaderValue(123)"
+  },
+  "rs": {
+    "name": "Tokio", "repo": "tokio-rs/tokio", "tag": "tokio-1.48.0", "revision": "556820ff84030b37e74e11b86b7733f5795770ea",
+    "language": "rust", "symbol": "start_index",
+    "caller": "tokio/src/sync/mpsc/list.rs", "callLine": 98,
+    "target": "tokio/src/sync/mpsc/block.rs", "defLine": 72,
+    "original": "block::start_index(slot_index)", "mutant": "block::start_index(\"wrong\")"
+  },
+  "c": {
+    "name": "curl", "repo": "curl/curl", "tag": "curl-8_11_1", "revision": "75a2079d5c28debb2eaa848ca9430f1fe0d7844c",
+    "language": "c", "symbol": "curlx_uztosi",
+    "caller": "lib/escape.c", "callLine": 196,
+    "target": "lib/warnless.h", "defLine": 40,
+    "original": "curlx_uztosi(outputlen)", "mutant": "curlx_uztosi(\"wrong\")"
+  },
+  "cpp": {
+    "name": "Abseil", "repo": "abseil/abseil-cpp", "tag": "20250127.1", "revision": "d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b",
+    "language": "cpp", "symbol": "StrError",
+    "caller": "absl/status/status.cc", "callLine": 404,
+    "target": "absl/base/internal/strerror.h", "defLine": 33,
+    "original": "StrError(error_number)", "mutant": "StrError(\"wrong\")"
+  },
+  "go": {
+    "name": "Kubernetes", "repo": "kubernetes/kubernetes", "tag": "v1.32.0", "revision": "70d3cc986aa8221cd1dfb1121852688902d3bf53",
+    "language": "go", "symbol": "IsValidPortNum",
+    "caller": "pkg/apis/networking/validation/validation.go", "callLine": 76,
+    "target": "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go", "defLine": 302,
+    "original": "IsValidPortNum(int(port.Port.IntVal))", "mutant": "IsValidPortNum(\"wrong\")"
+  }
+}

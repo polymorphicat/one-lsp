@@ -1,0 +1,20 @@
+{
+  "tabSize": 2,
+  "insertSpaces": true,
+  "completion": [
+    {"name":"command inside substitution","file":"lib/bats-core/semaphore.bash","line":18,"from":"bats_semaphore_acquire_slot","to":"bats_semaphore_acq§","want":"bats_semaphore_acquire_slot"},
+    {"name":"sourced stack trace functions","file":"lib/bats-core/warnings.bash","line":20,"from":"bats_print_stack_trace","to":"bats_print_§","want":"bats_print_stack_trace","also":["bats_print_failed_command"]},
+    {"name":"transitively sourced comparison in condition","file":"lib/bats-core/warnings.bash","line":31,"from":"bats_version_lt","to":"bats_version_§","want":"bats_version_lt"},
+    {"name":"function local before array subscript","file":"lib/bats-core/test_functions.bash","line":28,"from":"bats_lib_paths","to":"bats_lib_§","want":"bats_lib_paths"},
+    {"name":"loop variable inside quoted path","file":"lib/bats-core/test_functions.bash","line":30,"from":"$path","to":"$pat§","want":"path"},
+    {"name":"local with sibling scope excluded","file":"lib/bats-core/test_functions.bash","line":34,"from":"$library_name","to":"$library_§","want":"library_name","absent":["library_load_path"]},
+    {"name":"quoted slot excludes sibling parameter","file":"lib/bats-core/semaphore.bash","line":19,"from":"$semaphore_slot","to":"$semaphore_§","want":"semaphore_slot","absent":["semaphore_name"]}
+  ],
+  "format": [
+    {"name":"indent four nested blocks","file":"lib/bats-core/semaphore.bash","line":53,"from":"        printf","to":" printf"},
+    {"name":"test operator and conditional header","file":"lib/bats-core/warnings.bash","line":11,"from":"if [[ ${1-} == --no-stacktrace ]]; then","to":"if    [[   ${1-}   ==   --no-stacktrace   ]];   then"},
+    {"name":"array subscript and parameter slicing arguments","file":"lib/bats-core/warnings.bash","line":17,"from":"printf \"BW%s: ${BATS_WARNING_SHORT_DESCS[$warning_number]}\\n\" \"${padding:${#warning_number}}${warning_number}\" \"$@\"","to":"printf    \"BW%s: ${BATS_WARNING_SHORT_DESCS[$warning_number]}\\n\"     \"${padding:${#warning_number}}${warning_number}\"    \"$@\""},
+    {"name":"logical conjunction before arithmetic test","file":"lib/bats-core/warnings.bash","line":15,"from":"]] && ((warning_number", "to":"]]    &&   ((warning_number"},
+    {"name":"assignment in declaration","file":"lib/bats-core/warnings.bash","line":8,"from":"local warning_number=\"${1-}\" padding=\"00\"","to":"local   warning_number=\"${1-}\"    padding=\"00\""}
+  ]
+}

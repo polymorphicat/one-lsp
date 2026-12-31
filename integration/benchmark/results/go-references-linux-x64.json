@@ -1,0 +1,624 @@
+{
+  "platform": "linux/amd64",
+  "go": "1.27.5",
+  "gopls": "0.25.0",
+  "revision": "70d3cc986aa8221cd1dfb1121852688902d3bf53",
+  "GOMAXPROCS": 2,
+  "GOMEMLIMIT": "6GiB",
+  "binarySha256": {
+    "before": "edc5fa837f2beb9d4a639345651447ab119cdbcd076a14304addffde777785ec",
+    "after": "7b3a7c198c081ea11c4e7f42e6995111ed0c28441fd4a1a53e307743104de87a"
+  },
+  "symbol": "IsValidPortNum",
+  "runs": [
+    {
+      "service": "before",
+      "cache": "new",
+      "entry": "jump",
+      "definitionMs": 13605.36,
+      "firstMs": 25721.93,
+      "repeatMs": 683.35,
+      "fromCallerMs": 738.68,
+      "peakMiB": 1328.8,
+      "references": 17,
+      "loaded": 15192,
+      "discovered": 15192,
+      "sqlite": {
+        "hits": 375,
+        "misses": 14026
+      },
+      "goCheckMemory": {
+        "packages": 2537,
+        "estimatedBytes": 246970790
+      }
+    },
+    {
+      "service": "before",
+      "cache": "reuse",
+      "entry": "jump",
+      "definitionMs": 12316.19,
+      "firstMs": 24569.53,
+      "repeatMs": 859.81,
+      "fromCallerMs": 699.04,
+      "peakMiB": 1230.9,
+      "references": 17,
+      "loaded": 15192,
+      "discovered": 15192,
+      "sqlite": {
+        "hits": 14401,
+        "misses": 0
+      },
+      "goCheckMemory": {
+        "packages": 2537,
+        "estimatedBytes": 246970790
+      }
+    },
+    {
+      "service": "gopls",
+      "cache": "new",
+      "entry": "jump",
+      "definitionMs": 16251.63,
+      "firstMs": 7063.54,
+      "repeatMs": 161.18,
+      "fromCallerMs": 174.58,
+      "peakMiB": 2305.5,
+      "references": 17
+    },
+    {
+      "service": "gopls",
+      "cache": "reuse",
+      "entry": "jump",
+      "definitionMs": 8030.73,
+      "firstMs": 1362.17,
+      "repeatMs": 271.23,
+      "fromCallerMs": 168.03,
+      "peakMiB": 672.8,
+      "references": 17
+    },
+    {
+      "service": "after",
+      "cache": "new",
+      "entry": "jump",
+      "definitionMs": 3552.75,
+      "firstMs": 4291.84,
+      "repeatMs": 28.35,
+      "fromCallerMs": 44.93,
+      "peakMiB": 207.2,
+      "references": 17,
+      "loaded": 15192,
+      "discovered": 15192,
+      "sqlite": {
+        "hits": 375,
+        "misses": 14026
+      },
+      "goCheckMemory": {
+        "packages": 64,
+        "estimatedBytes": 3141884
+      }
+    },
+    {
+      "service": "after",
+      "cache": "reuse",
+      "entry": "jump",
+      "definitionMs": 2101.34,
+      "firstMs": 974.51,
+      "repeatMs": 36.95,
+      "fromCallerMs": 32.43,
+      "peakMiB": 172.7,
+      "references": 17,
+      "loaded": 15192,
+      "discovered": 15192,
+      "sqlite": {
+        "hits": 14401,
+        "misses": 0
+      },
+      "goCheckMemory": {
+        "packages": 64,
+        "estimatedBytes": 3141884
+      }
+    },
+    {
+      "service": "after",
+      "cache": "reuse",
+      "entry": "jump",
+      "definitionMs": 2137.77,
+      "firstMs": 1075.62,
+      "repeatMs": 31.23,
+      "fromCallerMs": 32.93,
+      "peakMiB": 164.4,
+      "references": 17,
+      "loaded": 15192,
+      "discovered": 15192,
+      "sqlite": {
+        "hits": 14401,
+        "misses": 0
+      },
+      "goCheckMemory": {
+        "packages": 64,
+        "estimatedBytes": 3141884
+      }
+    },
+    {
+      "service": "after",
+      "cache": "reuse",
+      "entry": "jump",
+      "definitionMs": 1900.37,
+      "firstMs": 1227.15,
+      "repeatMs": 29.5,
+      "fromCallerMs": 47.92,
+      "peakMiB": 162.1,
+      "references": 17,
+      "loaded": 15192,
+      "discovered": 15192,
+      "sqlite": {
+        "hits": 14401,
+        "misses": 0
+      },
+      "goCheckMemory": {
+        "packages": 64,
+        "estimatedBytes": 3141884
+      }
+    },
+    {
+      "service": "after",
+      "cache": "reuse",
+      "entry": "caller",
+      "openMs": 25.83,
+      "firstMs": 1978.49,
+      "repeatMs": 31.43,
+      "fromCallerMs": 37.68,
+      "peakMiB": 164.0,
+      "references": 17,
+      "loaded": 15192,
+      "discovered": 15192,
+      "sqlite": {
+        "hits": 14401,
+        "misses": 0
+      },
+      "goCheckMemory": {
+        "packages": 64,
+        "estimatedBytes": 3141884
+      }
+    },
+    {
+      "service": "after",
+      "cache": "reuse",
+      "entry": "declaration",
+      "openMs": 25.28,
+      "firstMs": 2363.17,
+      "repeatMs": 37.02,
+      "fromCallerMs": 37.44,
+      "peakMiB": 161.8,
+      "references": 17,
+      "loaded": 15192,
+      "discovered": 15192,
+      "sqlite": {
+        "hits": 14400,
+        "misses": 1
+      },
+      "goCheckMemory": {
+        "packages": 64,
+        "estimatedBytes": 3141884
+      }
+    },
+    {
+      "service": "after",
+      "cache": "new",
+      "entry": "caller",
+      "openMs": 30.92,
+      "firstMs": 7516.13,
+      "repeatMs": 60.6,
+      "fromCallerMs": 47.74,
+      "peakMiB": 186.1,
+      "references": 17,
+      "loaded": 15192,
+      "discovered": 15192,
+      "sqlite": {
+        "hits": 375,
+        "misses": 14026
+      },
+      "goCheckMemory": {
+        "packages": 64,
+        "estimatedBytes": 3141884
+      }
+    }
+  ],
+  "referenceRangesOneBasedUTF16": [
+    [
+      "pkg/apis/core/validation/validation.go",
+      2580,
+      35,
+      2580,
+      49
+    ],
+    [
+      "pkg/apis/core/validation/validation.go",
+      2585,
+      35,
+      2585,
+      49
+    ],
+    [
+      "pkg/apis/core/validation/validation.go",
+      3271,
+      34,
+      3271,
+      48
+    ],
+    [
+      "pkg/apis/core/validation/validation.go",
+      5957,
+      33,
+      5957,
+      47
+    ],
+    [
+      "pkg/apis/core/validation/validation.go",
+      6015,
+      35,
+      6015,
+      49
+    ],
+    [
+      "pkg/apis/core/validation/validation.go",
+      7437,
+      33,
+      7437,
+      47
+    ],
+    [
+      "pkg/apis/networking/validation/validation.go",
+      76,
+      35,
+      76,
+      49
+    ],
+    [
+      "pkg/apis/networking/validation/validation.go",
+      83,
+      36,
+      83,
+      50
+    ],
+    [
+      "pkg/apis/networking/validation/validation.go",
+      494,
+      35,
+      494,
+      49
+    ],
+    [
+      "pkg/kubelet/apis/config/validation/validation.go",
+      74,
+      43,
+      74,
+      57
+    ],
+    [
+      "pkg/kubelet/apis/config/validation/validation.go",
+      128,
+      20,
+      128,
+      34
+    ],
+    [
+      "pkg/kubelet/apis/config/validation/validation.go",
+      131,
+      44,
+      131,
+      58
+    ],
+    [
+      "staging/src/k8s.io/apimachinery/pkg/util/validation/validation_test.go",
+      146,
+      14,
+      146,
+      28
+    ],
+    [
+      "staging/src/k8s.io/apimachinery/pkg/util/validation/validation_test.go",
+      153,
+      14,
+      153,
+      28
+    ],
+    [
+      "staging/src/k8s.io/apiserver/pkg/util/webhook/validation.go",
+      75,
+      24,
+      75,
+      38
+    ],
+    [
+      "staging/src/k8s.io/kube-aggregator/pkg/apis/apiregistration/validation/validation.go",
+      86,
+      28,
+      86,
+      42
+    ],
+    [
+      "staging/src/k8s.io/kubectl/pkg/cmd/create/create_service.go",
+      407,
+      25,
+      407,
+      39
+    ]
+  ],
+  "beforeInstrumentedNs": {
+    "after": 15192,
+    "before": 5418,
+    "finish": 154153,
+    "go": {
+      "Invalidate": 5706851585,
+      "InvalidateN": 9339,
+      "Evict": 656,
+      "Parse": 2077018449,
+      "Check": 7780875975,
+      "Save": 6223373330,
+      "Count": 1975,
+      "Files": 7667,
+      "Deps": 954044461,
+      "Candidates": 56,
+      "CandidateTime": 16064995558,
+      "WithName": 8
+    },
+    "method": "textDocument/references",
+    "pkgs": 2537,
+    "pkgs0": 1218,
+    "prep": 7766836520,
+    "search": 17056544744,
+    "total": 24823535417,
+    "ts": {
+      "Parse": 0,
+      "Walk": 0,
+      "Update": 0,
+      "Count": 0
+    }
+  },
+  "additionalWarmSession": [
+    {
+      "name": "IsValidPortNum",
+      "count": 17,
+      "packages": 64,
+      "oneMs": 1590.11,
+      "goplsMs": 881.37,
+      "rangesEqual": true
+    },
+    {
+      "name": "IsValidPortName",
+      "count": 7,
+      "packages": 64,
+      "oneMs": 70.07,
+      "goplsMs": 407.5,
+      "rangesEqual": true
+    },
+    {
+      "name": "IsValidIP",
+      "count": 10,
+      "packages": 64,
+      "oneMs": 86.02,
+      "goplsMs": 48.75,
+      "rangesEqual": true
+    },
+    {
+      "name": "IsDNS1123Subdomain",
+      "count": 34,
+      "packages": 64,
+      "oneMs": 73.27,
+      "goplsMs": 98.87,
+      "rangesEqual": true
+    },
+    {
+      "name": "IsQualifiedName",
+      "count": 30,
+      "packages": 64,
+      "oneMs": 56.66,
+      "goplsMs": 533.49,
+      "rangesEqual": true
+    },
+    {
+      "name": "Invalid",
+      "count": 1476,
+      "packages": 65,
+      "oneMs": 236.82,
+      "goplsMs": 23099.03,
+      "rangesEqual": true
+    },
+    {
+      "name": "Required",
+      "count": 579,
+      "packages": 65,
+      "oneMs": 211.6,
+      "goplsMs": 200.89,
+      "rangesEqual": true
+    },
+    {
+      "name": "NewPath",
+      "count": 1372,
+      "packages": 65,
+      "oneMs": 222.96,
+      "goplsMs": 54.17,
+      "rangesEqual": true
+    }
+  ],
+  "overlay": [
+    {
+      "afterEditMs": 89.97,
+      "afterEditCount": 16,
+      "undoMs": 110.46,
+      "undoCount": 17,
+      "packages": 64
+    },
+    {
+      "afterEditMs": 207.39,
+      "afterEditCount": 16,
+      "undoMs": 55.57,
+      "undoCount": 17,
+      "packages": 64
+    },
+    {
+      "afterEditMs": 46.91,
+      "afterEditCount": 16,
+      "undoMs": 56.82,
+      "undoCount": 17,
+      "packages": 64
+    }
+  ],
+  "stress": {
+    "trial": 1,
+    "entry": "caller",
+    "queries": {
+      "first": {
+        "ms": 8651.39,
+        "count": 17
+      },
+      "repeat": {
+        "ms": 33.09,
+        "count": 17
+      },
+      "fromCaller": {
+        "ms": 37.85,
+        "count": 17
+      },
+      "edit": {
+        "ms": 29.45,
+        "count": 16
+      },
+      "undo": {
+        "ms": 33.78,
+        "count": 17
+      },
+      "IsValidPortName": {
+        "ms": 35.8,
+        "count": 7
+      },
+      "IsValidIP": {
+        "ms": 92.93,
+        "count": 10
+      },
+      "IsDNS1123Subdomain": {
+        "ms": 57.32,
+        "count": 34
+      },
+      "IsQualifiedName": {
+        "ms": 35.95,
+        "count": 30
+      },
+      "Invalid": {
+        "ms": 225.68,
+        "count": 1476
+      },
+      "Required": {
+        "ms": 190.02,
+        "count": 579
+      },
+      "NewPath": {
+        "ms": 207.63,
+        "count": 1372
+      }
+    },
+    "loaded": 15192,
+    "checked": 64,
+    "cache": {
+      "hits": 375,
+      "misses": 14026
+    },
+    "navigationPeakBytes": 185896960,
+    "edits": {
+      "changes": 1000,
+      "medianMs": 33.05,
+      "maxMs": 270.51,
+      "samples": [
+        {
+          "changes": 0,
+          "rssBytes": 185905152,
+          "goLiveBytes": 91823888,
+          "gcCycles": 95,
+          "packages": 64,
+          "estimatedBytes": 3141884
+        },
+        {
+          "changes": 100,
+          "rssBytes": 216129536,
+          "goLiveBytes": 93428752,
+          "gcCycles": 113,
+          "packages": 64,
+          "estimatedBytes": 3141884
+        },
+        {
+          "changes": 200,
+          "rssBytes": 217718784,
+          "goLiveBytes": 96786704,
+          "gcCycles": 132,
+          "packages": 64,
+          "estimatedBytes": 3141884
+        },
+        {
+          "changes": 300,
+          "rssBytes": 217407488,
+          "goLiveBytes": 96967632,
+          "gcCycles": 151,
+          "packages": 64,
+          "estimatedBytes": 3141884
+        },
+        {
+          "changes": 400,
+          "rssBytes": 220016640,
+          "goLiveBytes": 97214632,
+          "gcCycles": 169,
+          "packages": 64,
+          "estimatedBytes": 3141884
+        },
+        {
+          "changes": 500,
+          "rssBytes": 221216768,
+          "goLiveBytes": 93846312,
+          "gcCycles": 188,
+          "packages": 64,
+          "estimatedBytes": 3141884
+        },
+        {
+          "changes": 600,
+          "rssBytes": 221216768,
+          "goLiveBytes": 96070904,
+          "gcCycles": 206,
+          "packages": 64,
+          "estimatedBytes": 3141884
+        },
+        {
+          "changes": 700,
+          "rssBytes": 221429760,
+          "goLiveBytes": 96469616,
+          "gcCycles": 224,
+          "packages": 64,
+          "estimatedBytes": 3141884
+        },
+        {
+          "changes": 800,
+          "rssBytes": 223186944,
+          "goLiveBytes": 100382248,
+          "gcCycles": 242,
+          "packages": 64,
+          "estimatedBytes": 3141884
+        },
+        {
+          "changes": 900,
+          "rssBytes": 222695424,
+          "goLiveBytes": 98669000,
+          "gcCycles": 261,
+          "packages": 64,
+          "estimatedBytes": 3141884
+        },
+        {
+          "changes": 1000,
+          "rssBytes": 222498816,
+          "goLiveBytes": 95986472,
+          "gcCycles": 279,
+          "packages": 64,
+          "estimatedBytes": 3141884
+        }
+      ],
+      "peakBytes": 232017920
+    }
+  }
+}

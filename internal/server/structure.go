@@ -1,0 +1,145 @@
+package server
+
+import (
+	"slices"
+
+	ts "github.com/tree-sitter/go-tree-sitter"
+
+	"github.com/polymorphicat/one-lsp/internal/golang"
+	"github.com/polymorphicat/one-lsp/internal/jvm"
+	"github.com/polymorphicat/one-lsp/internal/lexical"
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
+)
+
+func (s *session) syntaxInput(uri string) ([]byte, *ts.Language) {
+	path := filePath(uri)
+	if !s.inScope(path) || !s.accepts(path) || !s.manifest.known(path) {
+		return nil, nil
+	}
+	lang := language(path)
+	grammar := lexical.Grammar(path)
+	if lang == "jvm" {
+		grammar = jvm.Grammar(path)
+	}
+	if lang != "go" && grammar == nil {
+		return nil, nil
+	}
+	var data []byte
+	if d, ok := s.open[uri]; ok {
+		data = []byte(d.Text)
+	} else {
+		var err error
+		data, err = readInput(path)
+		key, indexed := s.seen[uri]
+		if err != nil || (indexed && key != fileKey(path, data)) {
+			return nil, nil
+		}
+	}
+	return data, grammar
+}
+
+func (s *session) structure(uri, method string, positions []protocol.Position, opts syntax.FormatOptions) any {
+	data, grammar := s.syntaxInput(uri)
+	if data == nil {
+		return nil
+	}
+	switch method {
+	case "textDocument/formatting":
+		if s.canEdit(uri) {
+			return golang.Format(string(data))
+		}
+		return formatSource(filePath(uri), data, grammar, opts)
+	case "textDocument/selectionRange":
+		return syntax.Selections(data, grammar, positions)
+	case "textDocument/foldingRange":
+		return syntax.Folds(data, grammar)
+	}
+	return nil
+}
+
+func formatSource(path string, data []byte, grammar *ts.Language, opts syntax.FormatOptions) []protocol.TextEdit {
+	if opts.TabSize <= 0 || opts.TabSize > 16 {
+		opts = syntax.FormatOptions{TabSize: 4, InsertSpaces: true}
+	}
+
+	lang := sourceLanguage(path)
+	if lang == "typescript" || lang == "javascript" {
+		if edits, ok := formatTypeScript(path, string(data), opts.TabSize, opts.InsertSpaces); ok {
+			return edits
+		}
+	}
+	return syntax.Format(data, grammar, lang, opts)
+}
+
+func (s *session) highlights(uri string, p protocol.Position) any {
+	path := filePath(uri)
+	if !s.accepts(path) {
+		return nil
+	}
+	var hits []protocol.Location
+	switch language(path) {
+	case "go":
+		hits = s.goIndex.Highlights(uri, p)
+	case "lexical":
+		hits = s.syntax.Highlights(s.ctx, uri, p)
+	case "jvm":
+		hits = s.index.Highlights(uri, p)
+	}
+	type highlight struct {
+		Range protocol.Range `json:"range"`
+	}
+	out := []highlight{}
+	for _, hit := range hits {
+		if hit.URI == uri {
+			out = append(out, highlight{hit.Range})
+		}
+	}
+	slices.SortFunc(out, func(a, b highlight) int { return protocol.Compare(a.Range.Start, b.Range.Start) })
+	return slices.Compact(out)
+}
+
+func (s *session) sourceSignature(uri string, at protocol.Position) *syntax.Signature {
+	var defs []protocol.Location
+	switch language(filePath(uri)) {
+	case "lexical":
+		defs = s.syntax.Definition(uri, at)
+	case "jvm":
+		defs = s.index.Definition(uri, at)
+	}
+	if len(defs) != 1 {
+		return nil
+	}
+	data, grammar := s.syntaxInput(defs[0].URI)
+	if data == nil || grammar == nil {
+		return nil
+	}
+	if sourceLanguage(filePath(uri)) == "python" {
+		if sig := s.syntax.PythonConstructor(defs[0]); sig != nil {
+			return sig
+		}
+	}
+	return syntax.SignatureAt(data, grammar, defs[0].Range.Start)
+}
+
+func (s *session) sourceHelp(load *loadQuery, uri string, p protocol.Position) any {
+	data, grammar := s.syntaxInput(uri)
+	if data == nil || grammar == nil {
+		return nil
+	}
+	name, active, ok := syntax.Call(data, grammar, p)
+	if !ok {
+		return nil
+	}
+	if load != nil {
+		s.prepare(load, "textDocument/definition", uri, "", name)
+		if load.cancelled() {
+			return nil
+		}
+	}
+	sig := s.sourceSignature(uri, name)
+	if sig == nil {
+		return nil
+	}
+	return map[string]any{"signatures": []*syntax.Signature{sig}, "activeSignature": 0, "activeParameter": max(0, min(active, len(sig.Parameters)-1))}
+}

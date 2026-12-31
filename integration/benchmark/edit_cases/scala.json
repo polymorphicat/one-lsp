@@ -1,0 +1,18 @@
+{
+  "tabSize": 2,
+  "insertSpaces": true,
+  "completion": [
+    {"name":"nested reader with inherited members","file":"shared/src/main/scala/scala/util/parsing/combinator/PackratParsers.scala","line":156,"from":"in.getFromCache(p)","to":"in.get§(p)","want":"getFromCache","absent":["getPosFromResult","getHead"]},
+    {"name":"inherited parse result through input alias","file":"shared/src/main/scala/scala/util/parsing/combinator/PackratParsers.scala","line":114,"from":"r.next.pos","to":"r.next.§","want":"pos","also":["atEnd","drop"],"absent":["get","successful","getFromCache"]},
+    {"name":"inherited alias in anonymous parser","file":"shared/src/main/scala/scala/util/parsing/combinator/RegexParsers.scala","line":97,"from":"in.drop(j - offset)","to":"in.dr§(j - offset)","want":"drop","absent":["dropWhile"]},
+    {"name":"interpolated position chain","file":"shared/src/main/scala/scala/util/parsing/combinator/Parsers.scala","line":217,"from":"next.pos.longString","to":"next.pos.lo§","want":"longString","absent":["log"]},
+    {"name":"relative wildcard reader import","file":"shared/src/main/scala/scala/util/parsing/combinator/lexical/Scanners.scala","line":55,"from":"in.rest","to":"in.re§","want":"rest","absent":["rep","regex"]},
+    {"name":"companion factories","file":"shared/src/main/scala/scala/util/parsing/input/StreamReader.scala","line":27,"from":"PagedSeq.fromReader(in)","to":"PagedSeq.§(in)","want":"fromReader","also":["fromFile","fromLines"],"absent":["slice","isDefinedAt","first1","length"]}
+  ],
+  "format": [
+    {"name":"loop condition","file":"shared/src/main/scala/scala/util/parsing/input/OffsetPosition.scala","line":53,"from":"while (lo + 1 < hi) {","to":"while( lo+1<hi ){"},
+    {"name":"nested loop indentation","file":"shared/src/main/scala/scala/util/parsing/input/OffsetPosition.scala","line":54,"from":"      val mid =","to":" val mid ="},
+    {"name":"index arithmetic","file":"shared/src/main/scala/scala/util/parsing/input/OffsetPosition.scala","line":62,"from":"Int = offset - index(line - 1) + 1","to":"Int=offset-index(line-1)+1"},
+    {"name":"nested constructor arguments","file":"shared/src/main/scala/scala/util/parsing/input/StreamReader.scala","line":52,"from":"StreamReader(seq.slice(off + 1), 0, lnum + 1, -1)","to":"StreamReader( seq.slice( off + 1 ) ,0,lnum + 1 ,-1 )"}
+  ]
+}

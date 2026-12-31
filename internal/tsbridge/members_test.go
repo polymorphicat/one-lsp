@@ -1,0 +1,45 @@
+package tsbridge
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/microsoft/typescript-go/internal/lsp/lsproto"
+)
+
+func TestExtendableMember(t *testing.T) {
+	for _, tc := range []struct {
+		source               string
+		js, incomplete, want bool
+	}{
+		{"obj.a§;", false, false, true},
+		{"list[0]?.a§();", false, false, true},
+		{"obj.a§;", false, true, false},
+		{"obj.a§;", true, false, false},
+		{"obj.a§();", true, false, true},
+		{"obj.a§ = fn;", true, false, false},
+		{"function g() { return obj.a§(); }", true, false, false},
+		{"function g(): number { return obj.a§(); }", false, false, true},
+		{"/** @returns {number} */ function g() { return obj.a§(); }", true, false, true},
+		{"obj.a§ = 1;", false, false, false},
+		{"obj.a§bc;", false, false, false},
+		{"obj.a§.b;", false, false, false},
+		{"fn(obj.a§);", false, false, false},
+		{"import {a§} from './x';", false, false, false},
+		{"const obj = {a§: 1};", false, false, false},
+		{"const str = 'obj.a§';", false, false, false},
+		{"obj.a§; const =", false, false, false},
+	} {
+		head, tail, _ := strings.Cut(tc.source, "§")
+		path := "/main.ts"
+		if tc.js {
+			path = "/main.js"
+		}
+		file := parseBuffer(path, head+tail)
+		q := MemberQuery{Offset: len(head), Prefix: "a", JavaScript: tc.js}
+		list := &lsproto.CompletionList{IsIncomplete: tc.incomplete, Items: []*lsproto.CompletionItem{{Label: "alpha"}}}
+		if got := extendableMember(file, q, list); got != tc.want {
+			t.Errorf("%+v: extendable %t", tc, got)
+		}
+	}
+}

@@ -1,0 +1,21 @@
+{
+  "tabSize": 4,
+  "insertSpaces": true,
+  "completion": [
+    {"name":"constructor property on this","file":"src/main/kotlin/org/springframework/samples/petclinic/owner/PetController.kt","line":46,"from":"this.pets.findPetTypes()","to":"this.pets.find§()","want":"findPetTypes","also":["findById"],"absent":["findByLastName"]},
+    {"name":"Elvis throw after nullable repository call","file":"src/main/kotlin/org/springframework/samples/petclinic/owner/VisitController.kt","line":65,"from":"pet.addVisit(visit)","to":"pet.add§(visit)","want":"addVisit","absent":["addPet"]},
+    {"name":"implicit predicate parameter from inferred list","file":"src/main/kotlin/org/springframework/samples/petclinic/owner/PetTypeFormatter.kt","line":41,"from":"it.name","to":"it.na§","want":"name","absent":["birthDate"]},
+    {"name":"receiver inferred from first with predicate","file":"src/test/kotlin/org/springframework/samples/petclinic/owner/PetRepositoryTest.kt","line":29,"from":"petType1.name","to":"petType1.na§","want":"name","absent":["firstName"]},
+    {"name":"safe call after requireNotNull and inherited property","file":"src/test/kotlin/org/springframework/samples/petclinic/owner/PetRepositoryTest.kt","line":16,"from":"pet7.owner?.firstName","to":"pet7.owner?.fi§","want":"firstName","absent":["findById"]},
+    {"name":"indexed list element and safe call","file":"src/test/kotlin/org/springframework/samples/petclinic/owner/OwnerRepositoryTest.kt","line":26,"from":"owner.pets[0].type?.name","to":"owner.pets[0].type?.na§","want":"name","absent":["lastName"]},
+    {"name":"nullable text extension","file":"src/main/kotlin/org/springframework/samples/petclinic/owner/PetController.kt","line":74,"from":"petName.isNullOrBlank()","to":"petName.isNull§()","want":"isNullOrBlank","also":["isNullOrEmpty"],"absent":["isNew"]}
+  ],
+  "format": [
+    {"name":"typed parameters and return type","file":"src/main/kotlin/org/springframework/samples/petclinic/owner/PetController.kt","line":64,"from":"owner: Owner, model: Model): String","to":"owner :Owner, model:Model) :String"},
+    {"name":"Elvis operator","file":"src/main/kotlin/org/springframework/samples/petclinic/owner/PetController.kt","line":89,"from":"pets.findById(petId) ?: throw","to":"pets.findById(petId)?:throw"},
+    {"name":"assignment","file":"src/main/kotlin/org/springframework/samples/petclinic/owner/PetController.kt","line":73,"from":"val petName = pet.name","to":"val petName=pet.name"},
+    {"name":"control and boolean chain","file":"src/main/kotlin/org/springframework/samples/petclinic/owner/PetController.kt","line":74,"from":"if (!petName.isNullOrBlank() && pet.isNew && owner.getPet(petName, true) != null)","to":"if(!petName.isNullOrBlank()&&pet.isNew&&owner.getPet(petName,true)!=null)"},
+    {"name":"nested indentation","file":"src/main/kotlin/org/springframework/samples/petclinic/owner/PetController.kt","line":75,"from":"            result.rejectValue","to":"  result.rejectValue"},
+    {"name":"data binding argument list","file":"src/main/kotlin/org/springframework/samples/petclinic/owner/PetController.kt","line":60,"from":"setAllowedFields(\"id\", \"name\", \"birthDate\", \"type\")","to":"setAllowedFields( \"id\" ,\"name\",\"birthDate\" , \"type\" )"}
+  ]
+}

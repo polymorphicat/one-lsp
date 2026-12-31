@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  namespace: shop
+  name: endpoints
+data:
+  catalog: http://catalog-api:8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: shop
+  name: checkout
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          env:
+            - name: CATALOG_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: endpoints
+                  key: catalog
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: shop
+  name: catalog-api
+spec:
+  selector:
+    app: catalog
+  ports:
+    - port: 8080
+      targetPort: 8090
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: shop
+  name: catalog-v2
+spec:
+  template:
+    metadata:
+      labels:
+        app: catalog
+    spec:
+      containers:
+        - name: web
+          env:
+            - name: PRICING_ADDR
+              value: dns:///pricing.billing.svc.cluster.local:9090
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: billing
+  name: pricing
+spec:
+  selector:
+    app: pricing
+  ports:
+    - port: 9090
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: billing
+  name: pricing
+spec:
+  template:
+    metadata:
+      labels:
+        app: pricing
+    spec:
+      containers:
+        - name: grpc

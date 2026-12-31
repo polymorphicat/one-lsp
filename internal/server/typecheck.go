@@ -1,0 +1,337 @@
+package server
+
+import (
+	"context"
+	"path/filepath"
+	"strconv"
+
+	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
+	"github.com/polymorphicat/one-lsp/internal/jvm"
+	"github.com/polymorphicat/one-lsp/internal/lexical"
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
+)
+
+// typeView is request-local. A snapshot has its own version-checked reader
+// and never receives a workspace, classpath, cache or host FS fallback.
+type typeView struct {
+	invalid   bool
+	ctx       context.Context
+	roots     []string
+	manifest  *manifest
+	index     *jvm.Index
+	syntax    *lexical.Index
+	hasConfig func(string) bool
+	isOpen    func(string) bool
+	read      func(string) []byte
+}
+
+func (s *session) sourceDiagnostics(uri string) (protocol.Check, []protocol.Diagnostic, bool) {
+	path := filePath(uri)
+	if !s.inScope(path) || !s.accepts(path) {
+		return protocol.Check{}, nil, false
+	}
+	v := s.typeView()
+	return v.diagnostics(uri)
+}
+
+func (s *session) typeView() typeView {
+	v := typeView{ctx: s.ctx, roots: s.roots, manifest: s.manifest, index: s.index, syntax: s.syntax}
+	v.isOpen = func(path string) bool { _, ok := s.open[fileURI(path)]; return ok }
+	v.hasConfig = func(p string) bool {
+		_, disk := s.seen[fileURI(p)]
+		_, open := s.open[fileURI(p)]
+		return disk || open
+	}
+	v.read = func(p string) []byte {
+		name := fileURI(p)
+		if tsConfig(p) {
+			if d, ok := s.open[name]; ok {
+				return []byte(d.Text)
+			}
+			if b, err := readInput(p); err == nil && s.seen[name] == fileKey(p, b) {
+				return b
+			}
+			return nil
+		}
+		data, _ := s.syntaxInput(name)
+		return data
+	}
+	return v
+}
+
+func (s *typeView) diagnostics(uri string) (protocol.Check, []protocol.Diagnostic, bool) {
+	path := filePath(uri)
+	if !s.manifest.known(path) || s.manifest.files[path] == protocol.Failed {
+		return protocol.Check{}, nil, false
+	}
+	lang := sourceLanguage(path)
+	switch lang {
+	case "php":
+		if s.syntax.Partial(uri) {
+			return protocol.Check{}, nil, false
+		}
+		return protocol.Check{State: "incomplete", Engine: "one-lsp-php", Reason: "phpStrictLiteralArguments"}, s.syntax.PHPTypeProblems(s.ctx, uri), true
+	case "csharp":
+		if s.syntax.Partial(uri) {
+			return protocol.Check{}, nil, false
+		}
+		return protocol.Check{State: "incomplete", Engine: "one-lsp-csharp", Reason: "csharpLiteralArguments"}, s.syntax.CSharpTypeProblems(s.ctx, uri), true
+	case "python":
+		if s.syntax.Partial(uri) {
+			return protocol.Check{}, nil, false
+		}
+		return protocol.Check{State: "incomplete", Engine: "one-lsp-python", Reason: "pythonAnnotatedTypes"}, s.syntax.PythonProblems(s.ctx, uri), true
+	case "c", "cpp":
+		data := s.read(path)
+		if data == nil {
+			return protocol.Check{State: "incomplete", Reason: "readFailed"}, s.syntax.Problems(uri), true
+		}
+		// A recovery elsewhere in a translation unit does not invalidate
+		// intact calls. Keep syntax warnings, including after an edit is undone.
+		items := s.syntax.NativeTypeProblems(s.ctx, uri, data, s.read)
+		if s.syntax.Partial(uri) && len(items) == 0 {
+			return protocol.Check{State: "syntaxOnly"}, s.syntax.Problems(uri), true
+		}
+		return protocol.Check{State: "incomplete", Engine: "one-lsp-cpp", Reason: "nativeLiteralArguments"}, append(items, s.syntax.Problems(uri)...), true
+	case "java", "kotlin", "scala":
+		if protocol.GradleScript(path) || s.index.Partial(uri) {
+			return protocol.Check{}, nil, false
+		}
+		data := s.read(path)
+		if data == nil {
+			return protocol.Check{State: "incomplete", Reason: "readFailed"}, nil, true
+		}
+		return protocol.Check{State: "incomplete", Engine: "one-lsp-jvm", Reason: "jvmScalarTypes"}, s.index.TypeProblems(s.ctx, uri, data), true
+	case "typescript", "javascript":
+		items := s.syntax.Problems(uri)
+		if len(items) > 0 {
+			return protocol.Check{State: "syntaxOnly"}, items, true
+		}
+		check, items := s.tsDiagnostics(path, lang == "javascript")
+		return check, items, true
+	}
+	return protocol.Check{}, nil, false
+}
+
+const tsFileLimit = 256
+const tsInputLimit = 16 << 20
+
+type tsInput struct {
+	ctx     context.Context
+	config  string
+	files   *tsbridge.FileSet
+	root    string
+	loaded  map[string]string
+	configs []string
+	read    func(string) (string, bool)
+	limited bool
+}
+
+// Config names are resolution candidates, not source files. Keep them out
+// of index coverage and invalidate cached file sets when membership changes.
+// Changes to existing files are validated through the normal version reader.
+func (m *manifest) setTSConfig(path string, present bool) {
+	if m == nil || m.tsConfigNames[path] == present {
+		return
+	}
+	if present {
+		if m.tsConfigNames == nil {
+			m.tsConfigNames = make(map[string]bool)
+		}
+		m.tsConfigNames[path] = true
+	} else {
+		delete(m.tsConfigNames, path)
+	}
+	m.closeTSEditor(path)
+}
+
+func (s *typeView) tsConfigs(root, path string, js bool) []string {
+	var configs []string
+	for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
+		for _, base := range []string{"tsconfig.json", "jsconfig.json"} {
+			if !js && base == "jsconfig.json" {
+				continue
+			}
+			p := filepath.Join(dir, base)
+			if s.hasConfig(p) {
+				name := filepath.ToSlash(p)
+				configs = append(configs, name)
+			}
+		}
+		if dir == root || filepath.Dir(dir) == dir {
+			break
+		}
+	}
+	return configs
+}
+
+func (s *typeView) tsFiles(root string, configs []string) *tsbridge.FileSet {
+	if e := s.manifest.tsEditor; e.matches(root, s.roots, configs) {
+		return e.files
+	}
+	files := map[string]string{}
+	for p := range s.manifest.files {
+		if lang := sourceLanguage(p); lang != "typescript" && lang != "javascript" {
+			continue
+		}
+		if len(s.roots) > 1 && containingRoot(s.roots, p) != root {
+			continue
+		}
+		if rel, err := filepath.Rel(root, p); err != nil || !filepath.IsLocal(rel) {
+			continue
+		}
+		files[filepath.ToSlash(p)] = ""
+		if len(files) > 50000 {
+			return nil
+		}
+	}
+	if len(configs) != 0 {
+		// Let the compiler resolve extends (including JSONC and arrays).
+		// Only names are exposed here. Content uses the same per-request
+		// budget and version checks as the entry config and imports.
+		for p := range s.manifest.tsConfigNames {
+			if containingRoot(s.roots, p) == root {
+				files[filepath.ToSlash(p)] = ""
+				if len(files) > 50000 {
+					return nil
+				}
+			}
+		}
+		for _, name := range configs {
+			files[name] = ""
+		}
+	}
+	return tsbridge.NewFileSet(files)
+}
+
+// Resolve only submitted file names in the same workspace root. Compiler IO is
+// scoped to the request and never consults npm, a global tsserver or plugins.
+func (s *typeView) tsInput(path string, js bool, active string) (*tsInput, string) {
+	ctx := s.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	root := containingRoot(s.roots, path)
+	if root == "" {
+		return nil, "noWorkspace"
+	}
+	configs := s.tsConfigs(root, path, js)
+	files := s.tsFiles(root, configs)
+	if files == nil {
+		return nil, "typescriptManifestLimit"
+	}
+	config := ""
+	if len(configs) > 0 {
+		config = configs[0]
+	}
+	loaded := map[string]string{}
+	remaining := tsInputLimit
+	if active != "" {
+		if len(active) > remaining {
+			return nil, "typescriptInputIncomplete"
+		}
+		loaded[filepath.ToSlash(path)] = active
+		remaining -= len(active)
+	}
+	in := &tsInput{ctx: ctx, root: root, config: config, files: files, loaded: loaded, configs: configs}
+	in.read = func(name string) (string, bool) {
+		if t, ok := loaded[name]; ok {
+			return t, true
+		}
+		if !files.Contains(name) || ctx.Err() != nil {
+			return "", false
+		}
+		if len(loaded) >= tsFileLimit || remaining <= 0 {
+			in.limited = true
+			return "", false
+		}
+		data := s.read(filepath.FromSlash(name))
+		if data == nil || len(data) > remaining {
+			in.limited = true
+			return "", false
+		}
+		remaining -= len(data)
+		loaded[name] = string(data)
+		return loaded[name], true
+	}
+	return in, ""
+}
+
+func (s *typeView) tsDiagnostics(path string, js bool) (protocol.Check, []protocol.Diagnostic) {
+	check := protocol.Check{State: "incomplete", Engine: "typescript-go", Reason: "typescriptDocumentGraph"}
+	in, reason := s.tsInput(path, js, "")
+	if in == nil {
+		check.Reason = reason
+		return check, nil
+	}
+	name := filepath.ToSlash(path)
+	text, ok := in.read(name)
+	if !ok {
+		check.Reason = "readFailed"
+		return check, nil
+	}
+	diags, reason := tsbridge.Check(in.ctx, name, in.config, js, in.files, in.read)
+	if reason != "" {
+		check.Reason = reason
+	}
+	if in.limited {
+		check.Reason = "typescriptInputIncomplete"
+	}
+	if len(diags) == 0 {
+		return check, nil
+	}
+	pos := syntax.Positions([]byte(text))
+	var items []protocol.Diagnostic
+	for _, d := range diags {
+		if d.Start < 0 || d.Start > d.End || d.End > len(text) {
+			continue
+		}
+		items = append(items, protocol.Diagnostic{Range: protocol.Range{Start: pos(d.Start), End: pos(d.End)}, Code: "TS" + strconv.Itoa(int(d.Code)), Source: check.Engine, Severity: 1, Message: d.Message})
+	}
+	return check, items
+}
+
+// Snapshot reads must go through the original root and blob checks, never
+// through a workspace reader, even for compiler-discovered dependencies.
+func (s *snapshot) sourceDiagnostics(ctx context.Context, uri string) (protocol.Check, []protocol.Diagnostic, bool, *rpcError) {
+	v := s.typeView(ctx)
+	check, items, ok := v.diagnostics(uri)
+	if v.invalid && s.blobs != nil {
+		return protocol.Check{}, nil, false, versionUnavailable()
+	}
+	return check, items, ok, nil
+}
+
+func (s *snapshot) typeView(ctx context.Context) *typeView {
+	v := &typeView{ctx: ctx, roots: []string{s.root}, manifest: s.manifest, index: s.jvm, syntax: s.syntax}
+	relative := func(p string) string {
+		name, err := filepath.Rel(s.root, p)
+		if err != nil || !filepath.IsLocal(name) {
+			return ""
+		}
+		return filepath.ToSlash(name)
+	}
+	v.isOpen = func(path string) bool { _, ok := s.open[relative(path)]; return ok }
+	v.hasConfig = func(p string) bool {
+		name := relative(p)
+		_, open := s.typeOverlays[name]
+		return s.disk[name] || open
+	}
+	v.read = func(p string) []byte {
+		name := relative(p)
+		if text, ok := s.typeOverlays[name]; ok {
+			return []byte(text)
+		}
+		if !s.disk[name] {
+			return nil
+		}
+		b, err := s.readBytes(name)
+		if err != nil {
+			v.invalid = true
+			return nil
+		}
+		return b
+	}
+	return v
+}

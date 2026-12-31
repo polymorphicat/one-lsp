@@ -1,0 +1,123 @@
+package lexical
+
+import (
+	"strings"
+
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+)
+
+// LookupName is a necessary spelling, never evidence of a binding. A namespace
+// alias still contains the original name at the using/use clause. For Python,
+// callers must also follow the aliases exported by relative imports.
+func (idx *Index) LookupName(path string, at protocol.Position) string {
+	f := idx.files[path]
+	r, ok := f.refAt(at)
+	if !ok {
+		return ""
+	}
+	switch r.target.module {
+	case qualified, included:
+		return lookupName(f.lang, r.target.name)
+	case "":
+		for name, t := range f.exports {
+			if t == r.target {
+				return lookupName(f.lang, name)
+			}
+		}
+		if f.py != nil {
+			return f.py.fieldName(r.target.span)
+		}
+	}
+	return ""
+}
+
+func lookupName(lang, name string) string {
+	switch lang {
+	case "php", "csharp", "c":
+		return name[strings.LastIndexByte(name, '.')+1:]
+	case "shellscript":
+		return strings.TrimPrefix(name, "$")
+	}
+	return name
+}
+
+// SetManifest gives module lookup the complete file set of this session.
+// A path chosen by resolution must not depend on which files were opened first.
+func (idx *Index) SetManifest(known func(string) bool) {
+	idx.manifestKnown = known
+}
+
+func (idx *Index) knownModule(path string) bool {
+	if idx.manifestKnown != nil {
+		return idx.manifestKnown(path)
+	}
+	return idx.files[path] != nil
+}
+
+// FollowImport loads a single binding and its re-export chain. Inline
+// module lookup uses the same selection rules as the ordinary resolver.
+func (idx *Index) FollowImport(path string, at protocol.Position, load func(string)) protocol.Location {
+	f := idx.files[path]
+	r, ok := f.refAt(at)
+	if !ok {
+		return protocol.Location{}
+	}
+	imported := idx.loadModule(load)
+	if f.py != nil && r.target.module == "" {
+		if local, ok := f.py.locals[r.target.span]; ok {
+			idx.resolveWith(f, ref{target: local.owner}, imported)
+		}
+	}
+	return idx.resolveWith(f, r, imported)
+}
+
+func (idx *Index) loadModule(load func(string)) func(*file, string) *file {
+	return func(from *file, spec string) *file {
+		dep := idx.modulePath(from, spec, idx.knownModule)
+		if dep == "" {
+			return nil
+		}
+		load(dep)
+		return idx.files[dep]
+	}
+}
+
+// PythonCallers follows only bindings that can name the requested declaration.
+// Include re-exports even if the exporting module never invokes the function.
+func (idx *Index) PythonCallers(path, name string, load func(string)) []string {
+	f := idx.files[path]
+	if f == nil {
+		return nil
+	}
+	imported := idx.loadModule(load)
+	var aliases []string
+	for alias, t := range f.exports {
+		if t.module != "" && t.name == name && alias != name {
+			aliases = append(aliases, alias)
+		}
+	}
+	seen := make(map[binding]bool)
+	for _, r := range f.refs {
+		t := r.target
+		if t.name == name && t.module != "" && !seen[t] {
+			seen[t] = true
+			idx.resolveWith(f, r, imported)
+		}
+	}
+	return aliases
+}
+
+// UsesInclude selects roots of literal include/source chains. Intermediate
+// files need not mention the queried symbol at all.
+func (idx *Index) UsesInclude(path, name string) bool {
+	f := idx.files[path]
+	if f == nil || len(f.imports) == 0 {
+		return false
+	}
+	for _, r := range f.refs {
+		if r.target.module == included && lookupName(f.lang, r.target.name) == name {
+			return true
+		}
+	}
+	return false
+}

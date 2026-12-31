@@ -1,0 +1,21 @@
+{
+  "tabSize": 4,
+  "insertSpaces": true,
+  "completion": [
+    {"name":"borrowed ReadBuf parameter","file":"tokio/src/io/util/take.rs","line":99,"from":"buf.assume_init(n)","to":"buf.assu§(n)","want":"assume_init","absent":["set_limit","poll_read"]},
+    {"name":"slice returned by inferred ReadBuf","file":"tokio/src/io/util/take.rs","line":91,"from":"b.filled().as_ptr()","to":"b.filled().as_p§()","want":"as_ptr","absent":["set_filled","poll_read"]},
+    {"name":"pinned generic AsyncRead bound","file":"tokio/src/io/util/read_to_end.rs","line":87,"from":"read.poll_read(cx, &mut small_read_buf)","to":"read.poll_r§(cx, &mut small_read_buf)","want":"poll_read","absent":["poll_write","poll_fill_buf"]},
+    {"name":"imported generic buffer wrapper","file":"tokio/src/io/util/read_to_end.rs","line":114,"from":"buf.apply_read_buf(read_buf_parts)","to":"buf.apply_r§(read_buf_parts)","want":"apply_read_buf","absent":["poll_read","assume_init"]},
+    {"name":"awaited JoinSet result","file":"tokio/src/task/join_set.rs","line":383,"from":"self.join_next().await.is_some()","to":"self.join_next().is_so§()","want":"is_some","absent":["abort_all","poll_read"]},
+    {"name":"iterator on borrowed IO slices","file":"tokio/src/io/util/empty.rs","line":131,"from":"bufs.iter().map(|b| b.len()).sum()","to":"bufs.ma§(|b| b.len()).sum()","want":"map","absent":["poll_write","poll_read"]},
+    {"name":"self method with nested call","file":"tokio/src/io/read_buf.rs","line":147,"from":"self.initialize_unfilled_to(self.remaining())","to":"self.initialize_unf§(self.remaining())","want":"initialize_unfilled_to","also":["initialize_unfilled"],"absent":["apply_read_buf","set_limit"]}
+  ],
+  "format": [
+    {"name":"borrowed field type","file":"tokio/src/io/read_buf.rs","line":24,"from":"buf: &'a mut [MaybeUninit<u8>]","to":"buf :&'a mut [MaybeUninit<u8>]"},
+    {"name":"lifetime parameter and return type","file":"tokio/src/io/read_buf.rs","line":48,"from":"buf: &'a mut [MaybeUninit<u8>]) -> ReadBuf<'a>","to":"buf :&'a mut [MaybeUninit<u8>])->ReadBuf< 'a >"},
+    {"name":"initialized length assignment and addition","file":"tokio/src/io/read_buf.rs","line":162,"from":"let end = self.filled + n","to":"let end=self.filled+n"},
+    {"name":"nested buffer update","file":"tokio/src/io/read_buf.rs","line":170,"from":"            self.initialized = end;","to":"   self.initialized = end;"},
+    {"name":"pointer method with computed argument","file":"tokio/src/io/read_buf.rs","line":267,"from":".copy_from_nonoverlapping(buf.as_ptr(), amt)", "to":".copy_from_nonoverlapping(buf.as_ptr(),amt)"},
+    {"name":"nested write_bytes arguments","file":"tokio/src/io/read_buf.rs","line":168,"from":".write_bytes(0, end - self.initialized)", "to":".write_bytes(0,end-self.initialized)"}
+  ]
+}

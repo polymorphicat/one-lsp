@@ -1,0 +1,60 @@
+package lexical
+
+import (
+	"strings"
+
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+)
+
+// RustReferenceNames lists source spellings of a declaration in the currently
+// loaded modules. A file using a local alias must contain the original name in
+// its use statement. A public alias introduces a new spelling in other files,
+// so the caller repeats selection after loading the matching modules.
+func (idx *Index) RustReferenceNames(def protocol.Location) map[string]bool {
+	names := map[string]bool{}
+	related := idx.RelatedFiles(protocol.FilePath(def.URI))
+	for path, f := range idx.files {
+		if len(f.exports) == 0 || !related(path) {
+			continue
+		}
+		for key, target := range f.exports {
+			if target.module == "" {
+				if f.uri != def.URI || target.span != def.Range {
+					continue
+				}
+			} else if idx.resolve(f, ref{target: target}) != def {
+				continue
+			}
+			// Macro namespace markers and generated impl keys are internal.
+			// A generated method is spelled by its final path segment.
+			name := strings.TrimPrefix(key, macroKey)
+			if i := strings.LastIndex(name, "::"); i >= 0 {
+				name = name[i+2:]
+			}
+			names[name] = true
+		}
+	}
+	return names
+}
+
+// RustFreeFunction identifies unambiguous module-level declarations and
+// qualified imports. These already have lexical binding checks, so preparing
+// a rename need not initialize rust-src or the semantic crate graph.
+func (idx *Index) RustFreeFunction(uri string, at protocol.Position) bool {
+	f := idx.files[protocol.FilePath(uri)]
+	r, ok := f.refAt(at)
+	if !ok || r.target.module == "" && r.span != r.target.span {
+		return false
+	}
+	def := idx.resolve(f, r)
+	target := idx.files[protocol.FilePath(def.URI)]
+	if target == nil || target.partial {
+		return false
+	}
+	for _, symbol := range target.outline {
+		if symbol.span == def.Range && symbol.kind == 12 && !strings.Contains(symbol.name, "::") {
+			return target.exports[symbol.name].span == def.Range
+		}
+	}
+	return false
+}

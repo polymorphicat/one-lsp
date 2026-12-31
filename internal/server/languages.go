@@ -1,0 +1,125 @@
+package server
+
+import (
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/polymorphicat/one-lsp/internal/jvm"
+	"github.com/polymorphicat/one-lsp/internal/lexical"
+)
+
+// The source language selects a parser and controls client opt-in. The
+// family returned by language selects the shared index for navigation.
+func sourceLanguage(path string) string {
+	switch filepath.Ext(path) {
+	case ".go":
+		return "go"
+	case ".java":
+		return "java"
+	case ".scala", ".sbt":
+		return "scala"
+	case ".kt", ".kts":
+		return "kotlin"
+	}
+	if kind := jvm.BuildLanguage(path); kind != "" {
+		return kind
+	}
+	return lexical.Language(path)
+}
+
+// Discovery, on-demand traversal and snapshots must agree on file kinds.
+func language(path string) string {
+	id := sourceLanguage(path)
+	switch id {
+	case "maven", "gradle", "java", "kotlin", "scala":
+		return "jvm"
+	}
+	if id != "" && id != "go" {
+		return "lexical"
+	}
+	return id
+}
+
+func source(path string) bool { return sourceLanguage(path) != "" }
+
+// Existing stdio clients keep their original language set. Lexical
+// navigation is opt-in to avoid activating other providers by default.
+// An explicit selection also governs rescans, watcher events and open buffers.
+func (w *workspace) enabled(language string) bool {
+	if w.languages == nil {
+		return language == "go" || language == "java" || language == "kotlin"
+	}
+	return slices.Contains(w.languages, language)
+}
+
+func (w *workspace) jvmEnabled() bool {
+	return w.enabled("java") || w.enabled("kotlin") || w.enabled("scala")
+}
+
+func (w *workspace) accepts(path string) bool {
+	if id := sourceLanguage(path); id != "" {
+		if id == "maven" || id == "gradle" {
+			return w.jvmEnabled()
+		}
+		if id == "cmake" {
+			return w.enabled("c") || w.enabled("cpp")
+		}
+		return w.enabled(id) || (filepath.Ext(path) == ".h" && w.enabled("cpp"))
+	}
+	return gradleCatalog(path) && w.enabled("kotlin")
+}
+
+func cargoConfig(path string) bool {
+	return filepath.Base(path) == "Cargo.lock" || filepath.Base(path) == "Cargo.toml"
+}
+func (w *workspace) tracks(path string) bool {
+	return tsConfig(path) && (w.enabled("typescript") || w.enabled("javascript")) || cargoConfig(path) && w.enabled("rust") || w.accepts(path) || (goConfig(path) && w.enabled("go"))
+}
+
+func gradleCatalog(path string) bool {
+	return filepath.Base(path) == "libs.versions.toml" && filepath.Base(filepath.Dir(path)) == "gradle"
+}
+
+func goConfig(path string) bool {
+	switch filepath.Base(path) {
+	case "go.mod", "go.work", "go.sum", "go.work.sum":
+		return true
+	}
+	return false
+}
+func tsConfig(path string) bool {
+	base := filepath.Base(path)
+	if base == "tsconfig.json" || base == "jsconfig.json" {
+		return true
+	}
+	// Additional files can participate in extends, never in automatic
+	// project selection. Keep other JSON files outside the compiler view.
+	variant, ok := strings.CutPrefix(base, "tsconfig.")
+	if !ok {
+		return false
+	}
+	variant, ok = strings.CutSuffix(variant, ".json")
+	if !ok || variant == "" {
+		return false
+	}
+	for part := range strings.SplitSeq(variant, ".") {
+		if part == "" {
+			return false
+		}
+		for _, ch := range part {
+			if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '-' || ch == '_') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func typedSource(path string) bool {
+	switch sourceLanguage(path) {
+	case "go", "typescript", "javascript", "kotlin", "java", "scala", "c", "cpp", "csharp", "python", "php":
+		return true
+	}
+	return tsConfig(path)
+}

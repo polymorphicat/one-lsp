@@ -1,0 +1,17 @@
+{
+  "tabSize": 4,
+  "insertSpaces": false,
+  "completion": [
+    {"name":"generic contextual object key","file":"src/vs/base/common/paging.ts","line":33,"from":"promiseIndexes","to":"promiseI§","want":"promiseIndexes","absent":["firstPage","pageSize"]},
+    {"name":"named import via JS specifier","file":"src/vs/base/common/paging.ts","line":7,"from":"CancellationTokenSource","to":"CancellationTokenS§","want":"CancellationTokenSource","absent":["CancellationError","getPage"]},
+    {"name":"imported token through narrowed field","file":"src/vs/base/common/paging.ts","line":129,"from":"page.cts.cancel()","to":"page.cts.can§()","want":"cancel","typing":true,"absent":["getPage","isResolved"]},
+    {"name":"nested generic set","file":"src/vs/base/common/paging.ts","line":126,"from":"page.promiseIndexes.delete(index)","to":"page.promiseIndexes.del§(index)","want":"delete","typing":true,"absent":["filter","splice"]},
+    {"name":"generic linked-list node chain","file":"src/vs/base/common/linkedList.ts","line":113,"from":"node.next.prev","to":"node.next.pr§","want":"prev","typing":true,"absent":["_first","_remove"]}
+  ],
+  "format": [
+    {"name":"method argument list","file":"src/vs/base/common/paging.ts","line":107,"from":"getPage(pageIndex, page.cts.token)","to":"getPage( pageIndex ,page.cts.token )"},
+    {"name":"nested if indent","file":"src/vs/base/common/paging.ts","line":102,"from":"\t\t\treturn Promise.resolve","to":"\treturn Promise.resolve"},
+    {"name":"remainder assignment","file":"src/vs/base/common/paging.ts","line":98,"from":"indexInPage = index % this.pager","to":"indexInPage=index%this.pager"},
+    {"name":"conditional guard spacing","file":"src/vs/base/common/paging.ts","line":101,"from":"if (page.isResolved) {","to":"if(page.isResolved){"}
+  ]
+}

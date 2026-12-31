@@ -1,0 +1,52 @@
+{
+  "flask": {
+    "revision": "49943b5a94413a530761350f04e896f76e8d620e",
+    "count": 9,
+    "sha256": "778d29a5a2de2b5581fe283a6dbae1fb19316ccc18ddbf4fad32aa9a8708588f"
+  },
+  "Dapper": {
+    "revision": "a0407f36ec3feaeee5619b8aab4db7407646618e",
+    "count": 7,
+    "sha256": "12a4eeafbe7d410a36ee902d56d2a17280c56553741cb894841ab35484c09faf"
+  },
+  "monolog": {
+    "revision": "b68d165f6e9fe355967ea5d59da48cb0985b25bd",
+    "count": 91,
+    "sha256": "67b1487dd17e49bc895b7da03c91f624031297de340407a825565d1caee69381"
+  },
+  "bats-core": {
+    "revision": "76427d91811320feb57b36edb6107ef6791af692",
+    "count": 1,
+    "sha256": "ffba772c43fdd8390f65263405c13aa4c5b4ae2079a040b9a3ad0f26348a5eeb"
+  },
+  "c": {
+    "revision": "75a2079d5c28debb2eaa848ca9430f1fe0d7844c",
+    "count": 12,
+    "sha256": "fb1353d827332de3ee17c68ce8ae45d4c9a9f0e759367c2feed0fd24f8b1f2c0"
+  },
+  "cpp": {
+    "revision": "d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b",
+    "count": 10,
+    "sha256": "6d0f2efd3581c7f9a7656a83d5e481a001caa71ec7e19a4a3c925fd90aea3cbe"
+  },
+  "sync": {
+    "revision": "556820ff84030b37e74e11b86b7733f5795770ea",
+    "count": 2,
+    "sha256": "ab0b3429fd8f70827acf6638e05543f1504ecdc1674dd66e9af55565ae925e74"
+  },
+  "go": {
+    "revision": "70d3cc986aa8221cd1dfb1121852688902d3bf53",
+    "count": 17,
+    "sha256": "5d1dfc51ca8358e6e8cf3da17102bc4e2647e6ed75e401dfc34bff8addf3e694"
+  },
+  "scala": {
+    "revision": "3f6bdaeafde17d790023cc3f299b81eaaf876ca3",
+    "count": 179,
+    "sha256": "f87050681905b30305f379552bfcbc6bab7a2a7233bf3b01110dd1f8b1566bcb"
+  },
+  "parsers": {
+    "revision": "1a1b2c0e79cb20039c03d08da07c851bc65f81de",
+    "count": 16,
+    "sha256": "283dbc9f49b03729bbbf760dc328bed40effba5d1e92b6885d23beda0ca02d6f"
+  }
+}

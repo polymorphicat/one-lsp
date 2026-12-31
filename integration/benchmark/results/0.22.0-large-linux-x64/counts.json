@@ -1,0 +1,34 @@
+{
+  "ts": {
+    "files": 5121,
+    "newlines": 1484362
+  },
+  "js": {
+    "files": 7325,
+    "newlines": 225213
+  },
+  "java": {
+    "files": 4969,
+    "newlines": 1132010
+  },
+  "kt": {
+    "files": 2058,
+    "newlines": 208886
+  },
+  "rs": {
+    "files": 733,
+    "newlines": 162607
+  },
+  "c": {
+    "files": 883,
+    "newlines": 269560
+  },
+  "cpp": {
+    "files": 819,
+    "newlines": 262450
+  },
+  "go": {
+    "files": 15208,
+    "newlines": 4514914
+  }
+}

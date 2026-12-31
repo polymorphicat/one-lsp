@@ -1,0 +1,48 @@
+package server
+
+import (
+	"context"
+	"path/filepath"
+
+	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+)
+
+type memberResult struct {
+	sites    []protocol.Location
+	resolved bool
+}
+
+// Plain and coverage requests must use identical bindings and revision checks.
+// A handled empty result is significant (for example an ambiguous overload).
+func (s *snapshot) memberLocations(ctx context.Context, method, uri string, p params) (*memberResult, *rpcError) {
+	path := filePath(uri)
+	var result *memberResult
+	var v *typeView
+	switch sourceLanguage(path) {
+	case "typescript":
+		v = s.typeView(ctx)
+		r, ok := v.tsMember(uri, tsbridge.MemberQuery{Method: method, At: tsbridge.Position(p.Position), IncludeDeclaration: p.Context.IncludeDeclaration})
+		if ok {
+			result = &memberResult{sites: tsSites(r), resolved: true}
+		}
+	case "cpp", "c":
+		if sourceLanguage(path) == "c" && filepath.Ext(path) != ".h" {
+			return nil, nil
+		}
+		v = s.typeView(ctx)
+		r, ok := s.syntax.CPPQuery(ctx, uri, p.Position, method, p.Context.IncludeDeclaration, v.read)
+		if ok {
+			result = &memberResult{sites: r.Locations, resolved: r.Resolved}
+		}
+	default:
+		return nil, nil
+	}
+	if ctx.Err() != nil {
+		return nil, requestCancelled()
+	}
+	if v.invalid && s.blobs != nil {
+		return nil, versionUnavailable()
+	}
+	return result, nil
+}

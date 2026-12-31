@@ -1,0 +1,22 @@
+{
+  "ts": {
+    "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+    "count": 79,
+    "sha256": "d1d211db2ecea3a315549a2e73ca3ffdedeb466eef19f1bf53430e77bb80e08c"
+  },
+  "java": {
+    "revision": "84caaa6e9da06435411510a81fa321d4f99c351f",
+    "count": 53,
+    "sha256": "63efec024b54d0bc6e89c80ac5758699fc610afcbcea98fb2278dc309e9fa03b"
+  },
+  "js": {
+    "revision": "3612d36e44bda5644dc3b353e2cade7fe442ba59",
+    "count": 69,
+    "sha256": "aece07404a07690be72886b0cea8a2ceacc38c5fc5711d936abbbf50385785cf"
+  },
+  "kt": {
+    "revision": "7b5e3138f10d6353ec589fd5fa643bcd23df9c6a",
+    "count": 37,
+    "sha256": "bea89019f42b9aa11b0835fca1af90c684c6a086d22d17dc106ca2e91da06cc4"
+  }
+}

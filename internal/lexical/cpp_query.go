@@ -1,0 +1,287 @@
+package lexical
+
+import (
+	"context"
+	"errors"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
+	ts "github.com/tree-sitter/go-tree-sitter"
+)
+
+// CPPResult is shared by workspace and snapshot readers. An unresolved
+// overload is a handled empty result, not permission to pick the last one.
+type CPPResult struct {
+	Locations []protocol.Location
+	Resolved  bool
+	Hover     *protocol.Hover
+}
+
+// Method names in field expressions have no ordinary lexical binding.
+// Declarator-only edits would omit the override and its typed callers.
+func cppMemberDeclaration(src []byte, offset int) bool {
+	isMethod := false
+	syntax.AtNode(src, Grammar("unit.cpp"), offset, func(id *ts.Node) {
+		isMethod = id.Kind() == "field_identifier" && id.Parent() != nil && id.Parent().Kind() == "function_declarator"
+	})
+	return isMethod
+}
+
+func (idx *Index) CPPMember(path string, at protocol.Position) bool {
+	if !cppSource(path) {
+		return false
+	}
+	f := idx.files[path]
+	_, ok := f.refAt(at)
+	return f != nil && !ok
+}
+
+// A bare name with several declarations needs the exact argument types.
+// Ordinary single-declaration jumps stay on the existing index.
+func (idx *Index) cppOverload(f *file, at protocol.Position) bool {
+	r, ok := f.refAt(at)
+	if !ok {
+		return false
+	}
+	switch r.target.module {
+	case included:
+		for _, h := range (nativeLookup{Index: idx}).headers(f) {
+			if h.exports[r.target.name].module == ambiguous {
+				return true
+			}
+		}
+	case "":
+		for _, sym := range f.outline {
+			if sym.kind == 12 && sym.span == r.target.span && f.exports[sym.name].module == ambiguous {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (idx *Index) CPPNeedsCallers(path string, at protocol.Position) bool {
+	f := idx.files[path]
+	if !cppSource(path) || f == nil {
+		return false
+	}
+	if idx.cppOverload(f, at) {
+		return true
+	}
+	r, ok := f.refAt(at)
+	if !ok {
+		return true
+	}
+	// C++ member declarations aren't exported as free functions.
+	if r.target.module == "" && r.span == r.target.span {
+		return !slices.ContainsFunc(f.outline, func(s symbol) bool { return s.span == r.span })
+	}
+	return false
+}
+
+func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position, method string, include bool, read func(string) []byte) (CPPResult, bool) {
+	path := protocol.FilePath(uri)
+	out := CPPResult{Locations: []protocol.Location{}}
+	f := idx.files[path]
+	if !cppSource(path) || f == nil || f.partial {
+		return out, false
+	}
+	switch method {
+	case "textDocument/definition", "textDocument/references", "textDocument/implementation", "textDocument/hover":
+	default:
+		return out, false
+	}
+	overloaded := idx.cppOverload(f, at)
+	switch method {
+	case "textDocument/definition":
+		if !overloaded && !idx.CPPMember(path, at) {
+			return out, false
+		}
+	case "textDocument/references":
+		if !idx.CPPNeedsCallers(path, at) {
+			return out, false
+		}
+	}
+	v := newCPPView(ctx, idx, read)
+	defer v.close()
+	s := v.scope(f)
+	if v.incomplete {
+		return out, overloaded
+	}
+	fn, span, hover := s.at(at)
+	if method == "textDocument/hover" && hover != "" && (fn == nil || overloaded || fn.owner != "" || fn.parameter != "") {
+		out.Hover = &protocol.Hover{Contents: hover, Range: span}
+		return out, true
+	}
+	if fn == nil || !overloaded && fn.owner == "" {
+		return out, overloaded
+	}
+	out.Resolved = true
+	switch method {
+	case "textDocument/definition":
+		out.Locations = append(out.Locations, fn.loc)
+	case "textDocument/references":
+		out.Locations = v.related(fn, false, include, "")
+	case "textDocument/implementation":
+		if fn.virtual {
+			out.Locations = v.related(fn, true, false, "")
+		}
+	}
+	if v.incomplete {
+		return CPPResult{Locations: []protocol.Location{}}, true
+	}
+	return out, true
+}
+
+// Only a translation unit that reaches this declaration can refer to it.
+// A same-named function from an unrelated header must remain independent.
+func (v *cppView) related(target *cppFunction, implementations, include bool, next string) []protocol.Location {
+	path := protocol.FilePath(target.loc.URI)
+	dst := v.files[path]
+	related := v.RelatedFiles(path)
+	out := []protocol.Location{}
+	if include {
+		out = append(out, target.loc)
+	}
+	parents := map[*file][]*file{}
+	budget := 65536
+	for path, f := range v.files {
+		if !related(path) {
+			continue
+		}
+		budget -= 1 + len(f.imports)
+		if budget < 0 || v.ctx != nil && v.ctx.Err() != nil {
+			v.incomplete = true
+			return nil
+		}
+		for _, dep := range v.includes(f) {
+			parents[dep] = append(parents[dep], f)
+		}
+	}
+	queue := []*file{dst}
+	seen := map[*file]bool{dst: true}
+	for i := 0; i < len(queue); i++ {
+		f := queue[i]
+		for _, parent := range parents[f] {
+			if !seen[parent] {
+				seen[parent] = true
+				queue = append(queue, parent)
+			}
+		}
+		s := v.scope(f)
+		if v.incomplete {
+			return nil
+		}
+		if implementations {
+			for _, fn := range s.local.funcs[target.name] {
+				if s.overrides(fn, target) {
+					out = append(out, fn.loc)
+				}
+			}
+			continue
+		}
+		hits, safe := s.callers(target, next)
+		if next != "" && !safe {
+			v.incomplete = true
+			return nil
+		}
+		out = append(out, hits...)
+	}
+	slices.SortFunc(out, func(a, b protocol.Location) int {
+		if order := strings.Compare(a.URI, b.URI); order != 0 {
+			return order
+		}
+		return protocol.Compare(a.Range.Start, b.Range.Start)
+	})
+	return slices.Compact(out)
+}
+
+func (s cppScope) callers(target *cppFunction, next string) ([]protocol.Location, bool) {
+	u := s.local
+	var out []protocol.Location
+	safe := true
+	// Count only proven declarations and direct calls. Function pointers,
+	// dependent calls and unexpanded macro text cannot be edited safely.
+	accounted := 0
+	for _, fn := range u.funcs[target.name] {
+		accounted++
+		if fn != target && fn.owner == target.owner && slices.Equal(fn.types, target.types) {
+			safe = false
+		}
+	}
+	for _, m := range u.macros {
+		if m.target == target.name {
+			accounted++
+		}
+	}
+	for _, n := range u.calls {
+		c := s.call(n, 0)
+		if c.name != target.name || c.owner != target.owner {
+			continue
+		}
+		fn, _ := s.resolve(c)
+		if fn == nil {
+			safe = false
+			continue
+		}
+		if c.expansion == "" {
+			accounted++
+		}
+		if fn == target {
+			if c.expansion != "" {
+				safe = false
+			}
+			out = append(out, protocol.Location{URI: u.uri, Range: u.span(c.id)})
+		}
+	}
+	if next != "" {
+		if len(next) > 256 || len(target.name) > 256 || cppIdentifier.FindString(next) != next || cppIdentifier.FindString(target.name) != target.name {
+			return nil, false
+		}
+		word := func(name string) *regexp.Regexp { return regexp.MustCompile(`\b` + regexp.QuoteMeta(name) + `\b`) }
+		if word(next).Match(u.src) || len(word(target.name).FindAllIndex(u.src, accounted+1)) != accounted {
+			safe = false
+		}
+	}
+	return out, safe
+}
+
+func (idx *Index) cppRename(ctx context.Context, f *file, at protocol.Position, next string, read func(string) (string, error)) (string, protocol.Range, []protocol.Location, error) {
+	fail := func() (string, protocol.Range, []protocol.Location, error) {
+		return "", protocol.Range{}, nil, errors.New("cannot verify C++ overload and all callers")
+	}
+	v := newCPPView(ctx, idx, func(path string) []byte {
+		text, err := read(protocol.FileURI(path))
+		if err != nil {
+			return nil
+		}
+		return []byte(text)
+	})
+	defer v.close()
+	s := v.scope(f)
+	if v.incomplete {
+		return fail()
+	}
+	fn, span, _ := s.at(at)
+	if fn == nil || fn.owner != "" || fn.parameter != "" || len(s.functions("", fn.name)) < 2 {
+		return fail()
+	}
+	if next == "" {
+		return fn.name, span, nil, nil
+	}
+	if next == fn.name {
+		return fn.name, span, []protocol.Location{{URI: f.uri, Range: span}}, nil
+	}
+	refs := v.related(fn, false, true, next)
+	if v.incomplete || len(refs) < 2 {
+		return fail()
+	}
+	plan := renamePlan{overload: true, old: fn.name, next: next, defs: []protocol.Location{fn.loc}}
+	if err := plan.verifyRefs(ctx, idx, read, refs); err != nil {
+		return "", protocol.Range{}, nil, err
+	}
+	return fn.name, span, plan.sites, nil
+}
