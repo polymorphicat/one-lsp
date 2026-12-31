@@ -377,6 +377,9 @@ func (p *typePass) check(n *node) {
 		return
 	case "if_statement", "if_expression", "while_statement", "do_statement", "do_while_statement":
 		expected = "Boolean"
+		if !p.kotlin && !p.scala {
+			expected = "boolean"
+		}
 		code = "condition"
 		value = n.ChildByFieldName("condition")
 	case "val_definition", "var_definition":
@@ -409,8 +412,12 @@ func (p *typePass) check(n *node) {
 		if !childToken(n, "=") {
 			return
 		}
-		expected = p.actual(n.ChildByFieldName("left"), 0)
+		left := n.ChildByFieldName("left")
 		value = n.ChildByFieldName("right")
+		if !p.kotlin && !p.scala && p.javaReassignment(left, value) {
+			return
+		}
+		expected = p.actual(left, 0)
 		// A simplified reference type no longer carries nullability.
 		if p.actual(value, 0) == "null" {
 			return
@@ -426,7 +433,7 @@ func (p *typePass) check(n *node) {
 				return
 			}
 			if parent.Kind() == "method_declaration" {
-				expected = p.text(parent.ChildByFieldName("type"))
+				expected = p.text(parent.ChildByFieldName("type")) + p.javaDimensions(parent)
 				break
 			}
 			if parent.Kind() == "function_declaration" {

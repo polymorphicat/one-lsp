@@ -55,7 +55,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 	} else if id == "scala" {
 		ns = "scala-v4:" // transparent type aliases and enclosing package clauses
 	} else if strings.HasSuffix(path, ".java") {
-		ns = "java-v9:" // Java type parameters and generic bases
+		ns = "java-v10:" // Java array dimensions after declarators
 	} else if strings.HasSuffix(path, ".go") {
 		ns = "go-v1:" + runtime.Version() + ":"
 	} else if language(path) == "lexical" {

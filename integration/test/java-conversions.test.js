@@ -48,3 +48,45 @@ for (const indexMode of ['onDemand', 'preload']) {
     await l.stop();
   });
 }
+
+// Opt-in cross-check using a local JDK. Generate each numeric conversion in
+// invocation, initialization and reassignment contexts. Match diagnostics by
+// source line because javac anchors some errors on the method name.
+test('Java numeric conversions agree with javac', {
+  skip: process.env.ONE_LSP_TEST_JAVAC !== '1', timeout: 60000,
+}, async t => {
+  const {spawnSync} = require('node:child_process');
+  const types = [
+    'byte', 'short', 'char', 'int', 'long', 'float', 'double',
+    'Byte', 'Short', 'Character', 'Integer', 'Long', 'Float', 'Double',
+  ];
+  const files = {};
+  for (const [i, from] of types.entries()) {
+    const name = 'Conversion' + i;
+    const lines = [
+      'class ' + name + ' {',
+      ...types.map((to, n) => 'static void send' + n + '(' + to + ' value) {}'),
+      'void test(' + from + ' source) {',
+    ];
+    for (const [j, to] of types.entries()) {
+      lines.push('send' + j + '(source);', to + ' temp' + j + ' = source;', 'temp' + j + ' = source;');
+    }
+    files[name + '.java'] = [...lines, '}}'].join('\n');
+  }
+  const l = await fixture(t, files, {languages:['java'], indexMode:'preload'});
+  const javac = spawnSync('javac', ['-Xmaxerrs', '900', '-proc:none', '-XDrawDiagnostics', ...Object.keys(files)], {
+    cwd: l.root, timeout: 30000, encoding: 'utf8',
+  });
+  assert.ifError(javac.error);
+  assert.equal(javac.status, 1);
+  const expected = Array.from(javac.stderr.matchAll(/^(\w+\.java):(\d+):\d+: compiler\.err/gm),
+    ([, file, line]) => file + ':' + line);
+  assert.equal(expected.length, 390);
+  const actual = [];
+  for (const file of Object.keys(files)) {
+    await l.open(file);
+    for (const d of (await l.diag(file)).items) actual.push(file + ':' + (d.range.start.line + 1));
+  }
+  assert.deepEqual(actual.sort(), expected.sort());
+  await l.stop();
+});

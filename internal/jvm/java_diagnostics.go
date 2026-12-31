@@ -122,3 +122,26 @@ func (p *typePass) javaMethodResult(n *node, s *symbol, depth int) string {
 	}
 	return result
 }
+
+// Resolve the original Java declaration before normalization erases the
+// primitive/boxed distinction. Leave inferred and cross-language targets to
+// the shared, conservative assignment check.
+func (p *typePass) javaReassignment(left, right *node) bool {
+	r := p.expression(left)
+	if r == nil || right == nil {
+		return false
+	}
+	hits := p.idx.resolve(p.file, r, 0)
+	if len(hits) != 1 {
+		return false
+	}
+	s := hits[0]
+	if s.file.kotlin || s.file.scala || s.file.archive != "" ||
+		(s.kind != variable && s.kind != field) || p.javaDeclaredScalar(s, s.typ) == "" {
+		return false
+	}
+	if got := p.actual(right, 0); p.javaMismatch(s.typ, got, right) {
+		p.report("assignment", s.typ, got, right)
+	}
+	return true
+}

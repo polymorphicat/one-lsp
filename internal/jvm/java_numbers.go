@@ -72,6 +72,13 @@ func (p *typePass) javaOutOfRange(n *node, low, high int32) bool {
 			n = n.ChildByFieldName("operand")
 		case "method_invocation":
 			return true
+		case "identifier", "field_access":
+			// A mutable source variable cannot be a constant expression.
+			if r := p.expression(n); r != nil {
+				hits := p.idx.resolve(p.file, r, 0)
+				return len(hits) == 1 && !hits[0].file.kotlin && !hits[0].file.scala && hits[0].mutable
+			}
+			return false
 		case "binary_integer_literal", "decimal_integer_literal", "hex_integer_literal", "octal_integer_literal":
 			number, err := strconv.ParseUint(strings.ReplaceAll(p.text(n), "_", ""), 0, 32)
 			// Hex, octal and binary int literals encode a signed bit pattern.
