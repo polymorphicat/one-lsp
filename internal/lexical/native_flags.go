@@ -105,7 +105,12 @@ func (idx *Index) configuredInclude(root, name string, known func(string) bool) 
 			dir = filepath.Join(root, dir)
 		}
 		path := filepath.Join(dir, name)
-		if rel, err := filepath.Rel(root, path); err == nil && filepath.IsLocal(rel) && known(path) {
+		if rel, err := filepath.Rel(root, path); err != nil || !filepath.IsLocal(rel) {
+			// An unindexed earlier search directory can shadow any later
+			// match. Do not silently redirect to an unrelated local file.
+			return ""
+		}
+		if known(path) {
 			return path
 		}
 	}

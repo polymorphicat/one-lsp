@@ -126,7 +126,7 @@ func (b *builder) nativeMacro(n *ts.Node) {
 			}
 		}
 	}
-	if b.c != nil && b.exports[key].module == "" && unknownNativeCondition(n, b.src, nil) {
+	if b.unknownC && b.exports[key].module == "" {
 		b.exports[key] = binding{module: conditionalMacro, name: key}
 	}
 	b.top.put(key, b.exports[key])
@@ -170,19 +170,21 @@ func (idx nativeLookup) headers(start *file) []*file {
 	return idx.headersThrough(start, len(start.imports))
 }
 func (idx nativeLookup) headersThrough(start *file, count int) []*file {
+	return idx.walkHeaders(start, count, false)
+}
+
+// Possible paths can create conflicts. A unique target must also be
+// reachable through a chain of definitely selected includes.
+func (idx nativeLookup) walkHeaders(start *file, count int, definite bool) []*file {
 	seen := map[*file]bool{start: true}
 	files := []*file{start}
 	for i := 0; i < len(files); i++ {
-		var deps []*file
-		if i == 0 && count < len(start.imports) {
-			for _, spec := range start.imports[:count] {
-				if dep := idx.imported(start, spec); dep != nil {
-					deps = append(deps, dep)
-				}
-			}
-		} else {
-			deps = idx.includes(files[i])
+		current := files[i]
+		limit := len(current.imports)
+		if i == 0 {
+			limit = count
 		}
+		deps := idx.selectedIncludes(current, limit, definite)
 		for _, h := range deps {
 			if !seen[h] {
 				files = append(files, h)
@@ -191,6 +193,32 @@ func (idx nativeLookup) headersThrough(start *file, count int) []*file {
 		}
 	}
 	return files
+}
+
+func (idx nativeLookup) selectedIncludes(f *file, limit int, definite bool) []*file {
+	filter := definite && hasOptionalInclude(f)
+	if !filter && limit == len(f.imports) {
+		return idx.includes(f)
+	}
+	var deps []*file
+	for i, spec := range f.imports[:limit] {
+		if filter {
+			if _, unknown := slices.BinarySearch(f.c.optional, i); unknown {
+				continue
+			}
+		}
+		if h := idx.imported(f, spec); h != nil {
+			deps = append(deps, h)
+		}
+	}
+	return deps
+}
+
+func (idx nativeLookup) definiteHeader(f, target *file, count int, headers []*file) bool {
+	if f.c == nil || !slices.ContainsFunc(headers, hasOptionalInclude) {
+		return true
+	}
+	return slices.Contains(idx.walkHeaders(f, count, true), target)
 }
 
 func (idx nativeLookup) namespaceAt(f *file, line uint32) string {
@@ -236,7 +264,8 @@ func (idx nativeLookup) nativeDefinitions(f *file, t binding, visible int) []pro
 		return nil
 	}
 	var out []protocol.Location
-	for _, h := range idx.headersThrough(f, visible)[1:] {
+	headers := idx.headersThrough(f, visible)
+	for _, h := range headers[1:] {
 		name := t.name
 		for {
 			if found, ok := nativeExport(f, h, name); ok {
@@ -264,8 +293,13 @@ func (idx nativeLookup) nativeDefinitions(f *file, t binding, visible int) []pro
 			name = rest
 		}
 	}
+	if f.c != nil && len(out) > 0 && !idx.definiteHeader(f, idx.files[protocol.FilePath(out[0].URI)], visible, headers) {
+		return nil
+	}
 	return out
 }
+
+func hasOptionalInclude(f *file) bool { return f.c != nil && len(f.c.optional) > 0 }
 
 // Resolve all exported spellings once per reverse query. A typedef may
 // name the same field as a tag, while a conditional macro has several arms.

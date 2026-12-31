@@ -204,14 +204,28 @@ const (
 // Ordinary include guards protect a header from a second expansion.
 // A different #ifndef can instead hide a declaration at build time.
 func headerGuard(n *ts.Node, src []byte) bool {
-	if n.Kind() != "preproc_ifdef" || n.ChildByFieldName("alternative") != nil || n.Child(0) == nil || !strings.HasSuffix(n.Child(0).Utf8Text(src), "ifndef") {
+	if n.ChildByFieldName("alternative") != nil {
 		return false
 	}
-	id := n.ChildByFieldName("name")
+	condition := n.ChildByFieldName("name")
+	id := condition
+	if n.Kind() == "preproc_if" {
+		condition = n.ChildByFieldName("condition")
+		if condition == nil || condition.Kind() != "unary_expression" || condition.Child(0) == nil || condition.Child(0).Kind() != "!" {
+			return false
+		}
+		arg := condition.ChildByFieldName("argument")
+		if arg == nil || arg.Kind() != "preproc_defined" || arg.NamedChildCount() != 1 {
+			return false
+		}
+		id = arg.NamedChild(0)
+	} else if n.Child(0) == nil || !strings.HasSuffix(n.Child(0).Utf8Text(src), "ifndef") {
+		return false
+	}
 	if id == nil {
 		return false
 	}
-	next := id.NextNamedSibling()
+	next := condition.NextNamedSibling()
 	for next != nil && next.Kind() == "comment" {
 		next = next.NextNamedSibling()
 	}

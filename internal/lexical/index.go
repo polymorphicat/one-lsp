@@ -213,6 +213,7 @@ type builder struct {
 	pyExits     int
 	pyPaths     map[protocol.Range]pyPath
 	cReceivers  map[protocol.Range]string
+	unknownC    bool
 	guard       *renameGuard
 	cmakeTarget string
 	targetDirs  []string
@@ -361,6 +362,16 @@ func (b *builder) use(n *ts.Node, s *scope, name, member string) {
 // Keep the scopes for completion. C binds as we walk: a later declaration
 // cannot shadow a use earlier in the block, even within the same statement.
 func (b *builder) recordUse(u use) {
+	if b.unknownC {
+		name := u.name
+		if u.member != "" {
+			name = u.member
+		} else if _, tag, ok := strings.Cut(name, "."); ok {
+			name = tag
+		}
+		b.c.pending = append(b.c.pending, name)
+		return
+	}
 	b.uses = append(b.uses, u)
 	if b.c != nil {
 		if target, ok := b.bind(u); ok {

@@ -38,6 +38,13 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 	}
 	nodeKind := n.Kind()
 	switch nodeKind {
+	case "preproc_if", "preproc_ifdef":
+		// Known branches were already flattened by parseTree. Remaining
+		// conditional references cannot safely drive navigation or edits.
+		if b.c != nil && !b.unknownC && !headerGuard(n, b.src) {
+			b.unknownC = true
+			defer func() { b.unknownC = false }()
+		}
 	case "template_declaration":
 		s = &scope{parent: s, template: true}
 	case "type_parameter_declaration", "variadic_type_parameter_declaration":
@@ -109,10 +116,6 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 				}
 			}
 			b.define(id, decl, kind, exp)
-			if b.c != nil && decl == b.top && exp != "" && unknownNativeCondition(n, b.src, nil) {
-				b.exports[exp] = binding{module: ambiguous}
-				decl.put(exp, b.exports[exp])
-			}
 			if ns != "" && exp != "" {
 				b.top.put(exp, b.exports[exp])
 			}

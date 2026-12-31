@@ -129,6 +129,10 @@ func (b *builder) scan(root *ts.Node) {
 		b.python(root, b.top)
 	case "c", "cpp":
 		b.native(root, b.top, "")
+		if b.c != nil && len(b.c.pending) > 1 {
+			slices.Sort(b.c.pending)
+			b.c.pending = slices.Compact(b.c.pending)
+		}
 		if b.c != nil && len(b.c.untyped) > 1 {
 			slices.Sort(b.c.untyped)
 			b.c.untyped = slices.Compact(b.c.untyped)
@@ -172,8 +176,13 @@ func (b *builder) define(n *ts.Node, s *scope, kind int, export string) {
 func (b *builder) defineKey(n *ts.Node, s *scope, kind int, key, export string) {
 	name := b.text(n)
 	target := binding{span: b.span(n)}
+	if b.unknownC && kind != 14 {
+		target.module = ambiguous
+		b.c.pending = append(b.c.pending, name)
+	} else {
+		b.reference(n, target)
+	}
 	b.declareBinding(s, key, target.span, target)
-	b.reference(n, target)
 	if s == b.top {
 		b.outline = append(b.outline, symbol{name, kind, target.span})
 	} else if export != "" {
@@ -194,10 +203,15 @@ func (b *builder) module(n *ts.Node, spec string) {
 		return
 	}
 	if b.c != nil {
+		if b.unknownC {
+			b.c.optional = append(b.c.optional, len(b.file.imports))
+		}
 		b.c.includeLines = append(b.c.includeLines, uint32(n.StartPosition().Row))
 	}
 	b.file.imports = append(b.file.imports, spec)
-	b.reference(n, binding{module: spec})
+	if !b.unknownC {
+		b.reference(n, binding{module: spec})
+	}
 }
 
 func (b *builder) alias(s *scope, id, original *ts.Node, to binding) {

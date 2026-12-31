@@ -77,6 +77,7 @@ func TestNativeIncludePriority(t *testing.T) {
 		{"<api.h>", []string{"-Iright", "-Ileft"}, "right/api.h"},
 		{"<api.h>", []string{"-I", "left", "-Iright"}, "left/api.h"},
 		{"<api.h>", []string{"-I../elsewhere"}, ""},
+		{"<api.h>", []string{"-I../elsewhere", "-Iright"}, ""},
 		{"<api.h>", []string{"-Iabsent"}, ""},
 		{"<api.h>", []string{"-std=c17"}, "include/api.h"},
 	} {
@@ -117,6 +118,51 @@ func TestNativeFlagInputs(t *testing.T) {
 		}
 		if idx.NativeCacheKey("x.ts", raw) != raw || (idx.NativeCacheKey("x.h", raw) != raw) != (flags[0] == "-DF=1") {
 			t.Errorf("wrong cache scope for %v", flags)
+		}
+	}
+}
+
+func TestCUnresolvedBranchesDoNotBind(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		want       bool
+	}{
+		{"uncertain call", "#include \"api.h\"\n#ifdef ENABLED\nint run(void){ return $pick(0); }\n#endif", false},
+		{"uncertain include", "#ifdef ENABLED\n#include \"api.h\"\n#endif\nint run(void){ return $pick(0); }", false},
+		{"alternate include", "#ifdef ENABLED\n#include \"api.h\"\n#else\n#include \"other.h\"\n#endif\nint run(void){ return $pick(0); }", false},
+		{"optional and definite path", "#ifdef ENABLED\n#include \"api.h\"\n#endif\n#include \"wrapper.h\"\nint run(void){ return $pick(0); }", true},
+		{"unrelated uncertain include", "#ifdef ENABLED\n#include \"other.h\"\n#endif\n#include \"api.h\"\nint run(void){ return $pick(0); }", true},
+		{"conditional field", "#include \"api.h\"\nint run(struct Item x){ return x.$field; }", false},
+		{"conditional local", "#include \"api.h\"\nint run(void){\n#ifdef ENABLED\nint pick=1;\n#endif\nreturn $pick(0); }", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const root = "file:///src/"
+			files := map[string]string{
+				root + "api.h":     "#if !defined(INC_API_H)\n#define INC_API_H\nint pick(int);\nstruct Item {\n#ifdef ENABLED\nint field;\n#endif\nint other;\n};\n#endif\n",
+				root + "wrapper.h": "#include \"api.h\"\n",
+				root + "other.h":   "int other(void);\n",
+				root + "entry.c":   strings.Replace(tc.body, "$", "", 1) + "\n",
+			}
+			for _, cached := range []bool{false, true} {
+				idx := namespaceProject(t, files, cached)
+				got := idx.Definition(root+"entry.c", renamePosition(strings.Split(tc.body, "$")[0]))
+				if tc.want && (len(got) != 1 || got[0].URI != root+"api.h") || !tc.want && len(got) > 0 {
+					t.Errorf("cached=%v unexpected targets %v", cached, got)
+				}
+			}
+		})
+	}
+}
+
+func TestCUnresolvedCallBlocksPartialRename(t *testing.T) {
+
+	const root = "file:///src/"
+	files := map[string]string{root + "api.h": "int pick(void);\n", root + "main.c": "#include \"api.h\"\n#ifdef FEATURE\nint result(void) { return pick(); }\n#endif\n"}
+	read := func(uri string) (string, error) { return files[uri], nil }
+	for _, cached := range []bool{false, true} {
+		idx := namespaceProject(t, files, cached)
+		if _, _, edits, err := idx.RenameSites(t.Context(), root+"api.h", protocol.Position{Character: 4}, "choose", read); err == nil {
+			t.Errorf("cached=%v ambiguous application renamed %v", cached, edits)
 		}
 	}
 }

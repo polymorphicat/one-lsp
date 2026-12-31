@@ -2,6 +2,7 @@ package lexical
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/footprint"
@@ -15,6 +16,8 @@ import (
 type cFile struct {
 	opaqueInclude bool
 	includeLines  []uint32
+	optional      []int    // positions of includes under unknown preprocessor conditions
+	pending       []string // names that cannot be safely renamed under this profile
 	heads         map[string]cHead
 	untyped       []string
 }
@@ -25,7 +28,7 @@ type cHead struct {
 }
 
 func (c *cFile) size() uint64 {
-	n := footprint.Size[cFile]() + footprint.Slice(c.includeLines) + footprint.Entries(c.heads) + footprint.Strings(c.untyped)
+	n := footprint.Size[cFile]() + footprint.Slice(c.includeLines) + footprint.Slice(c.optional) + footprint.Strings(c.pending) + footprint.Entries(c.heads) + footprint.Strings(c.untyped)
 	for name, head := range c.heads {
 		n += uint64(len(name) + len(head.types))
 	}
@@ -35,6 +38,11 @@ func (c *cFile) size() uint64 {
 func (c *cFile) save(e *indexcache.Encoder) {
 	e.Strings(c.untyped)
 	e.Bool(c.opaqueInclude)
+	e.Strings(c.pending)
+	e.Count(len(c.optional))
+	for _, i := range c.optional {
+		e.Int(i)
+	}
 	e.Count(len(c.includeLines))
 	for _, line := range c.includeLines {
 		e.Int(int(line))
@@ -50,6 +58,10 @@ func (c *cFile) save(e *indexcache.Encoder) {
 
 func restoreC(d *indexcache.Decoder) *cFile {
 	c := &cFile{untyped: d.Strings(), opaqueInclude: d.Bool(), heads: map[string]cHead{}}
+	c.pending = d.Strings()
+	for range d.Count(1) {
+		c.optional = append(c.optional, d.Int())
+	}
 	for range d.Count(1) {
 		c.includeLines = append(c.includeLines, uint32(d.Int()))
 	}
@@ -122,12 +134,17 @@ func (idx *Index) cPrototype(f *file, name string, head cHead) (protocol.Locatio
 		return protocol.Location{}, false
 	}
 	var loc protocol.Location
-	for _, h := range (nativeLookup{Index: idx}).headers(f)[1:] {
+	lookup := nativeLookup{Index: idx}
+	headers := lookup.headers(f)
+	for _, h := range headers[1:] {
 		exp, ok := h.exports[name]
 		if !ok {
 			continue
 		}
 		if loc.URI != "" || h.partial || h.c == nil || exp.module != "" || h.c.heads[name] != (cHead{types: head.types}) {
+			return protocol.Location{}, false
+		}
+		if !lookup.definiteHeader(f, h, len(f.imports), headers) {
 			return protocol.Location{}, false
 		}
 		loc = protocol.Location{URI: h.uri, Range: exp.span}
@@ -185,6 +202,34 @@ func (idx *Index) cReferenceGroup(ctx context.Context, defs []protocol.Location)
 		return append(defs, match)
 	}
 	return defs
+}
+
+// Even a rename starting at an unconditional declaration must account for
+// hidden callers and paths that depend on a missing build variable.
+func (idx *Index) knownCRename(ctx context.Context, target *file, old, next string) bool {
+	related := idx.RelatedFiles(protocol.FilePath(target.uri))
+	lookup := nativeLookup{Index: idx, edges: map[*file][]*file{}}
+	for path, f := range idx.files {
+		if ctx.Err() != nil {
+			return false
+		}
+		if f.c == nil || !related(path) {
+			continue
+		}
+		_, oldUnknown := slices.BinarySearch(f.c.pending, old)
+		_, newUnknown := slices.BinarySearch(f.c.pending, next)
+		if oldUnknown || newUnknown {
+			return false
+		}
+		if !hasOptionalInclude(f) {
+			continue
+		}
+		headers := lookup.headers(f)
+		if slices.Contains(headers, target) && !lookup.definiteHeader(f, target, len(f.imports), headers) {
+			return false
+		}
+	}
+	return true
 }
 
 // Internal linkage is translation-unit local. An unrelated header with
