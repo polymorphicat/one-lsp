@@ -181,7 +181,19 @@ func TestRustNavigationSwitchesToDependencyTarget(t *testing.T) {
 			t.Fatal(err)
 		}
 		s.changeDocument("textDocument/didOpen", doc)
-		hits := query(app, "definition")
+		at := params{Document: doc.Document, Position: protocol.Position{Character: uint32(strings.Index(files[app], "value"))}}
+		result, failure := s.query(request{Method: "textDocument/definition"}, at)
+		if failure != nil {
+			t.Fatal(failure)
+		}
+		raw, err := json.Marshal(result)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var hits []protocol.Location
+		if err := json.Unmarshal(raw, &hits); err != nil {
+			t.Fatal(err)
+		}
 		if len(hits) != 1 || hits[0].URI != fileURI(filepath.Join(root, target, "src/lib.rs")) {
 			t.Fatalf("reopened with dependency %s: %v", target, hits)
 		}
@@ -242,8 +254,14 @@ func TestRustUnchangedCloseAndReopen(t *testing.T) {
 	}
 	check(1)
 	change("didClose", model, "")
+	if _, ok := s.rustColdLocations("textDocument/definition", fileURI(app), query); !ok {
+		t.Fatal("expected a fresh lexical binding")
+	}
 	if err := os.WriteFile(model, []byte("pub fn absent() {}"), 0600); err != nil {
 		t.Fatal(err)
+	}
+	if _, ok := s.rustColdLocations("textDocument/definition", fileURI(app), query); ok {
+		t.Fatal("used stale disk coordinates for a closed declaration")
 	}
 	change("didOpen", app, code)
 	if s.rust.Status() != nil {

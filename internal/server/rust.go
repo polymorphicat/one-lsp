@@ -97,7 +97,8 @@ func (s *session) rustColdLocations(method, uri string, p params) ([]protocol.Lo
 		return nil, false
 	}
 	hits := s.syntax.Definition(uri, at)
-	if len(hits) != 1 || s.rustConditional(filePath(hits[0].URI), seen) {
+	if len(hits) != 1 || s.rustConditional(filePath(hits[0].URI), seen) ||
+		s.verifyCargoInputs(containingRoot(s.roots, filePath(uri))) != nil {
 		return nil, false
 	}
 	if method == "textDocument/references" {
@@ -112,7 +113,7 @@ func (s *session) rustColdLocations(method, uri string, p params) ([]protocol.Lo
 }
 
 // A gate can live in a declaration, a caller, or an ancestor module. Check
-// only known sources, using the same overlay as the semantic graph.
+// only known sources. Treat a stale or unreadable index as inconclusive.
 func (s *session) rustConditional(path string, seen map[string]bool) bool {
 	if seen[path] {
 		return false
@@ -123,7 +124,7 @@ func (s *session) rustConditional(path string, seen map[string]bool) bool {
 		}
 		seen[path] = true
 		data, _ := s.syntaxInput(fileURI(path))
-		return bytes.Contains(data, []byte("cfg"))
+		return data == nil || bytes.Contains(data, []byte("cfg"))
 	}
 	if conditional(path) {
 		return true
@@ -244,12 +245,13 @@ func (s *session) rustMethodRename(uri string, at protocol.Position, next string
 	return plan, nil
 }
 
-// The semantic graph is loaded on demand, possibly before the lexical index
-// has read the closed callers. Refuse edits if either view is out of date or
-// the graph skipped an entire target containing potential callers.
-func (s *session) verifyRustRenameInputs(path, old string) error {
-	root := containingRoot(s.roots, path)
+// A checkout can change which package an import names without editing the
+// caller. Never trust a saved lexical binding from a different Cargo view.
+func (s *session) verifyCargoInputs(root string) error {
 	for uri, key := range s.seen {
+		if !strings.HasSuffix(uri, "Cargo.toml") && !strings.HasSuffix(uri, "Cargo.lock") {
+			continue
+		}
 		p := filePath(uri)
 		if !cargoConfig(p) || containingRoot(s.roots, p) != root {
 			continue
@@ -261,6 +263,17 @@ func (s *session) verifyRustRenameInputs(path, old string) error {
 		if err != nil || fileKey(p, data) != key {
 			return fmt.Errorf("Cargo inputs changed since indexing: %s", p)
 		}
+	}
+	return nil
+}
+
+// The semantic graph is loaded on demand, possibly before the lexical index
+// has read the closed callers. Refuse edits if either view is out of date or
+// the graph skipped an entire target containing potential callers.
+func (s *session) verifyRustRenameInputs(path, old string) error {
+	root := containingRoot(s.roots, path)
+	if err := s.verifyCargoInputs(root); err != nil {
+		return err
 	}
 	related := s.syntax.RelatedFiles(path)
 	for p := range s.manifest.files {
