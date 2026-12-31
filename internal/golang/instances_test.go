@@ -67,3 +67,46 @@ var _ = lib.Store(Key("a"))
 		t.Fatal(h)
 	}
 }
+
+func TestGoMethodExpressionSignature(t *testing.T) {
+	const source = `package demo
+type Table[T any] struct{}
+func (*Table[T]) Put(key string, value T) {}
+type Store struct{ Table[int] }
+func run(s *Store) {
+	s.Put("a", 1)
+	(*Store).Put(s, "b", 2)
+	s.Put("c" /* key, not a delimiter */, 3)
+	s.Put("d" /* , */, /* value, here */ 4)
+}
+`
+	idx, uri := example(t, map[string]string{"go.mod": "module demo.dev\ngo 1.24", "store.go": source})
+	u := uri("store.go")
+	if report, problems := idx.Diagnostics(u); report.State != "checked" || len(problems) != 0 {
+		t.Fatal(report, problems)
+	}
+	for _, tc := range []struct {
+		cursor        string
+		count, active int
+	}{
+		{`s.Put("a", |1)`, 2, 1},
+		{`(*Store).Put(|s, "b"`, 3, 0},
+		{`(*Store).Put(s, "b", |2)`, 3, 2},
+		{`"c" /* key, not a delimiter */|, 3`, 2, 0},
+		{`"d" /* , */, |/* value, here */`, 2, 1},
+	} {
+		t.Run(tc.cursor, func(t *testing.T) {
+			result, ok := idx.SignatureHelp(u, mark(t, source, tc.cursor)).(map[string]any)
+			if !ok {
+				t.Fatal("missing signature")
+			}
+			signature := result["signatures"].([]any)[0].(map[string]any)
+			params := signature["parameters"].([]map[string]string)
+			if result["activeParameter"] != tc.active || len(params) != tc.count ||
+				params[tc.count-2]["label"] != "key string" || params[tc.count-1]["label"] != "value int" ||
+				tc.count == 3 && !strings.HasSuffix(params[0]["label"], "*Store") {
+				t.Errorf("unexpected signature: %+v", result)
+			}
+		})
+	}
+}

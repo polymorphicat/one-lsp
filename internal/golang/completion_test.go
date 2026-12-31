@@ -84,3 +84,29 @@ func use(e endpoint) (string, bool) {
 		t.Errorf("inherited the return type on an intermediate receiver: %v", items)
 	}
 }
+
+func TestCompleteOnlyCodeIdentifiers(t *testing.T) {
+	const src = "package app\nconst InvoiceTotal=1\nvar p=Invoi\n"
+	idx, uri := example(t, map[string]string{"app.go": src})
+	for _, tc := range []struct {
+		cursor string
+		code   bool
+	}{
+		{"var p=Invoi|", true},
+		{"var p=/* Invoi */Invoi|", true},
+		{"// Invoi|", false},
+		{"var p=1 // Invoi|", false},
+		{"/* text\nInvoi| */", false},
+		{`var p="Invoi|"`, false},
+		{"var p=\x60raw\nInvoi|\x60", false},
+		{"var p=\"Invoi|", false},
+	} {
+		t.Run(tc.cursor, func(t *testing.T) {
+			text := strings.Replace(src, "var p=Invoi", strings.Replace(tc.cursor, "|", "", 1), 1)
+			items := idx.Complete(uri("app.go"), text, mark(t, text, tc.cursor))
+			if tc.code && (len(items) != 1 || items[0].Label != "InvoiceTotal") || !tc.code && len(items) != 0 {
+				t.Errorf("completion in %q: %+v", tc.cursor, items)
+			}
+		})
+	}
+}

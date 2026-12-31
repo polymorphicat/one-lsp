@@ -19,6 +19,12 @@ type RenameTarget struct {
 	Placeholder string         `json:"placeholder"`
 }
 
+// Only package functions are implicitly invoked as initializers or entry
+// points. Methods named init or main are ordinary, explicitly called methods.
+func specialFunction(fn *types.Func, name string) bool {
+	return fn.Signature().Recv() == nil && (name == "init" || name == "main" && fn.Pkg().Name() == "main")
+}
+
 func (idx *Index) PrepareRename(uri string, at protocol.Position) *RenameTarget {
 	b := idx.at(uri, at)
 	if b == nil || !b.span.Contains(at) || b.obj.Pkg() == nil {
@@ -26,7 +32,7 @@ func (idx *Index) PrepareRename(uri string, at protocol.Position) *RenameTarget 
 	}
 	switch x := b.obj.(type) {
 	case *types.Func:
-		if x.Name() == "init" || x.Name() == "main" && x.Pkg().Name() == "main" {
+		if specialFunction(x, x.Name()) {
 			return nil
 		}
 	case *types.Var, *types.Const, *types.TypeName:
@@ -52,7 +58,7 @@ func conflict(loc protocol.Location, msg string) error {
 // never mutates cached bindings, open documents, shared scans or disk.
 func (idx *Index) Rename(ctx context.Context, uri string, at protocol.Position, name string) (map[string][]protocol.TextEdit, error) {
 	target := idx.PrepareRename(uri, at)
-	if target == nil || !token.IsIdentifier(name) || name == "_" || name == "init" {
+	if target == nil || !token.IsIdentifier(name) || name == "_" {
 		return nil, fmt.Errorf("unsupported rename target or identifier")
 	}
 	edits := map[string][]protocol.TextEdit{}
@@ -62,7 +68,10 @@ func (idx *Index) Rename(ctx context.Context, uri string, at protocol.Position, 
 	obj := idx.at(uri, at).obj
 	group := []types.Object{obj}
 	if fn, ok := obj.(*types.Func); ok {
-		if recv := fn.Type().(*types.Signature).Recv(); recv != nil {
+		if specialFunction(fn, name) {
+			return nil, fmt.Errorf("rename would introduce the special function %s", name)
+		}
+		if recv := fn.Signature().Recv(); recv != nil {
 			related := idx.associated(obj)
 			if _, iface := recv.Type().Underlying().(*types.Interface); !iface && len(related) > 0 {
 				return nil, conflict(idx.location(related[0]), "rename the interface method to preserve the implementation contract")
