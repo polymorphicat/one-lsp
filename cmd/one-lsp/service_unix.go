@@ -15,7 +15,6 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"sync"
-	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -87,7 +86,16 @@ func service(action string) error {
 	defer lock.Close()
 	control := filepath.Join(dir, "control.sock")
 	stop := action == "stop" || action == "restart" || action == "upgrade"
-	info, err := queryService(control, stop)
+	var request any = stop
+	if action == "ensure" {
+		request = "ensure"
+	}
+	info, err := queryService(control, request)
+	// Older services close on an unknown string. A retiring daemon may also
+	// close between dial and reply. Recheck using the original boolean protocol.
+	if errors.Is(err, io.EOF) || errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE) {
+		info, err = queryService(control, stop)
+	}
 	if err != nil {
 		return err
 	}
@@ -157,14 +165,15 @@ func queryService(path string, command any) (serviceStatus, error) {
 
 // Boolean requests retain the original status/stop protocol, including for
 // older launchers. Only the user's private control socket can toggle sampling.
-func controlRequest(conn net.Conn, info serviceStatus, monitor *server.MemoryMonitor) bool {
+func controlRequest(conn net.Conn, clients *serviceSessions, monitor *server.MemoryMonitor) bool {
 	var command any
 	if json.NewDecoder(io.LimitReader(conn, 128)).Decode(&command) != nil {
 		return false
 	}
+	info := clients.status(command == "ensure")
 	var report server.MemoryReport
 	switch command {
-	case true, false:
+	case true, false, "ensure":
 		json.NewEncoder(conn).Encode(info)
 		return command == true
 	case "memory":
@@ -210,13 +219,13 @@ func serveGlobal(dir string) error {
 	monitor := &server.MemoryMonitor{Pool: &pool}
 	defer monitor.Stop()
 	var sessions, acceptors sync.WaitGroup
-	var workspaces, snapshots atomic.Int32
+	clients := newServiceSessions(cancel)
 	// Coalesce bursts of short snapshot sessions. A quiet long-lived daemon may
 	// otherwise retain pages long after the last session released its indexes.
 	gc := time.AfterFunc(time.Hour, debug.FreeOSMemory)
 	gc.Stop()
 	defer gc.Stop()
-	accept := func(listener *net.UnixListener, count *atomic.Int32, options server.Options) {
+	accept := func(listener *net.UnixListener, options server.Options) {
 		defer acceptors.Done()
 		for {
 			conn, err := listener.AcceptUnix()
@@ -224,19 +233,22 @@ func serveGlobal(dir string) error {
 				cancel()
 				return
 			}
-			count.Add(1)
+			if !clients.connect(options.Snapshot) {
+				conn.Close()
+				return
+			}
 			sessions.Add(1)
 			go func() {
 				defer sessions.Done()
 				runConnection(ctx, conn, options)
-				count.Add(-1)
+				clients.disconnect(options.Snapshot)
 				gc.Reset(time.Second)
 			}()
 		}
 	}
 	acceptors.Add(2)
-	go accept(workspace, &workspaces, server.Options{Pool: &pool, Monitor: monitor})
-	go accept(snapshot, &snapshots, server.Options{Snapshot: true, Timeout: 30 * time.Second, Monitor: monitor})
+	go accept(workspace, server.Options{Pool: &pool, Monitor: monitor})
+	go accept(snapshot, server.Options{Snapshot: true, Timeout: 30 * time.Second, Monitor: monitor})
 	context.AfterFunc(ctx, func() { control.Close() })
 	for {
 		conn, err := control.AcceptUnix()
@@ -244,15 +256,13 @@ func serveGlobal(dir string) error {
 			break
 		}
 		conn.SetDeadline(time.Now().Add(time.Second))
-		stop := controlRequest(conn, serviceStatus{
-			Running: true, PID: os.Getpid(), Version: server.Version,
-			Workspaces: workspaces.Load(), Snapshots: snapshots.Load(),
-		}, monitor)
+		stop := controlRequest(conn, clients, monitor)
 		conn.Close()
 		if stop {
 			break
 		}
 	}
+	clients.close()
 	cancel()
 	workspace.Close()
 	snapshot.Close()

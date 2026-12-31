@@ -2,7 +2,7 @@
 
 [English](README.md) · [0.26 编辑延迟与内存](docs/editing-026.md) · [0.25 补全与格式化实测](docs/editing-performance.md) · [0.24 功能对照](docs/language-features.md) · [授权与致谢](THIRD_PARTY.md) · [试用准备](docs/public-preview.md)
 
-**0.27.1 开发预览版** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
+**0.27.2 开发预览版** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
 
 One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 Go、Java、Kotlin 和 [10 种可选导航语言](docs/navigation.md)，共 13 种。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
 
@@ -87,7 +87,9 @@ ONE_LSP_RUST=1 ./install.sh --vscode
 
 安装的文件版本可以运行 `~/.local/share/one-lsp/one-lsp --version` 查看，正在运行的服务版本见 `service status`。同一个共享端点同一时间运行一个服务版本，`ensure` 只保证进程存活。需要同时运行不同版本时可分别用 `--stdio`。同一个仓库并行使用不同分支时，用不同目录的 Git worktree。
 
-从 Core 0.15 开始，macOS 和 Linux 上同一用户的受信任 VS Code 窗口和只读快照客户端 使用同一个 One LSP 后台进程。第一次打开受支持的文件或查询快照时按需启动，空闲时释放索引并保留进程。无需登录项、管理员权限或 TCP 端口。重启电脑后首次使用会重新启动。
+macOS 和 Linux 上，同一用户的受信任 VS Code 窗口和只读快照客户端共用一个 One LSP 进程。关闭 VS Code 后，其他已连接的客户端仍可使用。自 0.27.2 起，最后一个工作区或快照连接断开 30 秒后，服务自动退出并保留磁盘缓存。期间有客户端重连就取消退出。已连接但暂时没有请求的客户端仍占用一个会话。
+
+首次使用和断线重连时，客户端可执行 `service ensure` 再连接。预启动后 30 秒内没有连接也会退出。重复执行 `ensure` 会重新计时，查看 `status` 或 `memory` 不会。macOS 无需配置登录项。如果已有 LaunchAgent，请关闭 `KeepAlive`，避免空闲退出后又被拉起。
 
 **首次从旧版迁移**，在 One Code 的 `dev` 分支运行一次 `./install.sh`，然后在各个已打开的窗口执行 **Developer: Reload Window**。旧客户端按原规则释放各自的服务。此后，在本仓库或 One Code 的 `dev` 分支更新兼容的服务端时运行以下命令。
 

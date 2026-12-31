@@ -4,7 +4,7 @@
 
 One LSP is a local language server for mixed-language projects. Open a Go caller, follow a configured HTTP route to a Kotlin handler, then jump to the Go implementation of its gRPC dependency. The [example](examples/rpc) works without starting any of those services.
 
-**Developer preview · 0.27.1 · macOS and Linux**
+**Developer preview · 0.27.2 · macOS and Linux**
 One process can serve several trusted VS Code windows and isolated, read-only review sessions. Saved files can share index data. Unsaved edits belong to the client that sent them. The server runs its language engines in process.
 
 ## Try the cross-language example
@@ -57,7 +57,7 @@ A local build with Cargo and rustc 1.98+ can embed rust-analyzer libraries. Inst
 ## Updates and data
 
 - Run `git pull --ff-only` and `./install.sh --server-only` in One Code to update just the shared service. Run the full install and reload windows for extension changes. Compare `--version` with `service status` to check the installed binary and live daemon. [Version and session behavior](docs/sessions.md).
-- `service stop` stops the shared process. Active clients can reconnect and restart it. Closing a client releases its references. A shared index stays live while other sessions need it.
+- `service stop` stops the shared process. Active clients can reconnect and restart it. Closing a client releases its references. The shared daemon exits 30 seconds after the last workspace or snapshot disconnects. Clients can start it again with `service ensure`.
 - Review [trust, downloads and local data](SECURITY.md) before opening a project. Automatic JVM source lookup can send allowlisted dependency coordinates to Maven Central or Google Maven. Disable it with `one-lsp.autoDownloadSources`.
 
 ## Development
