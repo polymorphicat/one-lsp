@@ -355,7 +355,7 @@ func (p *project) addSDK(root string) bool {
 				return err
 			}
 			size += info.Size()
-			if size > 48<<20 || len(files) >= 5000 {
+			if size > maxSDKBytes || len(files) >= maxSDKFiles {
 				return errors.New("SDK too large")
 			}
 			rel, _ := filepath.Rel(root, path)
@@ -377,6 +377,7 @@ func (p *project) addSDK(root string) bool {
 	}
 	p.Files = append(p.Files, files...)
 	p.Crates = append(p.Crates, libs...)
+	p.addSDKVendors(root, libs, maxSDKFiles-len(files), maxSDKBytes-size)
 	return true
 }
 
