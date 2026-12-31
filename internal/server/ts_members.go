@@ -1,7 +1,6 @@
 package server
 
 import (
-	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -73,8 +72,8 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		v.preferTSImports(path, in, text[:offset])
 	}
 	roots := []string{name}
-	if q.Method == "textDocument/references" || q.NewName != "" {
-		roots = in.tsReverseRoots(name, text, offset, q.NewName != "")
+	if q.Method == "textDocument/references" || q.Method == "textDocument/rename" {
+		roots = v.tsReverseRoots(in, name, text, offset, q.Method == "textDocument/rename")
 		if roots == nil {
 			return empty, false
 		}
@@ -85,6 +84,9 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	result, ok := tsbridge.Members(in.ctx, roots, in.config, in.files, in.read, q)
 	if !ok || in.unavailable || (in.limited && !navigation) || in.ctx.Err() != nil {
 		return empty, false
+	}
+	if q.Method == "textDocument/references" {
+		result.Sites = v.tsProjectReferences(in, result.Sites)
 	}
 	if q.Method == "textDocument/completion" {
 		v.manifest.storeCompletion(rememberTSCompletion(in, name, offset, result), q.Cache != nil)
@@ -117,10 +119,10 @@ func possibleMember(text string, offset int, completion bool) bool {
 		// import clauses from ordinary code blocks and argument lists.
 		return strings.HasSuffix(left, "{") || strings.HasSuffix(left, ",")
 	}
-	// Include property and method declarations. The compiler makes the final
-	// decision after this inexpensive prefilter.
+	// Include generic methods and fields with an initializer, type or
+	// definite assignment assertion. The checker decides the node kind.
 	right := strings.TrimLeftFunc(strings.TrimLeftFunc(text[offset:], tsIdentifierPart), unicode.IsSpace)
-	return len(right) > 0 && strings.ContainsRune(":(?", rune(right[0]))
+	return len(right) > 0 && strings.ContainsRune(":(?<=!", rune(right[0]))
 }
 
 func (s *session) tsMemberQuery(method, uri string, p params) (any, bool) {
@@ -219,53 +221,4 @@ func tsRecentProperties(text string) []string {
 		text = text[:dot]
 	}
 	return words
-}
-
-// Never turn partial reference coverage into edits. For read-only member
-// searches above the reverse graph limit, ask the checker about the forward
-// graph and nearby callers rather than treating a spelling as a binding.
-func (in *tsInput) tsReverseRoots(name, text string, offset int, edit bool) []string {
-	roots := []string{name}
-	for other := range in.files.Paths() {
-		if other == name || tsConfig(other) {
-			continue
-		}
-		if len(roots) == tsFileLimit {
-			if edit {
-				return nil
-			}
-			return in.nearbyTSRoots(name, text, offset)
-		}
-		roots = append(roots, other)
-	}
-	slices.Sort(roots[1:])
-	return roots
-}
-
-func (in *tsInput) nearbyTSRoots(name, text string, offset int) []string {
-	// Keep at least a quarter of the file budget for resolving dependencies.
-	roots := []string{name}
-	start := len(strings.TrimRightFunc(text[:offset], tsIdentifierPart))
-	end := len(text) - len(strings.TrimLeftFunc(text[offset:], tsIdentifierPart))
-	if start == end {
-		return roots
-	}
-	word := text[start:end]
-	var adjacent []string
-	dir := path.Dir(name)
-	for other := range in.files.Paths() {
-		if other != name && path.Dir(other) == dir && !tsConfig(other) {
-			adjacent = append(adjacent, other)
-		}
-	}
-	slices.Sort(adjacent)
-	for _, other := range adjacent {
-		if len(in.loaded) >= tsFileLimit*7/8 || in.ctx.Err() != nil {
-			break
-		}
-		if src, ok := in.read(other); ok && strings.Contains(src, word) {
-			roots = append(roots, other)
-		}
-	}
-	return roots
 }

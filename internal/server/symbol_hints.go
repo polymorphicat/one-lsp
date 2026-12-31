@@ -177,15 +177,19 @@ func (q *loadQuery) callerCandidates(key symbolScan, related func(string) bool, 
 	q.rememberSymbolScan(key)
 }
 
-// Adjacent ASCII identifier characters rule out a distinct Go or Python name.
-// Leave Unicode and malformed boundaries to the parser. Do not discard
-// occurrences in quotes, comments or f-string expressions here.
 func containsIdentifier(src, word []byte) bool {
+	return containsSpelling(src, word, bytes.Index)
+}
+
+// Match bytes or an open editor string without copying the source. Keep
+// Unicode, dollar signs and template expressions for the language parser.
+// Adjacent ASCII letters, digits or underscores can exclude a separate name.
+func containsSpelling[S string | []byte](src, word S, index func(S, S) int) bool {
 	if len(word) == 0 {
 		return true
 	}
 	for start := 0; start < len(src); {
-		i := bytes.Index(src[start:], word)
+		i := index(src[start:], word)
 		if i < 0 {
 			return false
 		}

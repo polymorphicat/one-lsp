@@ -20,7 +20,7 @@ func (s *snapshot) memberLocations(ctx context.Context, method, uri string, p pa
 	var result *memberResult
 	var v *typeView
 	switch sourceLanguage(path) {
-	case "typescript":
+	case "typescript", "javascript":
 		v = s.typeView(ctx)
 		r, ok := v.tsMember(uri, tsbridge.MemberQuery{Method: method, At: tsbridge.Position(p.Position), IncludeDeclaration: p.Context.IncludeDeclaration})
 		if ok {

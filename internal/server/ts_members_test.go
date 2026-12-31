@@ -21,14 +21,17 @@ const other = {data: true};
 void other.data;
 `
 
-func tsSession(t *testing.T, root string) *session {
+func tsSession(t *testing.T, root string, languages ...string) *session {
 	t.Helper()
 	s := &session{workspace: *memoryWorkspace(&Pool{})}
 	t.Cleanup(s.close)
 	var init params
 	init.RootURI = fileURI(root)
 	init.Options.IndexMode = onDemand
-	init.Options.Languages = []string{"typescript"}
+	if len(languages) == 0 {
+		languages = []string{"typescript"}
+	}
+	init.Options.Languages = languages
 	init.Options.DisableCache = true
 	if _, failure := s.initialize(init); failure != nil {
 		t.Fatal(failure)
