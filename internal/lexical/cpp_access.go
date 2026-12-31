@@ -75,7 +75,7 @@ func (q *cppMemberLookup) methodContext(fn *ts.Node) cppEnclosing {
 		return cppEnclosing{invalid: true}
 	}
 	count := 0
-	rec.fields(false, true, func(name, d, decl *ts.Node, kind int) {
+	rec.fields(false, cppPrivate, func(name, d, decl *ts.Node, kind int) {
 		if kind != 2 || u.text(id) != rec.u.text(name) {
 			return
 		}
@@ -157,7 +157,7 @@ func (q *cppMemberLookup) memberLocation(m cppMember) protocol.Location {
 // Count hidden and unsupported candidates before narrowing by arity.
 // A private or deleted overload can win overload resolution, and an
 // unknown conversion cannot disambiguate two viable overloads.
-func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess) (cppMember, bool) {
+func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess, access cppAccessLevel) (cppMember, bool) {
 	if c.conditionalMember(a.name) {
 		return cppMember{}, true
 	}
@@ -183,14 +183,14 @@ func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess) (cppMember, boo
 		seen++
 		viable = append(viable, cppMember{c, id, d, decl, kind})
 	}
-	total := c.publicFields(false, gather)[a.name]
+	total := c.fields(false, access, gather)[a.name]
 	if total == 0 {
 		return cppMember{}, false
 	}
 	if seen != total && c.admits(q.enclosingMethod().name) {
 		seen = 0
 		viable = nil
-		c.fields(false, true, gather)
+		c.fields(false, cppPrivate, gather)
 	}
 	if seen != total || len(viable) == 0 || len(viable) > 16 {
 		return cppMember{}, true

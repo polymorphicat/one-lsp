@@ -179,7 +179,7 @@ func (q *cppMemberLookup) initializedField(u *cppUnit, id *ts.Node) protocol.Loc
 		return protocol.Location{}
 	}
 	var loc protocol.Location
-	counts := c.fields(false, true, func(n, d, decl *ts.Node, kind int) {
+	counts := c.fields(false, cppPrivate, func(n, d, decl *ts.Node, kind int) {
 		if kind == 5 && c.u.text(n) == name && !decl.HasError() && !c.u.storageClass(decl, "static") {
 			loc = protocol.Location{URI: c.u.uri, Range: c.u.span(n)}
 		}
@@ -294,15 +294,19 @@ func (q *cppMemberLookup) boundRecordName(u *cppUnit, id *ts.Node, typ string) s
 }
 
 func (q *cppMemberLookup) visibleRecord(record string, off uint) cppRecord {
-	if record == "" || len(record) > 512 || !q.collectRecords(record) {
+	name, _, template := strings.Cut(record, "<")
+	if name == "" || len(record) > 512 || !q.collectRecords(name) {
 		return cppRecord{}
 	}
-	c := q.record(record)
+	c := q.recordFor(name, template)
 	f := q.units[0].file
 	if c.node == nil || c.u.file == f && c.node.StartByte() >= off {
 		return cppRecord{}
 	}
 	if !q.definiteHeader(f, c.u.file, q.visible, q.headers) {
+		return cppRecord{}
+	}
+	if template && !c.singleTypeTemplate() {
 		return cppRecord{}
 	}
 	if c.node.Kind() == "alias_declaration" {
@@ -314,46 +318,6 @@ func (q *cppMemberLookup) visibleRecord(record string, off uint) cppRecord {
 func (q *cppMemberLookup) resolveAccess(record string, a cppAccess, off uint) cppMember {
 	hit, _ := q.findAccess(record, a, off)
 	return hit
-}
-
-func (q *cppMemberLookup) findAccess(record string, a cppAccess, off uint) (cppMember, bool) {
-	for range 8 {
-		c := q.visibleRecord(record, off)
-		if c.node == nil {
-			return cppMember{}, false
-		}
-		if hit, shadow := q.chooseMember(c, a); shadow {
-			return hit, true
-		}
-		record = c.singleBase()
-		if record == "" {
-			return cppMember{}, false
-		}
-	}
-	return cppMember{}, true
-}
-
-// A using-declaration or a second base can introduce an overload not in
-// the direct record. Resolve inheritance only through one public edge.
-func (c cppRecord) singleBase() string {
-	body := c.node.ChildByFieldName("body")
-	if body == nil || cppChildKind(body, "using_declaration") || cppChildKind(body, "preproc_if") || cppChildKind(body, "preproc_ifdef") {
-		return ""
-	}
-	for i := uint(0); i < c.node.NamedChildCount(); i++ {
-		base := c.node.NamedChild(i)
-		if base.Kind() != "base_class_clause" || cppChildKind(base, ",") {
-			continue
-		}
-		owner := ""
-		c.publicBases(func(name string) {
-			if macroIdentifier(name) {
-				owner = c.ns + name
-			}
-		})
-		return owner
-	}
-	return ""
 }
 
 func (q *cppMemberLookup) collectRecords(record string) bool {

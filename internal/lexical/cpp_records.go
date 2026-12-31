@@ -2,6 +2,7 @@ package lexical
 
 import (
 	"bytes"
+	"regexp"
 	"strings"
 
 	ts "github.com/tree-sitter/go-tree-sitter"
@@ -49,6 +50,14 @@ func (u *cppUnit) enclosingScope(n *ts.Node, classes bool) string {
 // Use spelling only to shortlist files. A match must be a real declaration
 // in the requested namespace, never a forward declaration or a comment.
 func (q *cppCompletion) record(name string) cppRecord {
+	return q.recordFor(name, false)
+}
+
+var cppRecordPrefix = regexp.MustCompile(`\b(?:class|struct)(?:\s+[A-Za-z_]\w*){0,2}\s+$`)
+
+// A nonempty template-id cannot name an explicit zero-argument
+// specialization. Other specializations still require type matching.
+func (q *cppCompletion) recordFor(name string, nonempty bool) cppRecord {
 	var found cppRecord
 	leaf := name
 	if sep := strings.LastIndex(name, "::"); sep >= 0 {
@@ -78,11 +87,8 @@ func (q *cppCompletion) record(name string) cppRecord {
 				tail = bytes.TrimLeft(tail[len("final"):], " \t\r\n")
 			}
 			specialized := bytes.HasPrefix(tail, []byte("<"))
-			if specialized {
-				head := bytes.TrimSpace(u.src[:start])
-				if !bytes.HasSuffix(head, []byte("class")) && !bytes.HasSuffix(head, []byte("struct")) {
-					continue
-				}
+			if specialized && !cppRecordPrefix.Match(u.src[max(0, start-512):start]) {
+				continue
 			}
 			if len(tail) == 0 || !strings.ContainsRune("{:=<", rune(tail[0])) || bytes.HasPrefix(tail, []byte("::")) {
 				continue
@@ -101,7 +107,10 @@ func (q *cppCompletion) record(name string) cppRecord {
 			}
 			if specialized && id.Parent() != nil && id.Parent().Kind() == "template_type" {
 				decl := id.Parent().Parent()
-				if decl != nil && decl.ChildByFieldName("body") != nil && u.enclosingScope(decl, true)+leaf == name {
+				if args := id.Parent().ChildByFieldName("arguments"); nonempty && args != nil && args.NamedChildCount() == 0 && !args.HasError() {
+					continue
+				}
+				if decl != nil && (decl.Kind() == "struct_specifier" || decl.Kind() == "class_specifier") && u.enclosingScope(decl, true)+leaf == name {
 					return cppRecord{}
 				}
 				continue
@@ -225,7 +234,7 @@ func (c cppRecord) publicBases(visit func(string)) {
 }
 
 func (c cppRecord) publicFields(constant bool, visit func(*ts.Node, *ts.Node, *ts.Node, int)) map[string]int {
-	return c.fields(constant, false, visit)
+	return c.fields(constant, cppPublic, visit)
 }
 
 func plainConditionalFields(group *ts.Node) bool {
@@ -247,21 +256,41 @@ func plainConditionalFields(group *ts.Node) bool {
 	return true
 }
 
-func (c cppRecord) fields(constant, private bool, visit func(*ts.Node, *ts.Node, *ts.Node, int)) map[string]int {
+type cppAccessLevel uint8
+
+const (
+	cppPublic cppAccessLevel = iota
+	cppProtected
+	cppPrivate
+)
+
+func (c cppRecord) fields(constant bool, access cppAccessLevel, visit func(*ts.Node, *ts.Node, *ts.Node, int)) map[string]int {
 	hidden := map[string]int{}
 	u, n := c.u, c.node
 	body := n.ChildByFieldName("body")
-	public := n.Kind() != "class_specifier"
+	level := cppPublic
+	if n.Kind() == "class_specifier" {
+		level = cppPrivate
+	}
 	for i := uint(0); i < body.NamedChildCount(); i++ {
 		decl := body.NamedChild(i)
 		if decl.Kind() == "preproc_if" || decl.Kind() == "preproc_ifdef" {
 			// An unresolved group can change access for subsequent
 			// members. Plain field declarations alone leave it unchanged.
-			public = public && plainConditionalFields(decl)
+			if !plainConditionalFields(decl) {
+				level = cppPrivate
+			}
 			continue
 		}
 		if decl.Kind() == "access_specifier" {
-			public = u.text(decl) == "public"
+			switch u.text(decl) {
+			case "public":
+				level = cppPublic
+			case "protected":
+				level = cppProtected
+			default:
+				level = cppPrivate
+			}
 			continue
 		}
 		if decl.Kind() == "template_declaration" && decl.NamedChildCount() > 0 {
@@ -281,7 +310,7 @@ func (c cppRecord) fields(constant, private bool, visit func(*ts.Node, *ts.Node,
 			}
 			name := u.text(id)
 			hidden[name]++
-			if !public && !private || cppChildKind(decl, "delete_method_clause") {
+			if level > access || cppChildKind(decl, "delete_method_clause") {
 				continue
 			}
 			kind := 5
