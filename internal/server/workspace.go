@@ -109,6 +109,7 @@ func (w *workspace) scan(uri string) {
 	} else {
 		w.roots = append(w.roots, root)
 	}
+	w.refreshCompilation(root)
 	if !w.manifest.lazy() || rescan {
 		w.reloadClasspath(root)
 	}
@@ -188,6 +189,10 @@ func (w *workspace) reload(uri string) []byte {
 		return nil
 	}
 	path := filePath(uri)
+	if root := w.compilationRoot(path); root != "" {
+		w.refreshCompilation(root)
+		return nil
+	}
 	if w.tracks(path) && w.inScope(path) {
 		data, err := readInput(path)
 		if err == nil {
@@ -344,6 +349,9 @@ func (w *workspace) inScope(path string) bool {
 
 // Build inputs can be synchronized without being indexed as source files.
 func (w *workspace) syncs(path string) bool {
+	if filepath.Base(path) == compileCommands {
+		return w.compilationRoot(path) != ""
+	}
 	if tsConfig(path) || cargoConfig(path) || dartConfig(path) {
 		return w.tracks(path) && w.inScope(path)
 	}
@@ -353,6 +361,13 @@ func (w *workspace) syncs(path string) bool {
 func (w *workspace) update(d document) {
 	path := filePath(d.URI)
 	if !w.syncs(path) {
+		return
+	}
+	if root := w.compilationRoot(path); root != "" {
+		w.open[d.URI] = d
+		w.refreshCompilation(root)
+		d.parseState = w.syntax.CompilationState(root)
+		w.open[d.URI] = d
 		return
 	}
 	state, err := w.indexFile(d.URI, []byte(d.Text), true, indexcache.Key{})

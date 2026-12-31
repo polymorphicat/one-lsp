@@ -71,7 +71,7 @@ func (s *snapshot) document(uri string) (string, *rpcError) {
 			return "", &rpcError{-32602, "excludedPath"}
 		}
 	}
-	if language(rel) == "" && !tsConfig(rel) && !dartConfig(rel) {
+	if language(rel) == "" && !tsConfig(rel) && !dartConfig(rel) && rel != compileCommands {
 		return "", &rpcError{-32004, "unsupportedLanguage"}
 	}
 	return filepath.ToSlash(rel), nil
@@ -93,7 +93,9 @@ func (s *snapshot) update(rel string, data []byte) error {
 	case "jvm":
 		state, err = updateSource(s.jvm, uri, data)
 	default:
-		if tsConfig(rel) {
+		if rel == compileCommands {
+			s.refreshCompilation(data)
+		} else if tsConfig(rel) {
 			s.manifest.setTSConfig(filePath(uri), true)
 		} else if dartConfig(rel) {
 			s.syntax.DartConfig(filePath(uri), data)
@@ -114,7 +116,9 @@ func (s *snapshot) remove(rel string) {
 	case "lexical":
 		s.syntax.Remove(uri)
 	case "":
-		if dartConfig(rel) {
+		if rel == compileCommands {
+			s.refreshCompilation(nil)
+		} else if dartConfig(rel) {
 			s.syntax.DartConfig(filePath(uri), nil)
 		}
 	case "go":
@@ -177,7 +181,7 @@ func (s *snapshot) scan(ctx context.Context) error {
 		if e.IsDir() && ignored(e.Name()) {
 			return fs.SkipDir
 		}
-		if !e.Type().IsRegular() || (language(name) == "" && e.Name() != "go.mod" && e.Name() != "go.work" && e.Name() != "Cargo.toml" && !tsConfig(name) && !dartConfig(name)) {
+		if !e.Type().IsRegular() || (language(name) == "" && e.Name() != "go.mod" && e.Name() != "go.work" && e.Name() != "Cargo.toml" && !tsConfig(name) && !dartConfig(name) && name != compileCommands) {
 			return nil
 		}
 		if s.blobs != nil {
@@ -333,7 +337,7 @@ func (s *snapshot) dispatch(ctx context.Context, req request) (any, *rpcError) {
 		}
 		return s.changeDocument(req.Method, rel, p)
 	}
-	if tsConfig(rel) || dartConfig(rel) {
+	if tsConfig(rel) || dartConfig(rel) || rel == compileCommands {
 		return nil, &rpcError{-32004, "unsupportedLanguage"}
 	}
 	if s.blobs != nil && !s.disk[rel] {

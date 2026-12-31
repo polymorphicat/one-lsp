@@ -87,6 +87,7 @@ func (w *workspace) stats() serverStatus {
 	if w.manifest != nil {
 		mem.SymbolHintBytes = uint64(len(w.manifest.symbolHints) * len(symbolHint{}) * 8)
 	}
+	mem.Config = w.syntax.CompilationUsage()
 	mem.Go = w.goIndex.Usage()
 	mem.Scala = w.index.ScalaUsage()
 	mem.Build = w.index.BuildUsage()
@@ -108,6 +109,8 @@ func (w *workspace) stats() serverStatus {
 		lang := sourceLanguage(path)
 		usage := lexicalUsage[lang]
 		switch {
+		case w.compilationRoot(path) != "":
+			mem.Config.Bytes += bytes
 		case cargoConfig(path) || tsConfig(path) || dartConfig(path):
 			mem.Config.Files++
 			mem.Config.Bytes += bytes

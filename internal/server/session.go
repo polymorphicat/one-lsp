@@ -159,6 +159,10 @@ func (s *session) watchedFiles(p params) {
 func (s *session) watchedFile(uri string, removed bool) bool {
 	path := filePath(uri)
 	s.invalidateDiskSource(path)
+	if root := s.compilationRoot(path); root != "" {
+		s.refreshCompilation(root)
+		return false
+	}
 	if s.graph.Changed(path) {
 		return false
 	}

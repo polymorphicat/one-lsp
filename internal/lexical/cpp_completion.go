@@ -180,7 +180,7 @@ func (q *cppCompletion) parse(u *cppUnit) *ts.Node {
 		if len(q.annotations) > 0 {
 			src = q.mask(u.src)
 		}
-		u.tree, _ = q.parseTree(p, src, "cpp")
+		u.tree, _ = q.parseTree(p, src, "cpp", protocol.FilePath(u.file.uri))
 		if u.tree == nil {
 			return nil
 		}

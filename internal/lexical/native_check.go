@@ -37,7 +37,7 @@ func (idx *Index) nativeFacts(path string, data []byte, wantCalls bool) (map[pro
 	if parser.SetLanguage(Grammar(path)) != nil {
 		return nil, nil
 	}
-	tree, _ := idx.parseTree(parser, data, Language(path))
+	tree, _ := idx.parseTree(parser, data, Language(path), path)
 	if tree == nil {
 		return nil, nil
 	}
