@@ -247,8 +247,8 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 		case included:
 			return idx.included(f, t.name)
 		case qualified:
-			if key, ok := strings.CutPrefix(t.name, csInstance); ok && f.cs != nil {
-				return idx.csResolve(f, key)
+			if f.cs != nil {
+				return idx.csDefinition(f, r)
 			}
 			if key, ok := strings.CutPrefix(t.name, phpInstance); ok && f.php != nil {
 				return idx.phpInstanceTarget(f, key)

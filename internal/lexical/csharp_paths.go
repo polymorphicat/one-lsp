@@ -9,9 +9,9 @@ import (
 )
 
 type csValue struct {
-	owner, name, typ string
-	kind             int
-	static, public   bool
+	owner, name, typ         string
+	kind                     int
+	static, public, internal bool
 }
 
 func (b *builder) csDeclareValue(n, id, typ *ts.Node, prefix string, s *scope, kind int) {
@@ -28,11 +28,22 @@ func (b *builder) csDeclareValue(n, id, typ *ts.Node, prefix string, s *scope, k
 		switch b.text(child) {
 		case "public":
 			v.public = true
+		case "internal":
+			v.internal = true
 		case "static", "const":
 			v.static = true
 		}
 	}
 	b.cs.values = append(b.cs.values, v)
+	if kind == 10 {
+		if b.cs.locals == nil {
+			b.cs.locals = make(map[protocol.Range]string)
+		}
+		b.cs.locals[b.span(id)] = v.typ
+	}
+	if !v.static {
+		s.put(csInstance+v.name, binding{span: b.span(id)})
+	}
 }
 
 // Keep the spelling of a receiver, never an inferred cross-file result.
@@ -40,7 +51,13 @@ func (b *builder) csDeclareValue(n, id, typ *ts.Node, prefix string, s *scope, k
 type csPath struct {
 	typ, scope string
 	static     bool
-	steps      []string
+	steps      []csStep
+}
+
+type csStep struct {
+	name string
+	at   protocol.Position
+	call bool
 }
 
 func (b *builder) csRemember(id, expr *ts.Node, s *scope, prefix string) {
@@ -63,7 +80,11 @@ func (b *builder) csPath(n *ts.Node, s *scope, scope string, depth int) csPath {
 	case "this":
 		path.typ = scope
 	case "object_creation_expression", "cast_expression":
-		path.typ = b.csTypeName(n.ChildByFieldName("type"), s)
+		path.typ = b.csOwnerName(n.ChildByFieldName("type"), s)
+	case "as_expression":
+		path.typ = b.csTypeName(n.ChildByFieldName("right"), s)
+	case "generic_name":
+		path.typ, path.static = b.csOwnerName(n, s), true
 	case "identifier":
 		name := b.text(n)
 		t, ok := s.lookup(name)
@@ -80,6 +101,10 @@ func (b *builder) csPath(n *ts.Node, s *scope, scope string, depth int) csPath {
 			if path.typ == "var" {
 				return csPath{}
 			}
+		}
+	case "postfix_unary_expression":
+		if strings.HasSuffix(b.text(n), "!") {
+			return b.csPath(n.NamedChild(0), s, scope, depth+1)
 		}
 	case "parenthesized_expression":
 		return b.csPath(n.NamedChild(0), s, scope, depth+1)
@@ -99,7 +124,7 @@ func (b *builder) csPath(n *ts.Node, s *scope, scope string, depth int) csPath {
 			if n.Kind() == "identifier" {
 				// An unqualified call can be defined on another partial declaration.
 				path.typ = scope
-				path.steps = []string{b.text(n) + "()"}
+				path.steps = []csStep{{name: b.text(n), at: b.span(n).Start, call: true}}
 				return path
 			}
 		}
@@ -107,13 +132,16 @@ func (b *builder) csPath(n *ts.Node, s *scope, scope string, depth int) csPath {
 			return csPath{}
 		}
 		name := n.ChildByFieldName("name")
-		if name == nil || name.Kind() != "identifier" {
+		if name == nil || name.Kind() != "identifier" && name.Kind() != "generic_name" {
 			return csPath{}
 		}
 		path = b.csPath(n.ChildByFieldName("expression"), s, scope, depth+1)
-		step := b.text(name)
-		if call {
-			step += "()"
+		step := csStep{name: b.text(name), at: b.span(name).Start, call: call}
+		if name.Kind() == "generic_name" {
+			step.name = b.text(name.NamedChild(0))
+			if !call {
+				step.name += csGenericSuffix(name.NamedChild(1))
+			}
 		}
 		path.steps = append(slices.Clip(path.steps), step)
 	}
@@ -138,6 +166,75 @@ func csElement(typ string) string {
 			return ""
 		}
 	case "List", "IList", "IReadOnlyList":
+	default:
+		return ""
+	}
+	if strings.ContainsAny(args, ",<>") {
+		return ""
+	}
+	return strings.TrimSuffix(strings.TrimSpace(args), "?")
+}
+
+const csStaticContext = "\x00static"
+
+func (b *builder) csForeach(n *ts.Node, s *scope, prefix string) {
+	left, right, typ := n.ChildByFieldName("left"), n.ChildByFieldName("right"), n.ChildByFieldName("type")
+	b.namespaced(right, s, prefix)
+	b.namespaced(typ, s, prefix)
+	inner := &scope{parent: s}
+	if left != nil && left.Kind() == "identifier" && typ != nil {
+		b.define(left, inner, 13, "")
+		typName := b.csTypeName(typ, s)
+		if typName == "var" {
+			typName = b.csCollectionElement(right, s)
+			if typName != "" {
+				b.reference(typ, binding{module: qualified, name: csTypeUse + strings.TrimSuffix(prefix, ".") + "\x00." + typName})
+			}
+		}
+		if b.cs.locals == nil {
+			b.cs.locals = make(map[protocol.Range]string)
+		}
+		b.cs.locals[b.span(left)] = typName
+	}
+	b.namespaced(n.ChildByFieldName("body"), inner, prefix)
+}
+
+func (b *builder) csCollectionElement(expr *ts.Node, s *scope) string {
+	if expr == nil {
+		return ""
+	}
+	name, projection, _ := strings.Cut(b.text(expr), ".")
+	local, ok := s.lookup(name)
+	if !ok {
+		return ""
+	}
+	typ := strings.TrimPrefix(b.cs.locals[local.span], "System.Collections.Generic.")
+	if strings.HasSuffix(typ, "[]") && projection == "" {
+		return csElement(typ)
+	}
+	container, args, ok := strings.Cut(typ, "<")
+	if !ok || !strings.HasSuffix(args, ">") {
+		return ""
+	}
+	args = strings.TrimSuffix(args, ">")
+	switch container {
+	case "Dictionary", "IReadOnlyDictionary", "IDictionary", "SortedDictionary", "System.Collections.Concurrent.ConcurrentDictionary":
+		key, value, ok := strings.Cut(args, ",")
+		if !ok {
+			return ""
+		}
+		switch projection {
+		case "Keys":
+			args = key
+		case "Values":
+			args = value
+		default:
+			return ""
+		}
+	case "IEnumerable", "IList", "IReadOnlyList", "List", "ICollection", "IReadOnlyCollection", "HashSet":
+		if projection != "" {
+			return ""
+		}
 	default:
 		return ""
 	}

@@ -27,6 +27,10 @@ type literalArgument struct {
 }
 
 func (b *builder) literalArguments(fn, args *ts.Node, list literalArguments) literalArguments {
+	return b.collectArguments(fn, args, list, nil)
+}
+
+func (b *builder) collectArguments(fn, args *ts.Node, list literalArguments, local *scope) literalArguments {
 	start, arity := len(list), 0
 	named, literal := false, false
 	method := b.span(fn)
@@ -40,11 +44,20 @@ func (b *builder) literalArguments(fn, args *ts.Node, list literalArguments) lit
 		}
 		label := arg.ChildByFieldName("name")
 		value := argumentExpression(arg, label)
+		kind := ""
+		if local != nil {
+			kind = b.csArgumentKind(arg, value, local)
+			if value == nil && kind != "" {
+				value = arg
+			}
+		}
 		if value == nil || named && label == nil {
 			return list[:start]
 		}
 		named = label != nil
-		kind := argumentKind(value)
+		if kind == "" {
+			kind = argumentKind(value)
+		}
 		arity++
 		// A dynamic named argument still occupies a parameter. Positional
 		// ones can be reconstructed from the arity of the call.
@@ -54,7 +67,7 @@ func (b *builder) literalArguments(fn, args *ts.Node, list literalArguments) lit
 		literal = literal || kind != ""
 		list = append(list, literalArgument{method: method, span: b.span(value), name: strings.TrimPrefix(b.text(label), "@"), kind: kind, index: arity - 1})
 	}
-	if !literal {
+	if !literal && b.cs == nil {
 		return list[:start]
 	}
 	for i := start; i < len(list); i++ {
@@ -175,7 +188,9 @@ func (idx *Index) LiteralCallInputs(path string) (names []string, includes bool)
 	}
 	marked := map[protocol.Range]bool{}
 	for _, arg := range args {
-		marked[arg.method] = true
+		if arg.kind != "" && !strings.HasPrefix(arg.kind, "\x00") {
+			marked[arg.method] = true
+		}
 	}
 	seen := map[string]bool{}
 	for _, r := range f.refs {
@@ -186,11 +201,13 @@ func (idx *Index) LiteralCallInputs(path string) (names []string, includes bool)
 			includes = includes || r.target.module == included
 			continue
 		}
-		name := lookupName(f.lang, r.target.name)
-		if !seen[name] {
-			names = append(names, name)
-			seen[name] = true
+		seen[lookupName(f.lang, r.target.name)] = true
+		if f.cs != nil {
+			f.csMemberInputs(r, seen)
 		}
+	}
+	for name := range seen {
+		names = append(names, name)
 	}
 	return names, includes
 }

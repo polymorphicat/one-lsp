@@ -595,7 +595,8 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 			target, ok := resolved[r.target]
 			if !ok {
 				target = idx.resolveWith(f, r, imported)
-				if r.target.module != "" {
+				// Calls with the same spelling can select different C# overloads.
+				if r.target.module != "" && f.cs == nil {
 					resolved[r.target] = target
 				}
 			}

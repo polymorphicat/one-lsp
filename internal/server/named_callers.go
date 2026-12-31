@@ -30,7 +30,9 @@ func (q *loadQuery) namedReferences(path string, at protocol.Position) bool {
 		return true
 	}
 	if lang == "csharp" {
-		q.namespaceSuppliers(path, q.syntax.CSharpExtensionTypes(path, name))
+		if q.loaded != len(q.files) {
+			q.namespaceSuppliers(path, q.syntax.CSharpMemberInputs(path, name))
+		}
 	} else {
 		for caller := range q.files {
 			if q.cancelled() {

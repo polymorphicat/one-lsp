@@ -11,22 +11,31 @@ import (
 // Keep receiver types and signatures source-local. The names are resolved
 // against the current session when queried, never against a cached workspace.
 type csFile struct {
+	statics   []string
 	namespace string // single declared namespace, distinct from using directives
 	types     map[string]csType
 	methods   []csMethod
 	values    []csValue
 	paths     map[protocol.Position]csPath
+	sites     map[protocol.Position]csSite
 	locals    map[protocol.Range]string
 	literals  literalArguments
 }
 
 type csType struct {
-	contract bool
-	bases    []string
+	contract   bool
+	partial    bool
+	restricted bool
+	bases      []string
 }
 
 type csMethod struct {
+	parameterSpans      []protocol.Range
+	modes               string
+	requiresTypeArgs    bool
 	owner, name, result string
+	generic             int
+	explicit, internal  bool
 	callSignature
 	span                                   protocol.Range
 	public, static, extension, unsupported bool
@@ -35,12 +44,27 @@ type csMethod struct {
 const (
 	csInstance  = "\x00instance:"
 	csExtension = "\x00extension:"
+	csInferred  = "\x00var:"
+	csLabel     = "\x00label:"
+	csTypeUse   = "\x00type:"
 )
 
 func (b *builder) csDeclareType(n *ts.Node, s *scope, owner string) {
 	t := csType{contract: n.Kind() == "interface_declaration"}
+	if dot := strings.LastIndexByte(owner, '.'); dot > 0 {
+		parent, nested := b.cs.types[owner[:dot]]
+		t.restricted = nested && !parent.contract
+	}
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		c := n.NamedChild(i)
+		if c.Kind() == "modifier" {
+			switch b.text(c) {
+			case "partial":
+				t.partial = true
+			case "public", "internal":
+				t.restricted = false
+			}
+		}
 		if c.Kind() != "base_list" {
 			continue
 		}
@@ -56,10 +80,28 @@ func (b *builder) csDeclareType(n *ts.Node, s *scope, owner string) {
 
 func (b *builder) csTypeName(n *ts.Node, s *scope) string {
 	name := strings.TrimSuffix(b.text(n), "?")
-	if alias, ok := s.lookup(name); ok && alias.module == qualified {
-		return alias.name
+	if _, ok := s.lookup(csTypeUse + name); ok {
+		return ""
+	}
+	if alias, ok := s.lookup(name); ok {
+		if alias.module == ambiguous {
+			return ""
+		}
+		if alias.module == qualified && !strings.Contains(alias.name, "\x00.") {
+			return alias.name
+		}
 	}
 	return name
+}
+
+func (b *builder) csOwnerName(typ *ts.Node, s *scope) string {
+	if typ != nil && typ.Kind() == "qualified_name" {
+		return b.csOwnerName(typ.ChildByFieldName("qualifier"), s) + "." + b.csOwnerName(typ.ChildByFieldName("name"), s)
+	}
+	if typ != nil && typ.Kind() == "generic_name" {
+		return b.text(typ.NamedChild(0)) + csGenericSuffix(typ.NamedChild(1))
+	}
+	return b.csTypeName(typ, s)
 }
 
 func (b *builder) csLocal(n, id *ts.Node, s *scope, prefix string) {
@@ -68,9 +110,20 @@ func (b *builder) csLocal(n, id *ts.Node, s *scope, prefix string) {
 		typ = n.Parent().ChildByFieldName("type")
 		if b.text(typ) == "var" && n.NamedChildCount() == 2 {
 			if expr := n.NamedChild(1); expr.Kind() == "object_creation_expression" {
-				typ = expr.ChildByFieldName("type")
+				declared := expr.ChildByFieldName("type")
+				if declared != nil {
+					b.reference(typ, binding{module: qualified, name: csTypeUse + strings.TrimSuffix(prefix, ".") + "\x00." + b.csOwnerName(declared, s)})
+				}
+				typ = declared
 			} else {
 				b.csRemember(id, expr, s, prefix)
+				if path, ok := b.cs.paths[b.span(id).End]; ok {
+					at := b.span(typ).Start
+					site := b.csSite(at, prefix)
+					site.receiver = b.span(id).End
+					b.cs.sites[at] = site
+					b.reference(typ, binding{module: qualified, name: csInferred + "." + path.hint()})
+				}
 			}
 		}
 	}
@@ -79,16 +132,12 @@ func (b *builder) csLocal(n, id *ts.Node, s *scope, prefix string) {
 			b.cs.locals = make(map[protocol.Range]string)
 		}
 		b.cs.locals[b.span(id)] = b.csTypeName(typ, s)
-		if n.Kind() == "variable_declarator" {
-			if decl := n.Parent().Parent(); decl != nil && decl.Kind() == "field_declaration" {
-				b.csDeclareValue(decl, id, typ, prefix, s, 5)
-			}
-		}
+
 	}
 }
 
 func (b *builder) csDeclareMethod(n, id *ts.Node, prefix string, s *scope) {
-	m := csMethod{owner: strings.TrimSuffix(prefix, "."), name: b.text(id), result: b.text(n.ChildByFieldName("returns")), span: b.span(id)}
+	m := csMethod{owner: strings.TrimSuffix(prefix, "."), name: b.text(id), result: b.csTypeName(n.ChildByFieldName("returns"), s), span: b.span(id)}
 	// Conditional compilation can cause recovery elsewhere in a dependency.
 	// Only rely on complete methods in an ordinary declaration list.
 	m.unsupported = n.HasError() || b.partial && !csStableDeclaration(n)
@@ -96,7 +145,18 @@ func (b *builder) csDeclareMethod(n, id *ts.Node, prefix string, s *scope) {
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		c := n.NamedChild(i)
 		switch c.Kind() {
-		case "type_parameter_list", "explicit_interface_specifier":
+		case "type_parameter_list":
+			m.generic = int(c.NamedChildCount())
+			params := b.text(n.ChildByFieldName("parameters"))
+			for j := uint(0); j < c.NamedChildCount(); j++ {
+				id := c.NamedChild(j).ChildByFieldName("name")
+				if id != nil && !strings.Contains(params, b.text(id)) {
+					m.requiresTypeArgs = true
+				}
+			}
+			m.unsupported = true
+		case "explicit_interface_specifier":
+			m.explicit = true
 			m.unsupported = true
 		case "modifier":
 			switch b.text(c) {
@@ -104,6 +164,8 @@ func (b *builder) csDeclareMethod(n, id *ts.Node, prefix string, s *scope) {
 				m.static = true
 			case "public":
 				m.public = true
+			case "internal":
+				m.internal = true
 			case "new", "override", "abstract", "virtual", "partial":
 				m.unsupported = true
 			}
@@ -135,6 +197,7 @@ func csStableDeclaration(method *ts.Node) bool {
 }
 
 func (b *builder) csParameters(list *ts.Node, s *scope, m *csMethod) {
+	var modes []byte
 	for j := uint(0); j < list.NamedChildCount(); j++ {
 		p := list.NamedChild(j)
 		if p.IsExtra() {
@@ -151,14 +214,27 @@ func (b *builder) csParameters(list *ts.Node, s *scope, m *csMethod) {
 			mod := p.NamedChild(k)
 			if mod.Kind() == "modifier" && b.text(mod) != "this" {
 				m.unsupported = true
+				if mode := csPassMode(b.text(mod)); mode != 0 {
+					if modes == nil {
+						modes = make([]byte, list.NamedChildCount())
+					}
+					modes[len(m.parameters)] = mode
+				}
 			}
 		}
-		m.names = append(m.names, strings.TrimPrefix(b.text(p.ChildByFieldName("name")), "@"))
+		id := p.ChildByFieldName("name")
+		if id == nil {
+			m.unsupported = true
+			continue
+		}
+		m.names = append(m.names, strings.TrimPrefix(b.text(id), "@"))
+		m.parameterSpans = append(m.parameterSpans, b.span(id))
 		if !csHasDefault(p) {
 			m.required = len(m.parameters) + 1
 		}
 		m.parameters = append(m.parameters, b.csTypeName(p.ChildByFieldName("type"), s))
 	}
+	m.modes = string(modes)
 }
 
 func csHasDefault(p *ts.Node) bool {
@@ -176,10 +252,26 @@ func (b *builder) csMember(obj, prop *ts.Node, s *scope, prefix string) {
 	if prop == nil {
 		return
 	}
+	var suffix string
 	if prop.Kind() == "generic_name" {
+		args := prop.NamedChild(1)
+		b.namespaced(args, s, prefix)
+		if parent := prop.Parent(); parent != nil && parent.Parent() != nil && parent.Parent().Kind() != "invocation_expression" {
+			suffix = csGenericSuffix(args)
+		}
 		prop = prop.NamedChild(0)
 	}
-	name := b.text(prop)
+	if prop == nil {
+		return
+	}
+	at := b.span(prop).Start
+	site := b.csSite(at, prefix)
+	site.member = true
+	if obj != nil {
+		site.receiver = b.span(obj).End
+	}
+	b.cs.sites[at] = site
+	name := b.text(prop) + suffix
 	typ := ""
 	if obj != nil {
 		if obj.Kind() != "identifier" {
@@ -221,35 +313,13 @@ func (idx *Index) csNamespaceMember(f *file, root, name string) (protocol.Locati
 }
 
 func (idx *Index) csOwner(f *file, name string) (string, csType) {
-	at := idx.lookup(f, name)
-	if dep := idx.files[protocol.FilePath(at.URI)]; dep != nil && dep.cs != nil {
-		for key, t := range dep.cs.types {
-			if dep.exports[key].span == at.Range {
-				return key, t
-			}
-		}
-	}
-	return "", csType{}
+	info := idx.csFindOwner(f, "", name)
+	return info.key, info.typ
 }
 
-func (idx *Index) csResolve(f *file, key string) protocol.Location {
-	dot := strings.LastIndexByte(key, '.')
-	if dot <= 0 {
-		return protocol.Location{}
-	}
-	owner, name := key[:dot], key[dot+1:]
+func (idx *Index) csExtensionTarget(f *file, info csOwnerInfo, name string, site csSite, args literalArguments) protocol.Location {
+	full, t := info.key, info.typ
 	root := idx.root(f.dir)
-	if root == "" && len(idx.roots) > 0 {
-		return protocol.Location{}
-	}
-	full, t := idx.csOwner(f, owner)
-	if full == "" {
-		return protocol.Location{}
-	}
-	// A declared member always has precedence over an extension.
-	if loc, unique := idx.memberAt(f, root, full+"."+name, protocol.Location{}); !unique || loc.URI != "" {
-		return loc
-	}
 	var best protocol.Location
 	score := 0
 	for _, dep := range idx.qualified[csExtension+name] {
@@ -258,6 +328,9 @@ func (idx *Index) csResolve(f *file, key string) protocol.Location {
 		}
 		for _, m := range dep.cs.methods {
 			if m.name != name || !m.extension || !m.public || !m.static || m.unsupported || len(m.parameters) == 0 {
+				continue
+			}
+			if _, ok := site.matches(&m, args, true); !ok {
 				continue
 			}
 			space := m.owner[:strings.LastIndexByte(m.owner, '.')+1]
@@ -269,7 +342,7 @@ func (idx *Index) csResolve(f *file, key string) protocol.Location {
 			if target == full {
 				rank = 2
 			} else if target != "" {
-				origin := idx.files[protocol.FilePath(idx.lookup(f, owner).URI)]
+				origin := idx.files[protocol.FilePath(info.location.URI)]
 				for _, base := range t.bases {
 					if baseName, _ := idx.csOwner(origin, base); baseName == target {
 						rank = 1
@@ -299,12 +372,51 @@ func (f *file) csMethodAt(span protocol.Range) *csMethod {
 	return nil
 }
 
-// A file defining a receiver need not mention a called extension. Return
-// only the additional spellings to select candidate files in a cold graph.
-func (idx *Index) CSharpExtensionTypes(path, name string) []string {
-	if len(idx.qualified[csExtension+name]) == 0 {
-		return nil
+// The file declaring a competing type may not contain the requested
+// member. Include receiver declarations before committing to a target.
+func (f *file) csMemberInputs(r ref, names map[string]bool) {
+	if strings.HasPrefix(r.target.name, csLabel) {
+		if fn, ok := f.csLabelCall(r); ok {
+			names[lookupName("csharp", fn.target.name)] = true
+			r = fn
+		}
 	}
+	site := f.cs.sites[r.span.Start]
+	if !site.member && site.call {
+		for _, owner := range f.cs.statics {
+			names[lookupName("csharp", owner)] = true
+		}
+	}
+	add := func(name string) {
+		leaf := lookupName("csharp", name)
+		if leaf != "" && leaf != "var" && leaf != "dynamic" {
+			names[leaf] = true
+		}
+	}
+	if typed, ok := strings.CutPrefix(r.target.name, csTypeUse); ok {
+		_, name, _ := strings.Cut(typed, "\x00.")
+		if first, _, nested := strings.Cut(name, "."); nested {
+			add(first)
+		}
+		return
+	}
+	if !site.member && !strings.HasPrefix(r.target.name, csInferred) {
+		return
+	}
+	if path, ok := f.cs.paths[site.receiver]; ok {
+		add(path.hint())
+		for _, step := range path.steps {
+			add(step.name)
+		}
+		return
+	}
+	key := strings.TrimPrefix(r.target.name, csInstance)
+	if dot := strings.LastIndexByte(key, '.'); dot > 0 {
+		add(key[:dot])
+	}
+}
+
+func (idx *Index) CSharpMemberInputs(path, name string) []string {
 	related := idx.RelatedFiles(path)
 	names := map[string]bool{}
 	for p, f := range idx.files {
@@ -312,10 +424,8 @@ func (idx *Index) CSharpExtensionTypes(path, name string) []string {
 			continue
 		}
 		for _, r := range f.refs {
-			if typed, ok := strings.CutPrefix(r.target.name, csInstance); ok {
-				if typ, match := strings.CutSuffix(typed, "."+name); match && typ != "" {
-					names[lookupName("csharp", typ)] = true
-				}
+			if r.target.module == qualified && lookupName("csharp", r.target.name) == name {
+				f.csMemberInputs(r, names)
 			}
 		}
 		for _, m := range f.cs.methods {

@@ -67,7 +67,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "ecma-v2:" + id + ":" // TypeScript compiler scope and binding extraction
 		}
 		if id == "csharp" {
-			ns = "csharp-v6:" // namespace scopes and named argument signatures
+			ns = "csharp-v7:" // type contexts, receiver paths and invocation sites
 		}
 		if id == "php" {
 			ns = "php-v5:" // named arguments, defaults and nullable signatures

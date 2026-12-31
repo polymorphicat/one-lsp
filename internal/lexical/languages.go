@@ -251,6 +251,13 @@ func (b *builder) bind(u use) (binding, bool) {
 		return b.bindPython(u, t, ok)
 	}
 	if ok {
+		if b.cs != nil && t.module == "" {
+			if _, static := u.scope.lookup(csStaticContext); static {
+				if field, ok := u.scope.lookup(csInstance + u.name); ok && field.span == t.span {
+					return binding{}, false
+				}
+			}
+		}
 		if u.member != "" {
 			switch {
 			case t.name == "*" || t.name == commonDefault:
@@ -261,6 +268,11 @@ func (b *builder) bind(u use) (binding, bool) {
 				local, ok := b.php.locals[t.span]
 				return binding{module: qualified, name: phpInstance + local.typ + "." + u.member}, ok
 			case b.cs != nil && t.module == "":
+				if _, ok := b.cs.paths[t.span.End]; ok {
+					site := b.cs.sites[u.span.Start]
+					site.receiver = t.span.End
+					b.cs.sites[u.span.Start] = site
+				}
 				return binding{module: qualified, name: csInstance + b.cs.locals[t.span] + "." + u.member}, true
 			default:
 				return binding{}, false
