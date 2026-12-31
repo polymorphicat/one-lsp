@@ -264,6 +264,8 @@ func (idx *Index) scanTreeAt(path string, src []byte, cursor *protocol.Position)
 	active := src
 	if lang := Language(path); lang == "shellscript" {
 		tree = syntax.ParseShell(p, src)
+	} else if lang == "csharp" {
+		tree = parseCSharp(p, src)
 	} else {
 		tree, active = idx.parseTree(p, src, lang, path)
 	}

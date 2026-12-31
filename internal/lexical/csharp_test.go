@@ -207,6 +207,8 @@ func TestCSharpCompletionPaths(t *testing.T) {
 	for _, cached := range []bool{false, true} {
 		for _, tc := range []struct{ body, want string }{
 			{"int M(Alias item)=>item?.F;", "Field Flag"},
+			{"void M(Alias item){ int Read(Value item){ return item.F; } }", "Final"},
+			{"void M(Alias item){ int Read(Unknown item){ return item.F; } }", ""},
 			{"int M(){ var item = new Alias(); return item.F; }", "Field Flag"},
 			{"int M()=>Factory.Create().F;", "Field Flag"},
 			{"int M()=>Factory.Create().Next.F;", "Final"},
@@ -336,5 +338,62 @@ func TestCSharpEnclosingNamespaceAndMethodRecovery(t *testing.T) {
 	idx := namespaceProject(t, map[string]string{api: defs, caller: "using Api.Checks; " + call}, true)
 	if got := idx.CSharpTypeProblems(t.Context(), caller); len(got) != 0 {
 		t.Fatalf("imported an enclosing namespace: %+v", got)
+	}
+}
+
+func TestCSharpContextualAsyncInLocalFunction(t *testing.T) {
+	const caller = "file:///src/Use.cs"
+	const lib = "file:///src/Lib.cs"
+	const use = `using Connection = Api.Outer.Connection;
+namespace App;
+class Caller {
+    async Task Run(bool async) {
+        using var db = new Connection();
+        async Task Execute() {
+            // if (async) is a comment
+            var msg = $"📝 {async} {db}";
+            if (async) { await Pause(); }
+            Func<Task> action = async () => await Pause();
+            Check(db.LastParameterCount);
+            Check(db.LastParameterIndex);
+            Check(db.LastP);
+        }
+        await Execute();
+    }
+    async Task Later() { await Pause(); }
+}`
+	files := map[string]string{
+		caller: use,
+		lib: `namespace Api; public partial class Outer {
+              public class Connection {
+                  public int LastParameterCount {get;}
+                  public int LastParameterNames;
+                  public string LastParameterValues {get;}
+                  private int LastParameterIndex;
+              }
+           }`,
+		"file:///src/Other.cs": "namespace Api; public partial class Outer { public class Other { public int LastParameterIndex; } }",
+	}
+	for _, cached := range []bool{false, true} {
+		idx := namespaceProject(t, files, cached)
+		csExpect(t, idx, files, caller, "|async} {db}", caller, "async) {\n        using")
+		csExpect(t, idx, files, caller, "|async) { await", caller, "async) {\n        using")
+		csExpect(t, idx, files, caller, "|LastParameterCount);", lib, "LastParameterCount {")
+		for _, neg := range []string{"LastParameterIndex);", "async Task Execute", "async ()", "async Task Later", "async) is a comment"} {
+			csExpect(t, idx, files, caller, "|"+neg, "", "")
+		}
+		var labels []string
+		at := renamePosition(use[:strings.Index(use, "db.LastP);")+len("db.LastP")])
+		for _, item := range idx.Complete(caller, use, at) {
+			labels = append(labels, item.Label)
+		}
+		if strings.Join(labels, " ") != "LastParameterCount LastParameterNames LastParameterValues" {
+			t.Fatalf("cached %t completions %v", cached, labels)
+		}
+		// A genuine syntax error must stay visible.
+		broken := strings.Replace(use, "Check(db.LastP);", "var invalid = ;", 1)
+		if err := idx.Update(caller, []byte(broken)); err != nil || !idx.Partial(caller) || len(idx.Problems(caller)) == 0 {
+			t.Fatalf("unreported syntax error: %v", err)
+		}
 	}
 }
