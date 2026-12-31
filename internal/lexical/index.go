@@ -23,6 +23,7 @@ type Index struct {
 	manifestKnown func(string) bool
 	includePaths  map[string][]string
 	crates        map[string]map[string]string
+	dartPackages  map[string]map[string]string
 	files         map[string]*file
 	roots         []string
 	usage         map[string]footprint.Usage
@@ -81,6 +82,9 @@ func (idx *Index) install(uri string, f *file) {
 	}
 	if f.py != nil {
 		f.bytes += f.py.size()
+	}
+	if f.dart != nil {
+		f.bytes += f.dart.size()
 	}
 	if f.php != nil {
 		f.bytes += f.php.size()
@@ -184,6 +188,7 @@ type file struct {
 	cs             *csFile
 	py             *pyFile
 	php            *phpFile
+	dart           *dartFile
 	includeDirs    []string
 	nativeEvents   []nativeEvent
 	problems       syntax.Problems
@@ -446,6 +451,9 @@ func (idx *Index) references(ctx context.Context, uri string, at protocol.Positi
 	if len(defs) == 1 && Language(protocol.FilePath(uri)) == "csharp" {
 		defs, _ = idx.csDispatch(ctx, defs[0])
 	}
+	if len(defs) == 1 && Language(protocol.FilePath(uri)) == "dart" {
+		defs = idx.dartRenameGroup(defs[0])
+	}
 	return idx.referencesTo(ctx, uri, defs, include, local)
 }
 
@@ -459,6 +467,11 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 	// A namespace lookup must end in the declared identifier, even when
 	// the source spells its container through an alias.
 	var leaf string
+	imported := idx.imported
+	if dst != nil && dst.dart != nil {
+		imported = cacheDartModules(imported)
+		leaf = dst.dart.spelling(defs[0].Range)
+	}
 	if NeedsNamespace(protocol.FilePath(uri)) || dst != nil && dst.lang == "lua" {
 		leaf = idx.LookupName(protocol.FilePath(defs[0].URI), defs[0].Range.Start)
 	}
@@ -509,6 +522,9 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 			if r.target.module == "" && len(defs) == 1 && f.uri != defs[0].URI {
 				continue
 			}
+			if r.target.module == dartName && leaf != "" && dartLeaf(r.target.name) != leaf {
+				continue
+			}
 			// Lua preserves the exported leaf across table and module aliases.
 			// Rule out unrelated members before walking their import chains.
 			if leaf != "" && (r.target.module == qualified || f.lang == "lua" && r.target.module != "") && lookupName(f.lang, r.target.name) != leaf {
@@ -521,7 +537,7 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 			}
 			target, ok := resolved[r.target]
 			if !ok {
-				target = idx.resolve(f, r)
+				target = idx.resolveWith(f, r, imported)
 				if r.target.module != "" {
 					resolved[r.target] = target
 				}

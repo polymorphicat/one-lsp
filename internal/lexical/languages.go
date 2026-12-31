@@ -115,6 +115,8 @@ func (b *builder) scan(root *ts.Node) {
 	switch b.lang {
 	case "zig":
 		b.scanZig(root)
+	case "dart":
+		b.scanDart(root)
 	case "cmake":
 		b.cmake(root, b.top)
 		if b.cmakeTarget != "" && b.cmakeTarget != ambiguous {
@@ -217,6 +219,9 @@ const (
 )
 
 func (b *builder) bind(u use) (binding, bool) {
+	if b.dart != nil {
+		return dartBind(u.scope, u.member), true
+	}
 	if u.member == phpProperty {
 		return binding{}, false
 	}

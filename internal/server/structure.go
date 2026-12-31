@@ -110,6 +110,9 @@ func (s *session) sourceSignature(uri string, at protocol.Position) *syntax.Sign
 	if len(defs) != 1 {
 		return nil
 	}
+	if sourceLanguage(filePath(uri)) == "dart" {
+		return s.syntax.DartSignature(defs[0])
+	}
 	data, grammar := s.syntaxInput(defs[0].URI)
 	if data == nil || grammar == nil {
 		return nil

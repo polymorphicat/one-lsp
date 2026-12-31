@@ -70,11 +70,19 @@ func (w *workspace) accepts(path string) bool {
 	return gradleCatalog(path) && w.enabled("kotlin")
 }
 
+func dartConfig(path string) bool {
+	return filepath.Base(path) == "pubspec.yaml" ||
+		filepath.Base(path) == "package_config.json" && filepath.Base(filepath.Dir(filepath.FromSlash(path))) == ".dart_tool"
+}
 func cargoConfig(path string) bool {
 	return filepath.Base(path) == "Cargo.lock" || filepath.Base(path) == "Cargo.toml"
 }
 func (w *workspace) tracks(path string) bool {
-	return tsConfig(path) && (w.enabled("typescript") || w.enabled("javascript")) || cargoConfig(path) && w.enabled("rust") || w.accepts(path) || (goConfig(path) && w.enabled("go"))
+	return w.accepts(path) ||
+		dartConfig(path) && w.enabled("dart") ||
+		tsConfig(path) && (w.enabled("typescript") || w.enabled("javascript")) ||
+		cargoConfig(path) && w.enabled("rust") ||
+		goConfig(path) && w.enabled("go")
 }
 
 func gradleCatalog(path string) bool {
@@ -118,8 +126,8 @@ func tsConfig(path string) bool {
 
 func typedSource(path string) bool {
 	switch sourceLanguage(path) {
-	case "go", "typescript", "javascript", "kotlin", "java", "scala", "c", "cpp", "csharp", "python", "php":
+	case "go", "typescript", "javascript", "kotlin", "java", "scala", "c", "cpp", "csharp", "python", "php", "dart":
 		return true
 	}
-	return tsConfig(path)
+	return tsConfig(path) || dartConfig(path)
 }

@@ -75,6 +75,9 @@ func fileKey(path string, data []byte) indexcache.Key {
 		if id == "zig" {
 			ns = "zig-v1:" // source-relative container and result paths
 		}
+		if id == "dart" {
+			ns = "dart-v1:"
+		}
 		if id == "rust" {
 			ns = "rust-v4:" // grouped module imports and macro field tokens
 		}

@@ -83,6 +83,15 @@ func Call(src []byte, grammar *ts.Language, p protocol.Position) (protocol.Posit
 				return
 			}
 			id := parent.ChildByFieldName("name")
+			if parent.Kind() == "argument_part" {
+				id = dartCallee(parent.Parent())
+			}
+			if parent.Kind() == "const_object_expression" || parent.Kind() == "new_expression" {
+				id = n.PrevNamedSibling()
+				if id != nil && id.Kind() == "type_arguments" {
+					id = id.PrevNamedSibling()
+				}
+			}
 			if id == nil {
 				id = parent.ChildByFieldName("function")
 			}
@@ -91,7 +100,7 @@ func Call(src []byte, grammar *ts.Language, p protocol.Position) (protocol.Posit
 			}
 			for id != nil {
 				switch id.Kind() {
-				case "identifier", "name", "field_identifier", "property_identifier", "simple_identifier":
+				case "identifier", "type_identifier", "name", "field_identifier", "property_identifier", "simple_identifier":
 					start := int(id.StartByte())
 					line := bytes.LastIndexByte(src[:start], '\n') + 1
 					name = protocol.Position{Line: uint32(id.StartPosition().Row), Character: uint32(len(utf16.Encode([]rune(string(src[line:start])))))}

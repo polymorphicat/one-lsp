@@ -27,7 +27,7 @@ func (files blobManifest) valid() bool {
 				return false
 			}
 		}
-		if language(path) == "" && filepath.Base(path) != "go.mod" && filepath.Base(path) != "go.work" && filepath.Base(path) != "Cargo.toml" && !tsConfig(path) {
+		if language(path) == "" && filepath.Base(path) != "go.mod" && filepath.Base(path) != "go.work" && filepath.Base(path) != "Cargo.toml" && !tsConfig(path) && !dartConfig(path) {
 			return false
 		}
 		if len(oid) != sha1.Size*2 && len(oid) != sha256.Size*2 {

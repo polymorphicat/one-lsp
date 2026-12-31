@@ -79,6 +79,12 @@ func (idx *Index) RenameSites(ctx context.Context, uri string, at protocol.Posit
 			return "", protocol.Range{}, nil, err
 		}
 	}
+	if target.dart != nil {
+		if !idx.safeDartRename(ctx, target, def.Range, name, newName) {
+			return "", protocol.Range{}, nil, fmt.Errorf("cannot verify every Dart receiver and override")
+		}
+		defs = idx.dartRenameGroup(def)
+	}
 	plan := renamePlan{old: name, next: newName, defs: defs}
 	if err := plan.verify(ctx, idx, read); err != nil {
 		return "", protocol.Range{}, nil, err
@@ -172,6 +178,7 @@ func (p *renamePlan) verifyRefs(ctx context.Context, idx *Index, read func(strin
 	}
 	next := New(idx.roots...)
 	next.crates, next.manifestKnown = idx.crates, idx.manifestKnown
+	next.dartPackages = idx.dartPackages
 	path := protocol.FilePath(p.defs[0].URI)
 	related := idx.RelatedFiles(path)
 	native := Family(path) == "native"

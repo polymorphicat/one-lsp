@@ -260,7 +260,7 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 				q.syntax.FollowImport(path, at, q.load)
 				return
 			}
-		case "rust", "ecma", "python", "zig":
+		case "rust", "ecma", "python", "zig", "dart":
 			q.syntax.FollowImport(path, at, q.load)
 			return
 		}
@@ -334,6 +334,9 @@ func (q *loadQuery) diagnosticInputs(path string, at protocol.Position) {
 			q.imports(path)
 		}
 		q.namespaceSuppliers(path, names)
+	case "dart":
+		q.load(path)
+		q.syntax.DartInputs(path, q.load)
 	case "python":
 		q.load(path)
 		q.syntax.PythonInputs(path, q.load)

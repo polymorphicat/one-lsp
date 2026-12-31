@@ -72,6 +72,11 @@ func (s *typeView) diagnostics(uri string) (protocol.Check, []protocol.Diagnosti
 			return protocol.Check{}, nil, false
 		}
 		return protocol.Check{State: "incomplete", Engine: "one-lsp-zig", Reason: "zigScalarLiterals"}, s.syntax.ZigProblems(s.ctx, uri), true
+	case "dart":
+		if s.syntax.Partial(uri) {
+			return protocol.Check{}, nil, false
+		}
+		return protocol.Check{State: "incomplete", Engine: "one-lsp-dart", Reason: "dartScalarTypes"}, s.syntax.DartTypeProblems(s.ctx, uri), true
 	case "php":
 		if s.syntax.Partial(uri) {
 			return protocol.Check{}, nil, false
