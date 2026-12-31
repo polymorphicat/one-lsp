@@ -40,6 +40,12 @@ func (u *cppUnit) prototype(id *ts.Node, body bool) string {
 		return ""
 	}
 	decl := d.Parent()
+	for decl.Kind() == "pointer_declarator" || decl.Kind() == "reference_declarator" {
+		decl = decl.Parent()
+		if decl == nil {
+			return ""
+		}
+	}
 	switch decl.Kind() {
 	case "function_definition", "declaration", "field_declaration":
 	default:
@@ -48,14 +54,18 @@ func (u *cppUnit) prototype(id *ts.Node, body bool) string {
 	if (decl.Kind() == "function_definition") != body || unknownNativeCondition(decl, u.src, nil) || d.EndByte()-decl.StartByte() > 4096 {
 		return ""
 	}
-	if decl.ChildByFieldName("type") == nil || cppChildKind(d, "trailing_return_type") || cppChildKind(d, "requires_clause") {
+	if cppChildKind(d, "trailing_return_type") || cppChildKind(d, "requires_clause") {
 		return ""
 	}
 	key := u.prototypeName(decl, name)
 	if key == "" {
 		return ""
 	}
-	parts := []string{key, u.text(decl.ChildByFieldName("type"))}
+	result := u.prototypeResult(decl, d, key)
+	if result == "" {
+		return ""
+	}
+	parts := []string{key, result}
 	args := d.ChildByFieldName("parameters")
 	if args == nil || args.NamedChildCount() > 128 || cppChildKind(args, "...") {
 		return ""
@@ -65,7 +75,7 @@ func (u *cppUnit) prototype(id *ts.Node, body bool) string {
 		if p.IsExtra() {
 			continue
 		}
-		typ := nativeParameterType(u.src, p)
+		typ := u.prototypeParameter(p)
 		if typ == "" {
 			return ""
 		}
@@ -79,6 +89,83 @@ func (u *cppUnit) prototype(id *ts.Node, body bool) string {
 		}
 	}
 	return strings.Join(parts, "\x00")
+}
+
+// Before the qualified function name, an out-of-line definition looks up
+// a return type outside the class. In its declaration a nested type takes
+// precedence over a same-spelled namespace type.
+func (u *cppUnit) prototypeResult(decl, d *ts.Node, key string) string {
+	typ := u.text(decl.ChildByFieldName("type"))
+	if typ == "" {
+		parts := strings.Split(key, "::")
+		if n := len(parts); n > 1 && parts[n-1] == parts[n-2] && len(parts[n-1]) > 0 {
+			return "<constructor>"
+		}
+		return ""
+	}
+	if body := decl.Parent(); body != nil && body.Kind() == "field_declaration_list" && macroIdentifier(typ) {
+		for j := uint(0); j < body.NamedChildCount(); j++ {
+			n := body.NamedChild(j)
+			if n.Kind() == "field_declaration" {
+				n = n.ChildByFieldName("type")
+			}
+			if n == nil {
+				continue
+			}
+			switch n.Kind() {
+			case "class_specifier", "struct_specifier", "enum_specifier", "alias_declaration":
+				if u.text(n.ChildByFieldName("name")) == typ {
+					typ = u.text(body.Parent().ChildByFieldName("name")) + "::" + typ
+				}
+			}
+		}
+	}
+	for _, qual := range []string{"const", "volatile"} {
+		if u.qualifier(decl, qual) {
+			typ = qual + " " + typ
+		}
+	}
+	if top := decl.ChildByFieldName("declarator"); top != nil && top.StartByte() < d.StartByte() {
+		if top.EndByte() < d.EndByte() {
+			return ""
+		}
+		typ += strings.Join(strings.Fields(string(u.src[top.StartByte():d.StartByte()])), " ")
+	}
+	return typ
+}
+
+// Keep declarator structure when removing the parameter name. An unnamed
+// pointer and its named counterpart have the same type. Array dimensions,
+// qualifiers and pointer depth must agree on both sides.
+func (u *cppUnit) prototypeParameter(p *ts.Node) string {
+	if p.Kind() != "parameter_declaration" && p.Kind() != "optional_parameter_declaration" {
+		return ""
+	}
+	d := p.ChildByFieldName("declarator")
+	if d == nil {
+		return nativeParameterType(u.src, p)
+	}
+	start, end := d.StartByte(), d.EndByte()
+	prefix := strings.Join(strings.Fields(string(u.src[p.StartByte():start])), " ")
+	for d != nil {
+		switch d.Kind() {
+		case "pointer_declarator", "reference_declarator", "array_declarator":
+			if d.Kind() == "reference_declarator" {
+				d = d.NamedChild(0)
+			} else {
+				d = d.ChildByFieldName("declarator")
+			}
+		case "identifier":
+			suffix := string(u.src[d.EndByte():end])
+			before := string(u.src[start:d.StartByte()])
+			return prefix + strings.Join(strings.Fields(before+suffix), " ")
+		case "abstract_pointer_declarator", "abstract_reference_declarator", "abstract_array_declarator":
+			return prefix + strings.Join(strings.Fields(string(u.src[start:end])), " ")
+		default:
+			return ""
+		}
+	}
+	return ""
 }
 
 func (u *cppUnit) prototypeName(decl, name *ts.Node) string {
