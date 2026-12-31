@@ -3,6 +3,7 @@ package lexical
 import (
 	"iter"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -245,7 +246,7 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 		case dartName:
 			return newDartLookup(imported).resolve(f, t).location()
 		case included:
-			return idx.included(f, t.name)
+			return idx.included(f, t.name, t.span.Start)
 		case qualified:
 			if key, ok := strings.CutPrefix(t.name, csInstance); ok && f.cs != nil {
 				return idx.csResolve(f, key)
@@ -312,9 +313,9 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 
 // Unqualified C/C++, PHP and shell names can come only from reachable includes.
 // Two different declarations are ambiguous. Cycles do not imply ownership.
-func (idx *Index) included(start *file, name string) protocol.Location {
+func (idx *Index) included(start *file, name string, at protocol.Position) protocol.Location {
 	var match protocol.Location
-	for dep := range idx.includes(start) {
+	for dep := range idx.includesAt(start, at) {
 		if t, ok := dep.exports[name]; ok {
 			if match.URI != "" || t.module != "" {
 				return protocol.Location{}
@@ -322,17 +323,31 @@ func (idx *Index) included(start *file, name string) protocol.Location {
 			match = protocol.Location{URI: dep.uri, Range: t.span}
 		}
 	}
+	if match.URI == "" && start.lang == "shellscript" && !strings.HasPrefix(name, "$") {
+		if t, ok := start.exports[name]; ok && t.module == "" && protocol.Compare(t.span.Start, at) < 0 &&
+			!slices.Contains(start.visibleShellSources(at, true), shellUnknownSource) {
+			return protocol.Location{URI: start.uri, Range: t.span}
+		}
+	}
 	return match
 }
 
 func (idx *Index) includes(start *file) iter.Seq[*file] {
+	return idx.includesAt(start, protocol.Position{})
+}
+
+func (idx *Index) includesAt(start *file, at protocol.Position) iter.Seq[*file] {
 	return func(yield func(*file) bool) {
 		seen := map[*file]bool{start: true}
 		queue := []*file{start}
 		for len(queue) > 0 {
 			f := queue[0]
 			queue = queue[1:]
-			for _, spec := range f.imports {
+			specs := f.imports
+			if f.lang == "shellscript" {
+				specs = f.visibleShellSources(at, f == start)
+			}
+			for _, spec := range specs {
 				dep := idx.imported(f, spec)
 				// A completion may start on an unsaved revision of this URI.
 				if dep == nil || seen[dep] || dep.uri == start.uri {

@@ -25,6 +25,8 @@ EOF1
 `, nil},
 		{`a=123; b='safe'; c="simple"; d=$((2+1)); echo $a $b $c $d`, nil},
 		{`a="one two"; b='*'; c="$1"; d=; echo $a $b $c $d`, []string{"$a", "$b", "$c", "$d"}},
+		{`a=safe; a="$1"; echo $a; a=ok; echo $a`, []string{"$a"}},
+		{`a=$1; if test -f x; then a=ok; fi; echo $a`, []string{"$a"}},
 		{`var="a b"; f() { local var=yes; echo $var; }; echo $var`, []string{"$var"}},
 		{`#!/bin/bash
 # shellcheck disable=SC2086

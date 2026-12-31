@@ -73,7 +73,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "php-v5:" // named arguments, defaults and nullable signatures
 		}
 		if id == "shellscript" {
-			ns = "shellscript-v3:" // ShellCheck source hints and declaration bindings
+			ns = "shellscript-v4:" // Ordered bindings and scoped source directives
 		}
 		if id == "zig" {
 			ns = "zig-v2:" // receiver types, generic arguments and destructuring

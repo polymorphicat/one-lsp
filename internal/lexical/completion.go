@@ -147,31 +147,28 @@ func (idx *Index) suggestNames(f *file, u use, items *suggestions) {
 	if f.c != nil && strings.HasPrefix(u.name, cTagPrefix) {
 		qualifier = u.name[:strings.IndexByte(u.name, '.')+1]
 	}
-	kind := 1
 	if f.lang == "shellscript" {
-		kind = 3 // function
-		if strings.HasPrefix(u.name, "$") {
-			qualifier, kind = "$", 6 // variable
-		}
+		idx.suggestShell(f, u, items)
+		return
 	}
 	collect := func(names map[string]binding, origin string) {
 		for name, t := range names {
 			key, ok := strings.CutPrefix(name, qualifier)
-			if !ok || f.lang == "shellscript" && strings.HasPrefix(key, "$") {
+			if !ok {
 				continue
 			}
 			detail := origin
 			if t.module != "" && t.module[0] != 0 {
 				detail = t.module
 			}
-			items.add(key, detail, kind)
+			items.add(key, detail, 1)
 		}
 	}
 	for scope := u.scope; scope != nil; scope = scope.parent {
 		collect(scope.names, "local")
 	}
 	switch f.lang {
-	case "c", "cpp", "shellscript", "php":
+	case "c", "cpp", "php":
 		for dep := range idx.includes(f) {
 			collect(dep.exports, dep.uri)
 		}

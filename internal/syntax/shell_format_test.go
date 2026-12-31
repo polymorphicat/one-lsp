@@ -51,6 +51,11 @@ END
   echo 1 <(echo    foo)
   x=$((a+2))
 }`},
+		{`if    eval   "((  \${#${array}[@]}   > 0  ))"; then
+echo    "((  shell text ))"
+fi`, `if eval "((  \${#${array}[@]}   > 0  ))"; then
+  echo "((  shell text ))"
+fi`},
 		{"echo   a\nif true; then\n", "echo   a\nif true; then\n"},
 	} {
 		format := func(src string) []protocol.TextEdit {
