@@ -105,3 +105,40 @@ func TestCompilationDatabaseConflictsAndBounds(t *testing.T) {
 		}
 	}
 }
+
+func TestCompileStandardHeaderAgreementAndCache(t *testing.T) {
+	root := t.TempDir()
+	idx := New(root)
+	h := filepath.Join(root, "shared.h")
+	a := filepath.Join(root, "a.cpp")
+	b := filepath.Join(root, "b.cpp")
+	for _, path := range []string{a, b, h} {
+		if err := idx.Update(protocol.FileURI(path), []byte("int f();")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	use := func(standard string) []string {
+		commands := []byte(`[
+			{"file":"a.cpp","directory":".","command":"c++ -std=c++17 -c a.cpp"},
+			{"file":"b.cpp","directory":".","arguments":["c++","-std=` + standard + `","-c","b.cpp"]}]`)
+		paths, ok := idx.CompilationCommands(root, root, commands)
+		if !ok {
+			t.Fatal("standard command rejected")
+		}
+		return paths
+	}
+	use("gnu++17")
+	var raw indexcache.Key
+	key := func(p string) indexcache.Key { return idx.NativeCacheKey(p, raw) }
+	original := key(h)
+	if original == raw || original != key(a) || original != key(b) {
+		t.Fatal("equivalent standards must share their preprocessor state")
+	}
+	changed := use("c++14")
+	if !slices.Contains(changed, h) || !slices.Contains(changed, b) || slices.Contains(changed, a) || key(h) == original || key(b) == original || key(a) != original {
+		t.Fatalf("standard change did not isolate translation units: %v", changed)
+	}
+	if _, known := idx.flagsFor(h).macros["__cplusplus"]; known {
+		t.Fatal("conflicting translation units selected a header dialect")
+	}
+}

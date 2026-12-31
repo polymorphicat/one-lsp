@@ -46,8 +46,20 @@ func parseNativeFlags(flags []string) (*nativeFlags, error) {
 			return nil, fmt.Errorf("invalid fallbackFlags")
 		}
 	}
+	var std string
+	var opaque bool
 	for i := 0; i < len(flags); i++ {
 		flag := flags[i]
+		switch {
+		case strings.HasPrefix(flag, "-std="), strings.HasPrefix(flag, "--std="):
+			_, std, _ = strings.Cut(flag, "=")
+			continue
+		case flag == "-ansi":
+			std = ""
+			continue
+		case strings.HasPrefix(flag, "@"), strings.HasPrefix(flag, "-X"), strings.HasPrefix(flag, "-Wp,"):
+			opaque = true
+		}
 		if len(flag) < 2 || flag[0] != '-' || !strings.ContainsRune("DUI", rune(flag[1])) {
 			continue
 		}
@@ -74,6 +86,9 @@ func parseNativeFlags(flags []string) (*nativeFlags, error) {
 			body = "1"
 		}
 		profile.macros[name] = macroSetting{defined: flag[1] == 'D', value: body}
+	}
+	if std != "" && !opaque {
+		profile.applyStandard(std)
 	}
 	profile.setCacheID()
 	return profile, nil
