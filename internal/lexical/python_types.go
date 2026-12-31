@@ -11,15 +11,16 @@ import (
 // These facts are local to one source version. Receiver and callee bindings
 // remain symbolic until the session follows their actual imports.
 type pyFile struct {
-	paths      map[protocol.Range]pyPath
-	stars      []string
-	all        map[string]bool
-	classes    map[protocol.Range]pyClass
-	returns    map[protocol.Range]binding
-	signatures map[protocol.Range]pySignature
-	locals     map[protocol.Range]pyLocal
-	literals   []pyLiteral
-	conflicts  []pyConflict
+	externalNames [8]uint64
+	paths         map[protocol.Range]pyPath
+	stars         []string
+	all           map[string]bool
+	classes       map[protocol.Range]pyClass
+	returns       map[protocol.Range]binding
+	signatures    map[protocol.Range]pySignature
+	locals        map[protocol.Range]pyLocal
+	literals      []pyLiteral
+	conflicts     []pyConflict
 }
 
 type pySignature struct {

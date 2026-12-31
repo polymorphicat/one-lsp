@@ -99,6 +99,9 @@ func (idx *Index) PythonCallers(path, name string, load func(string)) []string {
 			aliases = append(aliases, alias)
 		}
 	}
+	if f.py != nil && !f.py.mayUse(name) {
+		return aliases
+	}
 	seen := make(map[binding]bool)
 	for _, r := range f.refs {
 		t := r.target

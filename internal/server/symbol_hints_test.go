@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -73,12 +74,88 @@ func TestSearchPendingSymbolsInvalidation(t *testing.T) {
 	cancel()
 	q.ctx = ctx
 	q.workspaceSymbols("absent")
-	if m.symbolScans["absent"] {
+	if m.symbolScans[symbolScan{word: "absent"}] {
 		t.Fatal("saved incomplete search")
 	}
 	q.ctx = context.Background()
 	q.workspaceSymbols("a.b")
 	if m.loaded != len(m.files) || m.symbolHints != nil {
 		t.Fatal("qualified query did not fall back")
+	}
+}
+
+func TestCandidateIdentifierBoundaries(t *testing.T) {
+	for _, test := range []struct {
+		source, word string
+		want         bool
+	}{
+		{"do_work_here = 2", "work", false},
+		{"a1name name9 nameX", "name", false},
+		{"UserAccount, account_name, account.name", "account", true},
+		{"x = obj.go", "go", true},
+		{"a_b_c", "_", false},
+		{"_('ok')", "_", true},
+		{"f'{local.func()}'", "func", true},
+		{"# target", "target", true},
+		{"'quoted'", "quoted", true},
+		{"名x名", "x", true},
+		{"取得()", "取得", true},
+		{"", "not_here", false},
+		{"", "", true},
+	} {
+		if got := containsIdentifier([]byte(test.source), []byte(test.word)); got != test.want {
+			t.Errorf("%q in %q = %t", test.word, test.source, got)
+		}
+	}
+}
+
+func TestPythonPendingScansAreScopedAndRetryIncompleteReads(t *testing.T) {
+	m := newManifest(onDemand)
+	files := map[string]string{"a/call.py": "unused_process()", "b/call.py": "process()", "b/empty.py": "pass"}
+	for name := range files {
+		m.discover(name)
+	}
+	reads := 0
+	q := loadQuery{manifest: m, progress: func(string, int, int) {},
+		peek: func(name string) ([]byte, error) { reads++; return []byte(files[name]), nil },
+		read: func(name string) { m.mark(name, protocol.Parsed) }}
+	search := func(root string) {
+		q.pythonCandidates(func(p string) bool { return strings.HasPrefix(p, root+"/") }, root+"/api.py", "process")
+	}
+	search("a")
+	search("a")
+	if reads != 1 || m.loaded != 0 {
+		t.Fatalf("skipped caller should stay pending, loaded %d in %d reads", m.loaded, reads)
+	}
+	search("b")
+	if m.loaded != 1 || q.pending("b/call.py") {
+		t.Fatal("a negative in another root masked the caller")
+	}
+	for i := 0; i < 40; i++ {
+		m.discover(fmt.Sprintf("c/idle%d.py", i))
+	}
+	q.workspaceSymbols("process")
+	if q.pending("a/call.py") {
+		t.Fatal("an identifier miss masked a workspace substring")
+	}
+	files["b/empty.py"] = "process()"
+	m.discover("b/empty.py")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	q.ctx = ctx
+	search("b")
+	if len(m.symbolScans) != 0 {
+		t.Fatal("cached cancelled search")
+	}
+	q.ctx = context.Background()
+	q.read = func(path string) { m.mark(path, protocol.Failed) }
+	search("b")
+	if m.failed != 1 || len(m.symbolScans) != 0 {
+		t.Fatal("cached failed read")
+	}
+	q.read = func(path string) { m.mark(path, protocol.Parsed) }
+	search("b")
+	if m.failed != 0 || q.pending("b/empty.py") {
+		t.Fatal("missed caller after failed read")
 	}
 }

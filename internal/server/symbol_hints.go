@@ -14,6 +14,8 @@ const maxSymbolHints = 16 << 10
 
 type symbolHint [32]uint64
 
+type symbolScan struct{ scope, word string }
+
 func (m *manifest) dropSymbolHint(path string) {
 	delete(m.symbolHints, path)
 	if len(m.symbolHints) == 0 {
@@ -52,13 +54,13 @@ func (q *loadQuery) workspaceSymbols(query string) {
 	if q.loaded == len(q.files) {
 		return
 	}
-	key := strings.ToLower(query)
+	key := symbolScan{word: strings.ToLower(query)}
 	// Only the set of pending files is cached. Unsaved buffers always
 	// participate through the live indexes, even for a repeated query.
 	if q.symbolScans[key] {
 		return
 	}
-	word := []byte(key)
+	word := []byte(key.word)
 	if len(word) < 4 || len(word) > 128 || q.peek == nil || len(q.files)-q.loaded < 32 || !plainSymbol(word) {
 		q.all()
 		return
@@ -82,23 +84,36 @@ func (q *loadQuery) workspaceSymbols(query string) {
 		if bytes.Contains(folded, word) {
 			return true
 		}
-		if q.symbolHints[path] == nil && len(q.symbolHints) < maxSymbolHints {
-			h := new(symbolHint)
-			h.add(folded)
-			if q.symbolHints == nil {
-				q.symbolHints = make(map[string]*symbolHint)
-			}
-			q.symbolHints[path] = h
+		if q.needSymbolHint(path) {
+			q.saveSymbolHint(path, folded)
 		}
 		return false
 	})
 	q.loadFiles(append(candidates, eager...))
-	if !q.cancelled() && q.failed == 0 && q.loaded < len(q.files) {
-		if q.symbolScans == nil || len(q.symbolScans) >= 64 {
-			q.symbolScans = make(map[string]bool)
-		}
-		q.symbolScans[key] = true
+	q.rememberSymbolScan(key)
+}
+
+func (q *loadQuery) needSymbolHint(path string) bool {
+	return q.symbolHints[path] == nil && len(q.symbolHints) < maxSymbolHints
+}
+
+func (q *loadQuery) saveSymbolHint(path string, folded []byte) {
+	h := new(symbolHint)
+	h.add(folded)
+	if q.symbolHints == nil {
+		q.symbolHints = make(map[string]*symbolHint)
 	}
+	q.symbolHints[path] = h
+}
+
+func (q *loadQuery) rememberSymbolScan(key symbolScan) {
+	if q.cancelled() || q.failed != 0 || q.loaded == len(q.files) || len(key.word) > 128 {
+		return
+	}
+	if q.symbolScans == nil || len(q.symbolScans) >= 64 {
+		q.symbolScans = make(map[symbolScan]bool)
+	}
+	q.symbolScans[key] = true
 }
 
 // Candidate reads borrow the session's input buffer. Use a separate scratch
