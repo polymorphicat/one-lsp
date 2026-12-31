@@ -1,0 +1,1117 @@
+{
+  "repo": "django/django",
+  "revision": "8a0005cea04c3df104ca4d3e04c9e7664f2bffc7",
+  "language": "python",
+  "seed": 20261231,
+  "requested": 100,
+  "limit": 5000,
+  "rejected": {
+    "external": 257,
+    "sameFile": 128,
+    "unresolved": 184,
+    "duplicate": 43,
+    "ambiguous": 1
+  },
+  "queries": [
+    {
+      "path": "django/db/backends/sqlite3/schema.py",
+      "line": 486,
+      "character": 20,
+      "symbol": "add_constraint",
+      "definition": {
+        "path": "django/db/backends/base/schema.py",
+        "line": 589,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/models/sql/subqueries.py",
+      "line": 36,
+      "character": 17,
+      "symbol": "clear_where",
+      "definition": {
+        "path": "django/db/models/sql/query.py",
+        "line": 1653,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/models/sql/query.py",
+      "line": 1589,
+      "character": 17,
+      "symbol": "WhereNode",
+      "definition": {
+        "path": "django/db/models/sql/where.py",
+        "line": 20,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/db/migrations/questioner.py",
+      "line": 145,
+      "character": 27,
+      "symbol": "write",
+      "definition": {
+        "path": "django/core/management/base.py",
+        "line": 179,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/contrib/gis/geos/prototypes/io.py",
+      "line": 78,
+      "character": 21,
+      "symbol": "GEOSFuncFactory",
+      "definition": {
+        "path": "django/contrib/gis/geos/libgeos.py",
+        "line": 134,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/messages/storage/cookie.py",
+      "line": 37,
+      "character": 29,
+      "symbol": "mark_safe",
+      "definition": {
+        "path": "django/utils/safestring.py",
+        "line": 64,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/flatpages/admin.py",
+      "line": 6,
+      "character": 7,
+      "symbol": "register",
+      "definition": {
+        "path": "django/contrib/admin/decorators.py",
+        "line": 79,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/gis/gdal/feature.py",
+      "line": 26,
+      "character": 18,
+      "symbol": "GDALException",
+      "definition": {
+        "path": "django/contrib/gis/gdal/error.py",
+        "line": 8,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/auth/hashers.py",
+      "line": 630,
+      "character": 12,
+      "symbol": "_",
+      "definition": {
+        "path": "django/utils/translation/__init__.py",
+        "line": 90,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/template/loader_tags.py",
+      "line": 325,
+      "character": 14,
+      "symbol": "TemplateSyntaxError",
+      "definition": {
+        "path": "django/template/exceptions.py",
+        "line": 38,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/db/models/base.py",
+      "line": 2487,
+      "character": 31,
+      "symbol": "Error",
+      "definition": {
+        "path": "django/core/checks/messages.py",
+        "line": 73,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/gis/gdal/raster/source.py",
+      "line": 131,
+      "character": 21,
+      "symbol": "Driver",
+      "definition": {
+        "path": "django/contrib/gis/gdal/driver.py",
+        "line": 8,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/core/cache/backends/dummy.py",
+      "line": 7,
+      "character": 16,
+      "symbol": "__init__",
+      "definition": {
+        "path": "django/core/cache/backends/base.py",
+        "line": 60,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/contrib/auth/migrations/0001_initial.py",
+      "line": 67,
+      "character": 27,
+      "symbol": "ManyToManyField",
+      "definition": {
+        "path": "django/db/models/fields/related.py",
+        "line": 1364,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/postgres/apps.py",
+      "line": 58,
+      "character": 32,
+      "symbol": "all",
+      "definition": {
+        "path": "django/utils/connection.py",
+        "line": 74,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/contrib/humanize/templatetags/humanize.py",
+      "line": 194,
+      "character": 15,
+      "symbol": "_",
+      "definition": {
+        "path": "django/utils/translation/__init__.py",
+        "line": 94,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/db/models/fields/__init__.py",
+      "line": 1035,
+      "character": 27,
+      "symbol": "DatabaseDefault",
+      "definition": {
+        "path": "django/db/models/expressions.py",
+        "line": 1264,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/test/utils.py",
+      "line": 286,
+      "character": 18,
+      "symbol": "ImproperlyConfigured",
+      "definition": {
+        "path": "django/core/exceptions.py",
+        "line": 118,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/forms/formsets.py",
+      "line": 102,
+      "character": 41,
+      "symbol": "get_default_renderer",
+      "definition": {
+        "path": "django/forms/renderers.py",
+        "line": 13,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/gis/gdal/raster/source.py",
+      "line": 345,
+      "character": 13,
+      "symbol": "get_ds_geotransform",
+      "definition": {
+        "path": "django/contrib/gis/gdal/prototypes/raster.py",
+        "line": 51,
+        "character": 0
+      }
+    },
+    {
+      "path": "django/core/management/commands/runserver.py",
+      "line": 133,
+      "character": 17,
+      "symbol": "check",
+      "definition": {
+        "path": "django/core/management/base.py",
+        "line": 480,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/core/management/commands/runserver.py",
+      "line": 123,
+      "character": 19,
+      "symbol": "raise_last_exception",
+      "definition": {
+        "path": "django/utils/autoreload.py",
+        "line": 83,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/postgres/search.py",
+      "line": 327,
+      "character": 30,
+      "symbol": "as_sql",
+      "definition": {
+        "path": "django/db/models/expressions.py",
+        "line": 1090,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/migrations/autodetector.py",
+      "line": 728,
+      "character": 27,
+      "symbol": "CreateModel",
+      "definition": {
+        "path": "django/db/migrations/operations/models.py",
+        "line": 40,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/postgres/forms/hstore.py",
+      "line": 16,
+      "character": 24,
+      "symbol": "_",
+      "definition": {
+        "path": "django/utils/translation/__init__.py",
+        "line": 110,
+        "character": 0
+      }
+    },
+    {
+      "path": "django/db/models/lookups.py",
+      "line": 798,
+      "character": 38,
+      "symbol": "Value",
+      "definition": {
+        "path": "django/db/models/expressions.py",
+        "line": 1141,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/utils/translation/template.py",
+      "line": 33,
+      "character": 14,
+      "symbol": "_lazy_re_compile",
+      "definition": {
+        "path": "django/utils/regex_helper.py",
+        "line": 342,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/template/defaulttags.py",
+      "line": 76,
+      "character": 23,
+      "symbol": "format_html",
+      "definition": {
+        "path": "django/utils/html.py",
+        "line": 128,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/core/serializers/__init__.py",
+      "line": 95,
+      "character": 14,
+      "symbol": "SerializerDoesNotExist",
+      "definition": {
+        "path": "django/core/serializers/base.py",
+        "line": 12,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/template/defaultfilters.py",
+      "line": 984,
+      "character": 10,
+      "symbol": "filter",
+      "definition": {
+        "path": "django/template/library.py",
+        "line": 56,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/models/constraints.py",
+      "line": 661,
+      "character": 36,
+      "symbol": "Q",
+      "definition": {
+        "path": "django/db/models/query_utils.py",
+        "line": 38,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/forms/fields.py",
+      "line": 475,
+      "character": 14,
+      "symbol": "ValidationError",
+      "definition": {
+        "path": "django/core/exceptions.py",
+        "line": 133,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/auth/models.py",
+      "line": 68,
+      "character": 22,
+      "symbol": "CharField",
+      "definition": {
+        "path": "django/db/models/fields/__init__.py",
+        "line": 1204,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/gis/db/models/functions.py",
+      "line": 204,
+      "character": 21,
+      "symbol": "copy",
+      "definition": {
+        "path": "django/db/models/expressions.py",
+        "line": 1129,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/contrib/admin/widgets.py",
+      "line": 97,
+      "character": 26,
+      "symbol": "get_context",
+      "definition": {
+        "path": "django/forms/widgets.py",
+        "line": 977,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/models/query.py",
+      "line": 435,
+      "character": 17,
+      "symbol": "set_limits",
+      "definition": {
+        "path": "django/db/models/sql/query.py",
+        "line": 2147,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/forms/fields.py",
+      "line": 642,
+      "character": 22,
+      "symbol": "ngettext_lazy",
+      "definition": {
+        "path": "django/utils/translation/__init__.py",
+        "line": 170,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/test/client.py",
+      "line": 234,
+      "character": 37,
+      "symbol": "LimitedStream",
+      "definition": {
+        "path": "django/core/handlers/wsgi.py",
+        "line": 14,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/gis/gdal/srs.py",
+      "line": 356,
+      "character": 24,
+      "symbol": "new_ct",
+      "definition": {
+        "path": "django/contrib/gis/gdal/prototypes/srs.py",
+        "line": 103,
+        "character": 0
+      }
+    },
+    {
+      "path": "django/core/cache/backends/db.py",
+      "line": 241,
+      "character": 14,
+      "symbol": "tz_now",
+      "definition": {
+        "path": "django/utils/timezone.py",
+        "line": 199,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/admindocs/views.py",
+      "line": 195,
+      "character": 30,
+      "symbol": "parse_rst",
+      "definition": {
+        "path": "django/contrib/admindocs/utils.py",
+        "line": 59,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/db/backends/mysql/operations.py",
+      "line": 321,
+      "character": 29,
+      "symbol": "make_aware",
+      "definition": {
+        "path": "django/utils/timezone.py",
+        "line": 236,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/template/autoreload.py",
+      "line": 25,
+      "character": 22,
+      "symbol": "to_path",
+      "definition": {
+        "path": "django/utils/_os.py",
+        "line": 55,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/urls/conf.py",
+      "line": 81,
+      "character": 15,
+      "symbol": "URLPattern",
+      "definition": {
+        "path": "django/urls/resolvers.py",
+        "line": 411,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/db/backends/oracle/operations.py",
+      "line": 320,
+      "character": 29,
+      "symbol": "_get_limit_offset_params",
+      "definition": {
+        "path": "django/db/backends/base/operations.py",
+        "line": 258,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/contrib/gis/admin/options.py",
+      "line": 14,
+      "character": 28,
+      "symbol": "formfield",
+      "definition": {
+        "path": "django/contrib/gis/db/models/fields.py",
+        "line": 300,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/models/fields/related_descriptors.py",
+      "line": 585,
+      "character": 41,
+      "symbol": "db_for_write",
+      "definition": {
+        "path": "django/db/utils.py",
+        "line": 237,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/template/backends/dummy.py",
+      "line": 48,
+      "character": 36,
+      "symbol": "csrf_input_lazy",
+      "definition": {
+        "path": "django/template/backends/utils.py",
+        "line": 13,
+        "character": 0
+      }
+    },
+    {
+      "path": "django/db/models/query_utils.py",
+      "line": 70,
+      "character": 19,
+      "symbol": "create",
+      "definition": {
+        "path": "django/utils/tree.py",
+        "line": 28,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/middleware/locale.py",
+      "line": 34,
+      "character": 20,
+      "symbol": "activate",
+      "definition": {
+        "path": "django/utils/translation/__init__.py",
+        "line": 180,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/gis/gdal/prototypes/geom.py",
+      "line": 79,
+      "character": 12,
+      "symbol": "geom_output",
+      "definition": {
+        "path": "django/contrib/gis/gdal/prototypes/generation.py",
+        "line": 45,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/templatetags/static.py",
+      "line": 125,
+      "character": 16,
+      "symbol": "is_installed",
+      "definition": {
+        "path": "django/apps/registry.py",
+        "line": 241,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/models/constraints.py",
+      "line": 490,
+      "character": 25,
+      "symbol": "get_compiler",
+      "definition": {
+        "path": "django/db/models/sql/query.py",
+        "line": 357,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/contrib/admin/views/main.py",
+      "line": 227,
+      "character": 43,
+      "symbol": "lookup_spawns_duplicates",
+      "definition": {
+        "path": "django/contrib/admin/utils.py",
+        "line": 33,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/sitemaps/views.py",
+      "line": 50,
+      "character": 15,
+      "symbol": "get_current_site",
+      "definition": {
+        "path": "django/contrib/sites/shortcuts.py",
+        "line": 5,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/gis/db/models/lookups.py",
+      "line": 78,
+      "character": 35,
+      "symbol": "process_lhs",
+      "definition": {
+        "path": "django/db/models/lookups.py",
+        "line": 108,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/test/signals.py",
+      "line": 162,
+      "character": 1,
+      "symbol": "receiver",
+      "definition": {
+        "path": "django/dispatch/dispatcher.py",
+        "line": 471,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/http/request.py",
+      "line": 707,
+      "character": 33,
+      "symbol": "parse_header_parameters",
+      "definition": {
+        "path": "django/utils/http.py",
+        "line": 330,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/db/backends/base/schema.py",
+      "line": 1717,
+      "character": 17,
+      "symbol": "Columns",
+      "definition": {
+        "path": "django/db/backends/ddl_references.py",
+        "line": 88,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/db/models/sql/query.py",
+      "line": 1381,
+      "character": 18,
+      "symbol": "NotSupportedError",
+      "definition": {
+        "path": "django/db/utils.py",
+        "line": 48,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/contenttypes/migrations/0002_remove_content_type_name.py",
+      "line": 32,
+      "character": 19,
+      "symbol": "RunPython",
+      "definition": {
+        "path": "django/db/migrations/operations/special.py",
+        "line": 137,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/core/management/__init__.py",
+      "line": 120,
+      "character": 21,
+      "symbol": "create_parser",
+      "definition": {
+        "path": "django/core/management/base.py",
+        "line": 301,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/models/options.py",
+      "line": 219,
+      "character": 43,
+      "symbol": "format_lazy",
+      "definition": {
+        "path": "django/utils/text.py",
+        "line": 487,
+        "character": 0
+      }
+    },
+    {
+      "path": "django/contrib/contenttypes/migrations/0001_initial.py",
+      "line": 13,
+      "character": 27,
+      "symbol": "AutoField",
+      "definition": {
+        "path": "django/db/models/fields/__init__.py",
+        "line": 2868,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/admin/widgets.py",
+      "line": 405,
+      "character": 16,
+      "symbol": "__init__",
+      "definition": {
+        "path": "django/forms/widgets.py",
+        "line": 374,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/models/sql/query.py",
+      "line": 2140,
+      "character": 23,
+      "symbol": "NothingNode",
+      "definition": {
+        "path": "django/db/models/sql/where.py",
+        "line": 323,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/gis/gdal/raster/band.py",
+      "line": 164,
+      "character": 17,
+      "symbol": "delete_band_nodata_value",
+      "definition": {
+        "path": "django/contrib/gis/gdal/prototypes/raster.py",
+        "line": 108,
+        "character": 0
+      }
+    },
+    {
+      "path": "django/core/management/commands/makemigrations.py",
+      "line": 155,
+      "character": 34,
+      "symbol": "get_app_config",
+      "definition": {
+        "path": "django/apps/registry.py",
+        "line": 149,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/views/generic/dates.py",
+      "line": 93,
+      "character": 26,
+      "symbol": "Http404",
+      "definition": {
+        "path": "django/http/response.py",
+        "line": 725,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/admin/views/main.py",
+      "line": 277,
+      "character": 37,
+      "symbol": "prepare_lookup_value",
+      "definition": {
+        "path": "django/contrib/admin/utils.py",
+        "line": 64,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/views/i18n.py",
+      "line": 226,
+      "character": 15,
+      "symbol": "HttpResponse",
+      "definition": {
+        "path": "django/http/response.py",
+        "line": 368,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/postgres/constraints.py",
+      "line": 84,
+      "character": 20,
+      "symbol": "_check_references",
+      "definition": {
+        "path": "django/db/models/constraints.py",
+        "line": 94,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/core/management/commands/dumpdata.py",
+      "line": 268,
+      "character": 28,
+      "symbol": "serialize",
+      "definition": {
+        "path": "django/core/serializers/__init__.py",
+        "line": 127,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/db/models/query.py",
+      "line": 1617,
+      "character": 22,
+      "symbol": "add_select_related",
+      "definition": {
+        "path": "django/db/models/sql/query.py",
+        "line": 2371,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/forms/fields.py",
+      "line": 507,
+      "character": 28,
+      "symbol": "get_format_lazy",
+      "definition": {
+        "path": "django/utils/formats.py",
+        "line": 143,
+        "character": 0
+      }
+    },
+    {
+      "path": "django/contrib/gis/geos/point.py",
+      "line": 130,
+      "character": 24,
+      "symbol": "getOrdinate",
+      "definition": {
+        "path": "django/contrib/gis/geos/coordseq.py",
+        "line": 119,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/views/decorators/cache.py",
+      "line": 23,
+      "character": 11,
+      "symbol": "decorator_from_middleware_with_args",
+      "definition": {
+        "path": "django/utils/decorators.py",
+        "line": 98,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/gis/gdal/prototypes/raster.py",
+      "line": 94,
+      "character": 28,
+      "symbol": "std_call",
+      "definition": {
+        "path": "django/contrib/gis/gdal/libgdal.py",
+        "line": 82,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/auth/management/__init__.py",
+      "line": 49,
+      "character": 26,
+      "symbol": "get_model",
+      "definition": {
+        "path": "django/apps/registry.py",
+        "line": 187,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/models/query.py",
+      "line": 1536,
+      "character": 24,
+      "symbol": "add_q",
+      "definition": {
+        "path": "django/db/models/sql/query.py",
+        "line": 1627,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/contrib/humanize/templatetags/humanize.py",
+      "line": 115,
+      "character": 24,
+      "symbol": "ngettext",
+      "definition": {
+        "path": "django/utils/translation/__init__.py",
+        "line": 98,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/utils/autoreload.py",
+      "line": 630,
+      "character": 18,
+      "symbol": "get_version_tuple",
+      "definition": {
+        "path": "django/utils/version.py",
+        "line": 109,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/db/models/fields/__init__.py",
+      "line": 2672,
+      "character": 46,
+      "symbol": "MaxLengthValidator",
+      "definition": {
+        "path": "django/core/validators.py",
+        "line": 488,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/core/mail/backends/smtp.py",
+      "line": 32,
+      "character": 16,
+      "symbol": "__init__",
+      "definition": {
+        "path": "django/core/mail/backends/base.py",
+        "line": 17,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/contrib/auth/forms.py",
+      "line": 116,
+      "character": 26,
+      "symbol": "CharField",
+      "definition": {
+        "path": "django/forms/fields.py",
+        "line": 275,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/gis/geos/collections.py",
+      "line": 31,
+      "character": 13,
+      "symbol": "_check_allowed",
+      "definition": {
+        "path": "django/contrib/gis/geos/mutable_list.py",
+        "line": 238,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/contrib/gis/db/backends/spatialite/models.py",
+      "line": 56,
+      "character": 18,
+      "symbol": "IntegerField",
+      "definition": {
+        "path": "django/db/models/fields/__init__.py",
+        "line": 2061,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/db/backends/oracle/operations.py",
+      "line": 346,
+      "character": 25,
+      "symbol": "force_str",
+      "definition": {
+        "path": "django/utils/encoding.py",
+        "line": 52,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/admin/utils.py",
+      "line": 336,
+      "character": 14,
+      "symbol": "FieldDoesNotExist",
+      "definition": {
+        "path": "django/core/exceptions.py",
+        "line": 9,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/admin/templatetags/admin_list.py",
+      "line": 359,
+      "character": 11,
+      "symbol": "InclusionAdminNode",
+      "definition": {
+        "path": "django/contrib/admin/templatetags/base.py",
+        "line": 6,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/db/backends/mysql/introspection.py",
+      "line": 50,
+      "character": 29,
+      "symbol": "get_field_type",
+      "definition": {
+        "path": "django/db/backends/base/introspection.py",
+        "line": 21,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/backends/base/base.py",
+      "line": 520,
+      "character": 18,
+      "symbol": "TransactionManagementError",
+      "definition": {
+        "path": "django/db/transaction.py",
+        "line": 11,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/gis/db/models/functions.py",
+      "line": 385,
+      "character": 14,
+      "symbol": "set_source_expressions",
+      "definition": {
+        "path": "django/db/models/expressions.py",
+        "line": 1087,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/db/backends/mysql/base.py",
+      "line": 281,
+      "character": 22,
+      "symbol": "cursor",
+      "definition": {
+        "path": "django/db/backends/base/base.py",
+        "line": 317,
+        "character": 8
+      }
+    },
+    {
+      "path": "django/test/runner.py",
+      "line": 1239,
+      "character": 16,
+      "symbol": "iter_test_cases",
+      "definition": {
+        "path": "django/test/utils.py",
+        "line": 248,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/core/serializers/json.py",
+      "line": 102,
+      "character": 15,
+      "symbol": "is_aware",
+      "definition": {
+        "path": "django/utils/timezone.py",
+        "line": 210,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/contenttypes/migrations/0001_initial.py",
+      "line": 37,
+      "character": 63,
+      "symbol": "ContentTypeManager",
+      "definition": {
+        "path": "django/contrib/contenttypes/models.py",
+        "line": 8,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/db/backends/postgresql/operations.py",
+      "line": 419,
+      "character": 23,
+      "symbol": "Cast",
+      "definition": {
+        "path": "django/db/models/functions/comparison.py",
+        "line": 6,
+        "character": 6
+      }
+    },
+    {
+      "path": "django/contrib/postgres/apps.py",
+      "line": 76,
+      "character": 18,
+      "symbol": "register_lookup",
+      "definition": {
+        "path": "django/db/models/query_utils.py",
+        "line": 376,
+        "character": 4
+      }
+    },
+    {
+      "path": "django/contrib/auth/base_user.py",
+      "line": 111,
+      "character": 15,
+      "symbol": "check_password",
+      "definition": {
+        "path": "django/contrib/auth/hashers.py",
+        "line": 71,
+        "character": 4
+      }
+    }
+  ]
+}
