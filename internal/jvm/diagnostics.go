@@ -248,7 +248,10 @@ func (p *typePass) callTypes(n *node) {
 			continue
 		}
 		if p.scala && a.Kind() == "assignment_expression" {
-			return
+			a = a.ChildByFieldName("right")
+			if a == nil {
+				return
+			}
 		}
 		if a.Kind() == "value_argument" {
 			if a.NamedChildCount() == 2 && childToken(a, "=") {
@@ -273,7 +276,7 @@ func (p *typePass) callTypes(n *node) {
 		raw.arguments[i].name = a.name
 		named = named || a.name != ""
 	}
-	candidates := p.idx.resolve(p.file, &raw, 0)
+	candidates := p.idx.resolveCandidates(p.file, &raw, 0)
 	if len(candidates) == 0 {
 		// Scala permits application with implicit or curried parameter lists.
 		if p.scala {
@@ -409,6 +412,11 @@ func (p *typePass) check(n *node) {
 			p.kotlinNullable(v)
 		}
 	case "assignment_expression", "assignment":
+		// In connect(name = value) the label names a formal parameter.
+		// callTypes checks its value against the selected overload.
+		if p.scala && n.Parent() != nil && n.Parent().Kind() == "arguments" {
+			return
+		}
 		if !childToken(n, "=") {
 			return
 		}

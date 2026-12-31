@@ -18,7 +18,13 @@ func (b *builder) scalaFile(root *node) {
 	b.walkScala(root, nil, "", b.pkg, nil)
 }
 
-func (b *builder) scalaImport(n *node) {
+func (b *builder) scalaImport(n *node, owner string, scope *node) {
+	save := func(site importSite, local string) {
+		if scope != nil {
+			site.scoped = &scalaImportScope{owner: owner, local: local, span: b.span(scope)}
+		}
+		b.importSites = append(b.importSites, site)
+	}
 	// Keep the original name for references, even when a selector renames it.
 	add := func(prefix string, sel *node, span Range) {
 		id := sel
@@ -26,8 +32,10 @@ func (b *builder) scalaImport(n *node) {
 		switch b.kind(sel) {
 		case "namespace_wildcard":
 			if prefix != "" {
-				b.stars = append(b.stars, prefix)
-				b.importSites = append(b.importSites, importSite{path: prefix, span: span, name: b.span(sel), star: true})
+				if scope == nil {
+					b.stars = append(b.stars, prefix)
+				}
+				save(importSite{path: prefix, span: span, name: b.span(sel), star: true}, "")
 			}
 			return
 		case "arrow_renamed_identifier", "as_renamed_identifier":
@@ -45,16 +53,18 @@ func (b *builder) scalaImport(n *node) {
 			local = name
 		}
 		path := join(prefix, name)
-		b.imports[local] = path
-		b.importSites = append(b.importSites, importSite{path: path, span: span, name: b.span(id)})
+		if scope == nil {
+			b.imports[local] = path
+		}
+		save(importSite{path: path, span: span, name: b.span(id)}, local)
 	}
 	var prefix string
-	var first, last *node
+	var last *node
 	flush := func() {
 		if last != nil {
-			add(prefix, last, Range{Start: b.span(first).Start, End: b.span(last).End})
+			add(prefix, last, b.span(last))
 		}
-		prefix, first, last = "", nil, nil
+		prefix, last = "", nil
 	}
 	for i := uint(0); i < n.ChildCount(); i++ {
 		c := n.Child(i)
@@ -65,11 +75,12 @@ func (b *builder) scalaImport(n *node) {
 		if !c.IsNamed() || c.IsExtra() {
 			continue
 		}
-		if first == nil {
-			first = c
-		}
 		if last != nil {
 			prefix = join(prefix, strings.Trim(b.text(last), "`"))
+			// The qualifier in "import model.Row.apply" selects the object
+			// Row. The final selector alone binds the imported name.
+			span := b.span(last)
+			save(importSite{path: prefix, span: span, name: span, qualifier: true}, "")
 		}
 		if b.kind(c) == "namespace_selectors" {
 			for k := uint(0); k < c.NamedChildCount(); k++ {
@@ -84,7 +95,17 @@ func (b *builder) scalaImport(n *node) {
 	flush()
 }
 
+// By-name parameters change how an argument is evaluated, not the
+// members or overloads visible on its value.
+func (b *builder) scalaDeclaredType(n *node) *node {
+	if n != nil && b.kind(n) == "lazy_parameter_type" {
+		return b.field(n, "type")
+	}
+	return n
+}
+
 func (b *builder) scalaType(n *node) string {
+	n = b.scalaDeclaredType(n)
 	t, _, _ := strings.Cut(b.text(n), "[")
 	return strings.TrimSpace(t)
 }
@@ -104,10 +125,10 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 		}
 		return
 	case "import_declaration":
-		// Don't leak a method-local import into other methods.
-		if scope == nil && owner == b.pkg {
-			b.scalaImport(n)
+		if scope == nil && owner != b.pkg {
+			scope = parent
 		}
+		b.scalaImport(n, owner, scope)
 		return
 	case "class_definition", "object_definition", "trait_definition", "enum_definition", "package_object", "type_definition":
 		kind := class
@@ -120,8 +141,12 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 			case "class_definition":
 				b.scalaConstructor(s, n)
 			case "type_definition":
-				// Only transparent aliases to named types can be followed.
-				if target := b.field(n, "type"); target != nil && child(n, "opaque_modifier") == nil {
+				// A named upper bound also guarantees that type's members.
+				target := b.field(n, "type")
+				if bound := child(n, "upper_bound"); target == nil && bound != nil {
+					target = b.field(bound, "type")
+				}
+				if target != nil && child(n, "opaque_modifier") == nil {
 					switch b.kind(target) {
 					case "type_identifier", "stable_type_identifier", "generic_type":
 						b.setScalaType(s, target)
@@ -158,12 +183,16 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 					}
 					typ := b.field(p, "type")
 					s.params = append(s.params, b.scalaType(typ))
+					s.formals = append(s.formals, namedFormal{
+						name:     strings.Trim(b.text(b.field(p, "name")), "`"),
+						optional: b.field(p, "default_value") != nil,
+					})
 					if strings.HasSuffix(b.text(typ), "*") {
 						s.maxArgs = -1
 						break
 					}
 					s.maxArgs++
-					if b.field(p, "default_value") == nil {
+					if !s.formals[len(s.formals)-1].optional {
 						s.minArgs++
 					}
 				}
@@ -180,12 +209,26 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 		if parentKind == "extension_definition" {
 			scope = parent
 		}
-	case "block", "indented_block", "lambda_expression", "for_expression":
+	case "extends_clause":
+		// The parent type is selected in the surrounding scope, before
+		// the subclass exists. In particular, super here names its parent.
+		owner, _ = split(owner)
+	case "lambda_expression":
+		b.scalaLambda(n, owner)
+		scope = n
+	case "block", "indented_block", "for_expression":
 		scope = n
 	case "class_parameter", "parameter", "val_definition", "var_definition", "val_declaration", "var_declaration", "simple_enum_case", "full_enum_case":
 		id := b.field(n, "name")
 		if id == nil {
 			id = b.field(n, "pattern")
+		}
+		// An ordinary constructor parameter is visible in its class body
+		// but only val/var parameters and case fields are public members.
+		if nodeKind == "class_parameter" && !childToken(n, "val") && !childToken(n, "var") {
+			if decl := parent.Parent(); decl != nil && !childToken(decl, "case") {
+				scope = decl
+			}
 		}
 		kind := field
 		if scope != nil {
@@ -193,20 +236,45 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 		}
 		if id != nil && b.kind(id) == "identifier" {
 			if s := b.declare(n, id, owner, kind, scope); s != nil {
-				b.setScalaType(s, b.field(n, "type"))
+				s.mutable = nodeKind == "var_definition" || nodeKind == "var_declaration" || nodeKind == "class_parameter" && childToken(n, "var")
+				s.static = nodeKind == "simple_enum_case" || nodeKind == "full_enum_case"
+				b.setScalaType(s, b.scalaDeclaredType(b.field(n, "type")))
 				if s.typ == "" {
 					infer, value = s, b.field(n, "value")
 				}
 			}
 		}
 	case "identifier", "type_identifier":
+		// In s"$s" only the interpolated expression refers to a local s.
+		if parentKind == "interpolated_string_expression" {
+			return
+		}
 		b.addReference(n, parent, parentKind, owner)
+		if parentKind == "case_class_pattern" && nodeKind == "type_identifier" {
+			// An extractor addresses the companion's unapply, even though
+			// the grammar calls its identifier a type.
+			if r := b.expression(n); r != nil {
+				r.scalaTerm = true
+			}
+		}
 		return
 	}
 	for i, count := uint(0), n.NamedChildCount(); i < count; i++ {
 		b.walkScala(n.NamedChild(i), n, nodeKind, owner, scope)
 	}
 	switch nodeKind {
+	case "infix_expression":
+		// x execute y selects execute on x, never a local declaration.
+		if op := b.expression(b.field(n, "operator")); op != nil {
+			left, right := b.field(n, "left"), b.field(n, "right")
+			if strings.HasSuffix(op.name, ":") {
+				left, right = right, left
+			}
+			op.qualified, op.receiver = true, b.expression(left)
+			if right != nil {
+				op.arguments = []argument{b.callArgument(right)}
+			}
+		}
 	case "instance_expression":
 		b.call(n)
 	case "call_expression":

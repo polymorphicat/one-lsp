@@ -405,7 +405,7 @@ func (b *builder) functionInfo(n *node, s *symbol) *node {
 					for next != nil && next.IsExtra() {
 						next = next.NextSibling()
 					}
-					s.formals = append(s.formals, kotlinFormal{
+					s.formals = append(s.formals, namedFormal{
 						name:     strings.Trim(b.text(child(param, "identifier")), "`"),
 						optional: next != nil && b.kind(next) == "=",
 					})
@@ -751,6 +751,15 @@ func (b *builder) call(n *node) {
 	if args == nil {
 		args = child(n, "arguments", "argument_list", "value_arguments")
 	}
+	if args == nil && b.scala {
+		// A Scala brace argument is still a call, not a reference to a
+		// same-named type (e.g. Parser { input => ... }).
+		if child(n, "block", "indented_block") != nil {
+			if r := b.expression(n); r != nil {
+				r.arguments = []argument{{}}
+			}
+		}
+	}
 	if args == nil {
 		return
 	}
@@ -779,37 +788,42 @@ func (b *builder) call(n *node) {
 				continue
 			}
 		}
-		a := argument{ref: b.expression(arg)}
+		a := b.callArgument(arg)
 		if label != nil && b.kind(label) == "identifier" {
-			if b.kotlin {
+			if b.kotlin || b.scala {
 				a.name = strings.Trim(b.text(label), "`")
 			}
 			if id := b.identifiers[label.StartByte()]; id != nil && id != r {
 				id.label, id.receiver = true, r
 			}
 		}
-		switch b.kind(arg) {
-		case "string", "string_literal", "multiline_string_literal":
-			a.literal = "String"
-		case "true", "false", "boolean_literal":
-			a.literal = "Boolean"
-		case "character_literal":
-			a.literal = "Char"
-		case "integer_literal", "decimal_integer_literal", "number_literal":
-			raw := strings.ToLower(b.text(arg))
-			switch {
-			case strings.HasSuffix(raw, "l"):
-				a.literal = "Long"
-			case strings.Contains(raw, "."):
-				a.literal = "Double"
-			default:
-				a.literal = "Int"
-			}
-		case "object_creation_expression":
-			a.literal = typeName(b.text(b.field(arg, "type")))
-		}
 		r.arguments = append(r.arguments, a)
 	}
+}
+
+func (b *builder) callArgument(arg *node) argument {
+	a := argument{ref: b.expression(arg)}
+	switch b.kind(arg) {
+	case "string", "string_literal", "multiline_string_literal":
+		a.literal = "String"
+	case "true", "false", "boolean_literal":
+		a.literal = "Boolean"
+	case "character_literal":
+		a.literal = "Char"
+	case "integer_literal", "decimal_integer_literal", "number_literal":
+		raw := strings.ToLower(b.text(arg))
+		switch {
+		case strings.HasSuffix(raw, "l"):
+			a.literal = "Long"
+		case strings.Contains(raw, "."):
+			a.literal = "Double"
+		default:
+			a.literal = "Int"
+		}
+	case "object_creation_expression":
+		a.literal = typeName(b.text(b.field(arg, "type")))
+	}
+	return a
 }
 
 func sourceBuilder(f *file, src []byte) builder {

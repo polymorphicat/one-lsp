@@ -52,6 +52,9 @@ func (f *file) estimate() uint64 {
 	n += footprint.Slice(f.importSites)
 	for _, site := range f.importSites {
 		n += uint64(len(site.path))
+		if site.scoped != nil {
+			n += footprint.Size[scalaImportScope]() + uint64(len(site.scoped.owner)+len(site.scoped.local))
+		}
 	}
 	n += footprint.Slice(f.scriptRefs)
 	for _, r := range f.scriptRefs {

@@ -268,6 +268,16 @@ func (idx *Index) paths(f *file, name string) []string {
 			out = append(out, p)
 		}
 	}
+	// Sequential package clauses also bring the enclosing package's
+	// declarations into scope, including base traits in sibling files.
+	if f.scala && len(out) == 0 {
+		for i := len(f.scalaPackages) - 1; i >= 0; i-- {
+			p := join(f.scalaPackages[i], name)
+			if idx.known(f, p) {
+				return []string{p}
+			}
+		}
+	}
 	if len(out) == 0 && f.gradle && name == "Test" && idx.binding(f) != nil {
 		return []string{gradleTest}
 	}
@@ -347,7 +357,12 @@ func (idx *Index) receiverInfo(f *file, r *reference, depth int) (string, bool) 
 		return gradleTest, false
 	}
 	if r.name == "this" {
-		return idx.implicitOwner(f, r), false
+		owner := idx.implicitOwner(f, r)
+		object := f.scala && idx.scalaInsideObject(f, owner, r.span.Start)
+		if f.scala && r.arity() >= 0 {
+			return idx.scalaApplyResult(f, owner, object, r, depth), false
+		}
+		return owner, object
 	}
 	if r.name == "super" {
 		if bases := idx.bases(f, r.owner); len(bases) > 0 {
@@ -397,7 +412,11 @@ func (idx *Index) receiverInfo(f *file, r *reference, depth int) (string, bool) 
 			}
 		}
 		if f.scala && s.file.scala && s.typ != "" {
-			return idx.scalaReceiverType(s, depth), false
+			typ := idx.scalaReceiverType(s, depth)
+			if !s.callable() && r.arity() >= 0 {
+				return idx.scalaApplyResult(f, typ, false, r, depth), false
+			}
+			return typ, false
 		}
 		if result := idx.typePath(s.file, s.typ, f.kotlin); result != "" {
 			return result, false

@@ -8,9 +8,10 @@ import (
 // An import is a binding, not a series of receiver expressions. Keep its
 // original spelling range separate from the symbol's reference range.
 type importSite struct {
-	path       string
-	span, name Range
-	star       bool
+	path            string
+	span, name      Range
+	star, qualifier bool
+	scoped          *scalaImportScope
 }
 
 func (b *builder) kotlinPath(n *node) (string, *node) {
@@ -93,9 +94,15 @@ func (idx *Index) importPath(f *file, path string) string {
 
 func (idx *Index) importTargets(f *file, site *importSite) []*symbol {
 	target := idx.importPath(f, site.path)
+	if site.scoped != nil {
+		if site.star {
+			return nil
+		}
+		return idx.scalaImported(f, site, &reference{scalaTerm: site.qualifier}, 0)
+	}
 	if !site.star {
 		// In particular, an imported extension has no receiver at this site.
-		return idx.selectTargets(f, &reference{}, idx.lookup(f, target, -1), 0)
+		return idx.selectTargets(f, &reference{scalaTerm: site.qualifier}, idx.lookup(f, target, -1), 0)
 	}
 	// Star imports have no single declaration. Offer the distinct declarations
 	// actually used from this package, without expanding a whole classpath.

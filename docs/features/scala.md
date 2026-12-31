@@ -1,5 +1,22 @@
 # Scala 3 泛型解构与扩展方法
 
+## 调用目标和编辑回归
+
+同名类与伴生对象分别查找实例成员和工厂方法。命名实参按形参名配对，允许调换顺序和省略有默认值的参数。参数类型不兼容时，诊断指向实参值。重载无法区分时跳转返回空结果。
+
+```scala
+class Board { def item(code: Int): String = "title" }
+object Board { def item(text: String): String = text }
+val board = new Board
+board.item(1)    // 实例方法
+Board.item("x")  // 伴生对象方法
+Board.item(1)    // 类型不符，不跳到实例方法
+```
+
+[单元测试](../../internal/jvm/scala_dispatch_test.go)覆盖稳定路径导入、嵌套类型、枚举、回调、模式变量、插值、中缀调用和 SQLite 恢复。[stdio 测试](../../integration/test/scala-dispatch.test.js)在按需和预加载两种模式下验证补全、悬停、引用、重命名、错误诊断，以及未保存编辑删除、还原声明后的跳转。
+
+目前只分析首个参数列表。自定义提取器、复杂泛型、隐式转换和占位符函数仍可能缺少结果。
+
 ## 0.24 复测
 
 泛型解构后能定位模式变量，按实际类型补全扩展方法，局部改名只修改两处。

@@ -158,7 +158,12 @@ func (c *completionList) unqualified(temp *file, r *reference, p Position) {
 			c.add(s.name, s)
 		}
 	}
-	c.members(c.idx.implicitOwner(temp, r), false)
+	owner := c.idx.implicitOwner(temp, r)
+	if temp.scala {
+		c.scalaQualified(owner, c.idx.scalaInsideObject(temp, owner, r.span.Start))
+	} else {
+		c.members(owner, false)
+	}
 	c.members(c.from.pkg, false)
 	c.imports(c.staticMember)
 	for _, owner := range c.from.stars {

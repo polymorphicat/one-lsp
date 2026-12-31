@@ -12,6 +12,7 @@ import (
 type scalaPattern struct {
 	constructor  string
 	index, count int
+	callback     bool
 }
 
 var scalaBrackets = strings.NewReplacer("[", "<", "]", ">")
@@ -66,15 +67,15 @@ func (b *builder) scalaCase(n *node, owner string) {
 	if pattern == nil {
 		return
 	}
-	var scrutinee *reference
+	var scrutinee *node
 	if block := n.Parent(); block != nil {
 		if match := block.Parent(); match != nil && b.kind(match) == "match_expression" {
-			scrutinee = b.expression(b.field(match, "value"))
+			scrutinee = b.field(match, "value")
 		}
 	}
-	bind := func(id *node, shape scalaPattern) {
+	bind := func(id, input *node, shape scalaPattern) {
 		var typ *node
-		if b.kind(id) == "typed_pattern" {
+		if id != nil && b.kind(id) == "typed_pattern" {
 			typ = b.field(id, "type")
 			id = b.field(id, "pattern")
 		}
@@ -89,30 +90,81 @@ func (b *builder) scalaCase(n *node, owner string) {
 		if typ != nil {
 			b.setScalaType(s, typ)
 		} else {
-			s.init = scrutinee
+			s.init = b.expression(input)
 		}
 		if b.patterns == nil {
 			b.patterns = make(map[*symbol]scalaPattern)
 		}
 		b.patterns[s] = shape
 	}
-	if b.kind(pattern) != "case_class_pattern" {
-		bind(pattern, scalaPattern{})
+	b.walkScalaPattern(pattern, scrutinee, scalaPattern{}, bind, 0)
+}
+
+func (b *builder) walkScalaPattern(n, input *node, shape scalaPattern, bind func(*node, *node, scalaPattern), depth int) {
+	if n == nil || depth > maxDepth {
 		return
 	}
-	name := b.scalaType(b.field(pattern, "type"))
-	if name == "" {
-		return
-	}
-	var args []*node
-	for i := uint(0); i < pattern.ChildCount(); i++ {
-		if arg := pattern.Child(i); arg.IsNamed() && !arg.IsExtra() && pattern.FieldNameForChild(uint32(i)) == "pattern" {
-			args = append(args, arg)
+	switch b.kind(n) {
+	case "capture_pattern":
+		bind(b.field(n, "name"), input, shape)
+		b.walkScalaPattern(b.field(n, "pattern"), input, shape, bind, depth+1)
+	case "tuple_pattern":
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			child := n.NamedChild(i)
+			// Never infer a tuple element from the entire scrutinee.
+			var part *node
+			if input != nil && b.kind(input) == "tuple_expression" && input.NamedChildCount() == n.NamedChildCount() {
+				part = input.NamedChild(i)
+			}
+			b.walkScalaPattern(child, part, scalaPattern{}, bind, depth+1)
 		}
+	case "case_class_pattern":
+		name := b.scalaType(b.field(n, "type"))
+		if name == "" {
+			return
+		}
+		var args []*node
+		for i := uint(0); i < n.ChildCount(); i++ {
+			if arg := n.Child(i); arg.IsNamed() && !arg.IsExtra() && n.FieldNameForChild(uint32(i)) == "pattern" {
+				args = append(args, arg)
+			}
+		}
+		for i, arg := range args {
+			b.walkScalaPattern(arg, input, scalaPattern{constructor: name, index: i, count: len(args)}, bind, depth+1)
+		}
+	default:
+		bind(n, input, shape)
 	}
-	for i, id := range args {
-		bind(id, scalaPattern{name, i, len(args)})
+}
+
+// Index an untyped lambda parameter even if its expected type is unknown.
+// It still shadows any outer binding of the same name.
+func (b *builder) scalaLambda(n *node, owner string) {
+	id := b.field(n, "parameters")
+	if id == nil || b.kind(id) != "identifier" {
+		return
 	}
+	s := b.declare(id, id, owner, variable, n)
+	if s == nil {
+		return
+	}
+	block := n.Parent()
+	if block == nil || b.kind(block) != "block" || block.NamedChildCount() != 1 {
+		return
+	}
+	call := block.Parent()
+	if call == nil || b.kind(call) != "call_expression" {
+		return
+	}
+	s.init = b.expression(b.field(call, "function"))
+	if b.patterns == nil {
+		b.patterns = make(map[*symbol]scalaPattern)
+	}
+	b.patterns[s] = scalaPattern{callback: true}
+}
+
+func (idx *Index) scalaTypeIn(s *symbol, name string, depth int) string {
+	return idx.scalaReceiverType(&symbol{file: s.file, owner: s.owner, typ: name}, depth)
 }
 
 func (idx *Index) scalaPatternType(s *symbol, pat scalaPattern, depth int) string {
@@ -122,15 +174,37 @@ func (idx *Index) scalaPatternType(s *symbol, pat scalaPattern, depth int) strin
 	if s.typ != "" {
 		return idx.scalaReceiverType(s, depth)
 	}
+	if pat.callback {
+		targets := idx.resolve(s.file, s.init, depth+1)
+		if len(targets) != 1 || len(targets[0].params) != 1 {
+			return ""
+		}
+		typ, _, ok := strings.Cut(targets[0].params[0], "=>")
+		if !ok || strings.TrimSpace(typ) == "" {
+			return ""
+		}
+		return idx.scalaTypeIn(targets[0], strings.TrimSpace(typ), depth+1)
+	}
 	if pat.constructor == "" {
 		return idx.receiver(s.file, s.init, depth+1)
 	}
-	paths := idx.paths(s.file, pat.constructor)
-	if len(paths) != 1 {
+	path := idx.scalaTypeIn(s, pat.constructor, depth+1)
+	if path == "" {
+		// scala.Some is the standard single-element extractor for Option.
+		// Local declarations, user imports and other containers take priority.
+		if pat.constructor == "Some" && pat.count == 1 && s.file.imports["Some"] == "" {
+			values := idx.resolve(s.file, s.init, depth+1)
+			if len(values) == 1 {
+				v := values[0]
+				if v.typ == "scala.Option" || v.typ == "Option" && idx.scalaReceiverType(v, depth+1) == "" {
+					return idx.scalaTypeIn(v, v.typeArgument(0), depth+1)
+				}
+			}
+		}
 		return ""
 	}
 	var ctor *symbol
-	for _, candidate := range idx.lookup(s.file, paths[0], -1) {
+	for _, candidate := range idx.lookup(s.file, path, -1) {
 		if candidate.file.scala && candidate.kind == class && !candidate.static && len(candidate.params) == pat.count {
 			if ctor != nil {
 				return ""
@@ -156,10 +230,10 @@ func (idx *Index) scalaPatternType(s *symbol, pat scalaPattern, depth int) strin
 			return ""
 		}
 		value := values[0]
-		if idx.typePath(value.file, value.typ, false) != paths[0] {
+		if idx.typePath(value.file, value.typ, false) != path {
 			return ""
 		}
 		return idx.typePath(value.file, value.typeArgument(i), false)
 	}
-	return idx.typePath(ctor.file, fieldType, false)
+	return idx.scalaTypeIn(ctor, fieldType, depth+1)
 }
