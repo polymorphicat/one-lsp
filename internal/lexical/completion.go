@@ -22,6 +22,9 @@ func (idx *Index) CompleteWithImports(uri, text string, at protocol.Position, lo
 	if !ok || f == nil || f.lang == "cmake" {
 		return nil
 	}
+	if f.lang == "lua" {
+		return idx.completeLua(f, text, prefix, end, at, load)
+	}
 	if f.lang == "csharp" {
 		if items, ok := idx.completeCSharp(uri, text, at); ok {
 			return items

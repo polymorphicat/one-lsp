@@ -255,6 +255,11 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 	case "lexical":
 		q.load(path)
 		switch lexical.Family(path) {
+		case "lua":
+			if q.syntax.ScopeAt(path, at) != lexical.Namespace {
+				q.syntax.FollowImport(path, at, q.load)
+				return
+			}
 		case "rust", "ecma", "python":
 			q.syntax.FollowImport(path, at, q.load)
 			return

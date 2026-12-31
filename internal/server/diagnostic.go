@@ -37,6 +37,10 @@ func diagnosticReport(uri, prev string, version *int, m *manifest, g *golang.Ind
 		check = protocol.Check{State: "syntaxOnly"}
 		items = l.Problems(uri)
 		switch sourceLanguage(path) {
+		case "lua":
+			if !l.Partial(uri) {
+				check = protocol.Check{State: "incomplete", Engine: "one-lsp-lua", Reason: "luaStaticChecks"}
+			}
 		case "shellscript":
 			if !l.Partial(uri) {
 				check = protocol.Check{State: "incomplete", Engine: "one-lsp-shell", Reason: "shellUnquotedExpansion"}

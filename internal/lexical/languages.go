@@ -135,6 +135,8 @@ func (b *builder) scan(root *ts.Node) {
 	case "rust":
 		b.rust(root, b.top)
 		b.checkRustCalls(root)
+	case "lua":
+		b.lua(root)
 	case "shellscript":
 		b.shell(root, b.top)
 	case "csharp", "php":

@@ -24,6 +24,7 @@ var reservedNames = map[string]string{
 	"csharp":      "abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while",
 	"rust":        "_ abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self Self static struct super trait true try type typeof union unsafe unsized use virtual where while yield",
 	"php":         "__halt_compiler abstract and array as break callable case catch class clone const continue declare default die do echo else elseif empty enddeclare endfor endforeach endif endswitch endwhile enum eval exit extends false final finally fn for foreach function global goto if implements include include_once instanceof insteadof interface isset list match namespace new null or print private protected public readonly require require_once return static switch this throw trait true try unset use var while xor yield",
+	"lua":         "and break do else elseif end false for function goto if in local nil not or repeat return then true until while",
 	"shellscript": "if then else elif fi case esac for select while until do done in function time coproc",
 }
 
@@ -36,7 +37,7 @@ func validRenameName(lang, name string) bool {
 		if r == '$' && (lang == "java" || lang == "typescript" || lang == "javascript") {
 			continue
 		}
-		if lang == "shellscript" && r > unicode.MaxASCII {
+		if (lang == "shellscript" || lang == "lua") && r > unicode.MaxASCII {
 			return false
 		}
 		if r != '_' && !unicode.IsLetter(r) && !(i > 0 && unicode.IsDigit(r)) {

@@ -139,6 +139,9 @@ func (s *session) sourceHelp(load *loadQuery, uri string, p protocol.Position) a
 		return nil
 	}
 	name, active, ok := syntax.Call(data, grammar, p)
+	if !ok && sourceLanguage(filePath(uri)) == "lua" {
+		name, active, ok = syntax.IncompleteLuaCall(data, grammar, p)
+	}
 	if !ok {
 		return nil
 	}

@@ -288,7 +288,7 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 				return items, true
 			}
 		}
-		if load != nil && sourceLanguage(path) == "python" {
+		if load != nil && (sourceLanguage(path) == "python" || sourceLanguage(path) == "lua") {
 			return s.syntax.CompleteWithImports(uri, text, p.Position, load.load), true
 		}
 		if items := load.completeNamespace(path, text, p.Position); items != nil {
@@ -313,6 +313,9 @@ func (s *session) validCompletionTrigger(uri string, at protocol.Position, trigg
 	cpp := lang == "cpp" || strings.HasSuffix(path, ".h") && s.enabled("cpp")
 	suffix := "->"
 	if trigger == ":" {
+		if lang == "lua" {
+			return true
+		}
 		if !cpp && lang != "php" && lang != "rust" {
 			return false
 		}
