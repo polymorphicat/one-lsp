@@ -216,3 +216,51 @@ func TestTestDependencyDoesNotEvictProduction(t *testing.T) {
 		t.Fatal("test dependency did not stop at the test variant")
 	}
 }
+
+func TestGoQualifiedFunctionHonorsImportRestrictions(t *testing.T) {
+	const api = "package lib\nfunc Run() {}"
+	const program = "package main\nfunc Run() {}\nfunc main() {}"
+	const allowed = "package child\nimport a \"example.dev/parent/internal/lib\"\nvar _ = a.Run"
+	const denied = "package outside\nimport a \"example.dev/parent/internal/lib\"\nvar _ = a.Run"
+	const command = "package outside\nimport a \"example.dev/tool\"\nvar _ = a.Run"
+	idx, uri := example(t, map[string]string{
+		"go.mod":                     "module example.dev\ngo 1.24\n",
+		"parent/internal/lib/api.go": api,
+		"parent/child/use.go":        allowed,
+		"outside/use.go":             denied,
+		"commanduser/tool.go":        command,
+		"tool/main.go":               program,
+		"other/api.go":               api,
+	})
+	target, tool := uri("parent/internal/lib/api.go"), uri("tool/main.go")
+	good, bad, cmd := uri("parent/child/use.go"), uri("outside/use.go"), uri("commanduser/tool.go")
+	at := mark(t, allowed, "a.|Run")
+	check := func(text string) {
+		t.Helper()
+		if defs := idx.Definition(good, at); len(defs) != 1 || defs[0].URI != target || defs[0].Range.Start != mark(t, text, "func |Run") {
+			t.Fatalf("permitted caller lost binding: %+v", defs)
+		}
+		if got := idx.References(target, mark(t, text, "func |Run"), false); len(got) != 1 || got[0].URI != good || got[0].Range.Start != at {
+			t.Fatalf("references include an invalid import: %+v", got)
+		}
+	}
+	// Check both cold paths before checking any caller with go/types.
+	check(api)
+	if got := idx.References(tool, mark(t, program, "func |Run"), false); len(got) != 0 {
+		t.Fatal("references from import of a command", got)
+	}
+	for _, tc := range []struct{ doc, source string }{{bad, denied}, {cmd, command}} {
+		idx.Update(tc.doc, []byte(tc.source), true)
+		if got := idx.Definition(tc.doc, mark(t, tc.source, "a.|Run")); len(got) != 0 {
+			t.Fatalf("invalid import yielded a definition: %+v", got)
+		}
+	}
+	idx.Update(target, []byte("\n"+api), true)
+	check("\n" + api)
+	idx.Remove(target)
+	if got := idx.Definition(good, at); len(got) != 0 {
+		t.Fatalf("deleted API still resolved: %+v", got)
+	}
+	idx.Update(target, []byte(api), true)
+	check(api)
+}

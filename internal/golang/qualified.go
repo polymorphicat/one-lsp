@@ -130,7 +130,8 @@ func (idx *Index) declaredName(dir string) string {
 }
 
 // Only unambiguous file-local bindings can bypass the caller's type check.
-func (idx *Index) selectorImports(root string, file *ast.File, resolve importResolver) (map[string]string, bool) {
+func (idx *Index) selectorImports(dir string, file *ast.File, resolve importResolver) (map[string]string, bool) {
+	root, from := idx.module(dir), idx.pkgPath(dir)
 	imports := make(map[string]string)
 	for _, spec := range file.Imports {
 		path, err := strconv.Unquote(spec.Path.Value)
@@ -138,11 +139,15 @@ func (idx *Index) selectorImports(root string, file *ast.File, resolve importRes
 			return nil, false
 		}
 		target := resolve(root, path)
-		var name string
+		name := idx.declaredName(target)
+		// An explicit alias cannot make a command package importable or
+		// bypass internal visibility. Let the importer handle same-directory
+		// imports too, since only external tests can import their own package.
+		if target == dir || name == "main" || !idx.allowsInternal(path, target, from, dir) {
+			return nil, false
+		}
 		if spec.Name != nil {
 			name = spec.Name.Name
-		} else {
-			name = idx.declaredName(target)
 		}
 		if name == "_" || name == "" {
 			continue
@@ -197,7 +202,7 @@ func (idx *Index) selectedImport(src *source, at protocol.Position, resolve impo
 	if _, safe := f.selectors(alias, name); !safe {
 		return "", ""
 	}
-	imports, ok := idx.selectorImports(idx.module(filepath.Dir(src.path)), f.file, resolve)
+	imports, ok := idx.selectorImports(filepath.Dir(src.path), f.file, resolve)
 	if !ok || imports[alias] == "" {
 		return "", ""
 	}
@@ -287,7 +292,7 @@ func (idx *Index) qualifiedUses(src *source, target, name string, resolve import
 	if f == nil {
 		return nil, false
 	}
-	imports, ok := idx.selectorImports(root, f.file, resolve)
+	imports, ok := idx.selectorImports(dir, f.file, resolve)
 	if !ok {
 		return nil, false
 	}
