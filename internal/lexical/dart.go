@@ -11,6 +11,7 @@ import (
 // A Dart file retains relative names and declaration spans. Resolving a path
 // (including a receiver's type) always uses the querying session's modules.
 type dartFile struct {
+	reexports   bool
 	edges       []dartEdge
 	decls       map[protocol.Range]dartDecl
 	checks      []dartCheck
@@ -61,6 +62,7 @@ type dartScanner struct {
 	*builder
 	types         map[protocol.Range]*scope
 	docs          map[uintptr]*scope
+	callbacks     map[uintptr]string
 	member        *scope
 	class, result string
 }
@@ -80,7 +82,12 @@ func (b *builder) scanDart(root *ts.Node) {
 			if pr.shadowed(s) {
 				delete(d.dart.projections, span)
 			} else {
-				pr.elem = dartBind(s, pr.elem.name)
+				if pr.elem.name != "" {
+					pr.elem = dartBind(s, pr.elem.name)
+				}
+				for i, path := range pr.paths {
+					pr.paths[i] = dartBind(s, path.name)
+				}
 				d.dart.projections[span] = pr
 			}
 		}
@@ -229,7 +236,14 @@ func (d *dartScanner) walk(n *ts.Node, s *scope) {
 		return
 	case "function_expression":
 		nested := &scope{parent: s}
-		d.parameters(n.ChildByFieldName("parameters"), nested)
+		params := d.parameters(n.ChildByFieldName("parameters"), nested)
+		if path := d.callbacks[n.Id()]; path != "" && len(params) == 1 && params[0].typ == "" && !params[0].named && params[0].required {
+			span := params[0].span
+			decl := d.dart.decls[span]
+			decl.typ.name = path
+			d.dart.decls[span] = decl
+			d.types[span] = s
+		}
 		prev := d.result
 		d.result = ""
 		d.walk(n.ChildByFieldName("body"), nested)
@@ -245,6 +259,9 @@ func (d *dartScanner) walk(n *ts.Node, s *scope) {
 	case "for_statement", "for_element":
 		s = &scope{parent: s}
 	case "initialized_variable_definition", "for_loop_parts":
+		if n.Kind() == "for_loop_parts" && d.destructure(n, s) {
+			return
+		}
 		if id := n.ChildByFieldName("name"); id != nil {
 			d.variable(n, id, s, d.typePath(n, id), false)
 			return
@@ -350,6 +367,17 @@ func (d *dartScanner) variable(n, id *ts.Node, s *scope, typ string, static bool
 		d.checkScalar(value, typ, "assignment")
 	}
 	d.record(id, s, dartDecl{kind: kind, static: static, typ: binding{name: typ}, label: label})
+	// The loop binding is visible in the body only, not in its iterable.
+	loop := n.Kind() == "for_loop_parts"
+	if loop {
+		s = s.parent
+		if typ != "" {
+			d.types[d.span(id)] = s
+		}
+	}
+	if typ == "" {
+		d.inferProjection(id, value, s, loop)
+	}
 	d.children(n, s, id)
 }
 
@@ -442,7 +470,14 @@ func (d *dartScanner) directive(n *ts.Node, s *scope) {
 			edge.hide = append(edge.hide, names...)
 		}
 	}
-	d.dart.edges = append(d.dart.edges, edge)
+	d.dart.addEdge(edge)
+}
+
+// An import is not re-exported. Avoid walking an unrelated dependency's
+// private imports and spending resolution steps on an empty export search.
+func (f *dartFile) addEdge(edge dartEdge) {
+	f.reexports = f.reexports || edge.export
+	f.edges = append(f.edges, edge)
 }
 
 // Catch variables also shadow outer variables in untyped handlers. The

@@ -81,7 +81,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "zig-v2:" // receiver types, generic arguments and destructuring
 		}
 		if id == "dart" {
-			ns = "dart-v3:" // catch scopes, callable aliases and nested result projections
+			ns = "dart-v4:" // typed collection paths, records and conditional receivers
 		}
 		if id == "rust" {
 			ns = "rust-v4:" // grouped module imports and macro field tokens

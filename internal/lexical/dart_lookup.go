@@ -70,7 +70,7 @@ func (q *dartLookup) lookup(f *file, prefix, name string, exported bool) dartNod
 				continue
 			}
 			dep := q.imported(src, edge.spec)
-			if dep == nil || dep == f || dep.uri == f.uri || seen[dep] {
+			if dep == nil || dep.dart == nil || dep == f || dep.uri == f.uri || seen[dep] {
 				continue
 			}
 			if seen == nil {
@@ -83,7 +83,7 @@ func (q *dartLookup) lookup(f *file, prefix, name string, exported bool) dartNod
 					return
 				}
 				found = dartNode{dep, b.span}
-			} else if len(dep.dart.edges) > 0 {
+			} else if dep.dart.reexports {
 				visit(dep, true)
 			}
 			if q.steps <= 0 {
@@ -156,6 +156,9 @@ func (q *dartLookup) resolve(f *file, b binding) dartNode {
 		if rest == "" {
 			break
 		}
+		if call && strings.HasPrefix(rest, dartCallback) {
+			return q.inputOf(current, rest)
+		}
 		if call && dartValue(current) {
 			ops, tail := dartProjectionSteps("", rest)
 			current = q.callWith(current, ops)
@@ -170,6 +173,7 @@ func (q *dartLookup) resolve(f *file, b binding) dartNode {
 		}
 		var next string
 		next, rest, _ = strings.Cut(rest, ".")
+		step := next
 		next, call = strings.CutSuffix(next, "()")
 		if dartProjectionStep(next) {
 			next, rest = dartProjectionSteps(next, rest)
@@ -180,6 +184,15 @@ func (q *dartLookup) resolve(f *file, b binding) dartNode {
 		static := current.decl().kind == dartClass && !instance
 		owner := current
 		current = q.member(owner, next, static, f)
+		if current.file == nil && !static && dartIterableCallback(step, rest) {
+			return q.project(owner, "*")
+		}
+		if current.file == nil && rest != "" && !static && dartSequenceStep(step) {
+			current, rest = q.sequence(owner, step, rest)
+			call = false
+			instance = true
+			continue
+		}
 		if doc && static && current.file == nil {
 			// A Dartdoc link such as [Queue.add] can refer to an instance method.
 			current = q.member(owner, next, false, f)
@@ -239,7 +252,16 @@ func (q *dartLookup) class(n dartNode) dartNode {
 			key, _, _ := strings.Cut(decl.key, ".")
 			return dartExport(n.file, key)
 		}
-		n = q.resolve(n.file, decl.typ)
+		if p, ok := n.file.dart.projections[n.span]; ok && p.layers == "" {
+			return q.projectionValue(n.file, p, "")
+		}
+		src := n.file
+		n = q.resolve(src, decl.typ)
+		if n.file == nil && q.steps > 0 {
+			if parent, steps := dartProjectionSource(decl.typ, "", true); parent != decl.typ && steps != "" {
+				return q.project(q.resolve(src, parent), steps)
+			}
+		}
 		if strings.HasSuffix(decl.typ.name, "()") && dartValue(n) {
 			n = q.callWith(n, "")
 		}

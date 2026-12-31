@@ -184,6 +184,9 @@ func (d *dartScanner) parameters(params *ts.Node, s *scope) []dartParam {
 			d.use(id, s.parent, param.name, param.name)
 		} else {
 			d.record(id, s, dartDecl{kind: dartVariable, label: param.label, typ: binding{name: typ}})
+			if fn := dartChild(arg, "function_type"); fn != nil {
+				d.callbackInput(fn, id, s)
+			}
 			d.children(arg, s, id)
 		}
 		out = append(out, param)

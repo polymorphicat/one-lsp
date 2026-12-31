@@ -13,6 +13,8 @@ import (
 type dartProjection struct {
 	layers string
 	elem   binding
+	paths  []binding
+	record bool
 }
 
 func (d *dartScanner) setProjection(id *ts.Node, s *scope, p dartProjection) {
@@ -41,7 +43,7 @@ func (d *dartScanner) callbackAlias(n, id *ts.Node, s *scope) {
 			return
 		}
 		p.layers += "." + inner.layers
-		p.elem = inner.elem
+		p.elem, p.paths, p.record = inner.elem, inner.paths, inner.record
 	}
 	d.setProjection(id, s, p)
 }
@@ -99,6 +101,11 @@ func (d *dartScanner) genericLayers(typ string, args *ts.Node) (dartProjection, 
 			args, typ = last, d.text(outer)
 			continue
 		}
+		if last.Kind() == "record_type" {
+			p.paths = d.recordFields(last)
+			p.record = true
+			return p, len(p.paths) > 0
+		}
 		if last.Kind() != "type_identifier" {
 			break
 		}
@@ -143,24 +150,61 @@ func (p dartProjection) shadowed(s *scope) bool {
 	return false
 }
 
-func dartProjectable(op, layer string) bool {
-	switch op {
-	case "[]":
-		return layer == "List" || layer == "Map"
-	case "*":
-		return layer == "List" || layer == "Set" || layer == "Iterable"
-	case "~":
-		return layer == "Future" || layer == "FutureOr"
-	case "()":
-		return layer == "()"
+func dartIterable(layer string) bool {
+	return layer == "List" || layer == "Set" || layer == "Iterable"
+}
+
+// Return the unconsumed suffix only after reaching a single element.
+// Selecting Map.values or Iterable.where by itself still denotes a collection.
+func dartConsumeLayer(layer, ops string) (string, bool) {
+	for ops != "" {
+		op, tail, _ := strings.Cut(ops, ".")
+		switch op {
+		case "[]":
+			return tail, layer == "List" || layer == "Map"
+		case "values":
+			if layer != "Map" {
+				return "", false
+			}
+			layer = "Iterable"
+		case "~":
+			return tail, layer == "Future" || layer == "FutureOr"
+		case "()":
+			return tail, layer == "()"
+		default:
+			if !dartIterable(layer) {
+				return "", false
+			}
+			switch op {
+			case "where()":
+				layer = "Iterable"
+			case "toList()":
+				layer = "List"
+			case "toSet()":
+				layer = "Set"
+			case "*", "first", "last", "single", "firstWhere()", "singleWhere()", "lastWhere()", "elementAt()":
+				return tail, true
+			default:
+				return "", false
+			}
+		}
+		ops = tail
+	}
+	return "", false
+}
+
+func dartSequenceStep(step string) bool {
+	switch step {
+	case "values", "where()", "toList()", "toSet()", "first", "last", "single", "firstWhere()", "singleWhere()", "lastWhere()", "elementAt()":
+		return true
 	}
 	return false
 }
 
 func (q *dartLookup) projected(f *file, p dartProjection, ops string) dartNode {
 	for layer := range strings.SplitSeq(p.layers, ".") {
-		op, tail, _ := strings.Cut(ops, ".")
-		if !dartProjectable(op, layer) {
+		tail, ok := dartConsumeLayer(layer, ops)
+		if !ok {
 			return dartNode{}
 		}
 		// A workspace declaration can shadow an implicit core type, including
@@ -170,14 +214,11 @@ func (q *dartLookup) projected(f *file, p dartProjection, ops string) dartNode {
 		}
 		ops = tail
 	}
-	if ops != "" {
-		return dartNode{}
-	}
-	return q.resolve(f, p.elem)
+	return q.projectionValue(f, p, ops)
 }
 
 func dartProjectionStep(step string) bool {
-	return step == "~" || step == "[]" || step == "*"
+	return step == "~" || step == "[]" || step == "*" || strings.HasPrefix(step, "#")
 }
 
 // Combine adjacent operations before attempting to resolve the element type.
@@ -195,15 +236,18 @@ func dartProjectionSteps(first, rest string) (string, string) {
 	return first, rest
 }
 
-func dartProjectionSource(source binding, steps string) (binding, string) {
+func dartProjectionSource(source binding, steps string, sequence bool) (binding, string) {
 	// Inferred locals can hold a partially unwrapped value. Keep its source
 	// and carry its operations forward to the actual container declaration.
-	for source.module == dartName && len(steps) < 32 {
+	for source.module == dartName && len(steps) < 128 {
 		at := strings.LastIndexByte(source.name, '.')
-		if at < 0 || !dartProjectionStep(source.name[at+1:]) {
+		if at < 0 || !(dartProjectionStep(source.name[at+1:]) || sequence && dartSequenceStep(source.name[at+1:])) {
 			break
 		}
-		steps = source.name[at+1:] + "." + steps
+		if steps != "" {
+			steps = "." + steps
+		}
+		steps = source.name[at+1:] + steps
 		source.name = source.name[:at]
 	}
 	return source, steps
@@ -217,12 +261,38 @@ func (q *dartLookup) project(n dartNode, ops string) dartNode {
 		if !dartValue(n) {
 			break
 		}
-		source, all := dartProjectionSource(n.decl().typ, ops)
+		source, all := dartProjectionSource(n.decl().typ, ops, false)
 		parent := q.resolve(n.file, source)
+		if parent.file == nil && q.steps > 0 {
+			base, extra := dartProjectionSource(source, all, true)
+			if base == source {
+				break
+			}
+			source, all = base, extra
+			parent = q.resolve(n.file, source)
+		}
 		if strings.HasSuffix(source.name, "()") && dartValue(parent) {
 			return q.callWith(parent, all)
 		}
 		n, ops = parent, all
 	}
 	return dartNode{}
+}
+
+// Standard-library selectors are type evidence only. An actual workspace
+// getter with the same name takes priority, and a query on the SDK selector
+// itself must never return a synthetic location.
+func (q *dartLookup) sequence(owner dartNode, step, rest string) (dartNode, string) {
+	ops := step
+	for len(ops) < 128 && rest != "" {
+		head, tail, _ := strings.Cut(rest, ".")
+		if dartIterableCallback(head, tail) {
+			return q.project(owner, ops+".*"), ""
+		}
+		if !dartProjectionStep(head) && (tail == "" || !dartSequenceStep(head)) {
+			break
+		}
+		ops, rest = ops+"."+head, tail
+	}
+	return q.project(owner, ops), rest
 }
