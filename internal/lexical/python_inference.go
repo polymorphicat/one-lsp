@@ -2,6 +2,7 @@ package lexical
 
 import (
 	"slices"
+	"strings"
 
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
@@ -32,13 +33,32 @@ func (b *builder) pyInferReturn(method, id *ts.Node, outer, inner *scope) {
 	}
 	result := last.NamedChild(0)
 	if _, isMethod := inner.names[pyMethodOwner]; isMethod {
-		b.pyPathAt(id, result, inner)
+		if !b.pyConditional(id, result, inner) {
+			b.pyPathAt(id, result, inner)
+		}
 	} else if outer == b.top && b.pyDynamicResult(method, result, inner) {
 		outer.put(pyFactory+b.text(id), binding{span: b.span(id)})
 	}
 }
 
-const pyNarrow = "\x00python-narrow:"
+const (
+	pyNarrow       = "\x00python-narrow:"
+	pyNarrowFields = "\x00python-guarded-fields"
+)
+
+// A write to obj invalidates all guards on obj.field. Ordinary scopes do
+// not need to scan their names on every assignment.
+func pyInvalidateGuard(s *scope, name string) {
+	delete(s.names, pyNarrow+name)
+	if _, fields := s.names[pyNarrowFields]; fields {
+		prefix := pyNarrow + name + "."
+		for key := range s.names {
+			if strings.HasPrefix(key, prefix) {
+				delete(s.names, key)
+			}
+		}
+	}
+}
 
 // A positive isinstance guard narrows a receiver only inside its consequence.
 // Do not narrow a disjunction, a custom predicate, or subsequent assignments.
@@ -54,15 +74,23 @@ func (b *builder) pyInstanceGuard(n *ts.Node, s *scope) bool {
 		return false
 	}
 	args := cond.ChildByFieldName("arguments")
-	if args == nil || args.NamedChildCount() != 2 || args.NamedChild(0).Kind() != "identifier" {
+	if args == nil || args.NamedChildCount() != 2 {
+		return false
+	}
+	value := args.NamedChild(0)
+	root := value
+	if value.Kind() == "attribute" {
+		root = value.ChildByFieldName("object")
+	}
+	if root == nil || root.Kind() != "identifier" || value.EndByte()-value.StartByte() > 256 {
 		return false
 	}
 	typ := args.NamedChild(1)
 	if typ.Kind() != "identifier" && typ.Kind() != "attribute" {
 		return false
 	}
-	name := b.text(args.NamedChild(0))
-	if _, ok := s.names[name]; !ok {
+	name := b.text(value)
+	if _, ok := s.names[b.text(root)]; !ok {
 		return false
 	}
 	owner := b.pyType(typ, s)
@@ -81,17 +109,67 @@ func (b *builder) pyInstanceGuard(n *ts.Node, s *scope) bool {
 		}
 		key := pyNarrow + name
 		previous, exists := s.names[key]
+		_, fields := s.names[pyNarrowFields]
+		if value.Kind() == "attribute" {
+			s.put(pyNarrowFields, binding{})
+		}
 		s.put(key, owner)
 		b.python(child, s)
+		if !fields {
+			delete(s.names, pyNarrowFields)
+		}
+		_, stillValid := s.names[key]
 		delete(s.names, key)
-		if exists {
+		if exists && stillValid {
 			s.put(key, previous)
 		}
 	}
 	return true
 }
 
-const pyCopyStep = "\x00copy"
+const (
+	pyCopyStep  = "\x00copy"
+	pySuperStep = "\x00super:"
+)
+
+// Names in a function body can resolve to module declarations below the
+// function. Wait for the lexical walk to finish, then reject local shadowing.
+// Temporary scopes and unresolved call paths never enter the file index.
+func (b *builder) pyResolveLate() {
+	for span, s := range b.pyLate {
+		path, ok := b.pyPaths[span]
+		if !ok || path.root.name == "" || path.root.module != "" {
+			continue
+		}
+		name := path.root.name
+		if root, bound := s.lookup(name); bound && b.top.names[name] == root {
+			path.root = root
+			b.pyPaths[span] = path
+		} else {
+			delete(b.pyPaths, span)
+		}
+	}
+}
+
+// type("Name", (Base,), {}) inherits every ordinary attribute from Base.
+// Do not treat type(value), a class namespace with overrides or a shadowed
+// function as a transparent subclass.
+func (b *builder) pyEmptySubclass(call *ts.Node, s *scope) *ts.Node {
+	args := call.ChildByFieldName("arguments")
+	if _, shadowed := s.lookup("type"); shadowed || args == nil || args.NamedChildCount() != 3 {
+		return nil
+	}
+	name, bases, attrs := args.NamedChild(0), args.NamedChild(1), args.NamedChild(2)
+	if name.Kind() != "string" || bases.Kind() != "tuple" || bases.NamedChildCount() != 1 ||
+		attrs.Kind() != "dictionary" || attrs.NamedChildCount() != 0 {
+		return nil
+	}
+	base := bases.NamedChild(0)
+	if base.Kind() == "identifier" || base.Kind() == "attribute" {
+		return base
+	}
+	return nil
+}
 
 // The standard copy module preserves a value's static type. A local module
 // or function of the same name must not enable this rule.
@@ -140,16 +218,41 @@ func (b *builder) pyInitializerFields(class *pyClass, body *ts.Node, s *scope, h
 		if fn.Kind() != "function_definition" || !helpers[b.text(fn.ChildByFieldName("name"))] {
 			continue
 		}
-		args, block := fn.ChildByFieldName("parameters"), fn.ChildByFieldName("body")
-		if args == nil || block == nil || args.NamedChildCount() != 1 {
+		args := fn.ChildByFieldName("parameters")
+		if args == nil || args.NamedChildCount() != 1 {
 			continue
 		}
 		if self := pyParameter(args.NamedChild(0)); self != nil {
-			for j, count := uint(0), min(block.NamedChildCount(), 512); j < count; j++ {
-				b.pyField(class, block.NamedChild(j), s, b.text(self), nil)
-			}
+			b.pyInitializerBody(class, fn, self, s)
 		}
 	}
+}
+
+func (b *builder) pyInitializerBody(class *pyClass, fn, self *ts.Node, s *scope) {
+	if block := fn.ChildByFieldName("body"); block != nil {
+		for j, count := uint(0), min(block.NamedChildCount(), 512); j < count; j++ {
+			b.pyField(class, block.NamedChild(j), s, b.text(self), nil)
+		}
+	}
+}
+
+// unittest invokes setUp before running a test. Only trust this hook if
+// the class inherits the standard library's TestCase via its actual bases.
+func (q *pyLookup) unittestCase(owner pyDecl) bool {
+	if owner.file == nil || owner.file.py == nil || q.budget <= 0 {
+		return false
+	}
+	for _, base := range owner.file.py.classes[owner.span].bases {
+		if base.module == "unittest" && (base.name == "TestCase" || base.name == "IsolatedAsyncioTestCase") ||
+			base.module == "unittest.case" && base.name == "TestCase" {
+			return q.imported(owner.file, "unittest") == nil &&
+				(base.module == "unittest" || q.imported(owner.file, base.module) == nil)
+		}
+		if q.unittestCase(q.resolve(owner.file, base)) {
+			return true
+		}
+	}
+	return false
 }
 
 func pyOptionalValue(value *ts.Node) *ts.Node {
@@ -238,13 +341,27 @@ func (b *builder) pyUsesArgument(n, params *ts.Node, s *scope, budget *int) bool
 // branch paired with an opaque importlib factory, the known alternative can
 // contribute definitions, but it cannot justify an argument type error.
 func (b *builder) pyReassign(n *ts.Node, previous binding, s *scope) {
-	prior, ok := b.pyPaths[previous.span]
-	if !ok {
-		return
+	prior, hasPath := b.pyPaths[previous.span]
+	choices := b.py.choices[previous.span]
+	if !hasPath && len(choices) == 0 {
+		local, ok := b.py.locals[previous.span]
+		if !ok || local.self || local.optional {
+			delete(b.py.locals, previous.span)
+			return
+		}
+		// An imported constructor can be represented as a single member,
+		// whereas pyPathOf keeps each step. Compare like forms.
+		if rhs := n.ChildByFieldName("right"); rhs != nil && rhs.Kind() == "call" {
+			if owner, ok := b.pyNamedType(b.text(rhs.ChildByFieldName("function")), s); ok && owner == local.owner {
+				return
+			}
+		}
+		prior = pyPath{root: local.owner, steps: []string{"()"}}
 	}
+	delete(b.py.locals, previous.span)
 	rhs := n.ChildByFieldName("right")
 	next := b.pyPathOf(rhs, s)
-	if prior.root == next.root && slices.Equal(prior.steps, next.steps) {
+	if hasPath && prior.root == next.root && slices.Equal(prior.steps, next.steps) {
 		return
 	}
 	if len(prior.steps) == 1 && prior.steps[0] == pyGuardStep &&
@@ -254,6 +371,11 @@ func (b *builder) pyReassign(n *ts.Node, previous binding, s *scope) {
 		return
 	}
 	delete(b.pyPaths, previous.span)
+	delete(b.py.choices, previous.span)
+	if len(choices) == 0 {
+		choices = []pyPath{prior}
+	}
+	b.pyBranchUpdate(n, previous, choices, next)
 }
 
 func (b *builder) pyRuntimeFactory(call *ts.Node, target binding, s *scope) bool {
@@ -294,4 +416,46 @@ func (b *builder) pyAlternative(n *ts.Node, previous binding) bool {
 		}
 	}
 	return false
+}
+
+// A with target denotes the result of __enter__, which may differ from
+// the manager itself. Keep the call in the path so edits to the manager
+// can change the destination without having to reparse the consumer.
+func (b *builder) pyContext(n *ts.Node, s *scope) bool {
+	value := n.ChildByFieldName("value")
+	if value == nil || value.Kind() != "as_pattern" || value.NamedChildCount() != 2 {
+		return false
+	}
+	alias := value.ChildByFieldName("alias")
+	if alias == nil || alias.NamedChildCount() != 1 {
+		return false
+	}
+	id := alias.NamedChild(0)
+	if id.Kind() != "identifier" {
+		return false
+	}
+	expr := value.NamedChild(0)
+	b.python(expr, s)
+	path := b.pyPathOf(expr, s)
+	enter := "__enter__"
+	if clause := n.Parent(); clause != nil && clause.Kind() == "with_clause" {
+		if stmt := clause.Parent(); stmt != nil && stmt.ChildCount() > 0 && stmt.Child(0).Kind() == "async" {
+			enter = "__aenter__"
+		}
+	}
+	path.steps = slices.Concat([]string{"()", enter}, path.steps)
+	if prev, ok := s.names[b.text(id)]; ok && prev.module == "" {
+		prior := b.pyPaths[prev.span]
+		if prior.root == path.root && slices.Equal(prior.steps, path.steps) {
+			b.reference(id, prev)
+			return true
+		}
+		b.pyTarget(id, s)
+		return true
+	}
+	b.pyTarget(id, s)
+	if path.root != (binding{}) && len(path.steps) <= 16 {
+		b.setPyPath(id, path)
+	}
+	return true
 }

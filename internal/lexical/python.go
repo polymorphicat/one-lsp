@@ -18,7 +18,7 @@ func (b *builder) python(n *ts.Node, s *scope) {
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			c := n.NamedChild(i)
 			if c.Kind() == "wildcard_import" && s == b.top {
-				b.py.stars = append(b.py.stars, spec)
+				b.py.stars = append(b.py.stars, pyStar{module: spec, at: b.span(c).Start})
 				continue
 			}
 			if module != nil && c.Id() == module.Id() || (c.Kind() != "aliased_import" && c.Kind() != "dotted_name") {
@@ -44,6 +44,12 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			b.alias(s, id, original, target)
 			if s == b.top {
 				b.exports[b.text(id)] = target
+				if b.text(id) == "__all__" {
+					b.py.all = &pyExports{}
+					if target.name == "__all__" {
+						b.py.all = &pyExports{names: make(map[string]bool), sources: []binding{target}}
+					}
+				}
 			}
 		}
 		return
@@ -136,6 +142,10 @@ func (b *builder) python(n *ts.Node, s *scope) {
 		if !n.HasError() {
 			b.pyCheckLiteral(b.pyReturn, n.NamedChild(0), true)
 		}
+	case "with_item":
+		if b.pyContext(n, s) {
+			return
+		}
 	case "for_statement":
 		b.python(n.ChildByFieldName("right"), s)
 		b.pyTarget(n.ChildByFieldName("left"), s)
@@ -145,6 +155,14 @@ func (b *builder) python(n *ts.Node, s *scope) {
 	case "list_comprehension", "set_comprehension", "dictionary_comprehension", "generator_expression":
 		b.pyComprehension(n, s)
 		return
+	case "augmented_assignment":
+		if s == b.top && b.text(n.ChildByFieldName("left")) == "__all__" {
+			if b.text(n.ChildByFieldName("operator")) == "+=" {
+				b.pyAll(n.ChildByFieldName("right"), true)
+			} else {
+				b.py.all = &pyExports{}
+			}
+		}
 	case "assignment":
 		id := n.ChildByFieldName("left")
 		if id != nil && id.Kind() != "identifier" {
@@ -154,11 +172,22 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			return
 		}
 		if id != nil {
-			delete(s.names, pyNarrow+b.text(id))
+			// A guarded value is still the old value on the right of x = x.f().
+			rhs := n.ChildByFieldName("right")
+			previous, bound := s.names[b.text(id)]
+			readScope := s
+			if previous.module != "" {
+				// Uses are normally bound at the end of the walk. Keep the
+				// imported name visible in the expression that replaces it.
+				readScope = &scope{parent: s}
+				readScope.put(b.text(id), previous)
+			}
+			b.python(rhs, readScope)
+			pyInvalidateGuard(s, b.text(id))
 			if s == b.top {
 				delete(s.names, pyFactory+b.text(id))
 				if b.text(id) == "__all__" {
-					b.pyAll(n.ChildByFieldName("right"))
+					b.pyAll(n.ChildByFieldName("right"), false)
 				}
 			}
 			if b.pyCursor == nil && !n.HasError() {
@@ -169,23 +198,21 @@ func (b *builder) python(n *ts.Node, s *scope) {
 				exp = b.text(id)
 			}
 			// Assignment can replace a previously imported alias with a local.
-			if previous, ok := s.names[b.text(id)]; !ok || previous.module != "" {
+			if !bound || previous.module != "" {
 				b.define(id, s, 13, exp)
-				typ, rhs := n.ChildByFieldName("type"), n.ChildByFieldName("right")
-				b.pythonLocal(id, typ, rhs, s)
-				if typ == nil {
+				typ := n.ChildByFieldName("type")
+				b.pythonLocal(id, typ, rhs, readScope)
+				if typ == nil && !b.pyConditional(id, rhs, readScope) {
 					if _, typed := b.py.locals[b.span(id)]; !typed || b.pyCursor != nil {
-						b.pyPathAt(id, rhs, s)
+						b.pyPathAt(id, rhs, readScope)
 					}
 				}
 			} else {
 				// A reassignment may change the receiver. Do not keep the
 				// original inferred type for later member requests.
-				delete(b.py.locals, previous.span)
 				b.pyReassign(n, previous, s)
 				b.use(id, s, b.text(id), "")
 			}
-			b.python(n.ChildByFieldName("right"), s)
 			b.python(n.ChildByFieldName("type"), s)
 			return
 		}
@@ -228,10 +255,11 @@ func (b *builder) pyTarget(n *ts.Node, s *scope) {
 	switch n.Kind() {
 	case "identifier":
 		name := b.text(n)
-		delete(s.names, pyNarrow+name)
+		pyInvalidateGuard(s, name)
 		if prior, exists := s.names[name]; exists && prior.module == "" {
 			delete(b.py.locals, prior.span)
 			delete(b.pyPaths, prior.span)
+			delete(b.py.choices, prior.span)
 			b.reference(n, prior)
 			return
 		}
@@ -240,6 +268,11 @@ func (b *builder) pyTarget(n *ts.Node, s *scope) {
 			export = name
 		}
 		b.define(n, s, 13, export)
+	case "attribute":
+		if _, guarded := s.names[pyNarrowFields]; guarded {
+			pyInvalidateGuard(s, b.text(n))
+		}
+		b.python(n, s)
 	case "pattern_list", "list_pattern", "tuple_pattern", "list_splat_pattern":
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			b.pyTarget(n.NamedChild(i), s)

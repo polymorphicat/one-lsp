@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
-	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
 const (
@@ -23,40 +22,34 @@ func pythonChild(spec, name string) string {
 	return spec + "." + name
 }
 
-// Only a literal __all__ gives us a complete list of public names. An unknown
-// list disables star expansion, while explicit from-imports are unaffected.
-func (b *builder) pyAll(rhs *ts.Node) {
-	b.py.all = make(map[string]bool)
-	if rhs == nil || rhs.Kind() != "tuple" && rhs.Kind() != "list" || rhs.NamedChildCount() > 4096 {
-		return
-	}
-	names := make(map[string]bool)
-	for i := uint(0); i < rhs.NamedChildCount(); i++ {
-		n := rhs.NamedChild(i)
-		if n.IsExtra() {
-			continue
-		}
-		text := b.text(n)
-		if n.Kind() != "string" || len(text) < 3 || text[0] != text[len(text)-1] || (text[0] != '\'' && text[0] != '"') || strings.ContainsAny(text[1:len(text)-1], "\\'\"") {
-			return
-		}
-		names[text[1:len(text)-1]] = true
-	}
-	b.py.all = names
+type pyStar struct {
+	module string
+	at     protocol.Position
 }
 
-func (p *pyFile) public(name string) bool {
-	if p.all != nil {
-		return p.all[name]
+// A star import can replace an earlier module binding, but never a local
+// parameter or variable. Decide which public names it supplies at query time.
+func (b *builder) pyVisible(u use, t binding, ok bool) (binding, bool) {
+	stars := b.py.stars
+	if len(stars) == 0 || ok && b.top.names[u.name] != t {
+		return t, ok
 	}
-	return !strings.HasPrefix(name, "_")
+	// Module statements run in order. Names inside a function can refer to
+	// an import below the function body, so only limit top-level lookups.
+	var before protocol.Range
+	if u.scope == b.top {
+		before = u.span
+	}
+	if !ok || protocol.Compare(t.span.Start, stars[len(stars)-1].at) < 0 ||
+		before != (protocol.Range{}) && protocol.Compare(before.Start, t.span.Start) < 0 {
+		return binding{module: pythonStar, name: u.name, span: before}, true
+	}
+	return t, ok
 }
 
 func (b *builder) bindPython(u use, t binding, ok bool) (binding, bool) {
+	t, ok = b.pyVisible(u, t, ok)
 	if u.member == "" {
-		if !ok && len(b.py.stars) > 0 {
-			return binding{module: pythonStar, name: u.name}, true
-		}
 		return t, ok
 	}
 	if _, chain := b.pyPaths[u.span]; chain {
@@ -66,12 +59,12 @@ func (b *builder) bindPython(u use, t binding, ok bool) (binding, bool) {
 		return binding{}, false
 	}
 	if t.module != "" {
-		return b.pyImportedMember(t, u.member), true
+		return b.pyImportedMember(t, u.member, u.span), true
 	}
 	return binding{module: pythonMember, name: u.member, span: t.span}, true
 }
 
-func (b *builder) pyImportedMember(t binding, member string) binding {
+func (b *builder) pyImportedMember(t binding, member string, span protocol.Range) binding {
 	if t.name == "*" {
 		t.name = member
 		return t
@@ -81,8 +74,12 @@ func (b *builder) pyImportedMember(t binding, member string) binding {
 	if b.pyPaths == nil {
 		b.pyPaths = make(map[protocol.Range]pyPath)
 	}
-	b.pyPaths[t.span] = pyPath{root: t}
-	return binding{module: pythonMember, name: member, span: t.span}
+	// A wildcard has no import token specific to this receiver.
+	if t.module != pythonStar {
+		span = t.span
+	}
+	b.pyPaths[span] = pyPath{root: t}
+	return binding{module: pythonMember, name: member, span: span}
 }
 
 // Share a strict budget across bases, chained calls and re-exports, including
@@ -99,7 +96,7 @@ func (q *pyLookup) resolve(f *file, t binding) pyDecl {
 		}
 		return pyDecl{file: f, span: t.span}
 	case pythonStar:
-		return q.export(f, t.name)
+		return q.exportBefore(f, t.name, t.span.End)
 	case pythonSuper:
 		return pyDecl{file: f, span: t.span, skipOwn: true, instance: true}
 	case pythonMember:
@@ -114,7 +111,9 @@ func (q *pyLookup) resolve(f *file, t binding) pyDecl {
 	if dep != nil && dep.py != nil {
 		// A package may import its own submodule in __init__.py.
 		def, found := dep.exports[t.name]
-		recursive := found && def.module == t.module && def.name == t.name
+		// Identical relative specifiers in different packages can lead
+		// to different files. Only the same file proves a self-import.
+		recursive := dep == f && found && def.module == t.module && def.name == t.name
 		if !recursive {
 			if hit := q.export(dep, t.name); hit.file != nil || found {
 				return hit
@@ -125,35 +124,57 @@ func (q *pyLookup) resolve(f *file, t binding) pyDecl {
 }
 
 func (q *pyLookup) export(f *file, name string) pyDecl {
+	return q.exportBefore(f, name, protocol.Position{})
+}
+
+func (q *pyLookup) exportBefore(f *file, name string, before protocol.Position) pyDecl {
 	if f == nil || f.py == nil || q.budget <= 0 {
 		return pyDecl{}
 	}
-	if b, ok := f.exports[name]; ok {
-		return q.resolve(f, b)
+	explicit, declared := f.exports[name]
+	if before != (protocol.Position{}) && protocol.Compare(explicit.span.Start, before) >= 0 {
+		declared = false
 	}
 	for i := len(f.py.stars) - 1; i >= 0 && q.budget > 0; i-- {
+		star := f.py.stars[i]
+		if before != (protocol.Position{}) && protocol.Compare(star.at, before) >= 0 {
+			continue
+		}
+		if declared && (explicit.module == ambiguous || protocol.Compare(explicit.span.Start, star.at) > 0) {
+			break
+		}
 		q.budget--
-		dep := q.imported(f, f.py.stars[i])
-		if dep != nil && dep.py != nil && dep.py.public(name) {
-			if d := q.export(dep, name); d.file != nil {
+		dep := q.imported(f, star.module)
+		if dep != nil && dep.py != nil && q.exportLists(dep, nil).public(name) {
+			_, bound := dep.exports[name]
+			if d := q.export(dep, name); d.file != nil || bound || dep.py.all != nil {
 				return d
 			}
 		}
+	}
+	if declared {
+		return q.resolve(f, explicit)
 	}
 	return pyDecl{}
 }
 
 func (q *pyLookup) attribute(f *file, t binding) pyDecl {
-	owner := q.receiver(f, pyPath{root: binding{span: t.span}})
+	if choices := f.py.choices[t.span]; len(choices) != 0 {
+		return q.common(f, choices, t.name)
+	}
+	return q.member(q.receiver(f, pyPath{root: binding{span: t.span}}), t.name)
+}
+
+func (q *pyLookup) member(owner pyDecl, name string) pyDecl {
 	if owner.file == nil {
 		return pyDecl{}
 	}
 	if owner.span == (protocol.Range{}) {
-		return q.export(owner.file, t.name)
+		return q.export(owner.file, name)
 	}
 	var hit pyDecl
 	q.members(owner, make(map[pyDecl]bool), func(mf *file, class string, m pyMember) bool {
-		if t.name != m.name {
+		if name != m.name {
 			return false
 		}
 		hit = pyDecl{file: mf, span: m.span}
