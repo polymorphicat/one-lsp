@@ -9,7 +9,7 @@ from plan import audit, candidates, generated_or_constrained, rejected
 from probes import Probe, PROJECTS, normalized, point
 from run import validate
 from score import metric, summarize
-from projects import native_options, select
+from projects import native_options, one_options, select
 
 
 def reply(*locations, **flags):
@@ -72,6 +72,11 @@ class Sampling(unittest.TestCase):
         self.assertEqual(select([]), {})
         with self.assertRaises(KeyError):
             select(["unknown"])
+        self.assertNotIn("cargo", one_options(["go", "typescript"]))
+        self.assertEqual(one_options(["rust"])["cfg"], native_options("rs")["cfg"])
+        self.assertTrue(one_options(["go", "rust"])["cargo"]["allTargets"])
+        self.assertEqual(one_options(["go", "rust"])["cargo"]["cfgs"], native_options("rs")["cargo"]["cfgs"])
+        self.assertEqual(one_options(["rust"])["cargo"]["allFeatures"], native_options("rs")["cargo"]["allFeatures"])
         native_options("rs")["cargo"]["allFeatures"] = False
         self.assertTrue(native_options("rs")["cargo"]["allFeatures"])
 

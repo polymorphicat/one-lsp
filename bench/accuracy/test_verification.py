@@ -1,0 +1,117 @@
+"""A fast wrong result or an incomplete response must not count as a hit."""
+from copy import deepcopy
+import unittest
+
+from verification import NEGATIVE, POSITIVE, assess, exact, mutation, reference_probes, review_probes, roundtrip_probes, safe
+
+
+class VerificationTest(unittest.TestCase):
+    target = {"path": "types/api.ts", "line": 3, "character": 1}
+    call = {"path": "call.ts", "definition": target, "symbol": "apply", "line": 1, "character": 7}
+
+    def setUp(self):
+        self.row = {k: {"locations": [["types/api.ts", 3, 1]]} for k in POSITIVE}
+        self.row.update({k: {"locations": []} for k in NEGATIVE})
+
+    def test_mutation_uses_utf16_not_bytes_or_first_occurrence(self):
+        before = "apply\n'🌻';x.apply() // apply"
+        result = mutation(before, self.call, 0)
+        self.assertEqual(mutation(before, self.call, 0), result)
+        self.assertTrue(result.startswith("apply\n'🌻';x.oneLspAbsent"))
+        self.assertTrue(result.endswith("() // apply"))
+        with self.assertRaises(ValueError):
+            mutation(before.replace(".apply", ".other"), self.call, 0)
+
+    def test_missing_is_not_success_and_does_not_hide_unstable_results(self):
+        result = assess([self.call], [self.row])
+        self.assertTrue(safe(result))
+        self.assertEqual(result["exactAll"], 1)
+        self.row["initial"]["locations"] = []
+        self.assertFalse(safe(assess([self.call], [self.row])))
+        for k in POSITIVE:
+            self.row[k]["locations"] = []
+        result = assess([self.call], [self.row])
+        self.assertTrue(safe(result))
+        self.assertEqual((result["unresolved"], result["exactAll"], result["total"]), (3, 0, 1))
+
+    def test_no_wrong_locations_empty_errors_or_unscored_cases(self):
+        for stage in (*POSITIVE, *NEGATIVE):
+            for patch in ({"locations": [["elsewhere.ts", 3, 1]]},
+                          {"locations": [["types/api.ts", 3, 2]]},
+                          {"external": 1}, {"duplicates": 1}, {"malformed": 1}, {"error": "timeout"}):
+                row = deepcopy(self.row)
+                row[stage].update(patch)
+                self.assertFalse(safe(assess([self.call], [row])), (stage, patch))
+        with self.assertRaises(ValueError):
+            assess([self.call], [])
+        del self.row["absent"]
+        with self.assertRaises(ValueError):
+            assess([self.call], [self.row])
+
+    def test_expected_destination_plus_another_definition_is_wrong(self):
+        answer = self.row["initial"]
+        answer["locations"].append(["types/other.ts", 3, 1])
+        self.assertFalse(exact(answer, self.target))
+        self.assertEqual(assess([self.call], [self.row])["wrong"], 1)
+        self.assertFalse(exact({"locations": [], "error": "not implemented"}))
+
+    def test_roundtrip_requires_the_caller_and_keeps_other_sites(self):
+        caller = [self.call[k] for k in ("path", "line", "character")]
+        other = ["second.ts", 1, 5]
+        items = roundtrip_probes([self.call], [{"references": {"locations": [other, caller]}}])
+        self.assertEqual(len(items), 2)
+        self.assertEqual(items[0]["expected"], self.call["definition"])
+        for bad in ({"locations": [other]}, {"locations": [caller], "malformed": 1},
+                    {"locations": [caller], "duplicates": 1}, {"error": "timeout"}):
+            with self.assertRaises(ValueError):
+                roundtrip_probes([self.call], [{"references": bad}])
+
+    def test_reverse_lookup_keeps_per_query_identity_and_counts_disagreement(self):
+        native = [{"references": {"locations": [["a.py", 2, 0]]}}] * 2
+        one = [{"references": {"locations": [["a.py", 2, 0], ["b.py", 3, 0]]}}] * 2
+        probes = reference_probes([self.call, self.call], native, one)
+        self.assertEqual([p["query"] for p in probes], [0, 1])
+        rows = [{"probe": probes[0], "reply": self.row["initial"]},
+                {"probe": probes[1], "reply": {"locations": [["other.py", 0, 0]]}}]
+        counts = review_probes(probes, rows)
+        self.assertEqual((counts["total"], counts["confirmed"], counts["different"]), (2, 1, 1))
+        for bad in [rows[:-1], rows[::-1]]:
+            with self.assertRaises(ValueError):
+                review_probes(probes, bad)
+        for label, value in (("empty", {}), ("errors", {"error": "rpc"}),
+                             ("external", {"external": 1}), ("ambiguous", {"duplicates": 1})):
+            rows[0]["reply"] = {"locations": [], **value}
+            self.assertEqual(review_probes(probes, rows)[label], 1)
+
+    def test_coverage_rejects_a_consistent_miss_or_a_wrong_module(self):
+        from verification import check_routes, strict_module_paths
+        no_hit = {"locations": []}
+        replies = [{"definition": no_hit}]
+        external = strict_module_paths([self.call], replies)
+        self.assertEqual(external, [0])
+        with self.assertRaises(ValueError):
+            check_routes([self.call], [self.row], external)
+        self.assertEqual(check_routes([self.call], [self.row], []), {"positive": 3, "negative": 2})
+        missing = {stage: no_hit for stage in self.row}
+        self.assertTrue(safe(assess([self.call], [missing])))
+        with self.assertRaises(ValueError):
+            check_routes([self.call], [missing], [])
+        self.assertEqual(check_routes([self.call], [missing], external), {"positive": 0, "negative": 5})
+        with self.assertRaises(ValueError):
+            strict_module_paths([self.call], [{"definition": {"locations": [["wrong.lua", 0, 0]]}}])
+
+    def test_lua_wrapper_requires_independent_manifest_evidence(self):
+        from lua_modules import module_evidence
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            query = {"path": "client.lua", "definition": {"path": "tools/api.lua"}, "line": 1, "character": 9}
+            (root / "client.lua").write_text('local x = require "api"\nreturn x.run()')
+            with self.assertRaises(ValueError):
+                module_evidence(root, query)
+            (root / "demo.rockspec").write_text('["tools.api"] = "tools/api.lua",')
+            self.assertEqual(module_evidence(root, query)["mappedName"], "tools.api")
+            (root / "api.lua").touch()
+            with self.assertRaises(ValueError):
+                module_evidence(root, query)

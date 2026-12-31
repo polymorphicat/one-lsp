@@ -7,9 +7,11 @@ from pathlib import Path
 import platform
 import signal
 import subprocess
+import time
 
 from probes import HERE, PROJECTS, point, save, session
 from score import summarize
+from performance.metrics import Memory
 
 def version(command):
     return subprocess.check_output(command, text=True, timeout=30).strip().splitlines()[0]
@@ -62,8 +64,14 @@ def replay(args, key, plan, digest, binary):
     root = (args.sources / key).resolve()
     result = {"planSha256": digest, "sourceSha256": validate(root, key, plan),
               "timeout": args.timeout, "server": describe(key, binary), "replies": []}
+    if getattr(args, "lua_path", False):
+        config = HERE / "config" / "luals-path.json"
+        result["configSha256"] = hashlib.sha256(config.read_bytes()).hexdigest()
+        result["profile"] = "strict-lua-path"
+        PROJECTS["lua"]["native"] = ["lua-language-server", "--configpath=" + str(config)]
     print(f"{key} {side}: {result['server']['version']}", flush=True)
-    with session(root, key, args.out / "logs", binary) as client:
+    memory = Memory(time.monotonic(), period=0.075) if args.rss else None
+    with session(root, key, args.out / "logs", binary, memory=memory) as client:
         result["server"]["startupAnchor"] = client.startup_anchor
         for index, query in enumerate(plan["queries"], 1):
             target = point(root, query)
@@ -73,6 +81,20 @@ def replay(args, key, plan, digest, binary):
             result["replies"].append(row)
             if index % 10 == 0:
                 print(f"{key} {side}: {index} pairs", flush=True)
+        if memory is not None:
+            elapsed = time.monotonic() - memory.start
+            time.sleep(2)
+            settled = time.monotonic()
+            time.sleep(2)
+            stats = memory.finish(settled, time.monotonic())
+            stats.update(elapsedSeconds=round(elapsed, 3), planSha256=digest, server=result["server"])
+            print(key, side, stats["peakRssMiB"], stats["steadyRssMiB"], stats["elapsedSeconds"], flush=True)
+            save(args.out / "memory" / f"{key}-{side}.json", {**stats, "memory": memory.samples})
+    if result.get("profile") == "strict-lua-path":
+        from lua_modules import module_evidence
+        from verification import strict_module_paths
+        indices = strict_module_paths(plan["queries"], result["replies"])
+        result["evidence"] = [module_evidence(root, plan["queries"][i]) for i in indices]
     path = args.out / "raw" / f"{key}-{side}.json.gz"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(gzip.compress(json.dumps(result, separators=(",", ":")).encode(), mtime=0))
@@ -99,10 +121,14 @@ def main():
     parser.add_argument("--one-lsp", type=Path)
     parser.add_argument("--plans", type=Path, default=HERE / "plans")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--lua-path", action="store_true", help="supplemental LuaLS replay with strict module paths")
+    parser.add_argument("--rss", action="store_true", help="sample server trees every 75 ms and include a 4s idle window")
     parser.add_argument("--timeout", type=float, default=90, help="seconds per request")
     parser.add_argument("--projects", nargs="+", choices=PROJECTS, default=list(PROJECTS))
     parser.add_argument("--side", choices=("both", "native", "one", "score"), default="both")
     args = parser.parse_args()
+    if args.lua_path and (args.side != "native" or args.projects != ["lua"]):
+        parser.error("--lua-path requires --projects lua --side native and a dedicated --out")
     if args.side != "score" and not args.sources:
         parser.error("--sources is required for replay")
     if args.side in ("both", "one") and not args.one_lsp:

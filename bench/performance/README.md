@@ -9,7 +9,7 @@ Read [navigation agreement](../accuracy/README.md) alongside the latencies.
 
 Use Linux, Python 3.12+, psutil, and the tools and snapshots from the
 [benchmark setup](../README.md). Set `SOURCES` to the directory containing the
-seven named trees, `ONE_LSP` to the executable and `OUT` to a fresh output
+eight named snapshots, `ONE_LSP` to the executable and `OUT` to a fresh output
 directory outside all trees. The runner checks the locked query targets.
 Verify complete source trees first when invoking it directly.
 
@@ -17,11 +17,11 @@ Verify complete source trees first when invoking it directly.
 python3 -B -m unittest discover -s bench/performance
 python3 -B bench/prepare.py --sources "$SOURCES" --verify-only
 python3 -B bench/performance/run.py --sources "$SOURCES" --one-lsp "$ONE_LSP" \
-  --out "$OUT" --mode single --projects go ts rs py zig lua dart
+  --out "$OUT" --mode single --projects go ts rs py zig lua dart gvy
 python3 -B bench/performance/run.py --sources "$SOURCES" --one-lsp "$ONE_LSP" \
   --out "$OUT" --mode mixed --projects go ts rs py
 python3 -B bench/performance/run.py --sources "$SOURCES" --one-lsp "$ONE_LSP" \
-  --out "$OUT" --mode mixed --projects zig lua dart
+  --out "$OUT" --mode mixed --projects zig lua dart gvy
 ```
 
 Use `--mode both` to run singles and the corresponding mixed group. A mixed
@@ -49,7 +49,9 @@ Install dependencies before timing. No editor is required.
 - **TTFR** starts when the client sends `initialize`. It opens one real caller
   per project and polls the same definition every 250 ms after an unsuccessful
   reply. Only an exact match on the locked target path and zero-based UTF-16
-  start counts. Each project gets 180 seconds including initialization.
+  start counts. For Groovy LS only, the client projects the declaration header
+  onto its name as described in the [accuracy protocol](../accuracy/README.md).
+  Each project gets 180 seconds including initialization.
   The mixed number spans the first initialization through the last project's
   first verified hit. A missed deadline leaves TTFR null. The trace retains
   attempts and continues the other operations when initialization succeeded.

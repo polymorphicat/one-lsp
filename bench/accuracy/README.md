@@ -7,8 +7,8 @@ See the [benchmark overview](../README.md) for performance and installation deta
 
 ## Run
 
-Use Linux, Python 3.10 or newer, `psutil`, and the pinned tools on `PATH`.
-The input directory contains full, clean source trees named by their
+Use Linux, Python 3.12 or newer, `psutil`, and the pinned tools on `PATH`.
+The input directory contains clean source snapshots named by their
 [project keys](../projects.lock.json). Use the same prepared snapshots as the
 performance suite. In particular, preserve the Rust lockfile and Cargo cache.
 No editor is involved.
@@ -21,10 +21,10 @@ python3 -B -m unittest discover -s bench/accuracy -v
 export GOPROXY=off CARGO_NET_OFFLINE=true
 unset GOWORK
 timeout -k 15 7200 python3 -B bench/accuracy/run.py \
-  --sources "$SOURCES" --one-lsp "$ONE_LSP" --out "$OUT" --projects go ts rs py zig lua dart
+  --sources "$SOURCES" --one-lsp "$ONE_LSP" --out "$OUT" --projects go ts rs py zig lua dart gvy
 
 # Recalculate directly from the saved replies, with no running language servers.
-python3 -B bench/accuracy/run.py --out "$OUT" --side score --projects go ts rs py zig lua dart
+python3 -B bench/accuracy/run.py --out "$OUT" --side score --projects go ts rs py zig lua dart gvy
 ```
 
 Use a subset such as `--projects py` for one language. `--side native` and
@@ -63,7 +63,7 @@ prefix. Only native regeneration can verify the reasons for each rejection.
 The Go candidate pass uses `go tool dist list` to recognize platform suffixes.
 
 The generator never launches One LSP. Candidate order is the SHA-256 order of
-`20261231/project-key/relative-path/line/UTF-16-column`. It checks up to 5,000
+`20261231/project-key/relative-path/line/UTF-16-column`. For the first seven projects it checks up to 5,000
 **call-shaped ASCII identifiers** followed by `(` on the same line. Simple rules
 skip common keywords, declaration prefixes, comment lines, symlink files and
 TypeScript declaration files. This lexical pass can include text in strings,
@@ -79,6 +79,24 @@ read access or implicit call. Tests inside the listed directories are eligible.
 | zig | ZLS `src` | ZLS |
 | lua | Kong `kong` | Lua Language Server |
 | dart | Pub `lib` | Dart SDK language server |
+| gvy | CodeNarc `src/main/groovy`, 529 sources | Groovy LS [PR 120](https://github.com/GroovyLanguageServer/groovy-language-server/pull/120) |
+
+Groovy uses the [same seeded ordering](groovy_control.py) over named local imports
+and explicit static calls to types with a matching source filename. Of 466 sites,
+the first 394 yield 100 unique targets and 294 duplicates. This tests import
+navigation and static dispatch. It does not measure arbitrary dynamic DSLs.
+The native server reports whole declaration spans. For definitions only, the
+client selects the name in the header of a single such range and keeps its
+original start in `nativeLocations`. The rule never reads the expected answer.
+One LSP positions and reference positions on both sides are left unchanged.
+The unmodified default branch stalled on the first references query for
+over 120 seconds. Raw failures on the pinned candidate are counted separately.
+
+In addition to checking unmatched references for each project, the Groovy run
+reopens **every** One LSP reference in two fresh servers, including the rows
+where the control could not answer references. The One LSP round trip must
+return only the initial declaration. These checks measure internal consistency.
+The native results remain separate. They do not replace the original score.
 
 Go skips source files marked as generated, explicitly build-tagged or suffixed
 with a target OS or architecture to avoid switching gopls build targets. Rust
@@ -135,3 +153,56 @@ the caller's own file. Large APIs can dominate micro averages.
   denominator. Its failure still appears in the report. An empty native result
   is scored as an empty set. One LSP failures return no matches and lose recall
   for all expected locations. An error cannot score an exact match.
+
+
+## Missing and stale locations
+
+The [mutation pass](strict.py) requires empty answers for nonexistent names
+and unsaved empty target files. It checks the same site after restoring the caller
+and after closing the target. `suite.py` runs it twice with and without an unrelated
+open buffer. The [report validator](../analysis.py) additionally requires
+in-project targets to resolve in every state where they exist. Kong's external
+`cjson` import is checked against a second LuaLS profile with strict paths and
+the source manifest. Its default-server disagreement remains in the raw score.
+
+The [symbol search probe](search.py) compares ordered results under on-demand
+loading and preloading. The [reverse replay](reverse.py) never treats a failed,
+ambiguous or empty reply as confirmation. With `--one-lsp`, it checks all
+extra reference locations in a fresh One LSP session too. Internal consistency
+does not raise the native agreement score.
+
+## Additional projects
+
+The following optional runs use the same server and preserve raw answers in
+`extra`. They do not change the eight-project navigation sample. To replay
+them, set `SOURCES`, `ONE_LSP` and `OUT` as in the main suite, and set `ABSEIL`
+to a clean [Abseil checkout](https://github.com/abseil/abseil-cpp/tree/d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b).
+The recorded build of clangd is Debian 19.1.7 (3+b1). Both scripts check the
+file digests before sending requests. Use the repository root as the working directory.
+
+```sh
+npm ci --prefix integration --ignore-scripts --no-audit --no-fund
+LSP_BINARY="$ONE_LSP" node bench/accuracy/codenarc.cjs "$SOURCES/gvy" "$OUT/extra/codenarc"
+python3 -B bench/accuracy/abseil.py --native --one-lsp "$ONE_LSP" \
+  --root "$ABSEIL" --out "$OUT/extra/abseil"
+python3 -B bench/report.py --results "$OUT"
+```
+
+The [CodeNarc plan](extras/codenarc.json) has 56 named imports, 48 static calls,
+one type reference and one constructor. Each case checks its baseline, an invalid
+spelling, a broken qualifier or binding, caller restoration, a one-line target
+move, a renamed target, a blank target and target restoration. This runs with
+both loading modes in separate workspace and snapshot sessions.
+
+The [Abseil plan](extras/abseil.json) freezes 119 different cross-file locations.
+It samples call expressions in non-test `.cc` files with up to 26 per syntactic
+group, including candidates for macros and templates. Names and uppercase
+spellings alone do not establish semantic categories. The original selection
+kept single, internal targets with the same spelling, using `-I.` and
+`-std=c++17` in one clangd session. The native replay starts a new process per
+translation unit to detect dependence on previously visited files. On the
+recorded host, `countr_zero` became unresolved and `RoundUp`, `Now` and `UTC`
+changed destinations. The report preserves all four cases separately from the
+stable denominator. Active preprocessor branches depend on configuration.
+Both One LSP modes must agree. Incorrect or stale jumps fail immediately
+at scoring. Add `--require-all` to fail on any missing positive as well.

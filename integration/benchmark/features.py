@@ -45,10 +45,10 @@ def workspace_edits(result, version=1):
     return changes
 
 
-def rename_result(result, sources, symbol, caller=None):
+def rename_result(result, sources, symbol, caller=None, *, version=1):
     if not result:
         return "miss"
-    changes = workspace_edits(result)
+    changes = workspace_edits(result, version)
     replacement = symbol + "d"
     if changes.keys() == sources.keys() and all(
         edited(body, changes[uri]) == body.replace(symbol, replacement)

@@ -32,6 +32,10 @@ def generated_or_constrained(file, text, suffixes):
 
 
 def candidates(root, key, seed):
+    if key == "gvy":
+        from groovy_control import sites
+        yield from sites(root, seed)
+        return
     suffixes = go_suffixes() if key == "go" else set()
     for scope in PROJECTS[key]["scopes"]:
         for file in (root / scope).rglob("*" + PROJECTS[key]["extension"]):

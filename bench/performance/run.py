@@ -95,7 +95,7 @@ async def run_group(args, plan, group, side, cache, state, versions):
     initial, nodes = {}, {}
     start = monotonic()
     memory = Memory(start)
-    trace = Trace(args, plan, nodes, start)
+    trace = Trace(args, plan, nodes, start, side)
     memory.thread.start()
     try:
         for subset in groups:

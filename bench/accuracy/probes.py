@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parents[1] / "integration" / "benchmark"))
 from bench import Client
 from large import initialize, inputs, opened
-from projects import PROJECTS, native_options
+from projects import PROJECTS, native_options, one_options
 
 
 def point(root, location):
@@ -66,10 +66,19 @@ def normalized(root, reply):
             "malformed": malformed, "duplicates": duplicates}
 
 
+def groovy_definition(root, response):
+    from groovy_control import declaration
+    result = normalized(root, declaration(root, response))
+    result["nativeLocations"] = normalized(root, response)["locations"]
+    return result
+
+
 class Probe(Client):
     def ask(self, name, params, limit=12):
         if name == "initialize" and self.native_key:
             params["initializationOptions"] = native_options(self.native_key)
+        elif name == "initialize":
+            params["initializationOptions"].update(one_options([self.lang]))
         return super().ask(name, params, limit)
 
     def request(self, method, target, limit):
@@ -83,6 +92,8 @@ class Probe(Client):
             return {"locations": [], "error": "timeout"}
         if self.last_error:
             return {"locations": [], "error": "rpc", "code": self.last_error.get("code")}
+        if method == "definition" and self.native_key == "gvy":
+            return groovy_definition(self.root, response)
         return normalized(self.root, response)
 
     def open(self, target):
@@ -113,7 +124,7 @@ class Probe(Client):
 
 
 @contextmanager
-def session(root, key, log_dir, binary=None):
+def session(root, key, log_dir, binary=None, *, memory=None):
     case = PROJECTS[key]
     lang = case["language"]
     side = "one" if binary else "native"
@@ -121,6 +132,9 @@ def session(root, key, log_dir, binary=None):
     log_dir.mkdir(parents=True, exist_ok=True)
     with (log_dir / f"{key}-{side}.log").open("w") as log:
         with closing(Probe(command, root.resolve(), log, monitor=False)) as client:
+            if memory is not None:
+                memory.add(client.proc.pid)
+                memory.thread.start()
             client.native_key = None if binary else key
             client.lang = lang
             client.documents = set()

@@ -10,8 +10,9 @@ from time import monotonic
 BENCH = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(BENCH), str(BENCH / "accuracy")]
 from accuracy.run import validate
+from accuracy.verification import exact
 from large import inputs, opened
-from probes import normalized, point, relative
+from probes import groovy_definition, normalized, point, relative
 from projects import PROJECTS
 from metrics import milliseconds
 
@@ -28,6 +29,7 @@ DECLARATIONS = {
     "zig": "pub fn {name}() u32 {{ return {value}; }}",
     "lua": "local function {name}() return {value} end",
     "dart": "int {name}() => {value};",
+    "gvy": "class {name} {{ static int value = {value} }}",
 }
 
 
@@ -45,6 +47,21 @@ def ordered_files(queries):
             if item["path"] not in seen:
                 seen.add(item["path"])
                 yield item["path"]
+
+
+def full_identifier(line, query):
+    """The sampled cursor can follow a leading $ in a TypeScript identifier.
+
+    A reference starts at the first token character. Pin that coordinate for
+    both servers before timing and retain the original cursor as evidence.
+    """
+    offset = 2 * query["character"]
+    prefix = line.encode("utf-16-le")[:offset].decode("utf-16-le")
+    dollars = len(prefix) - len(prefix.rstrip("$"))
+    if not dollars:
+        return query
+    return {**query, "sampledCharacter": query["character"], "character": query["character"] - dollars,
+            "symbol": "$" * dollars + query["symbol"]}
 
 
 def prepare(sources, keys, plans, count):
@@ -75,6 +92,10 @@ def prepare(sources, keys, plans, count):
     opened_files = set(selected)
     tasks = {k: [q for q in qs if (k, q["path"]) in opened_files and
                  (k, q["definition"]["path"]) in opened_files] for k, qs in queries.items()}
+    if "ts" in tasks:
+        text = {path: (sources / "ts" / path).read_text(encoding="utf-8").split("\n")
+                for key, path in selected if key == "ts"}
+        tasks["ts"] = [full_identifier(text[q["path"]][q["line"]], q) for q in tasks["ts"]]
     return {"inputs": ids, "files": selected, "queries": tasks}
 
 
@@ -111,7 +132,7 @@ def position(item):
     return item["path"], item["line"], item["character"]
 
 
-def classify(root, method, query, reply):
+def classify(root, method, query, reply, *, groovy_control=False):
     """Validate selected locations and semantic visibility, not response truthiness."""
     if reply.error is not None:
         status = "timeout" if reply.error == "timeout" else "error"
@@ -120,11 +141,18 @@ def classify(root, method, query, reply):
     if value is None or value == []:
         return {"status": "empty", "results": 0}
     if method in ("definition", "references"):
-        matches = normalized(root, value)
-        expected = query["definition"] if method == "definition" else query
-        ok = position(expected) in matches["locations"]
-        return {"status": "valid" if ok else "miss", "results": len(matches["locations"]),
-                "external": matches["external"], "malformed": matches["malformed"]}
+        matches = (groovy_definition(root, value) if groovy_control and method == "definition"
+                   else normalized(root, value))
+        ok = (exact(matches, query["definition"]) if method == "definition" else
+              position(query) in matches["locations"] and not matches["malformed"])
+        result = {"status": "valid" if ok else "miss", "results": len(matches["locations"]),
+                  "external": matches["external"], "malformed": matches["malformed"],
+                  "duplicates": matches["duplicates"]}
+        if method == "definition":
+            result["locations"] = matches["locations"]
+            if groovy_control:
+                result["nativeLocations"] = matches["nativeLocations"]
+        return result
     if not isinstance(value, list):
         return {"status": "error", "error": "malformed"}
     valid = False
@@ -148,7 +176,8 @@ def classify(root, method, query, reply):
 
 
 class Trace:
-    def __init__(self, args, plan, servers, start):
+    def __init__(self, args, plan, servers, start, side='one'):
+        self.native = side == 'native'
         self.args = args
         self.plan = plan
         self.servers = servers
@@ -174,7 +203,7 @@ class Trace:
         end = init.start + self.args.startup_timeout
         while (left := end - monotonic()) > 0:
             reply = await self.servers[key].request(METHOD["definition"], params, left)
-            outcome = classify(root, "definition", query, reply)
+            outcome = classify(root, "definition", query, reply, groovy_control=self.native and key == "gvy")
             self.record(reply, outcome, key, "first", 0)
             if outcome["status"] == "valid" and reply.end <= end:
                 self.ttfr[key] = milliseconds(reply.end - init.start)
@@ -252,12 +281,25 @@ class Trace:
             labels, requests = zip(*(self.request(*cell) for cell in cells[i:i + self.args.concurrency]))
             replies = await asyncio.gather(*requests)
             for (key, method, index, query), reply in zip(labels, replies):
-                result = classify(self.args.sources / key, method, query, reply)
+                result = classify(self.args.sources / key, method, query, reply,
+                                  groovy_control=self.native and key == "gvy")
                 self.record(reply, result, key, method, index, batch=i // self.args.concurrency)
 
+    async def open_barrier(self, key, path):
+        # Keep the open queue measurable and separate from didChange. This
+        # confirms a response from the server, not completion of all indexing.
+        root = self.args.sources / key
+        params = {"textDocument": {"uri": (root / path).as_uri()}}
+        reply = await self.servers[key].request(METHOD["documentSymbol"], params, self.args.timeout)
+        result = classify(root, "documentSymbol", {"path": path}, reply)
+        self.record(reply, result, key, "openBarrier", self.plan["files"].index((key, path)))
+
     async def run(self):
+        last = {}
         for key, path in self.plan["files"]:
             self.open(key, path)
+            last[key] = path
+        await asyncio.gather(*(self.open_barrier(k, path) for k, path in last.items()))
         keys = list(self.servers)
         for i in range(self.args.edits):
             await self.edit(keys[i % len(keys)], 1 + i // len(keys))

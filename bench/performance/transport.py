@@ -6,7 +6,7 @@ import signal
 from dataclasses import dataclass
 from time import monotonic
 
-from projects import native_options
+from projects import native_options, one_options
 
 
 def environment(state):
@@ -131,8 +131,8 @@ class Server:
             self.pending.pop(serial, None)
 
     async def initialize(self, projects, one, timeout):
-        opts = ({"languages": [p["language"] for p in projects.values()],
-                 "indexMode": "onDemand"} if one else native_options(next(iter(projects))))
+        opts = (one_options(p["language"] for p in projects.values())
+                if one else native_options(next(iter(projects))))
         reply = await self.request("initialize", {
             "processId": os.getpid(), "rootUri": self.folders[0]["uri"],
             "workspaceFolders": self.folders, "initializationOptions": opts,

@@ -20,6 +20,7 @@ def _profiles():
     # ZLS resolves the compiler from PATH. Keep only the stdlib visible to it.
     zls = shutil.which("zls")
     native.update({
+        "groovy": ["groovy-ls-bench"],
         "zig": ["env", "PATH=/dev/null", str(Path(zls).resolve()) if zls else "zls",
                 "--config-path", str(config / "zls.json")],
         "lua": ["lua-language-server", "--configpath=" + str(config / "luals.json")],
@@ -53,7 +54,15 @@ def _profiles():
         "original": "validateAndNormalizeHostedUrl(json['url'] as String)",
         "mutant": "validateAndNormalizeHostedUrl(42)",
     }
+    anchors["gvy"] = {
+        "symbol": "setPropertyFromString",
+        "caller": "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy", "callLine": 109,
+        "target": "org/codenarc/util/PropertyUtil.groovy", "defLine": 34,
+        "original": "setPropertyFromString(rule, propertyName, value)",
+        "mutant": "setPropertyFromString(rule, propertyName, 'changed')",
+    }
     settings = {
+        "gvy": (".groovy", (".",), ["groovy-ls-bench", "--version"]),
         "zig": (".zig", ("src",), ["zls", "--version"]),
         "lua": (".lua", ("kong",), ["lua-language-server", "--version"]),
         "dart": (".dart", ("lib",), ["dart", "--version"]),
@@ -81,6 +90,21 @@ def select(keys=None):
     return {key: PROJECTS[key] for key in (PROJECTS if keys is None else keys)}
 
 
+def cargo_profile():
+    # Match the native analyzer's editor view explicitly. Production builds
+    # can disable miri with !miri and can select different target features.
+    return {"allFeatures": True, "allTargets": True, "cfgs": ["debug_assertions", "miri", "rust_analyzer"]}
+
+
+def one_options(languages):
+    """Use the same Cargo feature set as the native baseline, including mixed runs."""
+    options = {"languages": list(languages), "indexMode": "onDemand"}
+    if "rust" in options["languages"]:
+        options["cargo"] = cargo_profile()
+        options["cfg"] = {"setTest": True}
+    return options
+
+
 def native_options(key):
     """Return a new LSP initializationOptions object for each native process."""
     if key == "zig":
@@ -95,8 +119,8 @@ def native_options(key):
         return options
     if key != "rs":
         return {}
-    cargo = {"allFeatures": True, "buildScripts": {"enable": False}}
+    cargo = {**cargo_profile(), "buildScripts": {"enable": False}}
     if os.environ.get("RUST_SRC_PATH"):
         cargo["sysrootSrc"] = os.environ["RUST_SRC_PATH"]
     return {"diagnostics": {"experimental": {"enable": True}}, "checkOnSave": False,
-            "cargo": cargo, "procMacro": {"enable": False}}
+            "cfg": {"setTest": True}, "cargo": cargo, "procMacro": {"enable": False}}

@@ -58,6 +58,17 @@ def fetch(key, folder):
         tree, = (tmp / "src").iterdir()
         if key == "rs":
             shutil.copyfile(HERE / "fixtures" / "tokio.Cargo.lock", tree / "Cargo.lock")
+        if key == "dart":
+            # Resolve the project's own package:pub imports in the SDK and
+            # One LSP without downloading or executing third-party packages.
+            folder_config = tree / ".dart_tool"
+            folder_config.mkdir()
+            shutil.copyfile(HERE / "fixtures" / "pub.package_config.json", folder_config / "package_config.json")
+        if "subtree" in project:
+            subset = (tree / project["subtree"]).resolve()
+            if not subset.is_relative_to(tree.resolve()):
+                raise ValueError("path outside source archive")
+            tree = subset
         verify(key, tree)
         tree.rename(folder)
 

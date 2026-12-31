@@ -7,7 +7,7 @@ from time import monotonic
 from types import SimpleNamespace
 import unittest
 
-from workload import DECLARATIONS, Trace, changes, classify, ordered_files
+from workload import DECLARATIONS, Trace, changes, classify, full_identifier, ordered_files
 from metrics import Memory, counts, percentiles
 from transport import Reply, Server, environment
 
@@ -26,6 +26,16 @@ class TraceTests(unittest.TestCase):
         same_target = {**CALL, "path": "more.py"}
         self.assertEqual(list(ordered_files([CALL, same_target, CALL])),
                          ["use.py", "target.py", "more.py"])
+
+    def test_typescript_identifier_includes_prefix_at_utf16_position(self):
+        q = dict(CALL, path="test.ts", character=6)
+        actual = full_identifier("🌿.x.$jump()", q)
+        self.assertEqual(actual, dict(q, character=5, symbol="$jump", sampledCharacter=6))
+        self.assertIs(full_identifier("🌿.x.aJump()", q), q)
+        for column, expected in [(5, "valid"), (6, "miss")]:
+            hits = [location(dict(q, character=column))]
+            out = classify(Path("/root"), "references", actual, Reply(0, 1, hits, None))
+            self.assertEqual(out["status"], expected)
 
     def test_incremental_and_full_sync_produce_the_same_buffer(self):
         for key in DECLARATIONS:
@@ -55,6 +65,8 @@ class TraceTests(unittest.TestCase):
         }]), "valid")
         for wrong in (CALL, dict(target, character=0), dict(target, path="other.py")):
             self.assertEqual(self.status("definition", [location(wrong)]), "miss")
+        for extra in (loc, location(CALL), {}, dict(loc, uri="file:///outside.ts")):
+            self.assertEqual(self.status("definition", [loc, extra]), "miss")
         self.assertEqual(self.status("definition", None), "empty")
         self.assertEqual(self.status("definition", None, -32601), "error")
         self.assertEqual(self.status("definition", [], "timeout"), "timeout")
@@ -185,7 +197,7 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
                 self.busy -= 1
                 result = []
                 if method == "textDocument/documentSymbol":
-                    name = self.edits[-1].split()[1].split("(")[0]
+                    name = self.edits[-1].split()[1].split("(")[0] if self.edits else "initial"
                     result = [{"name":name,"range":{},"selectionRange":{}}]
                 return Reply(monotonic(), monotonic(), result)
 
@@ -203,7 +215,10 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
                                    timeout=1, edit_timeout=1)
             trace = Trace(args, plan, clients, monotonic())
             await trace.run()
-            self.assertEqual(len(trace.events), 450)
+            self.assertEqual(len(trace.events), 450 + len(keys))
+            barriers = trace.events[:len(keys)]
+            self.assertEqual({r["project"] for r in barriers}, set(keys))
+            self.assertTrue(all(r["method"] == "openBarrier" and r["status"] == "valid" for r in barriers))
             for client in clients.values():
                 self.assertEqual(len(set(client.docs)), 10)
                 self.assertEqual(len(set(client.edits)), 25)

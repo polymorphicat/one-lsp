@@ -1,0 +1,1113 @@
+{
+  "repo": "CodeNarc/CodeNarc",
+  "revision": "3334d9410884e1504bf287feb9ce406cfa1aae2b",
+  "language": "groovy",
+  "seed": 20261231,
+  "requested": 100,
+  "limit": 5000,
+  "rejected": {
+    "duplicate": 294
+  },
+  "queries": [
+    {
+      "path": "org/codenarc/rule/unnecessary/UnnecessarySemicolonRule.groovy",
+      "line": 54,
+      "character": 19,
+      "symbol": "getAllImports",
+      "definition": {
+        "path": "org/codenarc/util/ImportUtil.groovy",
+        "line": 115,
+        "character": 28
+      }
+    },
+    {
+      "path": "org/codenarc/rule/generic/IllegalPackageReferenceRule.groovy",
+      "line": 24,
+      "character": 25,
+      "symbol": "ImportUtil",
+      "definition": {
+        "path": "org/codenarc/util/ImportUtil.groovy",
+        "line": 28,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarcRunner.groovy",
+      "line": 22,
+      "character": 28,
+      "symbol": "Results",
+      "definition": {
+        "path": "org/codenarc/results/Results.groovy",
+        "line": 24,
+        "character": 10
+      }
+    },
+    {
+      "path": "org/codenarc/rule/exceptions/CatchErrorRule.groovy",
+      "line": 18,
+      "character": 25,
+      "symbol": "AstVisitor",
+      "definition": {
+        "path": "org/codenarc/rule/AstVisitor.groovy",
+        "line": 25,
+        "character": 10
+      }
+    },
+    {
+      "path": "org/codenarc/ruleset/RuleSetBuilder.groovy",
+      "line": 111,
+      "character": 70,
+      "symbol": "getMovedOrRenamedMessageForRuleName",
+      "definition": {
+        "path": "org/codenarc/ruleset/MovedRules.groovy",
+        "line": 105,
+        "character": 18
+      }
+    },
+    {
+      "path": "org/codenarc/ant/CodeNarcTask.groovy",
+      "line": 26,
+      "character": 29,
+      "symbol": "SourceAnalyzer",
+      "definition": {
+        "path": "org/codenarc/analyzer/SourceAnalyzer.groovy",
+        "line": 26,
+        "character": 10
+      }
+    },
+    {
+      "path": "org/codenarc/rule/formatting/SpaceAfterCommaRule.groovy",
+      "line": 21,
+      "character": 25,
+      "symbol": "SourceCodeUtil",
+      "definition": {
+        "path": "org/codenarc/util/SourceCodeUtil.groovy",
+        "line": 26,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/tool/GenerateUtil.groovy",
+      "line": 18,
+      "character": 28,
+      "symbol": "RuleSets",
+      "definition": {
+        "path": "org/codenarc/ruleset/RuleSets.groovy",
+        "line": 22,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/ruleset/RuleSetBuilder.groovy",
+      "line": 18,
+      "character": 33,
+      "symbol": "RuleRegistryHolder",
+      "definition": {
+        "path": "org/codenarc/ruleregistry/RuleRegistryHolder.groovy",
+        "line": 22,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/plugin/baseline/BaselineResultsPlugin.groovy",
+      "line": 19,
+      "character": 27,
+      "symbol": "BaselineViolation",
+      "definition": {
+        "path": "org/codenarc/report/BaselineViolation.groovy",
+        "line": 23,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/design/ReturnsNullInsteadOfEmptyArrayRule.groovy",
+      "line": 25,
+      "character": 25,
+      "symbol": "NullReturnTracker",
+      "definition": {
+        "path": "org/codenarc/rule/NullReturnTracker.groovy",
+        "line": 28,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/unnecessary/ConsecutiveLiteralAppendsRule.groovy",
+      "line": 22,
+      "character": 25,
+      "symbol": "ConsecutiveUtils",
+      "definition": {
+        "path": "org/codenarc/util/ConsecutiveUtils.groovy",
+        "line": 26,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/analyzer/FilesSourceAnalyzer.groovy",
+      "line": 18,
+      "character": 28,
+      "symbol": "FileResults",
+      "definition": {
+        "path": "org/codenarc/results/FileResults.groovy",
+        "line": 26,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/SpockMissingAssertRule.groovy",
+      "line": 153,
+      "character": 42,
+      "symbol": "isBooleanExpression",
+      "definition": {
+        "path": "org/codenarc/rule/junit/SpockUtil.groovy",
+        "line": 72,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/SpockMissingAssertRule.groovy",
+      "line": 205,
+      "character": 22,
+      "symbol": "isSpockSpecification",
+      "definition": {
+        "path": "org/codenarc/rule/junit/SpockUtil.groovy",
+        "line": 66,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/report/SortableHtmlReportWriter.groovy",
+      "line": 19,
+      "character": 25,
+      "symbol": "Violation",
+      "definition": {
+        "path": "org/codenarc/rule/Violation.groovy",
+        "line": 22,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/basic/MultipleUnaryOperatorsRule.groovy",
+      "line": 24,
+      "character": 25,
+      "symbol": "GroovyVersion",
+      "definition": {
+        "path": "org/codenarc/util/GroovyVersion.groovy",
+        "line": 20,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/unnecessary/UnnecessaryBooleanInstantiationRule.groovy",
+      "line": 21,
+      "character": 25,
+      "symbol": "AbstractConstructorCallAstVisitor",
+      "definition": {
+        "path": "org/codenarc/rule/AbstractConstructorCallAstVisitor.groovy",
+        "line": 24,
+        "character": 15
+      }
+    },
+    {
+      "path": "org/codenarc/rule/grails/GrailsPublicControllerMethodRule.groovy",
+      "line": 20,
+      "character": 25,
+      "symbol": "WildcardPattern",
+      "definition": {
+        "path": "org/codenarc/util/WildcardPattern.groovy",
+        "line": 36,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/jenkins/ParameterOrReturnTypeNotSerializableRule.groovy",
+      "line": 42,
+      "character": 35,
+      "symbol": "isSerializableOrDynamicType",
+      "definition": {
+        "path": "org/codenarc/rule/serialization/SerializationUtil.groovy",
+        "line": 27,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/tool/GenerateUtil.groovy",
+      "line": 19,
+      "character": 28,
+      "symbol": "XmlFileRuleSet",
+      "definition": {
+        "path": "org/codenarc/ruleset/XmlFileRuleSet.groovy",
+        "line": 32,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/design/PrivateFieldCouldBeFinalRule.groovy",
+      "line": 25,
+      "character": 27,
+      "symbol": "SourceCode",
+      "definition": {
+        "path": "org/codenarc/source/SourceCode.groovy",
+        "line": 28,
+        "character": 10
+      }
+    },
+    {
+      "path": "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+      "line": 20,
+      "character": 25,
+      "symbol": "PropertyUtil",
+      "definition": {
+        "path": "org/codenarc/util/PropertyUtil.groovy",
+        "line": 22,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/SpockUseVerifyEachRule.groovy",
+      "line": 77,
+      "character": 35,
+      "symbol": "getClosureArgument",
+      "definition": {
+        "path": "org/codenarc/rule/junit/SpockUtil.groovy",
+        "line": 127,
+        "character": 29
+      }
+    },
+    {
+      "path": "org/codenarc/rule/jdbc/JdbcConnectionReferenceRule.groovy",
+      "line": 19,
+      "character": 25,
+      "symbol": "ClassReferenceAstVisitor",
+      "definition": {
+        "path": "org/codenarc/rule/ClassReferenceAstVisitor.groovy",
+        "line": 33,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarc.groovy",
+      "line": 20,
+      "character": 36,
+      "symbol": "BaselineResultsPlugin",
+      "definition": {
+        "path": "org/codenarc/plugin/baseline/BaselineResultsPlugin.groovy",
+        "line": 33,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarcRunner.groovy",
+      "line": 24,
+      "character": 33,
+      "symbol": "RuleRegistryInitializer",
+      "definition": {
+        "path": "org/codenarc/ruleregistry/RuleRegistryInitializer.groovy",
+        "line": 22,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/tool/GenerateRuleSetAllRules.groovy",
+      "line": 43,
+      "character": 55,
+      "symbol": "getRuleExtraInformation",
+      "definition": {
+        "path": "org/codenarc/tool/GenerateUtil.groovy",
+        "line": 32,
+        "character": 22
+      }
+    },
+    {
+      "path": "org/codenarc/tool/GenerateAll.groovy",
+      "line": 31,
+      "character": 42,
+      "symbol": "main",
+      "definition": {
+        "path": "org/codenarc/tool/GenerateRuleSetAllRulesByCategory.groovy",
+        "line": 42,
+        "character": 16
+      }
+    },
+    {
+      "path": "org/codenarc/ruleregistry/PropertiesFileRuleRegistry.groovy",
+      "line": 19,
+      "character": 28,
+      "symbol": "ClassPathResource",
+      "definition": {
+        "path": "org/codenarc/util/io/ClassPathResource.groovy",
+        "line": 26,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/logging/MultipleLoggersRule.groovy",
+      "line": 39,
+      "character": 20,
+      "symbol": "isMatchingLoggerDefinition",
+      "definition": {
+        "path": "org/codenarc/rule/logging/LogUtil.groovy",
+        "line": 25,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/report/XmlReportWriter.groovy",
+      "line": 133,
+      "character": 67,
+      "symbol": "cdata",
+      "definition": {
+        "path": "org/codenarc/report/XmlReportUtil.groovy",
+        "line": 22,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/plugin/CodeNarcPlugin.groovy",
+      "line": 17,
+      "character": 27,
+      "symbol": "ReportWriter",
+      "definition": {
+        "path": "org/codenarc/report/ReportWriter.groovy",
+        "line": 25,
+        "character": 10
+      }
+    },
+    {
+      "path": "org/codenarc/ruleset/XmlReaderRuleSet.groovy",
+      "line": 123,
+      "character": 25,
+      "symbol": "setPropertyFromString",
+      "definition": {
+        "path": "org/codenarc/util/PropertyUtil.groovy",
+        "line": 33,
+        "character": 16
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/JUnitSetUpCallsSuperRule.groovy",
+      "line": 43,
+      "character": 22,
+      "symbol": "isSetUpMethod",
+      "definition": {
+        "path": "org/codenarc/rule/junit/JUnitUtil.groovy",
+        "line": 92,
+        "character": 29
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarc.groovy",
+      "line": 23,
+      "character": 27,
+      "symbol": "ReportWriterFactory",
+      "definition": {
+        "path": "org/codenarc/report/ReportWriterFactory.groovy",
+        "line": 29,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/naming/PackageNameMatchesFilePathRule.groovy",
+      "line": 51,
+      "character": 38,
+      "symbol": "normalizePath",
+      "definition": {
+        "path": "org/codenarc/util/PathUtil.groovy",
+        "line": 46,
+        "character": 18
+      }
+    },
+    {
+      "path": "org/codenarc/report/JsonReportWriter.groovy",
+      "line": 115,
+      "character": 27,
+      "symbol": "getName",
+      "definition": {
+        "path": "org/codenarc/util/PathUtil.groovy",
+        "line": 26,
+        "character": 18
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarcRunner.groovy",
+      "line": 19,
+      "character": 27,
+      "symbol": "FileViolations",
+      "definition": {
+        "path": "org/codenarc/plugin/FileViolations.groovy",
+        "line": 25,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/ruleset/JsonFileRuleSet.groovy",
+      "line": 18,
+      "character": 28,
+      "symbol": "ResourceFactory",
+      "definition": {
+        "path": "org/codenarc/util/io/ResourceFactory.groovy",
+        "line": 24,
+        "character": 10
+      }
+    },
+    {
+      "path": "org/codenarc/ruleset/RuleSetBuilder.groovy",
+      "line": 58,
+      "character": 34,
+      "symbol": "loadRuleSetFile",
+      "definition": {
+        "path": "org/codenarc/ruleset/RuleSetUtil.groovy",
+        "line": 34,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/analyzer/FilesystemSourceAnalyzer.groovy",
+      "line": 17,
+      "character": 28,
+      "symbol": "DirectoryResults",
+      "definition": {
+        "path": "org/codenarc/results/DirectoryResults.groovy",
+        "line": 24,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/report/SortableHtmlReportWriter.groovy",
+      "line": 17,
+      "character": 20,
+      "symbol": "AnalysisContext",
+      "definition": {
+        "path": "org/codenarc/AnalysisContext.groovy",
+        "line": 24,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarc.groovy",
+      "line": 25,
+      "character": 25,
+      "symbol": "CodeNarcVersion",
+      "definition": {
+        "path": "org/codenarc/util/CodeNarcVersion.groovy",
+        "line": 24,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/report/JsonReportWriter.groovy",
+      "line": 23,
+      "character": 25,
+      "symbol": "PathUtil",
+      "definition": {
+        "path": "org/codenarc/util/PathUtil.groovy",
+        "line": 22,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/SpockUseVerifyEachRule.groovy",
+      "line": 93,
+      "character": 43,
+      "symbol": "closureContainsAssertions",
+      "definition": {
+        "path": "org/codenarc/rule/junit/SpockUtil.groovy",
+        "line": 138,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarc.groovy",
+      "line": 17,
+      "character": 29,
+      "symbol": "FilesystemSourceAnalyzer",
+      "definition": {
+        "path": "org/codenarc/analyzer/FilesystemSourceAnalyzer.groovy",
+        "line": 33,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/report/BaselineXmlReportWriter.groovy",
+      "line": 118,
+      "character": 81,
+      "symbol": "removeIllegalCharacters",
+      "definition": {
+        "path": "org/codenarc/report/XmlReportUtil.groovy",
+        "line": 30,
+        "character": 18
+      }
+    },
+    {
+      "path": "org/codenarc/tool/GenerateAll.groovy",
+      "line": 29,
+      "character": 40,
+      "symbol": "main",
+      "definition": {
+        "path": "org/codenarc/tool/GenerateCodeNarcRulesProperties.groovy",
+        "line": 40,
+        "character": 16
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/JUnitAssertAlwaysSucceedsRule.groovy",
+      "line": 58,
+      "character": 22,
+      "symbol": "isAssertCallWithLiteralValue",
+      "definition": {
+        "path": "org/codenarc/rule/junit/JUnitUtil.groovy",
+        "line": 70,
+        "character": 29
+      }
+    },
+    {
+      "path": "org/codenarc/plugin/baseline/BaselineResultsPlugin.groovy",
+      "line": 17,
+      "character": 27,
+      "symbol": "AbstractCodeNarcPlugin",
+      "definition": {
+        "path": "org/codenarc/plugin/AbstractCodeNarcPlugin.groovy",
+        "line": 25,
+        "character": 15
+      }
+    },
+    {
+      "path": "org/codenarc/report/AbstractHtmlReportWriter.groovy",
+      "line": 73,
+      "character": 51,
+      "symbol": "getInputStream",
+      "definition": {
+        "path": "org/codenarc/util/io/ClassPathResource.groovy",
+        "line": 37,
+        "character": 23
+      }
+    },
+    {
+      "path": "org/codenarc/rule/basic/MultipleUnaryOperatorsRule.groovy",
+      "line": 75,
+      "character": 50,
+      "symbol": "isGroovyVersion4",
+      "definition": {
+        "path": "org/codenarc/util/GroovyVersion.groovy",
+        "line": 22,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarc.groovy",
+      "line": 21,
+      "character": 27,
+      "symbol": "JsonReportWriter",
+      "definition": {
+        "path": "org/codenarc/report/JsonReportWriter.groovy",
+        "line": 28,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/jenkins/ObjectOverrideOnlyNonCpsMethods.groovy",
+      "line": 63,
+      "character": 50,
+      "symbol": "isCpsMethod",
+      "definition": {
+        "path": "org/codenarc/rule/jenkins/JenkinsUtil.groovy",
+        "line": 32,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/tool/GenerateRuleSetAllRules.groovy",
+      "line": 40,
+      "character": 39,
+      "symbol": "createSortedListOfAllRules",
+      "definition": {
+        "path": "org/codenarc/tool/GenerateUtil.groovy",
+        "line": 41,
+        "character": 16
+      }
+    },
+    {
+      "path": "org/codenarc/ruleset/XmlReaderRuleSet.groovy",
+      "line": 113,
+      "character": 35,
+      "symbol": "loadRuleScriptFile",
+      "definition": {
+        "path": "org/codenarc/ruleset/RuleSetUtil.groovy",
+        "line": 49,
+        "character": 26
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/SpockMissingAssertRule.groovy",
+      "line": 162,
+      "character": 42,
+      "symbol": "getVariableAndMethod",
+      "definition": {
+        "path": "org/codenarc/rule/junit/SpockUtil.groovy",
+        "line": 105,
+        "character": 58
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarc.groovy",
+      "line": 26,
+      "character": 28,
+      "symbol": "DefaultResourceFactory",
+      "definition": {
+        "path": "org/codenarc/util/io/DefaultResourceFactory.groovy",
+        "line": 24,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/SpockUseVerifyEachRule.groovy",
+      "line": 73,
+      "character": 38,
+      "symbol": "getMethodName",
+      "definition": {
+        "path": "org/codenarc/rule/junit/SpockUtil.groovy",
+        "line": 120,
+        "character": 18
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/JUnitPublicNonTestMethodRule.groovy",
+      "line": 68,
+      "character": 26,
+      "symbol": "isTestMethod",
+      "definition": {
+        "path": "org/codenarc/rule/junit/JUnitUtil.groovy",
+        "line": 112,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/rule/unnecessary/ConsecutiveLiteralAppendsRule.groovy",
+      "line": 42,
+      "character": 33,
+      "symbol": "areJoinableConstants",
+      "definition": {
+        "path": "org/codenarc/util/ConsecutiveUtils.groovy",
+        "line": 27,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/analyzer/FilesSourceAnalyzer.groovy",
+      "line": 20,
+      "character": 28,
+      "symbol": "RuleSet",
+      "definition": {
+        "path": "org/codenarc/ruleset/RuleSet.groovy",
+        "line": 22,
+        "character": 10
+      }
+    },
+    {
+      "path": "org/codenarc/rule/dry/DuplicateListLiteral.groovy",
+      "line": 53,
+      "character": 77,
+      "symbol": "areTheSameConstantOrLiteralLists",
+      "definition": {
+        "path": "org/codenarc/rule/dry/DryUtil.groovy",
+        "line": 96,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/rule/unused/UnusedPrivateFieldRule.groovy",
+      "line": 23,
+      "character": 25,
+      "symbol": "FieldReferenceAstVisitor",
+      "definition": {
+        "path": "org/codenarc/rule/FieldReferenceAstVisitor.groovy",
+        "line": 32,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/grails/GrailsStatelessServiceRule.groovy",
+      "line": 18,
+      "character": 33,
+      "symbol": "StatelessClassRule",
+      "definition": {
+        "path": "org/codenarc/rule/generic/StatelessClassRule.groovy",
+        "line": 65,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/JUnitAssertAlwaysFailsRule.groovy",
+      "line": 59,
+      "character": 22,
+      "symbol": "isAssertCallWithNonNullConstantValue",
+      "definition": {
+        "path": "org/codenarc/rule/junit/JUnitUtil.groovy",
+        "line": 46,
+        "character": 29
+      }
+    },
+    {
+      "path": "org/codenarc/rule/formatting/BlankLineBeforePackageRule.groovy",
+      "line": 21,
+      "character": 25,
+      "symbol": "MultilineCommentChecker",
+      "definition": {
+        "path": "org/codenarc/util/MultilineCommentChecker.groovy",
+        "line": 25,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/ant/CodeNarcTask.groovy",
+      "line": 24,
+      "character": 20,
+      "symbol": "CodeNarcRunner",
+      "definition": {
+        "path": "org/codenarc/CodeNarcRunner.groovy",
+        "line": 43,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/formatting/SpaceAfterCommaRule.groovy",
+      "line": 96,
+      "character": 54,
+      "symbol": "containsOnlyAsciiCharacters",
+      "definition": {
+        "path": "org/codenarc/util/SourceCodeUtil.groovy",
+        "line": 28,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/rule/unnecessary/UnnecessaryPackageReferenceRule.groovy",
+      "line": 136,
+      "character": 49,
+      "symbol": "packageNameForImport",
+      "definition": {
+        "path": "org/codenarc/util/ImportUtil.groovy",
+        "line": 36,
+        "character": 18
+      }
+    },
+    {
+      "path": "org/codenarc/tool/GenerateAll.groovy",
+      "line": 30,
+      "character": 32,
+      "symbol": "main",
+      "definition": {
+        "path": "org/codenarc/tool/GenerateRuleSetAllRules.groovy",
+        "line": 39,
+        "character": 16
+      }
+    },
+    {
+      "path": "org/codenarc/plugin/baseline/BaselineResultsPlugin.groovy",
+      "line": 20,
+      "character": 27,
+      "symbol": "BaselineXmlReportParser",
+      "definition": {
+        "path": "org/codenarc/report/BaselineXmlReportParser.groovy",
+        "line": 22,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/analyzer/StringSourceAnalyzer.groovy",
+      "line": 18,
+      "character": 28,
+      "symbol": "VirtualResults",
+      "definition": {
+        "path": "org/codenarc/results/VirtualResults.groovy",
+        "line": 24,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarcRunner.groovy",
+      "line": 18,
+      "character": 27,
+      "symbol": "CodeNarcPlugin",
+      "definition": {
+        "path": "org/codenarc/plugin/CodeNarcPlugin.groovy",
+        "line": 23,
+        "character": 10
+      }
+    },
+    {
+      "path": "org/codenarc/ant/CodeNarcTask.groovy",
+      "line": 25,
+      "character": 29,
+      "symbol": "AnalyzerException",
+      "definition": {
+        "path": "org/codenarc/analyzer/AnalyzerException.groovy",
+        "line": 22,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/jenkins/ForbiddenCallInCpsMethodRule.groovy",
+      "line": 57,
+      "character": 37,
+      "symbol": "getReceiverType",
+      "definition": {
+        "path": "org/codenarc/rule/jenkins/JenkinsUtil.groovy",
+        "line": 36,
+        "character": 21
+      }
+    },
+    {
+      "path": "org/codenarc/ruleset/RuleSetBuilder.groovy",
+      "line": 73,
+      "character": 20,
+      "symbol": "assertClassImplementsRuleInterface",
+      "definition": {
+        "path": "org/codenarc/ruleset/RuleSetUtil.groovy",
+        "line": 44,
+        "character": 26
+      }
+    },
+    {
+      "path": "org/codenarc/tool/GenerateCodeNarcRulesProperties.groovy",
+      "line": 19,
+      "character": 33,
+      "symbol": "PropertiesFileRuleRegistry",
+      "definition": {
+        "path": "org/codenarc/ruleregistry/PropertiesFileRuleRegistry.groovy",
+        "line": 28,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/analyzer/FilesystemSourceAnalyzer.groovy",
+      "line": 22,
+      "character": 27,
+      "symbol": "SourceFile",
+      "definition": {
+        "path": "org/codenarc/source/SourceFile.groovy",
+        "line": 25,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/AbstractRuleTestCase.groovy",
+      "line": 23,
+      "character": 25,
+      "symbol": "AbstractTestCase",
+      "definition": {
+        "path": "org/codenarc/test/AbstractTestCase.groovy",
+        "line": 29,
+        "character": 15
+      }
+    },
+    {
+      "path": "org/codenarc/tool/GenerateAll.groovy",
+      "line": 32,
+      "character": 31,
+      "symbol": "main",
+      "definition": {
+        "path": "org/codenarc/tool/GenerateRuleIndexPages.groovy",
+        "line": 46,
+        "character": 16
+      }
+    },
+    {
+      "path": "org/codenarc/rule/AbstractRuleTestCase.groovy",
+      "line": 22,
+      "character": 27,
+      "symbol": "SourceString",
+      "definition": {
+        "path": "org/codenarc/source/SourceString.groovy",
+        "line": 25,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/imports/UnnecessaryGroovyImportRule.groovy",
+      "line": 46,
+      "character": 23,
+      "symbol": "getNonStaticImportsSortedByLineNumber",
+      "definition": {
+        "path": "org/codenarc/util/ImportUtil.groovy",
+        "line": 125,
+        "character": 28
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarc.groovy",
+      "line": 18,
+      "character": 29,
+      "symbol": "FilesSourceAnalyzer",
+      "definition": {
+        "path": "org/codenarc/analyzer/FilesSourceAnalyzer.groovy",
+        "line": 30,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/AbstractRuleTestCase.groovy",
+      "line": 17,
+      "character": 29,
+      "symbol": "StringSourceAnalyzer",
+      "definition": {
+        "path": "org/codenarc/analyzer/StringSourceAnalyzer.groovy",
+        "line": 27,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/AbstractRuleTestCase.groovy",
+      "line": 19,
+      "character": 28,
+      "symbol": "ListRuleSet",
+      "definition": {
+        "path": "org/codenarc/ruleset/ListRuleSet.groovy",
+        "line": 24,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/CodeNarcRunner.groovy",
+      "line": 175,
+      "character": 27,
+      "symbol": "loadRuleSetFromString",
+      "definition": {
+        "path": "org/codenarc/ruleset/RuleSetUtil.groovy",
+        "line": 40,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/analyzer/AbstractSourceAnalyzer.groovy",
+      "line": 20,
+      "character": 27,
+      "symbol": "CustomCompilerPhaseSourceDecorator",
+      "definition": {
+        "path": "org/codenarc/source/CustomCompilerPhaseSourceDecorator.groovy",
+        "line": 28,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/unused/UnusedPrivateFieldRule.groovy",
+      "line": 22,
+      "character": 25,
+      "symbol": "ConstructorsSkippingFieldReferenceAstVisitor",
+      "definition": {
+        "path": "org/codenarc/rule/ConstructorsSkippingFieldReferenceAstVisitor.groovy",
+        "line": 26,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/jenkins/ParameterOrReturnTypeNotSerializableRule.groovy",
+      "line": 21,
+      "character": 39,
+      "symbol": "SerializationUtil",
+      "definition": {
+        "path": "org/codenarc/rule/serialization/SerializationUtil.groovy",
+        "line": 24,
+        "character": 6
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/JUnitAssertAlwaysSucceedsRule.groovy",
+      "line": 56,
+      "character": 22,
+      "symbol": "isAssertCallWithConstantValue",
+      "definition": {
+        "path": "org/codenarc/rule/junit/JUnitUtil.groovy",
+        "line": 42,
+        "character": 29
+      }
+    },
+    {
+      "path": "org/codenarc/tool/GenerateRuleSetAllRulesByCategory.groovy",
+      "line": 46,
+      "character": 55,
+      "symbol": "sortRules",
+      "definition": {
+        "path": "org/codenarc/tool/GenerateUtil.groovy",
+        "line": 50,
+        "character": 16
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/SpockUseVerifyEachRule.groovy",
+      "line": 81,
+      "character": 50,
+      "symbol": "isImplicitAssertBlock",
+      "definition": {
+        "path": "org/codenarc/rule/junit/SpockUtil.groovy",
+        "line": 90,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/plugin/baseline/BaselineResultsPlugin.groovy",
+      "line": 25,
+      "character": 28,
+      "symbol": "Resource",
+      "definition": {
+        "path": "org/codenarc/util/io/Resource.groovy",
+        "line": 28,
+        "character": 10
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/SpockMissingAssertRule.groovy",
+      "line": 123,
+      "character": 26,
+      "symbol": "isSpockFeatureMethod",
+      "definition": {
+        "path": "org/codenarc/rule/junit/SpockUtil.groovy",
+        "line": 94,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/rule/AbstractRuleTestCase.groovy",
+      "line": 158,
+      "character": 38,
+      "symbol": "inlineViolation",
+      "definition": {
+        "path": "org/codenarc/rule/InlineViolationsParser.groovy",
+        "line": 24,
+        "character": 28
+      }
+    },
+    {
+      "path": "org/codenarc/rule/junit/JUnitTearDownCallsSuperRule.groovy",
+      "line": 43,
+      "character": 22,
+      "symbol": "isTearDownMethod",
+      "definition": {
+        "path": "org/codenarc/rule/junit/JUnitUtil.groovy",
+        "line": 99,
+        "character": 29
+      }
+    },
+    {
+      "path": "org/codenarc/rule/dry/DuplicateMapLiteral.groovy",
+      "line": 47,
+      "character": 75,
+      "symbol": "areTheSameConstantOrLiteralMaps",
+      "definition": {
+        "path": "org/codenarc/rule/dry/DryUtil.groovy",
+        "line": 29,
+        "character": 19
+      }
+    },
+    {
+      "path": "org/codenarc/rule/unnecessary/UnnecessaryParenthesesForMethodCallWithClosureRule.groovy",
+      "line": 44,
+      "character": 67,
+      "symbol": "sourceLinesBetweenNodes",
+      "definition": {
+        "path": "org/codenarc/util/SourceCodeUtil.groovy",
+        "line": 40,
+        "character": 24
+      }
+    }
+  ]
+}

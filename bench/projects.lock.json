@@ -46,6 +46,14 @@
     "language": "dart",
     "repo": "dart-lang/pub",
     "revision": "6e13d03a741ea3242dda7e7a3d25ad5acbbeae9e",
-    "treeSha256": "45670b3499d8459cd6069516b90474ef2b78e61497efe1b8284936f817396985"
+    "treeSha256": "4afb33d7c8c57e6d73eb670582138799a0a2c95a80af959fcdeed481cb7975ae"
+  },
+  "gvy": {
+    "name": "CodeNarc",
+    "language": "groovy",
+    "repo": "CodeNarc/CodeNarc",
+    "revision": "3334d9410884e1504bf287feb9ce406cfa1aae2b",
+    "subtree": "src/main/groovy",
+    "treeSha256": "76b9c2685b3cdbfc791d3b29a2f849ff0d23538596067ec5440abf963404eff6"
   }
 }
