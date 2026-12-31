@@ -278,6 +278,11 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 		if dep == nil {
 			break
 		}
+		// Error recovery can lose CommonJS export replacement and shadowing.
+		// Allow module path navigation, but do not guess a named binding.
+		if t.name != "" && t.name != "*" && (f.lang == "javascript" && f.partial || dep.lang == "javascript" && dep.partial) {
+			return protocol.Location{}
+		}
 		if f.dart != nil && t.name != "" {
 			return newDartLookup(imported).lookup(dep, "", t.name, true).location()
 		}

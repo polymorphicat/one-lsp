@@ -15,10 +15,12 @@ import (
 	"github.com/microsoft/typescript-go/internal/spanmap"
 )
 
+type javascriptBindings map[*ast.SourceFile]commonJSFacts
+
 // A JS property can be synthesized from an assignment or merged across
 // unrelated objects. Only navigate to a single concrete member. The lexical
 // index already handled module aliases and their property accesses.
-func javascriptMemberName(c *checker.Checker, n *ast.Node) *ast.Node {
+func (files javascriptBindings) memberName(c *checker.Checker, n *ast.Node) *ast.Node {
 	if n == nil || n.Parent == nil || !ast.IsIdentifier(n) {
 		return nil
 	}
@@ -28,7 +30,7 @@ func javascriptMemberName(c *checker.Checker, n *ast.Node) *ast.Node {
 	}
 	d := symbol.Declarations[0]
 	if !isMember(n) {
-		return destructuredStaticMethod(c, n, d)
+		return files.destructuredStaticMethod(c, n, d)
 	}
 	if ast.IsPropertyAccessExpression(n.Parent) {
 		receiver := n.Parent.Expression()
@@ -36,7 +38,7 @@ func javascriptMemberName(c *checker.Checker, n *ast.Node) *ast.Node {
 		if t.Flags()&checker.TypeFlagsAnyOrUnknown != 0 || c.GetPropertyOfType(c.GetNonNullableType(t), n.Text()) == nil {
 			return nil
 		}
-		if ast.IsIdentifier(receiver) && invalidRequire(c.GetSymbolAtLocation(receiver)) {
+		if files.invalidRequire(receiver) {
 			return nil
 		}
 	}
@@ -49,23 +51,103 @@ func javascriptMemberName(c *checker.Checker, n *ast.Node) *ast.Node {
 	return d.Name()
 }
 
-func invalidRequire(symbol *ast.Symbol) bool {
-	if symbol == nil || len(symbol.Declarations) != 1 {
+// The checker recognizes the spelling require even when it is a parameter.
+// Follow the receiver, including new C() and local aliases, to its declaration.
+func (files javascriptBindings) invalidRequire(n *ast.Node) bool {
+	var chain [32]*ast.Symbol
+	for i := range chain {
+		n = ast.SkipParentheses(n)
+		switch {
+		case ast.IsRequireCall(n, false):
+			return !ast.IsRequireCall(n, true) || localSymbol(n.Expression()) != nil ||
+				files.changedRequire(ast.GetSourceFileOfNode(n), chain[:i])
+		case ast.IsNewExpression(n), ast.IsAccessExpression(n), ast.IsCallExpression(n):
+			n = n.Expression()
+		case ast.IsIdentifier(n):
+			s := localSymbol(n)
+			chain[i] = s
+			if s == nil || len(s.Declarations) != 1 {
+				return false
+			}
+			root := ast.GetRootDeclaration(s.Declarations[0])
+			if !ast.IsVariableDeclaration(root) || root.Initializer() == nil {
+				return false
+			}
+			if ast.IsVariableDeclarationInitializedToBareOrAccessedRequire(root) &&
+				ast.GetCombinedNodeFlags(root)&ast.NodeFlagsConst == 0 {
+				return true
+			}
+			n = root.Initializer()
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// Share the write scan among references in one request, never across edits.
+func (files javascriptBindings) changedRequire(file *ast.SourceFile, chain []*ast.Symbol) bool {
+	facts, ok := files[file]
+	if !ok {
+		facts.inspectCommonJS(file)
+		files[file] = facts
+	}
+	for _, s := range chain {
+		if facts.writes[s] {
+			return true
+		}
+	}
+	return facts.reboundRequire
+}
+
+// A checker can retain the original method after deletes or prototype writes.
+func replacedJSMember(file *ast.SourceFile, name *ast.Node) bool {
+	var visit ast.Visitor
+	visit = func(n *ast.Node) bool {
+		obj := mutatedObject(n)
+		return unstableExport(n, obj) || overwritesMethod(n, obj, name.Parent) || n.ForEachChild(visit)
+	}
+	return file.ForEachChild(visit)
+}
+
+func overwritesMethod(n, obj, decl *ast.Node) bool {
+	if obj == nil || !ast.IsMethodDeclaration(decl) || !ast.IsClassDeclaration(decl.Parent) {
 		return false
 	}
-	decl := symbol.Declarations[0]
-	if !ast.IsVariableDeclarationInitializedToRequire(decl) {
+	if !ast.IsStatic(decl) {
+		if !ast.IsPropertyAccessExpression(obj) || obj.Name().Text() != "prototype" {
+			return false
+		}
+		obj = obj.Expression()
+	}
+	owner := decl.Parent.Symbol()
+	local := owner != nil && ast.IsIdentifier(obj) && localSymbol(obj) == owner
+	if !local && !(ast.IsStatic(decl) && commonJSObject(obj)) {
 		return false
 	}
-	root := ast.GetRootDeclaration(decl)
-	return ast.GetCombinedNodeFlags(root)&ast.NodeFlagsConst == 0 || localSymbol(root.Initializer().Expression()) != nil
+	// Object.defineProperty can name a different method on the same
+	// prototype. Unknown keys and bulk writes remain ambiguous.
+	var key *ast.Node
+	if ast.IsCallExpression(n) {
+		method := n.Expression().Name().Text()
+		if method == "assign" || method == "defineProperties" || len(n.Arguments()) < 2 {
+			return true
+		}
+		key = ast.SkipParentheses(n.Arguments()[1])
+		if !ast.IsStringLiteralLike(key) {
+			return true
+		}
+	} else {
+		key = ast.GetElementOrPropertyAccessName(n)
+	}
+	return key == nil || key.Text() == decl.Name().Text()
 }
 
 // A destructured CommonJS name can refer to a static class method. The
 // definition must be the selected method, not the local import or its module.
-func destructuredStaticMethod(c *checker.Checker, n, d *ast.Node) *ast.Node {
+func (files javascriptBindings) destructuredStaticMethod(c *checker.Checker, n, d *ast.Node) *ast.Node {
 	if !ast.IsCallExpression(n.Parent) || n.Parent.Expression() != n || !ast.IsBindingElement(d) ||
-		!ast.IsVariableDeclarationInitializedToRequire(d) || invalidRequire(c.GetSymbolAtLocation(n)) {
+		!ast.IsVariableDeclarationInitializedToRequire(d) || files.invalidRequire(n) {
 		return nil
 	}
 	sig := c.GetResolvedSignature(n.Parent)
@@ -101,13 +183,14 @@ func staticAssignment(n, d *ast.Node) *ast.Node {
 func javascriptNavigation(ctx context.Context, prog *compiler.Program, service *ls.LanguageService, host memberHost, doc lsproto.TextDocumentIdentifier, file *ast.SourceFile, node *ast.Node, files *FileSet, q MemberQuery) (MemberResult, bool) {
 	var out MemberResult
 	c, done := prog.GetTypeCheckerForFile(ctx, file)
-	name := javascriptMemberName(c, node)
+	bindings := javascriptBindings{}
+	name := bindings.memberName(c, node)
 	done()
 	if name == nil || ctx.Err() != nil {
 		return out, false
 	}
 	target := ast.GetSourceFileOfNode(name)
-	if !files.Contains(target.FileName()) || !soundSyntax(target) || !soundSyntax(file) {
+	if !files.Contains(target.FileName()) || !soundSyntax(target) || !soundSyntax(file) || replacedJSMember(target, name) {
 		return out, false
 	}
 	q.Cache.remember(file.FileName(), prog.SourceFiles())
@@ -138,7 +221,7 @@ func javascriptNavigation(ctx context.Context, prog *compiler.Program, service *
 			continue
 		}
 		other := astnav.GetTouchingPropertyName(f, int(pos[0].Position))
-		if javascriptMemberName(c, other) == name {
+		if bindings.memberName(c, other) == name {
 			out.Sites = append(out.Sites, Site{path, loc.Range})
 		}
 	}

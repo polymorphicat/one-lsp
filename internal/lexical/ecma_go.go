@@ -114,6 +114,11 @@ func (e *ecmaBuilder) Module(id tsbridge.Token, spec string) {
 	e.refs = append(e.refs, ref{e.token(id), binding{module: spec}})
 }
 
+func (e *ecmaBuilder) ImportedMember(id tsbridge.Token, spec string) {
+	t := binding{module: strings.Clone(spec), name: strings.Clone(id.Text)}
+	e.refs = append(e.refs, ref{e.token(id), t})
+}
+
 // A default ES import may use a CommonJS value. A property such as
 // require("./lib").default must instead exist on the exported object.
 const jsDefaultImport = "\x00jsDefaultImport"

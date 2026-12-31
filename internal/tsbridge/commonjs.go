@@ -10,8 +10,10 @@ import (
 // These symbols are transient. They disambiguate a real module operation
 // from a local function, variable or parameter with the same spelling.
 type commonJSFacts struct {
-	writes   map[*ast.Symbol]bool
-	detached bool
+	writes         map[*ast.Symbol]bool
+	detached       bool
+	dynamic        bool
+	reboundRequire bool
 }
 
 func localSymbol(id *ast.Node) *ast.Symbol {
@@ -23,32 +25,129 @@ func localSymbol(id *ast.Node) *ast.Symbol {
 	return nil
 }
 
-func (w *walker) inspectCommonJS(file *ast.SourceFile) {
-	if !strings.Contains(w.src, "require") && !strings.Contains(w.src, "exports") {
+func (w *commonJSFacts) inspectCommonJS(file *ast.SourceFile) {
+	if !strings.Contains(file.Text(), "require") && !strings.Contains(file.Text(), "exports") {
 		return
 	}
 	binder.BindSourceFile(file)
 	var visit ast.Visitor
 	visit = func(n *ast.Node) bool {
-		if !ast.IsIdentifier(n) {
-			return n.ForEachChild(visit)
+		obj := mutatedObject(n)
+		if unstableExport(n, obj) {
+			w.dynamic = true
 		}
-		if ast.IsAssignmentTarget(n) {
-			if sym := localSymbol(n); sym != nil {
-				if w.writes == nil {
-					w.writes = map[*ast.Symbol]bool{}
-				}
-				w.writes[sym] = true
+		if ast.IsIdentifier(n) && ast.IsAssignmentTarget(n) {
+			obj = n
+			if n.Text() == "require" && localSymbol(n) == nil {
+				w.reboundRequire = true
 			}
+			if n.Text() == "module" && localSymbol(n) == nil {
+				w.dynamic = true
+			}
+		} else if obj != nil && ast.IsPropertyAccessExpression(obj) && obj.Name().Text() == "prototype" {
+			obj = obj.Expression()
 		}
-		return false
+		w.markWrite(obj)
+		return n.ForEachChild(visit)
 	}
 	file.ForEachChild(visit)
 }
 
+// A write through const alias = api can invalidate a property on api.
+func (w *commonJSFacts) markWrite(obj *ast.Node) {
+	for obj != nil && ast.IsIdentifier(obj) {
+		sym := localSymbol(obj)
+		if sym == nil || w.writes[sym] {
+			return
+		}
+		if w.writes == nil {
+			w.writes = map[*ast.Symbol]bool{}
+		}
+		w.writes[sym] = true
+		obj = constInitializer(sym)
+	}
+}
+
+func constInitializer(s *ast.Symbol) *ast.Node {
+	if s == nil || len(s.Declarations) != 1 {
+		return nil
+	}
+	d := s.Declarations[0]
+	if !ast.IsVariableDeclaration(d) || !ast.IsIdentifier(d.Name()) || ast.GetCombinedNodeFlags(d)&ast.NodeFlagsConst == 0 {
+		return nil
+	}
+	return d.Initializer()
+}
+
+// Preserve a local alias's own declaration. Only an access via that alias
+// follows the verified CommonJS import to a property in another module.
+func (w *walker) requireAlias(n *ast.Node) string {
+	for depth := 0; depth < 32 && !w.reboundRequire; depth++ {
+		sym := localSymbol(n)
+		init := constInitializer(sym)
+		if init == nil || w.writes[sym] {
+			break
+		}
+		if ast.IsIdentifier(init) {
+			n = init
+			continue
+		}
+		if depth > 0 && ast.IsRequireCall(init, true) && localSymbol(init.Expression()) == nil {
+			spec := strings.Trim(w.token(init.Arguments()[0]).Text, "'\"")
+			if strings.HasPrefix(spec, "./") || strings.HasPrefix(spec, "../") {
+				return spec
+			}
+		}
+		break
+	}
+	return ""
+}
+
+// Keep a binding only if we can account for every direct write. Calls to
+// unknown functions and writes through arbitrary aliases are not evaluated.
+func mutatedObject(n *ast.Node) *ast.Node {
+	if ast.IsAccessExpression(n) && (ast.IsAssignmentTarget(n) || ast.IsDeleteExpression(n.Parent)) {
+		return ast.SkipParentheses(n.Expression())
+	}
+	if !ast.IsCallExpression(n) || !ast.IsPropertyAccessExpression(n.Expression()) || len(n.Arguments()) == 0 {
+		return nil
+	}
+	fn := n.Expression()
+	if !ast.IsIdentifier(fn.Expression()) {
+		return nil
+	}
+	switch fn.Expression().Text() + "." + fn.Name().Text() {
+	case "Object.assign", "Object.defineProperty", "Object.defineProperties",
+		"Reflect.set", "Reflect.deleteProperty", "Reflect.defineProperty":
+		return ast.SkipParentheses(n.Arguments()[0])
+	}
+	return nil
+}
+
+func commonJSObject(n *ast.Node) bool {
+	return ast.IsIdentifier(n) && n.Text() == "exports" && localSymbol(n) == nil ||
+		ast.IsModuleExportsAccessExpression(n) && localSymbol(n.Expression()) == nil
+}
+
+// A conditional, deletion, computed key, or mutating call can invalidate
+// otherwise valid export facts. Only direct top-level writes are modeled.
+func unstableExport(n, obj *ast.Node) bool {
+	if obj == nil {
+		if !ast.IsIdentifier(n) || n.Text() != "exports" || !ast.IsAssignmentTarget(n) || !commonJSObject(n) {
+			return false
+		}
+	} else if !commonJSObject(obj) && !commonJSObject(n) {
+		return false
+	}
+	assign := n.Parent
+	return ast.IsElementAccessExpression(n) || ast.IsCallExpression(n) ||
+		!ast.IsBinaryExpression(assign) || assign.AsBinaryExpression().OperatorToken.Kind != ast.KindEqualsToken ||
+		!ast.IsExpressionStatement(assign.Parent) || !ast.IsSourceFile(assign.Parent.Parent)
+}
+
 func (w *walker) require(n *ast.Node) bool {
 	v := n.AsVariableDeclaration().Initializer
-	if v == nil || !ast.IsRequireCall(v, true) {
+	if w.reboundRequire || v == nil || !ast.IsRequireCall(v, true) {
 		return false
 	}
 	c := v.AsCallExpression()
@@ -85,7 +184,7 @@ func (w *walker) require(n *ast.Node) bool {
 }
 
 func (w *walker) commonJS(x *ast.BinaryExpression) {
-	if x.OperatorToken.Kind != ast.KindEqualsToken {
+	if w.dynamic || x.OperatorToken.Kind != ast.KindEqualsToken {
 		return
 	}
 	if ast.IsIdentifier(x.Left) && x.Left.Text() == "exports" {
@@ -109,9 +208,7 @@ func (w *walker) commonJS(x *ast.BinaryExpression) {
 		}
 		return
 	}
-	if ast.IsIdentifier(base) && base.Text() == "exports" && !w.detached && localSymbol(base) == nil ||
-		ast.IsPropertyAccessExpression(base) && base.Name().Text() == "exports" && ast.IsIdentifier(base.Expression()) &&
-			base.Expression().Text() == "module" && localSymbol(base.Expression()) == nil {
+	if commonJSObject(base) && (!ast.IsIdentifier(base) || !w.detached) {
 		id := w.token(left.Name())
 		w.exportValue(id, x.Right, id.Text)
 	}

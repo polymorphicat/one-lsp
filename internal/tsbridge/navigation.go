@@ -25,6 +25,7 @@ type Bindings interface {
 	ClearExports()
 	Use(id Token, name, member string)
 	Module(id Token, spec string)
+	ImportedMember(id Token, spec string)
 	Import(id, original Token, spec, name string, up int)
 	Export(id, original Token, spec, name string)
 }
@@ -49,10 +50,13 @@ func VisitBindings(path, src string, out Bindings) (ok bool) {
 	}()
 	kind := core.GetScriptKindFromFileName(path)
 	f := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: path}, src, kind)
-	if !soundSyntax(f) {
-		return false
+	js := kind == core.ScriptKindJS || kind == core.ScriptKindJSX
+	if len(f.Diagnostics()) != 0 || len(f.JSDiagnostics()) != 0 {
+		if !js || !soundSyntax(f) {
+			return false
+		}
 	}
-	w := walker{Bindings: out, src: src, js: kind == core.ScriptKindJS || kind == core.ScriptKindJSX}
+	w := walker{Bindings: out, src: src, js: js}
 	if w.js {
 		w.inspectCommonJS(f)
 	}
@@ -186,6 +190,12 @@ func (w *walker) member(left, right *ast.Node) bool {
 	}
 	obj, prop := w.token(left), w.token(right)
 	w.Use(obj, obj.Text, "")
+	if w.js {
+		if mod := w.requireAlias(left); mod != "" {
+			w.ImportedMember(prop, mod)
+			return false
+		}
+	}
 	w.Use(prop, obj.Text, prop.Text)
 	return false
 }

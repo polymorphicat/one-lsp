@@ -190,3 +190,43 @@ test('JSDoc imports a class assigned after a CommonJS default class', async t =>
   assert.equal((await item())[0].uri,l.uri('data.js'));
   await l.stop();
 });
+
+test('JavaScript rejects stale exports, shadowed require calls and overwritten prototypes', async t => {
+  const data = 'class Widget { size() {return 42;} } module.exports=Widget;';
+  const call = "const C=require('./data'); const Alias=C; new Alias().size();";
+  const l=await fixture(t, {'data.js':data,'main.js':call,'other.js':data}, options);
+  await l.open('main.js');
+  const go = src => l.query('definition','main.js',0,src.lastIndexOf('size'));
+  assert.equal((await go(call))[0].uri,l.uri('data.js'));
+  let v=1;
+  for (const src of [
+    'function invoke(require) {'+call+'}',
+    'require=custom;'+call,
+    "const C=require('./data'); C.prototype.size=undefined;new C().size();",
+    "const C=require('./data'); const Alias=C; delete Alias.prototype.size; new Alias().size();",
+    "let C=require('./data'); C=class {}; new C().size();",
+    "function invoke(require){const C=require('./data'); const obj=new C(); obj.size();}",
+  ]) {
+    await l.change('main.js',++v,src);
+    assert.deepEqual(await go(src), [], src);
+  }
+  await l.change('main.js',++v,call);
+  await l.open('data.js');
+  let version=1;
+  await l.change('data.js', ++version, data+"Object.defineProperty(Widget.prototype,'label',{ get() {return 'abc'} });");
+  assert.equal((await go(call))[0].uri,l.uri('data.js'));
+  for (const suffix of [
+    "Object.defineProperty(Widget.prototype,'size',{ get() {return 0} });",
+    "Object.defineProperty(Widget.prototype,prop,{ get() {return 0} });",
+    'Widget.prototype.size=undefined;',
+    'delete Widget.prototype.size;',
+    'if (flag) module.exports=class {};',
+    'Object.assign(Widget.prototype,other);',
+  ]) {
+    await l.change('data.js',++version,data+suffix);
+    assert.deepEqual(await go(call), [], suffix);
+  }
+  await l.close('data.js');
+  assert.equal((await go(call))[0].uri,l.uri('data.js'));
+  await l.stop();
+});
