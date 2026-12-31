@@ -19,7 +19,7 @@ func TestGoFunctionDemand(t *testing.T) {
 	q := &loadQuery{manifest: newManifest(onDemand), goIndex: idx, ctx: context.Background(), progress: func(string, int, int) {}}
 	cfg := func(dir string) {
 		idx.Config(path("go.mod"), []byte("module app.dev\ngo 1.24\nrequire dep.dev v0.0.0\nreplace dep.dev => ./"+dir+"\n"))
-		q.prepared = nil
+		q.resetGoGraph()
 	}
 	cfg("lib")
 	const api = "package storage\nfunc Read[T any](a T) T { return a }"
@@ -120,4 +120,78 @@ func TestGoFunctionDemand(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Fatalf("selected %+v, exhaustive %+v", got, want)
 	}
+}
+
+func TestGoMethodReferencesLoadOnlyCandidatePackages(t *testing.T) {
+	root := t.TempDir()
+	path := func(rel string) string { return filepath.Join(root, rel) }
+	uri := func(rel string) string { return fileURI(path(rel)) }
+	const lib = "package lib\ntype Row struct{}\nfunc (Row) Select(){}"
+	const use = "package caller\nimport \"app.dev/bridge\"\nfunc Run(){ bridge.New().Select() }"
+	const other = "package decoy\ntype Row struct{}\nfunc (Row) Select(){}\nfunc f(){ Row{}.Select() }"
+	files := map[string]string{
+		"lib/a.go":           lib,
+		"lib/a_test.go":      "package lib\nfunc TestPick(){ Row{}.Select() }",
+		"bridge/type.go":     "package bridge\nimport \"app.dev/lib\"\ntype Box struct{lib.Row}",
+		"bridge/new.go":      "package bridge\nfunc New() Box{return Box{}}",
+		"caller/use.go":      use,
+		"decoy/other.go":     other,
+		"other/prefix.go":    "package other\nvar Selectable=1",
+		"alias/test_test.go": "package alias_test\nimport x \"app.dev/bridge\"\nfunc TestOne(){ x.New().Select() }",
+		"alias/base.go":      "package alias",
+	}
+	idx := golang.NewSnapshot()
+	idx.Config(path("go.mod"), []byte("module app.dev\n"))
+	q := &loadQuery{manifest: newManifest(onDemand), goIndex: idx, ctx: t.Context(), progress: func(string, int, int) {}}
+	source := map[string]string{}
+	add := func(rel, body string) {
+		source[path(rel)] = body
+		q.discover(path(rel))
+	}
+	for rel, body := range files {
+		add(rel, body)
+	}
+	for i := range 580 {
+		add(fmt.Sprintf("idle/%d.go", i), "package idle\nconst Field = 1")
+	}
+	apply := func(p, body string) { q.mark(p, idx.Update(fileURI(p), []byte(body), true)) }
+	q.read = func(p string) { apply(p, source[p]) }
+	peeks := 0
+	q.peek = func(p string) ([]byte, error) { peeks++; return []byte(source[p]), nil }
+	at := protocol.Position{Line: 2, Character: 11}
+	check := func(expected ...string) {
+		t.Helper()
+		if !q.goReferences(path("lib/a.go"), at) {
+			t.Fatal("method fell back to full scan")
+		}
+		var names []string
+		for _, hit := range idx.References(uri("lib/a.go"), at, false) {
+			names = append(names, hit.URI)
+		}
+		for i, n := range expected {
+			expected[i] = uri(n)
+		}
+		slices.Sort(expected)
+		if !slices.Equal(names, expected) {
+			t.Fatalf("references %v want %v", names, expected)
+		}
+		if q.loaded >= 20 || !q.pending(path("other/prefix.go")) {
+			t.Fatalf("loaded unrelated inputs %d", q.loaded)
+		}
+	}
+	check("alias/test_test.go", "caller/use.go", "lib/a_test.go")
+	before := peeks
+	check("alias/test_test.go", "caller/use.go", "lib/a_test.go")
+	if peeks != before {
+		t.Fatalf("rescanned pending sources %d -> %d", before, peeks)
+	}
+	apply(path("caller/use.go"), "package caller")
+	check("alias/test_test.go", "lib/a_test.go")
+	apply(path("caller/use.go"), use)
+	add("late/in.go", use)
+	check("alias/test_test.go", "caller/use.go", "lib/a_test.go", "late/in.go")
+	apply(path("bridge/type.go"), "package bridge\ntype Box struct{}")
+	check("lib/a_test.go")
+	apply(path("bridge/type.go"), files["bridge/type.go"])
+	check("alias/test_test.go", "caller/use.go", "lib/a_test.go", "late/in.go")
 }

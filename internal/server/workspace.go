@@ -253,9 +253,7 @@ func (w *workspace) remove(uri string) {
 	case gradleCatalog(path):
 		w.index.RemoveCatalog(uri)
 	case goConfig(path):
-		if w.manifest != nil {
-			w.manifest.prepared = nil
-		}
+		w.manifest.resetGoGraph()
 		w.goIndex.Config(path, nil)
 	case strings.HasSuffix(uri, ".go"):
 		w.goIndex.Remove(uri)
@@ -290,9 +288,7 @@ func (w *workspace) indexFile(uri string, data []byte, open bool, key indexcache
 	case gradleCatalog(path):
 		return w.index.UpdateCatalog(uri, data), nil
 	case goConfig(path):
-		if w.manifest != nil {
-			w.manifest.prepared = nil
-		}
+		w.manifest.resetGoGraph()
 		w.goIndex.Config(path, data)
 		return state, nil
 	case language(path) == "lexical":

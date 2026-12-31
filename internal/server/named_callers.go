@@ -88,7 +88,7 @@ func (q *loadQuery) pythonReferences(path string, at protocol.Position) bool {
 			return false
 		}
 		seen[name] = true
-		q.pythonCandidates(related, target, name)
+		q.callerCandidates(symbolScan{scope: target, word: name}, related, containsIdentifier)
 		for caller := range q.files {
 			if q.cancelled() {
 				return true
@@ -100,59 +100,6 @@ func (q *loadQuery) pythonReferences(path string, at protocol.Position) bool {
 	}
 	q.rememberSearch(&callerSearch{path: target, name: key})
 	return true
-}
-
-// Reuse only the negative scan of pending sources. The target scopes the
-// search to the same workspace root. Alias and receiver resolution below
-// always runs on the live, versioned files.
-func (q *loadQuery) pythonCandidates(related func(string) bool, target, name string) {
-	key := symbolScan{scope: target, word: name}
-	if q.symbolScans[key] {
-		return
-	}
-	needle := []byte(name)
-	folded := bytes.ToLower(needle)
-	var scratch []byte
-	mayMatch := func(p string) bool {
-		return related(p) && q.symbolHints[p].mayContain(folded)
-	}
-	q.loadFiles(q.scanCandidates(mayMatch, func(path string, data []byte) bool {
-		if containsIdentifier(data, needle) {
-			return true
-		}
-		if q.needSymbolHint(path) {
-			scratch = foldedSource(scratch[:0], data)
-			q.saveSymbolHint(path, scratch)
-		}
-		return false
-	}))
-	q.rememberSymbolScan(key)
-}
-
-// Adjacent ASCII identifier characters rule out a distinct Python name.
-// Leave Unicode and malformed boundaries to the parser. Do not discard
-// occurrences in quotes, comments or f-string expressions here.
-func containsIdentifier(src, word []byte) bool {
-	if len(word) == 0 {
-		return true
-	}
-	for start := 0; start < len(src); {
-		i := bytes.Index(src[start:], word)
-		if i < 0 {
-			return false
-		}
-		i += start
-		end := i + len(word)
-		if (i == 0 || !identifierByte(src[i-1])) && (end == len(src) || !identifierByte(src[end])) {
-			return true
-		}
-		start = end
-	}
-	return false
-}
-
-func identifierByte(b byte) bool {
-	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == '_'
 }
 
 // Select all candidate namespace signatures in one manifest pass. Running a fresh

@@ -40,6 +40,7 @@ func (idx *Index) SetBuild(b BuildOptions) error {
 		return fmt.Errorf("set goBuild before scanning a workspace")
 	}
 	idx.options = b
+	idx.plans = workspacePlans{}
 	idx.build.BuildTags = b.Tags
 	return nil
 }

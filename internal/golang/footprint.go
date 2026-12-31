@@ -10,7 +10,7 @@ import (
 // Usage includes editor overlays and cached local and imported packages.
 // Never initiate type checking or walk go/types graphs for a status request.
 func (idx *Index) Usage() footprint.Usage {
-	usage := footprint.Usage{Files: len(idx.files), Bytes: idx.sourceBytes + idx.checkedBytes}
+	usage := footprint.Usage{Files: len(idx.files), Bytes: idx.sourceBytes + idx.checkedBytes + idx.plans.bytes + idx.reverse.bytes}
 	if idx.callers != nil {
 		usage.Bytes += idx.callers.bytes
 	}

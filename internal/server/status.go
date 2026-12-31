@@ -89,6 +89,9 @@ func (w *workspace) stats() serverStatus {
 	}
 	mem.Config = w.syntax.CompilationUsage()
 	mem.Go = w.goIndex.Usage()
+	if w.manifest != nil {
+		mem.Go.Bytes += footprint.Entries(w.manifest.goReady)
+	}
 	mem.Scala = w.index.ScalaUsage()
 	mem.Build = w.index.BuildUsage()
 	lexicalUsage := map[string]*footprint.Usage{

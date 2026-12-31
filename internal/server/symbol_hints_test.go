@@ -120,7 +120,9 @@ func TestPythonPendingScansAreScopedAndRetryIncompleteReads(t *testing.T) {
 		peek: func(name string) ([]byte, error) { reads++; return []byte(files[name]), nil },
 		read: func(name string) { m.mark(name, protocol.Parsed) }}
 	search := func(root string) {
-		q.pythonCandidates(func(p string) bool { return strings.HasPrefix(p, root+"/") }, root+"/api.py", "process")
+		q.callerCandidates(symbolScan{scope: root + "/api.py", word: "process"}, func(p string) bool {
+			return strings.HasPrefix(p, root+"/")
+		}, containsIdentifier)
 	}
 	search("a")
 	search("a")
@@ -157,5 +159,36 @@ func TestPythonPendingScansAreScopedAndRetryIncompleteReads(t *testing.T) {
 	search("b")
 	if m.failed != 0 || q.pending("b/empty.py") {
 		t.Fatal("missed caller after failed read")
+	}
+}
+
+func TestSearchBareAndSyntheticOutlineNames(t *testing.T) {
+	files := map[string]string{
+		"one.zig":  "pub const Widget = struct { pub fn Get() void {} };",
+		"one.lua":  "local function say() end",
+		"one.dart": "class Record { Record(); }",
+		"one.rs":   "macro_rules! Alert { () => {} }",
+	}
+	m := newManifest(onDemand)
+	for i := range 72 {
+		files[fmt.Sprintf("unrelated%d.ts", i)] = "export let x = 1"
+	}
+	for p := range files {
+		m.discover(p)
+	}
+	q := loadQuery{manifest: m, progress: func(string, int, int) {},
+		peek: func(p string) ([]byte, error) { return []byte(files[p]), nil },
+		read: func(p string) { m.mark(p, protocol.Parsed) }}
+	for i, check := range []struct{ word, path string }{
+		{"AlErT", "one.rs"}, {"gEt", "one.zig"}, {"AY", "one.lua"}, {"NEW", "one.dart"},
+	} {
+		q.workspaceSymbols(check.word)
+		if q.pending(check.path) || m.loaded != i+1 {
+			t.Fatalf("%s loaded %d, expected %s", check.word, m.loaded, check.path)
+		}
+	}
+	q.workspaceSymbols("x")
+	if m.loaded != len(files) {
+		t.Fatal("one-byte search omitted pending results")
 	}
 }

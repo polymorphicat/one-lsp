@@ -70,21 +70,7 @@ func (idx *Index) dependents(obj types.Object) map[string]bool {
 	}
 	// Key by resolved directory, since vendoring and local replace can
 	// give a package a different import path from the one in its go.mod.
-	rev := map[string][]string{}
-	resolve := idx.queryResolver()
-	for dir, files := range idx.dirs {
-		seen := map[string]bool{}
-		mod := idx.module(dir)
-		for _, s := range files {
-			for _, imp := range s.imports {
-				to := resolve(mod, imp)
-				if to != "" && !seen[to] {
-					rev[to] = append(rev[to], dir)
-					seen[to] = true
-				}
-			}
-		}
-	}
+	rev := idx.reverseImports()
 	queue := []string{root}
 	for len(queue) > 0 {
 		dir := queue[0]
