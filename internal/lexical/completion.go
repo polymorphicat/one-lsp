@@ -144,6 +144,9 @@ func (idx *Index) suggestNames(f *file, u use, items *suggestions) {
 			qualifier = u.name[:sep+2]
 		}
 	}
+	if f.c != nil && strings.HasPrefix(u.name, cTagPrefix) {
+		qualifier = u.name[:strings.IndexByte(u.name, '.')+1]
+	}
 	kind := 1
 	if f.lang == "shellscript" {
 		kind = 3 // function

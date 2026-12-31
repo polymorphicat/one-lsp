@@ -54,6 +54,9 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 			b.module(p, strings.Trim(b.text(p), "\""))
 		}
 		return
+	case "preproc_call":
+		b.cUndef(n)
+		return
 	case "preproc_def", "preproc_function_def":
 		b.nativeMacro(n)
 		return
@@ -118,8 +121,13 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 	case "struct_specifier", "class_specifier", "enum_specifier", "union_specifier":
 		name := n.ChildByFieldName("name")
 		body := n.ChildByFieldName("body")
+		tagged := b.c != nil && ns == "" && nodeKind != "class_specifier" && name != nil && name.Kind() == "type_identifier" && !name.IsMissing()
 		if body == nil {
-			b.native(name, s, ns)
+			if tagged {
+				b.use(name, s, cTagKey(nodeKind, b.text(name)), "")
+			} else {
+				b.native(name, s, ns)
+			}
 			return
 		}
 		if name != nil && name.Kind() == "template_type" {
@@ -129,7 +137,15 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 		if name != nil && (decl == b.top || ns != "") {
 			exp = ns + b.text(name)
 		}
-		b.define(name, decl, 5, exp)
+		if tagged {
+			key := cTagKey(nodeKind, b.text(name))
+			if exp != "" {
+				exp = key
+			}
+			b.defineKey(name, decl, 5, key, exp)
+		} else {
+			b.define(name, decl, 5, exp)
+		}
 		if ns != "" && exp != "" {
 			b.top.put(exp, b.exports[exp])
 		}
