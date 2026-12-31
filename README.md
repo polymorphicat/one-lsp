@@ -1,28 +1,56 @@
 # One LSP
 
-[中文指南](README.zh-CN.md) · [Install in VS Code](https://github.com/polymorphicat/one-code/tree/dev) · [Language coverage](docs/language-features.md) · [Report a bug](https://github.com/polymorphicat/one-lsp/issues/new/choose)
+[中文指南](README.zh-CN.md) · [Benchmarks](#benchmarks) · [Install in VS Code](https://github.com/polymorphicat/one-code/tree/dev) · [Language coverage](docs/language-features.md) · [Report a bug](https://github.com/polymorphicat/one-lsp/issues/new/choose)
 
 One LSP is a local language server for mixed-language projects. Open a Go caller, follow a configured HTTP route to a Kotlin handler, then jump to the Go implementation of its gRPC dependency. The [example](examples/rpc) works without starting any of those services.
 
-**Developer preview · 0.27.1 · macOS and Linux**
+**Developer preview on `dev` · Client 0.27.3 · Server 0.27.2 · macOS and Linux**
 One process can serve several trusted VS Code windows and isolated, read-only review sessions. Saved files can share index data. Unsaved edits belong to the client that sent them. The server runs its language engines in process.
+
+## Benchmarks
+
+One LSP **0.26.0** had lower median completion latency after an edit on 12 of 13 projects in this run. Intelephense was faster on Monolog. Each pair below shows **One LSP / reference**. Lower values are better.
+
+| Language · project | Reference | Edit to completion, P50 (ms) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: |
+| Go · [chi](https://github.com/go-chi/chi/tree/71307f9b7e4e9527638bc951c42b782cd1560331) | gopls | 6.24 / 26.65 | 73.4 / 428.4 |
+| Rust · [tokio](https://github.com/tokio-rs/tokio/tree/556820ff84030b37e74e11b86b7733f5795770ea) | rust-analyzer | 65.99 / 77.28 | 537.3 / 1433.4 |
+| TypeScript · [VS Code](https://github.com/microsoft/vscode/tree/f1a4fb101478ce6ec82fe9627c43efbf9e98c813) | typescript-language-server | 20.59 / 61.72 | 84.5 / 2199.0 |
+| JavaScript · [webpack](https://github.com/webpack/webpack/tree/3612d36e44bda5644dc3b353e2cade7fe442ba59) | typescript-language-server | 26.14 / 41.03 | 91.0 / 559.3 |
+| Python · [flask](https://github.com/pallets/flask/tree/49943b5a94413a530761350f04e896f76e8d620e) | Pyright + Ruff | 22.16 / 89.85 | 39.5 / 285.2 |
+| C · [cJSON](https://github.com/DaveGamble/cJSON/tree/6d9f2443ab071f86e5d9b43025a40929ec41c46c) | clangd | 81.50 / 138.36 | 44.1 / 173.5 |
+| C++ · [fmt](https://github.com/fmtlib/fmt/tree/9c5558403cd34cd812b3add6416bd9faec6f6fb6) | clangd | 67.28 / 1162.54 | 59.3 / 505.3 |
+| C# · [Dapper](https://github.com/DapperLib/Dapper/tree/a0407f36ec3feaeee5619b8aab4db7407646618e) | OmniSharp | 108.62 / 205.86 | 65.8 / 467.8 |
+| Java · [gson](https://github.com/google/gson/tree/e44a74aa314719656369f5f6773fe0d358f8a8cd) | Eclipse JDT LS | 17.21 / 54.06 | 67.8 / 1087.2 |
+| Kotlin · [Spring Petclinic](https://github.com/spring-petclinic/spring-petclinic-kotlin/tree/c8a715b8d1f4cf03b4fee687ea61eed0f3dd26ae) | fwcd Kotlin LS | 4.19 / 596.92 | 31.2 / 1144.0 |
+| Scala · [parser-combinators](https://github.com/scala/scala-parser-combinators/tree/1a1b2c0e79cb20039c03d08da07c851bc65f81de) | Dotty + Metals | 15.28 / 935.24 | 38.1 / 392.9 |
+| PHP · [monolog](https://github.com/Seldaek/monolog/tree/b68d165f6e9fe355967ea5d59da48cb0985b25bd) | Intelephense | 7.90 / 3.53 | 29.7 / 298.1 |
+| Shell · [bats-core](https://github.com/bats-core/bats-core/tree/76427d91811320feb57b36edb6107ef6791af692) | bash-language-server + shfmt | 16.54 / 25.86 | 29.8 / 578.5 |
+
+We ran each server separately on Linux x86-64 (4 cores, 32 GiB), sending LSP requests directly. Latency covers unsaved edits where both servers returned the expected completion, excluding the first case and unchanged repeats. RSS covers the sampled process tree. The separate Ruff and Metals formatting runs are excluded. Each project had one paired run, and servers differ in indexing and type coverage.
+
+Medians can hide slow requests. In a separate 100-edit TypeScript typing test, One LSP took 35.87 ms at P95 and 358.50 ms at worst. The reference took 71.07 ms and 90.33 ms respectively.
+
+[Full results and limitations](docs/editing-026.md) · [Reproduce the benchmark](integration/benchmark/editing.md) · [Navigation benchmarks](docs/language-performance.md) · [Try the example](#try-the-cross-language-example)
 
 ## Try the cross-language example
 
-Install from the **dev** branch of [One Code](https://github.com/polymorphicat/one-code/tree/dev). It pins the matching Core and server. Use Git, Go 1.26+, a C compiler, Node.js 22+, npm, unzip and VS Code 1.82+ with the `code` command. The first build downloads dependencies. On macOS, Xcode Command Line Tools provide the compiler.
+[One LSP Client](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) connects VS Code to a local server. The 13-language client from [One Code](https://github.com/polymorphicat/one-code/tree/dev) includes no server executable. If you already have One LSP, use `./install.sh --client-only` in One Code. The default path is `~/.local/share/one-lsp/one-lsp`. Set `one-lsp.serverPath` in VS Code user settings to an absolute path for another installation.
+
+For a new installation, the command below installs two independent extensions, Client and [One LSP Server](https://github.com/polymorphicat/one-code/tree/dev/vscode-server). The latter installs the shared executable on first trusted activation if missing. Building both requires Git, Node.js 22+, npm, unzip, Go 1.26+, a C compiler and VS Code 1.82+ with the `code` command. Client-only builds can skip Go and the C compiler.
 
 ```sh
 git clone --branch dev https://github.com/polymorphicat/one-code.git
 cd one-code
-./install.sh
+./install.sh --with-server
 code vendor/one-lsp/examples/rpc
 ```
 
-1. Reload existing VS Code windows. Review the example before trusting its folder. The default installation enables Go, Java and Kotlin including KTS.
+1. Reload existing VS Code windows. Review the example before trusting its folder. The 13-language client enables both Go and Kotlin for this example.
 2. Open [checkout/client.go](examples/rpc/checkout/client.go). Press **F12 on the RPC comment** above `http.Get`. The target is `Catalog.item` in [Catalog.kt](examples/rpc/catalog/Catalog.kt). F12 on the HTTP call itself still follows the local Go symbol.
 3. Follow the RPC comment above `pricing.quote` to [Quote](examples/rpc/pricing/server.go). Click **One LSP** in the status bar for the file version, index activity and memory. [How RPC bindings work](docs/rpc.md).
 
-For other projects, choose packages with `./install.sh typescript python rust` or install all thirteen with `./install.sh --all`. Installing a subset leaves other installed extensions in place. Other active language services can also contribute results.
+To narrow the selection, change `one-lsp.bundledLanguages` in user settings and reload. If you previously installed extensions from a different publisher, disable or uninstall those copies before enabling `polymorphicat.one-lsp`. Existing standalone servers can stay installed. Other active language services can also contribute results.
 
 ## What to expect
 
@@ -56,8 +84,8 @@ A local build with Cargo and rustc 1.98+ can embed rust-analyzer libraries. Inst
 
 ## Updates and data
 
-- Run `git pull --ff-only` and `./install.sh --server-only` in One Code to update just the shared service. Run the full install and reload windows for extension changes. Compare `--version` with `service status` to check the installed binary and live daemon. [Version and session behavior](docs/sessions.md).
-- `service stop` stops the shared process. Active clients can reconnect and restart it. Closing a client releases its references. A shared index stays live while other sessions need it.
+- Run `git pull --ff-only` and `./install.sh --server-only` in One Code to update just the shared service. For a Server extension update, run **One LSP Server: Install or Update** and confirm before replacing an existing executable. Reload windows after client updates. Compare `--version` with `service status` to check the installed binary and live daemon. [Version and session behavior](docs/sessions.md).
+- `service stop` stops the shared process. Active clients can reconnect and restart it. Closing a client releases its references. The shared daemon exits 30 seconds after the last workspace or snapshot disconnects. Clients can start it again with `service ensure`.
 - Review [trust, downloads and local data](SECURITY.md) before opening a project. Automatic JVM source lookup can send allowlisted dependency coordinates to Maven Central or Google Maven. Disable it with `one-lsp.autoDownloadSources`.
 
 ## Development
