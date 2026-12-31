@@ -1,0 +1,44 @@
+{
+  "go": {
+    "name": "Kubernetes",
+    "language": "go",
+    "repo": "kubernetes/kubernetes",
+    "revision": "70d3cc986aa8221cd1dfb1121852688902d3bf53"
+  },
+  "ts": {
+    "name": "VS Code",
+    "language": "typescript",
+    "repo": "microsoft/vscode",
+    "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813"
+  },
+  "rs": {
+    "name": "Tokio",
+    "language": "rust",
+    "repo": "tokio-rs/tokio",
+    "revision": "556820ff84030b37e74e11b86b7733f5795770ea"
+  },
+  "py": {
+    "name": "Django",
+    "language": "python",
+    "repo": "django/django",
+    "revision": "8a0005cea04c3df104ca4d3e04c9e7664f2bffc7"
+  },
+  "zig": {
+    "name": "ZLS",
+    "language": "zig",
+    "repo": "zigtools/zls",
+    "revision": "7ca5d2f35aeb996c7ced24213145bdffa48dd2f1"
+  },
+  "lua": {
+    "name": "Kong",
+    "language": "lua",
+    "repo": "Kong/kong",
+    "revision": "b8299857f4e3db3ab29cdcc7859b435909de43a1"
+  },
+  "dart": {
+    "name": "Pub",
+    "language": "dart",
+    "repo": "dart-lang/pub",
+    "revision": "6e13d03a741ea3242dda7e7a3d25ad5acbbeae9e"
+  }
+}
