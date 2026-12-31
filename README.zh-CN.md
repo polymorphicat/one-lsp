@@ -2,7 +2,7 @@
 
 [English](README.md) · [性能实测](#性能实测) · [0.25 补全与格式化实测](docs/editing-performance.md) · [0.24 功能对照](docs/language-features.md) · [授权与致谢](THIRD_PARTY.md) · [试用准备](docs/public-preview.md)
 
-**`dev` 开发预览版 · Client 0.27.3 · Server 0.27.2** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
+**`dev` 开发预览版 · Client 0.27.4 · Server 0.27.3** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
 
 One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 Go、Java、Kotlin 和 [10 种可选导航语言](docs/navigation.md)，共 13 种。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
 
@@ -36,15 +36,17 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 G
 
 ## 安装
 
-**使用 VS Code** 时，建议在 [One Code 的 dev 分支](https://github.com/polymorphicat/one-code/tree/dev) 安装。两款扩展可独立安装。
+**VS Code 用户只需安装 [One LSP Client](https://github.com/polymorphicat/one-code/tree/dev)**。首次打开受信任工作区里的受支持文件时，客户端会优先复用本机程序。如果没有，会询问是否从 [GitHub Releases](https://github.com/polymorphicat/one-lsp/releases/tag/v0.27.3) 下载并校验对应平台的 ZIP。用户设置 `one-lsp.serverDownload` 支持 `ask`、`automatic` 和 `never`。
+
+Windows、macOS、Linux 均提供 x64 和 arm64 包。Windows 默认位置为 `%LOCALAPPDATA%\one-lsp\one-lsp.exe`。离线时可解压对应的 ZIP 后指定绝对路径，或安装可选的 Server 扩展。以下源码安装命令适用于 macOS 和 Linux。
 
 | 需要的组件 | 在 One Code 运行 |
 | --- | --- |
-| 已有服务，只装含 13 种语言的 [One LSP Client](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) | `./install.sh --client-only` |
+| 只装含 13 种语言的 [One LSP Client](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) | `./install.sh --client-only` |
 | 同时安装 Client 和 [One LSP Server](https://github.com/polymorphicat/one-code/tree/dev/vscode-server) | `./install.sh --with-server` |
 | 只安装可选的 Server 扩展 | `./install.sh --server-vsix` |
 
-Client 的扩展 ID 是 `polymorphicat.one-lsp`。首次切换发布者时，请先停用或卸载旧扩展。已安装的独立服务可以保留。它默认连接 `~/.local/share/one-lsp/one-lsp`，也可以在 VS Code 用户设置中将 `one-lsp.serverPath` 设为其他安装位置的绝对路径。用 `one-lsp.bundledLanguages` 选择启用的语言，修改后重载窗口。已有独立语言包时，可停用以免出现重复片段。
+Client 的扩展 ID 是 `polymorphicat.one-lsp`。首次切换发布者时，请先停用或卸载旧扩展。已安装的独立服务可以保留。macOS 和 Linux 默认连接 `~/.local/share/one-lsp/one-lsp`，也可以在 VS Code 用户设置中将 `one-lsp.serverPath` 设为其他安装位置的绝对路径。用 `one-lsp.bundledLanguages` 选择启用的语言，修改后重载窗口。已有独立语言包时，可停用以免出现重复片段。
 
 Server 在受信任的工作区首次激活时补齐缺失的程序。若已有默认程序或指定了外部路径，自动安装会跳过。要更新默认程序，请执行 **One LSP Server: 安装或更新** 并确认。卸载扩展保留共享服务和缓存。外部安装的版本由原渠道更新。
 
@@ -123,9 +125,9 @@ ONE_LSP_RUST=1 ./install.sh --server-only
 
 安装的文件版本可以运行 `~/.local/share/one-lsp/one-lsp --version` 查看，正在运行的服务版本见 `service status`。同一个共享端点同一时间运行一个服务版本，`ensure` 只保证进程存活。需要同时运行不同版本时可分别用 `--stdio`。同一个仓库并行使用不同分支时，用不同目录的 Git worktree。
 
-macOS 和 Linux 上，同一用户的受信任 VS Code 窗口和只读快照客户端共用一个 One LSP 进程。关闭 VS Code 后，其他已连接的客户端仍可使用。自 0.27.2 起，最后一个工作区或快照连接断开 30 秒后，服务自动退出并保留磁盘缓存。期间有客户端重连就取消退出。已连接但暂时没有请求的客户端仍占用一个会话。
+Windows、macOS 和 Linux 上，同一用户的受信任 VS Code 窗口和只读快照客户端共用一个 One LSP 进程。关闭 VS Code 后，其他已连接的客户端仍可使用。自 0.27.2 起，最后一个工作区或快照连接断开 30 秒后，服务自动退出并保留磁盘缓存。期间有客户端重连就取消退出。已连接但暂时没有请求的客户端仍占用一个会话。
 
-首次使用和断线重连时，客户端可执行 `service ensure` 再连接。预启动后 30 秒内没有连接也会退出。重复执行 `ensure` 会重新计时，查看 `status` 或 `memory` 不会。macOS 无需配置登录项。如果已有 LaunchAgent，请关闭 `KeepAlive`，避免空闲退出后又被拉起。
+首次使用和断线重连时，客户端可执行 `service ensure` 再连接。预启动后 30 秒内没有连接也会退出。重复执行 `ensure` 会重新计时，查看 `status` 或 `memory` 不会。Windows 从每次 `service ensure` 的输出读取 `workspacePipe` 或 `snapshotPipe` 连接本机命名管道。安装时不会注册 launchd、systemd、Windows 服务或登录项。如果已有 LaunchAgent，请关闭 `KeepAlive`，避免空闲退出后又被拉起。
 
 更换扩展后在各窗口执行 **Developer: Reload Window**。在本仓库或 One Code 的 `dev` 分支更新兼容的服务端时运行以下命令。
 

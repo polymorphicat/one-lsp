@@ -9,38 +9,47 @@ const path = require('node:path');
 const net = require('node:net');
 const { createMessageConnection, StreamMessageReader, StreamMessageWriter } = require('vscode-jsonrpc/node');
 
+const windows = process.platform === 'win32';
 const unix = ['darwin', 'linux'].includes(process.platform);
 const exec = promisify(execFile);
-const binary = process.env.LSP_BINARY || path.resolve(__dirname, '../bin/one-lsp');
+const binary = process.env.LSP_BINARY || path.resolve(__dirname, '../bin', windows ? 'one-lsp.exe' : 'one-lsp');
 
 function fixture(t) {
   // Keep AF_UNIX paths short even with the macOS per-user TMPDIR.
-  const home = fs.mkdtempSync('/tmp/one lsp-');
-  const dir = path.join(home, '.local/share/one-lsp');
+  const home = fs.mkdtempSync(path.join(windows ? require('node:os').tmpdir() : '/tmp','one lsp-'));
+  const dir = path.join(home, windows ? 'one-lsp' : '.local/share/one-lsp');
   const run = path.join(dir, 'run');
-  const server = path.join(dir, 'one-lsp');
+  const server = path.join(dir, windows ? 'one-lsp.exe' : 'one-lsp');
   const db = path.join(home, 'index');
-  const env = { ...process.env, HOME: home, ONE_LSP_INDEX_CACHE: db };
+  const env = { ...process.env, HOME: home, LOCALAPPDATA: home, ONE_LSP_INDEX_CACHE: db };
   const service = async (...args) => JSON.parse((await exec(server, ['service', ...args], {env})).stdout);
   fs.mkdirSync(dir, { recursive: true });
   fs.copyFileSync(binary, server);
   t.after(async () => {
     await service('stop').catch(() => {});
-    fs.rmSync(home, { recursive: true, force: true });
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 8 });
   });
   return {home, dir, run, server, db, env, service};
 }
 
 test('one service across editors and read-only clients, private snapshots, upgrade and crash recovery',
-  {timeout: 30000, skip: !unix}, async t => {
+  {timeout: windows ? 90000 : 30000, skip: !unix && !windows}, async t => {
     const {home, run, db, server, env, service} = fixture(t);
     assert.equal((await service('status')).running, false);
     const starts = await Promise.all(Array.from({length: 10}, () => service('ensure')));
     const {pid, version} = starts[0];
     assert.ok(pid > 1 && version);
     assert.ok(starts.every(s => s.pid === pid));
-    for (const name of ['workspace', 'snapshot', 'control']) {
-      assert.equal(fs.statSync(path.join(run, name+'.sock')).mode & 0o777, 0o600);
+    if (windows) {
+      for (const role of ['workspace', 'snapshot']) {
+        const pipe = starts[0][role+'Pipe'];
+        assert.ok(pipe.startsWith('\\\\.\\pipe\\one-lsp-') && pipe.endsWith('-'+role));
+        assert.ok(starts.every(s => s[role+'Pipe'] === pipe));
+      }
+    } else {
+      for (const name of ['workspace', 'snapshot', 'control']) {
+        assert.equal(fs.statSync(path.join(run, name+'.sock')).mode & 0o777, 0o600);
+      }
     }
     const root = path.join(home,'project');
     fs.mkdirSync(root);
@@ -49,7 +58,8 @@ test('one service across editors and read-only clients, private snapshots, upgra
     fs.writeFileSync(file,text);
     const uri = pathToFileURL(file).href;
     async function open(type, expectedPID=pid) {
-      const stream = net.createConnection(path.join(run, type+'.sock'));
+      const endpoint = windows ? (await service('ensure'))[type+'Pipe'] : path.join(run, type+'.sock');
+      const stream = net.createConnection(endpoint);
       await once(stream,'connect');
       const closed = once(stream,'close');
       const rpc = createMessageConnection(new StreamMessageReader(stream),new StreamMessageWriter(stream));
@@ -83,7 +93,7 @@ test('one service across editors and read-only clients, private snapshots, upgra
     await b.edit(4);
     await Promise.all([a.hit(3),b.hit(4),v1.hit(2),v2.hit(0)]);
     assert.equal((await a.send('oneLsp/status')).sharedIndex.residentFiles,1);
-    assert.deepEqual(await service('status'), {running:true,pid,version,workspaceSessions:2,snapshotSessions:2});
+    assert.deepEqual(await service('status'), {...starts[0],workspaceSessions:2,snapshotSessions:2});
     const enabled = await service('memory', 'on');
     assert.equal(enabled.pid, pid);
     assert.equal(enabled.memory.current.workspaceScans.jvm.files, 1);
@@ -94,6 +104,22 @@ test('one service across editors and read-only clients, private snapshots, upgra
     await assert.rejects(a.send('oneLsp/memory'), {code:-32601});
     await assert.rejects(v1.send('oneLsp/status', {includeMemory:true}), {code:-32601});
     assert.equal((await service('memory','off')).memory.enabled, false);
+    if (windows) {
+      a.stream.destroy();
+      b.stream.destroy();
+      await Promise.all([a.closed,b.closed]);
+      await v1.hit(2);
+      await v2.hit(0);
+      const next = await service('restart');
+      assert.notEqual(next.pid,pid);
+      assert.notEqual(next.workspacePipe,starts[0].workspacePipe);
+      await Promise.all([v1.closed,v2.closed]);
+      const fresh = await open('workspace',next.pid);
+      await fresh.hit(0);
+      assert.equal((await service('stop')).running,false);
+      await fresh.closed;
+      return;
+    }
     const stage = path.join(home, 'candidate');
     fs.mkdirSync(stage);
     fs.writeFileSync(path.join(stage,'THIRD_PARTY_NOTICES.txt'),'');
@@ -146,7 +172,7 @@ test('service refuses insecure directories and preserves unrelated files',
   });
 
 
-test('daemon memory opt-in is local, bounded and resets without restarting', {skip:!unix, timeout:15000}, async t=>{
+test('daemon memory opt-in is local, bounded and resets without restarting', {skip:!unix && !windows, timeout:windows ? 60000 : 15000}, async t=>{
   const {service} = fixture(t);
   assert.equal((await service('memory','on')).running, false);
   assert.equal((await service('status')).running, false);

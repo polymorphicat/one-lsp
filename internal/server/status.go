@@ -16,7 +16,7 @@ import (
 	"github.com/polymorphicat/one-lsp/internal/rust"
 )
 
-const Version = "0.27.2"
+const Version = "0.27.3"
 
 func serverInfo() map[string]any {
 	return map[string]any{"name": "one-lsp", "version": Version, "pid": os.Getpid()}

@@ -5,6 +5,7 @@ go 1.26.0
 require (
 	deps.dev/util/maven v0.0.0-20261210221507-d305aa4f6a17
 	deps.dev/util/semver v0.0.0-20240109040450-1e316b822bc4
+	github.com/Microsoft/go-winio v0.6.2
 	github.com/golang/snappy v1.0.0
 	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/microsoft/typescript-go/one-lsp-bridge v0.0.0
@@ -24,18 +25,17 @@ require (
 	github.com/tree-sitter/tree-sitter-typescript v0.23.2
 	github.com/uyha/tree-sitter-cmake v0.7.7
 	golang.org/x/mod v0.37.0
+	golang.org/x/sys v0.46.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
 require (
-	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/go-json-experiment/json v0.0.0-20260623181947-01eb4420fa68 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	github.com/mattn/go-pointer v0.0.1 // indirect
 	github.com/microsoft/typescript-go v0.0.0-20260820064610-89d5d5b2849a // indirect
 	github.com/zeebo/xxh3 v1.1.0 // indirect
 	golang.org/x/sync v0.21.0 // indirect
-	golang.org/x/sys v0.46.0 // indirect
 	golang.org/x/text v0.38.0 // indirect
 )
 

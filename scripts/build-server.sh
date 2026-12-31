@@ -8,7 +8,9 @@ out="$(cd "$out" && pwd)"
 cd "$(dirname "$0")/.."
 export GOWORK=off CGO_ENABLED=1
 source scripts/rust-env.sh
-go build "${rust_flags[@]}" -trimpath -buildvcs=false -o "$out/one-lsp" ./cmd/one-lsp
+binary=one-lsp
+if [ "$(go env GOOS)" = windows ]; then binary=one-lsp.exe; fi
+go build "${rust_flags[@]}" -trimpath -buildvcs=false -o "$out/$binary" ./cmd/one-lsp
 {
   echo 'One LSP'
   cat LICENSE

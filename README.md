@@ -4,7 +4,7 @@
 
 One LSP is a local language server for mixed-language projects. Open a Go caller, follow a configured HTTP route to a Kotlin handler, then jump to the Go implementation of its gRPC dependency. The [example](examples/rpc) works without starting any of those services.
 
-**Developer preview on `dev` · Client 0.27.3 · Server 0.27.2 · macOS and Linux**
+**Developer preview on `dev` · Client 0.27.4 · Server 0.27.3 · Windows, macOS and Linux**
 One process can serve several trusted VS Code windows and isolated, read-only review sessions. Saved files can share index data. Unsaved edits belong to the client that sent them. The server runs its language engines in process.
 
 ## Benchmarks
@@ -35,14 +35,16 @@ Medians can hide slow requests. In a separate 100-edit TypeScript typing test, O
 
 ## Try the cross-language example
 
-[One LSP Client](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) connects VS Code to a local server. The 13-language client from [One Code](https://github.com/polymorphicat/one-code/tree/dev) includes no server executable. If you already have One LSP, use `./install.sh --client-only` in One Code. The default path is `~/.local/share/one-lsp/one-lsp`. Set `one-lsp.serverPath` in VS Code user settings to an absolute path for another installation.
+Install [One LSP Client](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) and open a supported file in a trusted workspace. It reuses a local installation or asks to download a verified [server ZIP](https://github.com/polymorphicat/one-lsp/releases/tag/v0.27.3). For offline use, install the matching optional Server VSIX or extract the ZIP and set `one-lsp.serverPath` to the absolute path of the executable.
 
-For a new installation, the command below installs two independent extensions, Client and [One LSP Server](https://github.com/polymorphicat/one-code/tree/dev/vscode-server). The latter installs the shared executable on first trusted activation if missing. Building both requires Git, Node.js 22+, npm, unzip, Go 1.26+, a C compiler and VS Code 1.82+ with the `code` command. Client-only builds can skip Go and the C compiler.
+Windows, Linux and macOS have x64 and arm64 builds. The default program is `%LOCALAPPDATA%\one-lsp\one-lsp.exe` on Windows and `~/.local/share/one-lsp/one-lsp` on Unix. Installation is per user, without a system service or login task. Removing either extension keeps the shared executable and cache.
+
+To build the client from source on macOS or Linux, use Git, Node.js 22+, npm, unzip and VS Code 1.82+ with the `code` command. Add Go 1.26+ and a C compiler for the optional offline Server extension (`--with-server`).
 
 ```sh
 git clone --branch dev https://github.com/polymorphicat/one-code.git
 cd one-code
-./install.sh --with-server
+./install.sh --client-only
 code vendor/one-lsp/examples/rpc
 ```
 
@@ -67,7 +69,7 @@ See the [0.27 type checks and real-project tests](docs/diagnostics.md#027-新增
 
 ## Run the server directly
 
-From this checkout on `dev`, install just the server with Go and a C compiler. The default installation directory is `~/.local/share/one-lsp`.
+On macOS or Linux, from this checkout on `dev`, install just the server with Go and a C compiler. The default installation directory is `~/.local/share/one-lsp`.
 
 ```sh
 ./install.sh

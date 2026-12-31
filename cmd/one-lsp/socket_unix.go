@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"net"
 	"os"
 	"path/filepath"
@@ -118,20 +117,5 @@ func serveSocket(path string) error {
 				debug.FreeOSMemory()
 			}
 		}()
-	}
-}
-
-func runConnection(parent context.Context, conn *net.UnixConn, opts server.Options) {
-	ctx, cancel := context.WithCancel(parent)
-	defer cancel()
-	defer conn.Close()
-	context.AfterFunc(ctx, func() { conn.Close() })
-	conn.SetReadDeadline(time.Now().Add(30 * time.Second))
-	opts.WatchClient = func(pid int) {
-		conn.SetReadDeadline(time.Time{})
-		go watchClient(ctx, pid, cancel)
-	}
-	if err := server.Run(ctx, conn, conn, opts); err != nil && ctx.Err() == nil {
-		log.Printf("client: %v", err)
 	}
 }
