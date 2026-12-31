@@ -285,3 +285,28 @@ test('localized activation prompts keep command identities and reload behavior',
   assert.equal(messages[1].button, 'Recargar ventana');
   assert.deepEqual(calls, [['go'], 'workbench.action.reloadWindow']);
 });
+
+test('missing server is actionable once and a late installation starts a single client', async () => {
+  const doc = document('java');
+  const { vscode, context, events } = fixture(true, new Set(['java']), [doc]);
+  const messages = [];
+  vscode.window.showInformationMessage = text => messages.push(text);
+  vscode.window.showErrorMessage = assert.fail;
+  const starts = [];
+  let server;
+  const activate = () => activateWhenTrusted(vscode, context,
+    (_, langs, selector, path) => starts.push([langs, path]), async () => server);
+  await activate();
+  events.emit('open', doc);
+  await new Promise(setImmediate);
+  assert.deepEqual(starts, []);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0], /one-lsp.serverPath/);
+  server = process.execPath;
+  events.emit('one-lsp.showStatus');
+  events.emit('install');
+  events.emit('open', doc);
+  await new Promise(setImmediate);
+  assert.deepEqual(starts, [[['java'], server]]);
+  assert.equal(events.listenerCount('one-lsp.showStatus'), 0);
+});

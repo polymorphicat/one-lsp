@@ -1,5 +1,5 @@
 {
-  "description": "One Code の各言語拡張機能に共通の言語サーバー、ナビゲーション、RPC、インデックス作成、状態表示を提供します。",
+  "description": "別途インストールした One LSP サーバー用の VS Code クライアント。",
   "trust": "サーバー、インデックス作成、コマンドの使用にはワークスペースの信頼が必要です。",
   "config.navigationLanguages": "信頼済みのワークスペースで、対応する One Code 拡張機能をインストールせずに他の言語を有効にします。JavaScript には JSX、Scala には sbt が含まれます。有効な One Code 拡張機能の言語は常に追加されます。変更を適用するにはウィンドウを再読み込みしてください。",
   "config.typescriptNavigation": "信頼済みのワークスペースで One Code TypeScript 拡張機能なしで TypeScript と TSX を有効にします。VS Code の TypeScript サービスからも結果が返されることがあります。変更後はウィンドウを再読み込みしてください。",
@@ -25,7 +25,7 @@
   "command.syncDependencies": "One LSP: Maven Central と Google Maven から依存関係を同期",
   "command.reloadClasspath": "One LSP: クラスパスを再読み込み",
   "activation.failed": "One LSP を起動できませんでした。{0}",
-  "activation.serviceFailed": "One LSP サービスを起動できませんでした。./install.sh を実行してローカルサービスを更新してください。{0}",
+  "activation.serviceFailed": "One LSP に接続できません。サーバーと one-lsp.serverPath を確認してください。{0}",
   "activation.enable": "One Code の言語拡張機能を有効にするか、ユーザー設定でその言語のナビゲーションを有効にします。次に、対応するソースまたはビルド設定ファイルを開いてください。",
   "activation.reload": "ウィンドウを再読み込み",
   "activation.changed": "One LSP で有効な言語が変更されました。インデックスを更新するにはウィンドウを再読み込みしてください。",
@@ -134,5 +134,9 @@
   "rust.limited": "Rust 解析の制限 · {0}",
   "go.active": "Go 公式拡張機能も有効で、ナビゲーションを提供する場合があります。無効にするには拡張機能のページで「無効にする (ワークスペース)」を選択し、ウィンドウを再読み込みしてください。",
   "go.inactive": "有効な Go 公式拡張機能は検出されませんでした。",
-  "go.view": "Go 拡張機能を表示"
+  "go.view": "Go 拡張機能を表示",
+  "config.serverPath": "外部 One LSP 実行ファイルの絶対パス。空欄の場合は ~/.local/share/one-lsp/one-lsp を使います。変更後は再読み込みしてください。",
+  "activation.missingServer": "One LSP が見つかりません。One LSP Server をインストールするか one-lsp.serverPath を設定し、状態を再確認してください。",
+  "config.bundledLanguages": "クライアントで使用する言語を選択し、再読み込みしてください。文法とスニペットは引き続き利用できます。",
+  "activation.bundled": "信頼済みワークスペースで対応ファイルを開き、One LSP › Bundled Languages を確認してください。"
 }

@@ -2,7 +2,7 @@ const vscode = require('vscode');
 const { translator } = require('./i18n');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
-const { installedServer, workspaceTransport } = require('./shared');
+const { findServer, workspaceTransport } = require('./shared');
 const { createStatus } = require('./status');
 const { activateWhenTrusted, sourceDownloadGroups, hasJVM, watchPatterns } = require('./activation');
 
@@ -64,16 +64,13 @@ function rpcEnvironment() {
 }
 
 function activate(context) {
-  return activateWhenTrusted(vscode, context, start);
+  return activateWhenTrusted(vscode, context, start, findServer);
 }
 
-async function start(context, languages, documentSelector) {
+async function start(context, languages, documentSelector, executable) {
   const { LanguageClient, State, ErrorAction, CloseAction } = require('vscode-languageclient/node');
-  const name = process.platform === 'win32' ? 'one-lsp.exe' : 'one-lsp';
-  const bundled = context.asAbsolutePath('bin/' + name);
   const shared = ['darwin', 'linux'].includes(process.platform) &&
     vscode.workspace.getConfiguration('one-lsp').get('shareWorkspaceIndex', true);
-  const executable = shared ? installedServer(bundled) : bundled;
   lifetime = new AbortController();
   const jvm = hasJVM(languages);
   const goBuild = () => vscode.workspace.getConfiguration('one-lsp').get('goBuild', {});

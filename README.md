@@ -4,25 +4,27 @@
 
 One LSP is a local language server for mixed-language projects. Open a Go caller, follow a configured HTTP route to a Kotlin handler, then jump to the Go implementation of its gRPC dependency. The [example](examples/rpc) works without starting any of those services.
 
-**Developer preview · 0.27.2 · macOS and Linux**
+**Developer preview · Client 0.27.3 · Server 0.27.2 · macOS and Linux**
 One process can serve several trusted VS Code windows and isolated, read-only review sessions. Saved files can share index data. Unsaved edits belong to the client that sent them. The server runs its language engines in process.
 
 ## Try the cross-language example
 
-Install from the **dev** branch of [One Code](https://github.com/polymorphicat/one-code/tree/dev). It pins the matching Core and server. Use Git, Go 1.26+, a C compiler, Node.js 22+, npm, unzip and VS Code 1.82+ with the `code` command. The first build downloads dependencies. On macOS, Xcode Command Line Tools provide the compiler.
+[One LSP Client](vscode) connects VS Code to a local server. The 13-language client from [One Code](https://github.com/polymorphicat/one-code/tree/dev) includes no server executable. If you already have One LSP, use `./install.sh --client-only` in One Code. The default path is `~/.local/share/one-lsp/one-lsp`. Set `one-lsp.serverPath` in VS Code user settings to an absolute path for another installation.
+
+For a new installation, the command below installs two independent extensions, Client and [One LSP Server](vscode-server). The latter installs the shared executable on first trusted activation if missing. Building both requires Git, Node.js 22+, npm, unzip, Go 1.26+, a C compiler and VS Code 1.82+ with the `code` command. Client-only builds can skip Go and the C compiler.
 
 ```sh
 git clone --branch dev https://github.com/polymorphicat/one-code.git
 cd one-code
-./install.sh
+./install.sh --with-server
 code vendor/one-lsp/examples/rpc
 ```
 
-1. Reload existing VS Code windows. Review the example before trusting its folder. The default installation enables Go, Java and Kotlin including KTS.
+1. Reload existing VS Code windows. Review the example before trusting its folder. The 13-language client enables both Go and Kotlin for this example.
 2. Open [checkout/client.go](examples/rpc/checkout/client.go). Press **F12 on the RPC comment** above `http.Get`. The target is `Catalog.item` in [Catalog.kt](examples/rpc/catalog/Catalog.kt). F12 on the HTTP call itself still follows the local Go symbol.
 3. Follow the RPC comment above `pricing.quote` to [Quote](examples/rpc/pricing/server.go). Click **One LSP** in the status bar for the file version, index activity and memory. [How RPC bindings work](docs/rpc.md).
 
-For other projects, choose packages with `./install.sh typescript python rust` or install all thirteen with `./install.sh --all`. Installing a subset leaves other installed extensions in place. Other active language services can also contribute results.
+To narrow the selection, change `one-lsp.bundledLanguages` in user settings and reload. Disable any older One Code language packs to avoid duplicate snippets. Other active language services can also contribute results.
 
 ## What to expect
 
@@ -56,7 +58,7 @@ A local build with Cargo and rustc 1.98+ can embed rust-analyzer libraries. Inst
 
 ## Updates and data
 
-- Run `git pull --ff-only` and `./install.sh --server-only` in One Code to update just the shared service. Run the full install and reload windows for extension changes. Compare `--version` with `service status` to check the installed binary and live daemon. [Version and session behavior](docs/sessions.md).
+- Run `git pull --ff-only` and `./install.sh --server-only` in One Code to update just the shared service. For a Server extension update, run **One LSP Server: Install or Update** and confirm before replacing an existing executable. Reload windows after client updates. Compare `--version` with `service status` to check the installed binary and live daemon. [Version and session behavior](docs/sessions.md).
 - `service stop` stops the shared process. Active clients can reconnect and restart it. Closing a client releases its references. The shared daemon exits 30 seconds after the last workspace or snapshot disconnects. Clients can start it again with `service ensure`.
 - Review [trust, downloads and local data](SECURITY.md) before opening a project. Automatic JVM source lookup can send allowlisted dependency coordinates to Maven Central or Google Maven. Disable it with `one-lsp.autoDownloadSources`.
 

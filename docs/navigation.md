@@ -4,7 +4,9 @@ Core 和服务端 0.24 支持 13 种语言，全部可在 One Code 独立安装�
 
 ## 在 VS Code 中启用
 
-在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh --all`，或指定语言，如 `./install.sh kotlin java scala`。普通 `./install.sh` 默认保留 Go、Java、Kotlin 三个扩展。请在受信任工作区重载窗口。
+在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh --with-server` 安装 Client 和 Server。已有服务时运行 `./install.sh --client-only`。13 种语言默认启用，可通过用户设置 `one-lsp.bundledLanguages` 调整。修改后在受信任工作区重载窗口。
+
+以下是模块化客户端的兼容选项。已有服务时可运行 `./install.sh --all` 安装独立语言包，或指定语言，如 `./install.sh kotlin java scala`。
 
 没有安装相应的可选语言包时，仍可在 One LSP 仓库运行 `./install.sh --vscode`。在 VS Code 的用户设置 JSON 中保留需要的语言，执行 **Developer: Reload Window**，在受信任的工作区打开相应文件。
 

@@ -17,9 +17,17 @@ const sources = {
   shellscript: '**/*.{sh,bash}',
   scala: '**/*.{scala,sbt}',
 };
-const optional = require('./package.json').contributes.configuration.properties['one-lsp.navigationLanguages'].items.enum;
+const properties = require('./package.json').contributes.configuration.properties;
+const bundled = properties['one-lsp.bundledLanguages']?.default;
+const optional = properties['one-lsp.navigationLanguages']?.items.enum || [];
 
 function enabledLanguages(extensions, workspace) {
+  if (bundled) {
+    if (!workspace?.isTrusted) return [];
+    const selected = workspace?.getConfiguration('one-lsp').inspect('bundledLanguages')?.globalValue;
+    const enabled = Array.isArray(selected) ? selected : bundled;
+    return Object.keys(sources).filter(id => bundled.includes(id) && enabled.includes(id));
+  }
   // Only machine settings can opt into navigation without a language pack.
   const legacy = new Set();
   if (workspace?.isTrusted) {
@@ -103,7 +111,7 @@ function sourceDownloadGroups(workspace, enabled) {
 
 // Activation can precede didOpen. Wait for both trust and a document covered
 // by an installed language extension. Never start one client per language.
-function activateWhenTrusted(vscode, context, start) {
+function activateWhenTrusted(vscode, context, start, findServer) {
   const { workspace, extensions, commands, window } = vscode;
   const t = translator(vscode.env?.language);
   const failed = err => window.showErrorMessage(t('activation.failed', err.message));
@@ -111,26 +119,44 @@ function activateWhenTrusted(vscode, context, start) {
     const grant = workspace.onDidGrantWorkspaceTrust(() => {
       if (!workspace.isTrusted) return;
       grant.dispose();
-      activateWhenTrusted(vscode, context, start)?.catch(failed);
+      activateWhenTrusted(vscode, context, start, findServer)?.catch(failed);
     });
     context.subscriptions.push(grant);
     return;
   }
   let active;
-  const tryStart = doc => {
-    if (active || !workspace.isTrusted) return;
+  let checking = false;
+  let missing = false;
+  const tryStart = async (doc, manual = false) => {
+    if (active || checking || !workspace.isTrusted) return;
     const enabled = enabledLanguages(extensions, workspace);
     if (!enabled.length) return;
     const selector = selectors(enabled);
     const matches = d => d.uri.scheme === 'file' && vscode.languages.match(selector, d) > 0;
     if (!(doc && matches(doc)) && !workspace.textDocuments.some(matches)) return;
+    let executable;
+    if (findServer) {
+      checking = true;
+      try {
+        executable = await findServer(vscode);
+      } finally {
+        checking = false;
+      }
+      if (!workspace.isTrusted || active) return;
+      if (!executable) {
+        if (!missing || manual) window.showInformationMessage(t('activation.missingServer'));
+        missing = true;
+        return;
+      }
+    }
     active = enabled;
     help.dispose();
-    return start(context, enabled, selector);
+    return start(context, enabled, selector, executable);
   };
   const wake = doc => tryStart(doc)?.catch(failed);
-  const help = commands.registerCommand('one-lsp.showStatus', () =>
-    window.showInformationMessage(t('activation.enable')));
+  const help = commands.registerCommand('one-lsp.showStatus', () => missing
+    ? tryStart(undefined, true).catch(failed)
+    : window.showInformationMessage(t('activation.enable')));
   const refresh = async () => {
     if (!active) return wake();
     if (enabledLanguages(extensions, workspace).join() === active.join()) return;
@@ -141,9 +167,11 @@ function activateWhenTrusted(vscode, context, start) {
   };
   context.subscriptions.push(help, workspace.onDidOpenTextDocument(wake), extensions.onDidChange(refresh),
     workspace.onDidChangeConfiguration(event => {
-      if (event.affectsConfiguration('one-lsp.typescriptNavigation') ||
+      if (event.affectsConfiguration('one-lsp.serverPath') && !active) return wake();
+      if (event.affectsConfiguration('one-lsp.bundledLanguages') ||
+          event.affectsConfiguration('one-lsp.typescriptNavigation') ||
           event.affectsConfiguration('one-lsp.navigationLanguages')) return refresh();
     }));
-  return tryStart();
+  return tryStart().catch(failed);
 }
 module.exports = { enabledLanguages, selectors, watchPatterns, hasJVM, activateWhenTrusted, sourceDownloadGroups };

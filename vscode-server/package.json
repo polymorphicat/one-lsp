@@ -1,0 +1,27 @@
+{
+  "name": "one-lsp-server",
+  "publisher": "rivetcat",
+  "displayName": "One LSP Server",
+  "version": "0.27.2",
+  "description": "%description%",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/polymorphicat/one-lsp.git",
+    "directory": "vscode-server"
+  },
+  "engines": { "vscode": "^1.82.0" },
+  "categories": ["Other"],
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false },
+    "virtualWorkspaces": { "supported": false }
+  },
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "one-lsp-server.install", "title": "%install%", "enablement": "isWorkspaceTrusted" }
+    ]
+  }
+}

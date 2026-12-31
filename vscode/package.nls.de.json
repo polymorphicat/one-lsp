@@ -1,5 +1,5 @@
 {
-  "description": "Gemeinsamer Sprachserver mit Navigation, RPC, Indizierung und Statusanzeige für die Spracherweiterungen von One Code.",
+  "description": "VS Code-Client für einen separat installierten One LSP-Server.",
   "trust": "Server, Indizierung und Befehle erfordern einen vertrauenswürdigen Arbeitsbereich.",
   "config.navigationLanguages": "Aktiviert weitere Sprachen in vertrauenswürdigen Arbeitsbereichen ohne die zugehörigen One Code-Erweiterungen. JavaScript umfasst JSX, Scala umfasst sbt. Aktivierte One Code-Erweiterungen fügen ihre Sprachen immer hinzu. Laden Sie das Fenster neu, um Änderungen zu übernehmen.",
   "config.typescriptNavigation": "Aktiviert TypeScript und TSX ohne die Erweiterung One Code TypeScript in vertrauenswürdigen Arbeitsbereichen. Der TypeScript-Dienst von VS Code kann ebenfalls Ergebnisse liefern. Laden Sie das Fenster nach Änderungen neu.",
@@ -25,7 +25,7 @@
   "command.syncDependencies": "One LSP: Abhängigkeiten aus Maven Central und Google Maven synchronisieren",
   "command.reloadClasspath": "One LSP: Klassenpfad neu laden",
   "activation.failed": "One LSP konnte nicht gestartet werden. {0}",
-  "activation.serviceFailed": "Der One LSP-Dienst konnte nicht gestartet werden. Aktualisieren Sie den lokalen Dienst mit ./install.sh. {0}",
+  "activation.serviceFailed": "Verbindung zu One LSP fehlgeschlagen. Prüfe den Server und one-lsp.serverPath. {0}",
   "activation.enable": "Aktivieren Sie eine One Code-Spracherweiterung oder die Navigation für die Sprache in den Benutzereinstellungen. Öffnen Sie dann eine passende Quell- oder Builddatei.",
   "activation.reload": "Fenster neu laden",
   "activation.changed": "Die in One LSP aktivierten Sprachen haben sich geändert. Laden Sie das Fenster neu, um den Index zu aktualisieren.",
@@ -134,5 +134,9 @@
   "rust.limited": "Eingeschränkte Rust-Analyse · {0}",
   "go.active": "Die offizielle Go-Erweiterung ist ebenfalls aktiv und kann Navigation anbieten. Wählen Sie auf ihrer Erweiterungsseite „Deaktivieren (Arbeitsbereich)“ und laden Sie das Fenster neu, um sie zu deaktivieren.",
   "go.inactive": "Keine aktive offizielle Go-Erweiterung erkannt.",
-  "go.view": "Go-Erweiterung anzeigen"
+  "go.view": "Go-Erweiterung anzeigen",
+  "config.serverPath": "Absoluter Pfad zur externen One LSP-Datei. Leer lassen für ~/.local/share/one-lsp/one-lsp. Fenster neu laden.",
+  "activation.missingServer": "One LSP nicht gefunden. Installiere One LSP Server oder setze one-lsp.serverPath und rufe den Status erneut ab.",
+  "config.bundledLanguages": "Aktive Sprachen des Clients. Fenster zum Anwenden neu laden. Grammatiken und Snippets bleiben verfügbar.",
+  "activation.bundled": "Öffne eine unterstützte Datei in einem vertrauenswürdigen Arbeitsbereich. Prüfe One LSP › Bundled Languages."
 }

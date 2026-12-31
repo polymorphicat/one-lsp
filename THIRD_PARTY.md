@@ -4,7 +4,7 @@
 
 ## What a build contains
 
-The server build generates `THIRD_PARTY_NOTICES.txt` beside the executable. The Core VSIX augments this file with its packaged JavaScript libraries. Installation places the matching notice in `~/.local/share/one-lsp/`. Keep the file when redistributing the binary, together with the applicable license texts and notices. Exact versions depend on the target and build flags.
+The server build generates `THIRD_PARTY_NOTICES.txt` beside the executable. The Server VSIX includes this file. The Client VSIX includes separate notices for its packaged JavaScript libraries and, when included, [One Code language assets](https://github.com/polymorphicat/one-code/tree/dev/extensions). Installation places the matching notice in `~/.local/share/one-lsp/`. Keep the file when redistributing the binary, together with the applicable license texts and notices. Exact versions depend on the target and build flags.
 
 | Area | Upstream work |
 | --- | --- |

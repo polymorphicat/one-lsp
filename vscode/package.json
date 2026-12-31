@@ -1,6 +1,6 @@
 {
   "name": "one-lsp",
-  "displayName": "One LSP · Core",
+  "displayName": "One LSP Client",
   "description": "%description%",
   "publisher": "rivetcat",
   "repository": {
@@ -8,7 +8,7 @@
     "url": "https://github.com/polymorphicat/one-lsp.git",
     "directory": "vscode"
   },
-  "version": "0.27.2",
+  "version": "0.27.3",
   "license": "MIT",
   "engines": {
     "vscode": "^1.82.0"
@@ -50,6 +50,7 @@
     "onLanguage:plaintext"
   ],
   "main": "./extension.js",
+  "extensionKind": ["workspace"],
   "contributes": {
     "jsonValidation": [
       {
@@ -64,6 +65,12 @@
     "configuration": {
       "title": "One LSP",
       "properties": {
+        "one-lsp.serverPath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "%config.serverPath%"
+        },
         "one-lsp.navigationLanguages": {
           "type": "array",
           "scope": "machine",
@@ -220,7 +227,7 @@
     ]
   },
   "scripts": {
-    "build": "bash ../scripts/package-vsix.sh --development",
+    "build": "node --check extension.js && node --check activation.js && node --check shared.js && node --check status.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

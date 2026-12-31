@@ -2,30 +2,39 @@ const { execFile } = require('node:child_process');
 const fs = require('node:fs');
 const net = require('node:net');
 const os = require('node:os');
-const { dirname, join } = require('node:path');
+const { isAbsolute, join } = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { promisify } = require('node:util');
 
 const run = promisify(execFile);
 
-// A manual VSIX installation may have no standalone server yet. Publish one
-// complete executable, without clobbering an update or a racing window.
-function installedServer(bundled) {
-  const dir = join(os.homedir(), '.local', 'share', 'one-lsp');
-  const target = join(dir, 'one-lsp');
-  if (fs.existsSync(target)) return target;
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const tmp = fs.mkdtempSync(join(dir, 'bootstrap-'));
-  const candidate = join(tmp, 'one-lsp');
+// The daemon always owns the per-user sockets, independent of where its
+// executable was installed. Never search a workspace or its PATH.
+function serviceDirectory() {
+  return join(os.homedir(), '.local', 'share', 'one-lsp');
+}
+
+function executable(file) {
   try {
-    fs.copyFileSync(bundled, candidate);
-    fs.chmodSync(candidate, 0o755);
-    try { fs.linkSync(candidate, target); }
-    catch (err) { if (err.code !== 'EEXIST') throw err; }
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.accessSync(file, fs.constants.X_OK);
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
   }
-  return target;
+}
+
+async function findServer({ workspace, extensions }) {
+  if (!workspace.isTrusted) return;
+  const custom = workspace.getConfiguration('one-lsp').inspect('serverPath')?.globalValue;
+  if (custom) {
+    return typeof custom === 'string' && isAbsolute(custom) && executable(custom) ? custom : undefined;
+  }
+  const file = join(serviceDirectory(), 'one-lsp');
+  if (!executable(file)) {
+    // An optional provider may still be copying its binary on first login.
+    await extensions.getExtension('rivetcat.one-lsp-server')?.activate();
+  }
+  return executable(file) ? file : undefined;
 }
 
 function connect(socket) {
@@ -43,7 +52,7 @@ function connect(socket) {
 // It serializes startup with an in-progress upgrade and validates the private
 // directory. Only the daemon owns the workspace and snapshot sockets.
 function workspaceTransport(executable, signal, t) {
-  const socket = join(dirname(executable), 'run', 'workspace.sock');
+  const socket = join(serviceDirectory(), 'run', 'workspace.sock');
   let last = 0;
   let backoff = 0;
   return async () => {
@@ -58,6 +67,7 @@ function workspaceTransport(executable, signal, t) {
         return await connect(socket);
       } catch (err) {
         if (signal.aborted) throw err;
+        if (err.code === 'ENOENT' && err.path === executable) throw new Error(t('activation.missingServer'));
         // A dying service may close the control socket mid-command.
         if (err.code === 1 && ++failures <= 3) continue;
         if (!['ENOENT', 'ECONNRESET', 'ECONNREFUSED', 'ETXTBSY'].includes(err.code) && !err.killed) {
@@ -68,4 +78,4 @@ function workspaceTransport(executable, signal, t) {
   };
 }
 
-module.exports = { installedServer, workspaceTransport };
+module.exports = { findServer, workspaceTransport };

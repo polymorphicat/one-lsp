@@ -9,10 +9,10 @@ trap 'rm -rf -- "$work"' EXIT
 work=$(cd "$work" && pwd -P)
 ext="$work/extensions/rivetcat.one-lsp"
 mkdir -p "$ext" "$work/probe" "$work/src" "$work/home"
-cp vscode/{package.json,package-lock.json,activation.js,status.js,extension.js,shared.js} "$ext/"
+cp vscode/{package.json,package-lock.json,activation.js,status.js,extension.js,shared.js,i18n.js,package.nls*.json} "$ext/"
 cp -R vscode/schemas "$ext/"
 npm --prefix "$ext" ci --ignore-scripts --omit=dev --no-audit --no-fund
-./scripts/build-server.sh "$ext/bin"
+./scripts/build-server.sh "$work/home/.local/share/one-lsp"
 export HOME="$work/home" ONE_LSP_INDEX_CACHE="$work/cache"
 echo '{"name":"one-lsp-host-probe","version":"0.0.1","publisher":"local","engines":{"vscode":"^1.82.0"}}' > "$work/probe/package.json"
 node - "$work/src" <<'NODE'

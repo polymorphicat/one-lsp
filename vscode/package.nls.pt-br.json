@@ -1,5 +1,5 @@
 {
-  "description": "Servidor de linguagem compartilhado, navegação, RPC, indexação e status para as extensões de linguagem do One Code.",
+  "description": "Cliente do VS Code para um servidor One LSP instalado separadamente.",
   "trust": "O servidor, a indexação e os comandos exigem um espaço de trabalho confiável.",
   "config.navigationLanguages": "Habilite outras linguagens em espaços de trabalho confiáveis sem instalar as respectivas extensões do One Code. JavaScript inclui JSX e Scala inclui sbt. As extensões habilitadas do One Code sempre adicionam suas linguagens. Recarregue a janela para aplicar as alterações.",
   "config.typescriptNavigation": "Habilite TypeScript e TSX sem a extensão One Code TypeScript em espaços de trabalho confiáveis. O serviço TypeScript do VS Code também pode fornecer resultados. Recarregue a janela para aplicar as alterações.",
@@ -25,7 +25,7 @@
   "command.syncDependencies": "One LSP: Sincronizar dependências do Maven Central e do Google Maven",
   "command.reloadClasspath": "One LSP: Recarregar o classpath",
   "activation.failed": "Não foi possível iniciar o One LSP. {0}",
-  "activation.serviceFailed": "Não foi possível iniciar o serviço One LSP. Execute ./install.sh para atualizar o serviço local. {0}",
+  "activation.serviceFailed": "Falha na conexão com o One LSP. Confira o servidor e one-lsp.serverPath. {0}",
   "activation.enable": "Habilite uma extensão de linguagem do One Code ou ative a navegação para a linguagem nas configurações do usuário. Depois abra um arquivo de código ou de build correspondente.",
   "activation.reload": "Recarregar janela",
   "activation.changed": "As linguagens habilitadas no One LSP mudaram. Recarregue a janela para atualizar o índice.",
@@ -134,5 +134,9 @@
   "rust.limited": "Análise limitada do Rust · {0}",
   "go.active": "A extensão oficial do Go também está ativa e pode oferecer navegação. Para desativá-la, escolha “Desabilitar (Espaço de Trabalho)” na página da extensão e recarregue a janela.",
   "go.inactive": "A extensão oficial do Go não está ativa.",
-  "go.view": "Ver extensão do Go"
+  "go.view": "Ver extensão do Go",
+  "config.serverPath": "Caminho absoluto do executável externo do One LSP. Em branco usa ~/.local/share/one-lsp/one-lsp. Recarregue a janela.",
+  "activation.missingServer": "One LSP não encontrado. Instale One LSP Server ou configure one-lsp.serverPath e consulte o status novamente.",
+  "config.bundledLanguages": "Linguagens ativas no cliente. Recarregue a janela para aplicar. Gramáticas e trechos de código continuam disponíveis.",
+  "activation.bundled": "Abra um arquivo compatível em um espaço de trabalho confiável. Confira One LSP › Bundled Languages."
 }

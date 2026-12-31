@@ -2,7 +2,7 @@
 
 [English](README.md) · [0.26 编辑延迟与内存](docs/editing-026.md) · [0.25 补全与格式化实测](docs/editing-performance.md) · [0.24 功能对照](docs/language-features.md) · [授权与致谢](THIRD_PARTY.md) · [试用准备](docs/public-preview.md)
 
-**0.27.2 开发预览版** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
+**开发预览版 · Client 0.27.3 · Server 0.27.2** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
 
 One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 Go、Java、Kotlin 和 [10 种可选导航语言](docs/navigation.md)，共 13 种。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
 
@@ -10,9 +10,19 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 G
 
 ## 安装
 
-**使用 VS Code** 时，从 [One Code 的 dev 分支](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh --all` 安装共享服务、Core 和 13 个独立语言扩展。默认的 `./install.sh` 安装 Core、Go、Java 和 Kotlin（含 KTS）。也可指定所需的语言，例如 `./install.sh typescript python rust`。安装后重载 VS Code 窗口。
+**使用 VS Code** 时，建议在 [One Code 的 dev 分支](https://github.com/polymorphicat/one-code/tree/dev) 安装。两款扩展可独立安装。
 
-本仓库的 [One LSP Core](vscode) 沿用 `rivetcat.one-lsp`，维护 VS Code 语言客户端、服务端、索引和状态栏。只安装核心可运行 `./install.sh --vscode`，需要 Node.js 22+、npm、unzip、Go 1.26+ 和 C 编译器。0.12 用户升级到 0.13 时请同时安装需要的语言扩展。语言包按启用状态选择索引范围。仅启用 Go 时跳过 JVM 和 JAR 索引，启用多个语言共享一个进程。切换语言扩展后请重新加载窗口。
+| 需要的组件 | 在 One Code 运行 |
+| --- | --- |
+| 已有服务，只装含 13 种语言的 [One LSP Client](vscode) | `./install.sh --client-only` |
+| 同时安装 Client 和 [One LSP Server](vscode-server) | `./install.sh --with-server` |
+| 只安装可选的 Server 扩展 | `./install.sh --server-vsix` |
+
+Client 沿用 `rivetcat.one-lsp`，可以原位升级。它默认连接 `~/.local/share/one-lsp/one-lsp`，也可以在 VS Code 用户设置中将 `one-lsp.serverPath` 设为其他安装位置的绝对路径。用 `one-lsp.bundledLanguages` 选择启用的语言，修改后重载窗口。已有独立语言包时，可停用以免出现重复片段。
+
+Server 在受信任的工作区首次激活时补齐缺失的程序。若已有默认程序或指定了外部路径，自动安装会跳过。要更新默认程序，请执行 **One LSP Server: 安装或更新** 并确认。卸载扩展保留共享服务和缓存。外部安装的版本由原渠道更新。
+
+本仓库的 `./install.sh --vscode` 安装适配独立语言包的模块化客户端。构建客户端需要 Node.js 22+、npm 和 unzip。构建 Server 扩展还需要 Go 1.26+ 和 C 编译器。
 
 **只需要服务端** 时，在本仓库根目录运行以下命令。需要 Go 1.26+ 和 C 编译器。macOS 可安装 Xcode Command Line Tools。首次编译会下载 Go 依赖。
 
@@ -30,10 +40,10 @@ git switch dev
 
 ```sh
 rustup component add rust-src
-ONE_LSP_RUST=1 ./install.sh --vscode
+ONE_LSP_RUST=1 ./install.sh --server-only
 ```
 
-安装 One Code Rust 扩展或将 `rust` 加到下方的 `one-lsp.navigationLanguages`。对自定义工具链，将 `RUST_SRC_PATH` 设为标准库的 `library` 绝对路径并传给服务进程。普通工作区首次请求语义功能时才加载分析库。VS Code 状态栏详情会显示引擎、项目源文件数和进程内 Rust 堆用量。快照、`ONE_LSP_RUST=0` 和直接 `go build` 使用轻量检查。详见[单进程 Rust 分析](docs/diagnostics.md#rust-语义分析)及[13 种语言的原生服务对照](docs/native-benchmark.md)。
+13 语言客户端默认启用 Rust。模块化客户端可安装 One Code Rust 扩展或将 `rust` 加到下方的 `one-lsp.navigationLanguages`。对自定义工具链，将 `RUST_SRC_PATH` 设为标准库的 `library` 绝对路径并传给服务进程。普通工作区首次请求语义功能时才加载分析库。VS Code 状态栏详情会显示引擎、项目源文件数和进程内 Rust 堆用量。快照、`ONE_LSP_RUST=0` 和直接 `go build` 使用轻量检查。详见[单进程 Rust 分析](docs/diagnostics.md#rust-语义分析)及[13 种语言的原生服务对照](docs/native-benchmark.md)。
 
 0.22 可选接入同一进程中的 rustc 借用检查器，构建方法见[借用检查](docs/diagnostics.md#借用检查)。这个构建依赖固定版本的本机工具链。默认安装继续使用静态链接的 rust-analyzer。
 
@@ -47,7 +57,7 @@ ONE_LSP_RUST=1 ./install.sh --vscode
 
 `./scripts/build-server.sh <输出目录>` 生成可执行文件 `one-lsp` 和 `THIRD_PARTY_NOTICES.txt`。客户端可在自己的临时目录调用此入口。构建脚本不访问任何编辑器仓库，交叉编译由调用方设置目标平台和 C 工具链。
 
-`./scripts/package-vsix.sh` 构建当前平台的核心 VSIX。核心包只包含共享客户端、RPC 配置、服务端和声明文件。运行 `npm --prefix vscode test` 检查激活和状态栏。选择语言由普通会话的 `initializationOptions.languages` 控制，可用 ID 见[语言列表](docs/navigation.md)。省略该选项时保持原有 Go、Java 和 Kotlin 范围。空数组不索引任何语言。只读快照按文件后缀识别这 13 种语言。
+`./scripts/package-vsix.sh` 构建模块化客户端 VSIX。`./scripts/package-vsix.sh --server` 单独构建当前平台的 Server VSIX。运行 `npm --prefix vscode test` 检查激活和状态栏。选择语言由普通会话的 `initializationOptions.languages` 控制，可用 ID 见[语言列表](docs/navigation.md)。省略该选项时保持原有 Go、Java 和 Kotlin 范围。空数组不索引任何语言。只读快照按文件后缀识别这 13 种语言。
 
 ## 补全与格式化
 
@@ -91,7 +101,7 @@ macOS 和 Linux 上，同一用户的受信任 VS Code 窗口和只读快照客�
 
 首次使用和断线重连时，客户端可执行 `service ensure` 再连接。预启动后 30 秒内没有连接也会退出。重复执行 `ensure` 会重新计时，查看 `status` 或 `memory` 不会。macOS 无需配置登录项。如果已有 LaunchAgent，请关闭 `KeepAlive`，避免空闲退出后又被拉起。
 
-**首次从旧版迁移**，在 One Code 的 `dev` 分支运行一次 `./install.sh`，然后在各个已打开的窗口执行 **Developer: Reload Window**。旧客户端按原规则释放各自的服务。此后，在本仓库或 One Code 的 `dev` 分支更新兼容的服务端时运行以下命令。
+**首次从旧版迁移**，在 One Code 的 `dev` 分支运行一次 `./install.sh --with-server`，然后在各个已打开的窗口执行 **Developer: Reload Window**。旧客户端按原规则释放各自的服务。此后，在本仓库或 One Code 的 `dev` 分支更新兼容的服务端时运行以下命令。
 
 ```sh
 git pull --ff-only

@@ -1,0 +1,8 @@
+{
+  "description": "Optionale Installation des One LSP-Servers pro Benutzer für Editoren und andere lokale Clients.",
+  "install": "One LSP Server: Installieren oder aktualisieren",
+  "replace": "Server ersetzen",
+  "confirm": "{0} durch One LSP {1} ersetzen? Dies kann eine andere Installation überschreiben. Clients müssen sich neu verbinden.",
+  "installed": "One LSP ist unter {0} installiert.",
+  "failed": "Installation von One LSP fehlgeschlagen. {0}"
+}

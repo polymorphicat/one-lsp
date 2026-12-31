@@ -1,0 +1,8 @@
+{
+  "description": "为当前用户安装可供编辑器和其他本机客户端共用的 One LSP 服务端。",
+  "install": "One LSP Server: 安装或更新",
+  "replace": "替换服务端",
+  "confirm": "是否使用 One LSP {1} 替换 {0}？这可能覆盖由其他渠道管理的版本，已连接的客户端需要重新连接。",
+  "installed": "One LSP 已安装到 {0}。",
+  "failed": "One LSP 安装失败。{0}"
+}

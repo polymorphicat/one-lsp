@@ -1,5 +1,5 @@
 {
-  "description": "Shared language server, navigation, RPC, indexing and status for the One Code language extensions.",
+  "description": "VS Code client for an independently installed One LSP server.",
   "trust": "The server, indexing and commands require workspace trust.",
   "config.navigationLanguages": "Enable additional languages without installing their One Code extensions in trusted workspaces. JavaScript includes JSX. Scala includes sbt. Enabled One Code extensions always add their languages. Reload the window to apply.",
   "config.typescriptNavigation": "Enable TypeScript and TSX without the One Code TypeScript extension in trusted workspaces. VS Code's TypeScript service may also provide results. Reload the window to apply.",
@@ -25,7 +25,7 @@
   "command.syncDependencies": "One LSP: Sync Dependencies from Maven Central and Google Maven",
   "command.reloadClasspath": "One LSP: Reload Classpath",
   "activation.failed": "One LSP failed to start. {0}",
-  "activation.serviceFailed": "One LSP could not start its service. Run ./install.sh to update the local service. {0}",
+  "activation.serviceFailed": "Could not connect to One LSP. Check the installed server and one-lsp.serverPath. {0}",
   "activation.enable": "Enable a One Code language extension or turn on navigation for the language in user settings. Then open a matching source or build file.",
   "activation.reload": "Reload Window",
   "activation.changed": "The enabled One LSP languages have changed. Reload this window to update the index.",
@@ -134,5 +134,9 @@
   "rust.limited": "Limited Rust analysis · {0}",
   "go.active": "The official Go extension is also active and may provide navigation. To turn it off, choose Disable (Workspace) on its Extensions page and reload the window.",
   "go.inactive": "No active official Go extension detected.",
-  "go.view": "View Go Extension"
+  "go.view": "View Go Extension",
+  "config.serverPath": "Absolute path to an external One LSP executable. Leave empty to use ~/.local/share/one-lsp/one-lsp. Reload the window after changes.",
+  "activation.missingServer": "One LSP was not found. Install One LSP Server or set one-lsp.serverPath. Then run One LSP: Show Status to retry.",
+  "config.bundledLanguages": "Languages handled by the client. Reload to apply. Snippets and grammars remain available.",
+  "activation.bundled": "Open a supported file in a trusted workspace. Check One LSP › Bundled Languages."
 }
