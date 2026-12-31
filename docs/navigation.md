@@ -4,7 +4,7 @@ One LSP 的一个扩展覆盖 13 种语言，KTS 归入 Kotlin。所有启用的
 
 ## 在 VS Code 中启用
 
-在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh` 即可安装一个含服务端的扩展。也可以运行 `./install.sh kotlin java scala`，将这三种语言作为初始选择。修改 VS Code 用户设置 `one-lsp.bundledLanguages` 可调整选择，重载窗口后生效。静态语法和代码片段始终可用。
+在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh` 即可安装一个跨平台轻量扩展。首次使用时优先复用本机服务端，缺少时默认询问是否下载。也可以运行 `./install.sh kotlin java scala`，将这三种语言作为初始选择。修改 VS Code 用户设置 `one-lsp.bundledLanguages` 可调整选择，重载窗口后生效。静态语法和代码片段始终可用。
 
 ```json
 {

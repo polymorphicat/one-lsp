@@ -4,7 +4,7 @@
 
 One LSP is a local language server for mixed-language projects. Open a Go caller, follow a configured HTTP route to a Kotlin handler, then jump to the Go implementation of its gRPC dependency. The [example](examples/rpc) works without starting any of those services.
 
-**Developer preview on `dev` · Extension 0.27.5 · Server 0.27.3 · Windows, macOS and Linux**
+**Developer preview on `dev` · Extension 0.27.6 · Server 0.27.3 · Windows, macOS and Linux**
 One process can serve several trusted VS Code windows and isolated, read-only review sessions. Saved files can share index data. Unsaved edits belong to the client that sent them. The server runs its language engines in process.
 
 ## Benchmarks
@@ -35,11 +35,11 @@ Medians can hide slow requests. In a separate 100-edit TypeScript typing test, O
 
 ## Try the cross-language example
 
-Install the [One LSP extension](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) for your VS Code host. A single VSIX includes all 13 languages and the matching server. Open a supported file in a trusted workspace. The extension reuses an existing installation or verifies and installs the bundled executable locally. Set `one-lsp.serverPath` to select a different absolute path.
+Install the [One LSP extension](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) on Windows, macOS or Linux. One universal VSIX supports 13 languages. Open a supported file in a trusted workspace. The extension reuses an existing server or asks to download the matching [release ZIP](https://github.com/polymorphicat/one-lsp/releases). It verifies the SHA-256 pinned for the host OS and CPU, checks the version and runs a self-test before installation. Set `one-lsp.serverPath` to select a different absolute path.
 
 Windows, Linux and macOS support x64 and arm64. The shared executable lives at `%LOCALAPPDATA%\one-lsp\one-lsp.exe` on Windows or `~/.local/share/one-lsp/one-lsp` on Unix. It starts on demand. Even with optional per-user registration, signing in does not launch the server. Use **One LSP: Uninstall Server** before removing the extension if you want to remove the default executable and registration. Removing the extension alone preserves your server and cache.
 
-To build from source on macOS or Linux, use Git, Go 1.26+, a C compiler, Node.js 22+, npm, unzip and VS Code 1.82+ with the `code` command. If the server is already installed, `./install.sh --client-only` skips the native build.
+To build the extension on macOS or Linux, use Git, Node.js 22+, npm, unzip and VS Code 1.82+ with the `code` command. If a release is unavailable, `./install.sh --server-only` builds and installs the pinned server locally with Go 1.26+ and a C compiler.
 
 ```sh
 git clone --branch dev https://github.com/polymorphicat/one-code.git

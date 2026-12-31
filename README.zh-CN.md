@@ -2,7 +2,7 @@
 
 [English](README.md) · [性能实测](#性能实测) · [0.25 补全与格式化实测](docs/editing-performance.md) · [0.24 功能对照](docs/language-features.md) · [授权与致谢](THIRD_PARTY.md) · [试用准备](docs/public-preview.md)
 
-**`dev` 开发预览版 · 扩展 0.27.5 · Server 0.27.3** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
+**`dev` 开发预览版 · 扩展 0.27.6 · Server 0.27.3** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
 
 One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 Go、Java、Kotlin 和 [10 种可选导航语言](docs/navigation.md)，共 13 种。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
 
@@ -36,19 +36,18 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 G
 
 ## 安装
 
-**VS Code 只需安装一个 [One LSP 扩展](https://github.com/polymorphicat/one-code/tree/dev)**。默认的 VSIX 包含 13 种语言及对应平台的服务端。首次在受信任的工作区打开支持的文件时，扩展会优先复用本机程序。未找到时，从扩展中校验并安装，无需联网。旧的独立 Server 扩展和 One Code 语言包可以卸载。
+**VS Code 只需安装一个 [One LSP 扩展](https://github.com/polymorphicat/one-code/tree/dev)**。三个系统共用一个轻量 VSIX，含 13 种语言的编辑器资源。首次在受信任的工作区打开支持的文件时，扩展会优先复用本机程序。未找到时，默认询问是否从 [GitHub Releases](https://github.com/polymorphicat/one-lsp/releases) 下载对应平台的服务端。安装前检查扩展内固定的 SHA-256、版本和程序自测结果。旧的独立 Server 扩展和 One Code 语言包可以卸载。
 
 Windows、macOS 和 Linux 均支持 x64 和 arm64。Windows 默认使用 `%LOCALAPPDATA%\one-lsp\one-lsp.exe`，macOS 和 Linux 使用 `~/.local/share/one-lsp/one-lsp`。可以通过 **One LSP: 关联已安装的服务端** 选择其他位置。默认按需启动。可选的用户级注册不会在登录时启动进程。
 
 | macOS 或 Linux 下的源码安装方式 | 在 One Code 运行 |
 | --- | --- |
-| 一个扩展，内含全部语言和匹配的服务端 | `./install.sh` |
-| 使用已有服务端，跳过本机构建 | `./install.sh --client-only` |
+| 安装跨平台扩展，默认启用全部语言 | `./install.sh` |
 | 仅安装或更新共享程序，不安装扩展 | `./install.sh --server-only` |
 
 扩展 ID 是 `polymorphicat.one-lsp`。要替换默认程序，请执行 **One LSP: 更新服务端** 并确认。若要同时取消注册并删除默认程序，先执行 **One LSP: 卸载服务端** 再卸载扩展。单独卸载扩展会保留共享程序和缓存。外部程序由原安装渠道管理。
 
-从源码构建扩展需要 Git、Node.js 22+、npm 和 unzip。编译服务端还需要 Go 1.26+ 和 C 编译器。
+从源码构建扩展需要 Git、Node.js 22+、npm 和 unzip。如果对应的服务端尚未发布，可以使用 Go 1.26+ 和 C 编译器自行安装服务端。
 
 **只需要服务端** 时，在本仓库根目录运行以下命令。需要 Go 1.26+ 和 C 编译器。macOS 可安装 Xcode Command Line Tools。首次编译会下载 Go 依赖。
 

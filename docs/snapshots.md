@@ -33,8 +33,7 @@ server="$HOME/.local/share/one-lsp/one-lsp"
 | 安装途径 | 默认发现入口 |
 |---|---|
 | One LSP 的 `./install.sh` 或两个仓库的 `./install.sh --server-only` | 有 |
-| One LSP 扩展 | 首次在可信工作区打开支持的文件时复用本机服务端，缺少时安装内置程序 |
-| `./install.sh --client-only` | 沿用已有程序。其他应用需要自己配置非默认路径 |
+| One LSP 扩展 | 首次在可信工作区打开支持的文件时复用本机服务端，缺少时默认询问是否下载到共享目录。其他应用需要自行配置非默认路径 |
 | `go build` 或自选目录 | 使用自定义可执行文件的绝对路径调用 `--snapshot-command`，显式配置结果 |
 
 执行以下命令可取得独立快照服务的启动参数。
