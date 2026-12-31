@@ -1,0 +1,135 @@
+package server
+
+import (
+	"path"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
+)
+
+// Only compile callers with the same effective project. The same import
+// alias can resolve to a different declaration in a nested tsconfig.
+func (v *typeView) sameTSProject(in *tsInput, name string) bool {
+	if len(v.manifest.tsConfigNames) == 0 {
+		return true
+	}
+	p := filepath.FromSlash(name)
+	configs := v.tsConfigs(in.root, p, sourceLanguage(p) == "javascript")
+	if len(configs) == 0 {
+		return in.config == ""
+	}
+	return configs[0] == in.config
+}
+
+// Imports can reach other projects even when they were excluded as roots.
+// Check once per physical file, including for the snapshot reader.
+func (v *typeView) tsProjectReferences(in *tsInput, sites []tsbridge.Site) []tsbridge.Site {
+	if len(v.manifest.tsConfigNames) == 0 {
+		return sites
+	}
+	checked := map[string]bool{}
+	return slices.DeleteFunc(sites, func(site tsbridge.Site) bool {
+		ok, seen := checked[site.Path]
+		if !seen {
+			ok = v.sameTSProject(in, site.Path)
+			checked[site.Path] = ok
+		}
+		return !ok
+	})
+}
+
+// A partial graph can answer read-only queries, but must never authorize
+// edits. Configuration files share the compiler's input budget with sources.
+func (v *typeView) tsReverseRoots(in *tsInput, name, text string, offset int, edit bool) []string {
+	roots := []string{name}
+	count := 0
+	for other := range in.files.Paths() {
+		if in.ctx.Err() != nil {
+			return nil
+		}
+		count++
+		if count > tsFileLimit {
+			if edit {
+				return nil
+			}
+			return v.nearbyTSRoots(in, name, text, offset)
+		}
+		if other != name && !tsConfig(other) {
+			roots = append(roots, other)
+		}
+	}
+	filtered := roots[:1]
+	for _, other := range roots[1:] {
+		if v.sameTSProject(in, other) {
+			filtered = append(filtered, other)
+		} else if edit {
+			return nil
+		}
+	}
+	slices.Sort(filtered[1:])
+	return filtered
+}
+
+// Search open buffers before adjacent files. Only the current session can
+// supply a new or unsaved caller, which may be in another directory.
+func (v *typeView) openTSCallers(in *tsInput, name, word string) []string {
+	if v.openSources == nil {
+		return nil
+	}
+	var opened []string
+	for p, src := range v.openSources {
+		if in.ctx.Err() != nil {
+			return nil
+		}
+		other := filepath.ToSlash(p)
+		if other != name && in.files.Contains(other) && !tsConfig(other) && containsSpelling(src, word, strings.Index) {
+			opened = append(opened, other)
+		}
+	}
+	slices.Sort(opened)
+	return opened
+}
+
+func (v *typeView) nearbyTSRoots(in *tsInput, name, text string, offset int) []string {
+	roots := []string{name}
+	start := len(strings.TrimRightFunc(text[:offset], tsIdentifierPart))
+	end := len(text) - len(strings.TrimLeftFunc(text[offset:], tsIdentifierPart))
+	if start == end {
+		return roots
+	}
+	word := text[start:end]
+	opened := v.openTSCallers(in, name, word)
+	var adjacent []string
+	dir := path.Dir(name)
+	for other := range in.files.Paths() {
+		if in.ctx.Err() != nil {
+			return nil
+		}
+		if other == name || path.Dir(other) != dir || tsConfig(other) {
+			continue
+		}
+		if _, ok := slices.BinarySearch(opened, other); !ok {
+			adjacent = append(adjacent, other)
+		}
+	}
+	slices.Sort(adjacent)
+	// Keep one eighth of the file budget for compiler-discovered dependencies.
+	// A text match only selects a source. The checker confirms each binding.
+	for _, other := range append(opened, adjacent...) {
+		if in.ctx.Err() != nil {
+			return nil
+		}
+		if in.limited || len(in.loaded) >= tsFileLimit*7/8 {
+			break
+		}
+		if !v.sameTSProject(in, other) {
+			continue
+		}
+		if src, ok := in.read(other); ok && containsSpelling(src, word, strings.Index) {
+			roots = append(roots, other)
+		}
+	}
+	return roots
+}
