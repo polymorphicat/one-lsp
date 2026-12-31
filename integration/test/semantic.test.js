@@ -581,14 +581,21 @@ for (const indexMode of ['preload','onDemand']) {
     assert.deepEqual(initial.signatures[0].parameters.map(p=>p.label),['name: string','n: number']);
     assert.doesNotMatch(initial.signatures[0].label,/return/);
     const hover=()=>l.query('hover',use,1,call.indexOf('compute'));
-    assert.match((await hover()).contents.value,/sum\(name: string, n: number\)/);
+    const before = await hover();
+    assert.match(before.contents,/\(alias\) function sum\(name: string, n: number\): number/);
+    assert.deepEqual(before.range,{start:{line:1,character:call.indexOf('compute')},
+      end:{line:1,character:call.indexOf('compute')+'compute'.length}});
     await l.open(lib);
     await l.change(lib,2,first.replace('n: number','n: bigint'));
     assert.equal((await ask()).signatures[0].parameters[1].label,'n: bigint');
-    assert.match((await hover()).contents.value,/bigint/);
-    assert.equal(await l.query('hover',lib,0,first.indexOf('name:')),null);
+    assert.match((await hover()).contents,/sum\(name: string, n: bigint\): number/);
+    const param = await l.query('hover',lib,0,first.indexOf('name:'));
+    assert.equal(param.contents,'(parameter) name: string');
+    assert.equal(param.range.start.character,first.indexOf('name:'));
+    assert.equal(await l.query('hover',use,1,call.indexOf('/*')+2),null);
     await l.close(lib);
     assert.deepEqual(await ask(),initial);
+    assert.deepEqual(await hover(),before);
     await l.stop();
   });
 }
