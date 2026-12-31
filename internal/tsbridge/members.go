@@ -150,7 +150,8 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		return out, ok
 	}
 	node := astnav.GetTouchingPropertyName(file, q.Offset)
-	call := q.Method == "textDocument/definition" && node != nil && node.Parent != nil &&
+	direct := q.Method == "textDocument/definition" || q.JavaScript && q.Method == "textDocument/references"
+	call := direct && node != nil && node.Parent != nil &&
 		ast.IsCallExpression(node.Parent) && node.Parent.AsCallExpression().Expression == node
 	if !call && !isMember(node) {
 		return out, false

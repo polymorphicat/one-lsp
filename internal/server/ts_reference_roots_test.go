@@ -201,3 +201,33 @@ func TestScriptReferenceBudget(t *testing.T) {
 		}
 	}
 }
+
+func TestScriptReferenceReservesCallerReceiver(t *testing.T) {
+	const base = "import { busy } from './busy'; export class Base { keep() { busy() } }"
+	const child = "import { Base } from './base'; export class Child extends Base {}"
+	const use = "import { Child } from '../lib/child'; new Child().keep()"
+	for _, ext := range []string{".ts", ".js"} {
+		t.Run(ext, func(t *testing.T) {
+			files := map[string]string{"lib/base" + ext: base, "lib/child" + ext: child}
+			var busy strings.Builder
+			for i := range tsFileLimit + 1 {
+				fmt.Fprintf(&busy, "import { value%d } from '../noise/file%d';\n", i, i)
+				files[fmt.Sprintf("noise/file%d%s", i, ext)] = fmt.Sprintf("export const value%d = 0;", i)
+			}
+			files["lib/busy"+ext] = busy.String() + "export function busy() {}"
+			s, _ := createSnapshot(t, files)
+			snapshotRequest(t, s, "textDocument/didOpen", obj{"textDocument": obj{"uri": s.uri("lib/base" + ext), "version": 1, "text": base}}, 0)
+			for i := range tsFileLimit/8 + 1 {
+				uri := s.uri(fmt.Sprintf("addon/decoy%d%s", i, ext))
+				snapshotRequest(t, s, "textDocument/didOpen", obj{"textDocument": obj{"uri": uri, "version": 1, "text": "export class Other { keep() {} } new Other().keep()"}}, 0)
+			}
+			target := snapshotQuery(s.uri("lib/base"+ext), 0, strings.Index(base, "keep"))
+			caller := s.uri("app/call" + ext)
+			snapshotRequest(t, s, "textDocument/didOpen", obj{"textDocument": obj{"uri": caller, "version": 1, "text": use}}, 0)
+			got := snapshotRequest(t, s, "textDocument/references", target, 0).([]protocol.Location)
+			if len(got) != 1 || got[0].URI != caller || int(got[0].Range.Start.Character) != strings.Index(use, "keep") {
+				t.Fatalf("expected inherited member call across a busy declaration dependency, got %v", got)
+			}
+		})
+	}
+}
