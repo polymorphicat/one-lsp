@@ -2,6 +2,7 @@ package lexical
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -272,6 +273,28 @@ func (f *dartFile) spelling(span protocol.Range) string {
 		name = strings.TrimSuffix(name, ".new")
 	}
 	return dartLeaf(name)
+}
+
+// The SDK narrows references at the constructor declaration to its callers.
+// At a class use (including Item()), references include type annotations,
+// the unnamed constructor declaration and calls to that constructor.
+func (idx *Index) dartReferences(ctx context.Context, uri string, at protocol.Position, def protocol.Location, include, local bool) []protocol.Location {
+	n := dartNode{idx.files[protocol.FilePath(def.URI)], def.Range}
+	if n.decl().kind == dartConstructor && uri == def.URI && def.Range.Contains(at) {
+		return idx.referencesTo(ctx, uri, []protocol.Location{def}, include, local)
+	}
+	group := idx.dartRenameGroup(def)
+	if len(group) == 1 {
+		return idx.referencesTo(ctx, uri, group, include, local)
+	}
+	if n.decl().kind == dartConstructor {
+		group[0], group[1] = group[1], group[0]
+	}
+	sites := idx.referencesTo(ctx, uri, group, true, local)
+	if !include {
+		sites = slices.DeleteFunc(sites, func(loc protocol.Location) bool { return loc == group[0] })
+	}
+	return sites
 }
 
 // Dart's unnamed constructor and class share a spelling. Definitions retain

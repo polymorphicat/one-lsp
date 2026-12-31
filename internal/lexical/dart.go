@@ -163,6 +163,22 @@ func (d *dartScanner) walk(n *ts.Node, s *scope) {
 	case "class_definition", "enum_declaration", "mixin_declaration", "extension_declaration", "extension_type_declaration":
 		d.classDecl(n, s)
 		return
+	case "function_type":
+		// Generic type parameters belong to this callback signature alone.
+		d.children(n, &scope{parent: s}, nil)
+		return
+	case "typed_identifier":
+		// Parameter names in Function(T name) describe the function type.
+		// They cannot refer to a member or shadow another parameter's type.
+		id := dartChild(n, "identifier")
+		d.record(id, &scope{parent: s}, dartDecl{kind: dartVariable, label: d.text(n)})
+		d.children(n, s, id)
+		return
+	case "formal_parameter_list":
+		// A nested declaration such as void callback(String path) and
+		// a legacy typedef each introduce an independent parameter list.
+		d.parameters(n, &scope{parent: s})
+		return
 	case "type_alias", "type_parameter":
 		id := dartChild(n, "type_identifier")
 		d.record(id, s, dartDecl{kind: dartClass})
