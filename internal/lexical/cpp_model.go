@@ -94,7 +94,7 @@ func (v *cppView) load(f *file) *cppUnit {
 		v.incomplete = true
 		return nil
 	}
-	tree, _ := v.parseTree(p, src, "cpp")
+	tree, _ := v.parseTree(p, src, "cpp", protocol.FilePath(f.uri))
 	if tree == nil || tree.RootNode().HasError() {
 		if tree != nil {
 			tree.Close()

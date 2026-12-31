@@ -3,16 +3,19 @@ package lexical
 import (
 	"crypto/sha256"
 	"fmt"
+	"maps"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/indexcache"
 )
 
 type nativeFlags struct {
-	dirs    []string
-	macros  map[string]macroSetting
-	cacheID string
+	dirs          []string
+	uncertainDirs bool
+	macros        map[string]macroSetting
+	cacheID       string
 }
 
 type macroSetting struct {
@@ -24,21 +27,25 @@ type macroSetting struct {
 // spawn a compiler, expand a response file, run a shell, or read a path
 // supplied here. Includes are matched against this workspace's manifest.
 func (idx *Index) SetFallbackFlags(flags []string) error {
-	if len(flags) == 0 {
-		return nil
+	profile, err := parseNativeFlags(flags)
+	if err == nil && (len(profile.dirs) > 0 || len(profile.macros) > 0) {
+		idx.native = profile
 	}
+	return err
+}
+
+func parseNativeFlags(flags []string) (*nativeFlags, error) {
 	if len(flags) > 1024 {
-		return fmt.Errorf("too many fallbackFlags")
+		return nil, fmt.Errorf("too many fallbackFlags")
 	}
 	profile := &nativeFlags{macros: make(map[string]macroSetting)}
 	budget := 64 << 10
 	for _, arg := range flags {
 		budget -= len(arg)
 		if len(arg) > 4096 || budget < 0 || strings.ContainsAny(arg, "\x00\r\n") {
-			return fmt.Errorf("invalid fallbackFlags")
+			return nil, fmt.Errorf("invalid fallbackFlags")
 		}
 	}
-	digest := sha256.New()
 	for i := 0; i < len(flags); i++ {
 		flag := flags[i]
 		if len(flag) < 2 || flag[0] != '-' || !strings.ContainsRune("DUI", rune(flag[1])) {
@@ -49,33 +56,45 @@ func (idx *Index) SetFallbackFlags(flags []string) error {
 			i++
 			value = flags[i]
 		}
-		if value == "" {
-			return fmt.Errorf("missing value for %s in fallbackFlags", flag[:2])
+		if value == "" || strings.HasPrefix(value, "-") {
+			return nil, fmt.Errorf("missing value for %s in fallbackFlags", flag[:2])
 		}
 		if flag[1] == 'I' {
 			if len(profile.dirs) >= 128 {
-				return fmt.Errorf("too many include paths in fallbackFlags")
+				return nil, fmt.Errorf("too many include paths in fallbackFlags")
 			}
 			profile.dirs = append(profile.dirs, filepath.Clean(filepath.FromSlash(value)))
 			continue
 		}
 		name, body, hasValue := strings.Cut(value, "=")
 		if !macroIdentifier(name) || flag[1] == 'U' && hasValue {
-			return fmt.Errorf("invalid macro in fallbackFlags")
+			return nil, fmt.Errorf("invalid macro in fallbackFlags")
 		}
 		if !hasValue {
 			body = "1"
 		}
 		profile.macros[name] = macroSetting{defined: flag[1] == 'D', value: body}
-		digest.Write([]byte(flag[:2] + value + "\x00"))
 	}
-	if len(profile.macros) > 0 {
-		profile.cacheID = string(digest.Sum(nil))
+	profile.setCacheID()
+	return profile, nil
+}
+
+// Key the final definitions. Order matters for repeated -D/-U, but two
+// equivalent command lines must not be treated as conflicting build targets.
+func (profile *nativeFlags) setCacheID() {
+	if len(profile.macros) == 0 {
+		return
 	}
-	if len(profile.dirs) > 0 || len(profile.macros) > 0 {
-		idx.native = profile
+	digest := sha256.New()
+	for _, name := range slices.Sorted(maps.Keys(profile.macros)) {
+		setting := profile.macros[name]
+		if setting.defined {
+			digest.Write([]byte("-D" + name + "=" + setting.value + "\x00"))
+		} else {
+			digest.Write([]byte("-U" + name + "\x00"))
+		}
 	}
-	return nil
+	profile.cacheID = string(digest.Sum(nil))
 }
 
 func macroIdentifier(name string) bool {
@@ -93,14 +112,21 @@ func macroIdentifier(name string) bool {
 // A header selected by -I is a graph edge, never a persisted binding.
 // -D and -U do change the immutable syntax facts shared between sessions.
 func (idx *Index) NativeCacheKey(path string, raw indexcache.Key) indexcache.Key {
-	if idx == nil || idx.native == nil || idx.native.cacheID == "" || Family(path) != "native" {
+	if idx == nil || idx.native == nil && len(idx.compilations) == 0 || Family(path) != "native" {
 		return raw
 	}
-	return indexcache.For("native-flags-v2:"+idx.native.cacheID, raw)
+	flags := idx.flagsFor(path)
+	if flags == nil || flags.cacheID == "" {
+		return raw
+	}
+	return indexcache.For("native-flags-v2:"+flags.cacheID, raw)
 }
 
-func (idx *Index) configuredInclude(root, name string, known func(string) bool) string {
-	for _, dir := range idx.native.dirs {
+func (profile *nativeFlags) configuredInclude(root, name string, known func(string) bool) string {
+	if profile.uncertainDirs {
+		return ""
+	}
+	for _, dir := range profile.dirs {
 		if !filepath.IsAbs(dir) {
 			dir = filepath.Join(root, dir)
 		}

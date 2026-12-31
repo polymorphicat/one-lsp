@@ -129,5 +129,5 @@ func typedSource(path string) bool {
 	case "go", "typescript", "javascript", "kotlin", "java", "scala", "c", "cpp", "csharp", "python", "php", "dart":
 		return true
 	}
-	return tsConfig(path) || dartConfig(path)
+	return tsConfig(path) || dartConfig(path) || filepath.Base(path) == compileCommands
 }

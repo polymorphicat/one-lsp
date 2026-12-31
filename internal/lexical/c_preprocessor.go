@@ -11,13 +11,17 @@ import (
 // Trust only actual directive nodes, never token-like text in comments,
 // strings or macro bodies. Blanking inactive bytes keeps offsets and lines
 // stable for the original UTF-16 position map. There is no external CPP.
-func (idx *Index) parseTree(p *ts.Parser, src []byte, lang string) (*ts.Tree, []byte) {
+func (idx *Index) parseTree(p *ts.Parser, src []byte, lang, path string) (*ts.Tree, []byte) {
 	tree := p.Parse(src, nil)
-	usesConditions := lang == "c" || lang == "cpp" && idx.native != nil && len(idx.native.macros) > 0
-	if tree == nil || !usesConditions || !bytes.Contains(src, []byte("#")) {
+	if lang != "c" && lang != "cpp" || tree == nil || !bytes.Contains(src, []byte("#")) {
 		return tree, src
 	}
-	pp := nativeConditions{src: src, flags: idx.native}
+	flags := idx.flagsFor(path)
+	usesConditions := lang == "c" || lang == "cpp" && flags != nil && len(flags.macros) > 0
+	if !usesConditions {
+		return tree, src
+	}
+	pp := nativeConditions{src: src, flags: flags}
 	root := tree.RootNode()
 	// The C grammar may recover an unbalanced conditional across two
 	// different #ifdef blocks (e.g. extern "C" { ... }). Retain only

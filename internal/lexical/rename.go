@@ -184,7 +184,7 @@ func (p *renamePlan) verifyRefs(ctx context.Context, idx *Index, read func(strin
 	next := New(idx.roots...)
 	next.crates, next.manifestKnown = idx.crates, idx.manifestKnown
 	next.dartPackages = idx.dartPackages
-	next.native = idx.native
+	next.native, next.compilations = idx.native, idx.compilations
 	path := protocol.FilePath(p.defs[0].URI)
 	related := idx.RelatedFiles(path)
 	native := Family(path) == "native"
