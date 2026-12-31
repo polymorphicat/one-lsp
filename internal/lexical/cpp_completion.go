@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
-	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -18,8 +18,10 @@ type cppCompletion struct {
 	nativeLookup
 	ctx         context.Context
 	units       []*cppUnit
-	annotations map[string]bool
+	annotations map[string]cppAnnotation
+	blocked     map[string]bool
 	hints       *cppProjection
+	arm         *cppCompletionArm
 	budget      int
 }
 
@@ -47,7 +49,8 @@ func (idx *Index) CPPComplete(ctx context.Context, uri string, at protocol.Posit
 	q := cppCompletion{
 		nativeLookup: nativeLookup{Index: idx, edges: map[*file][]*file{}},
 		ctx:          ctx,
-		annotations:  map[string]bool{},
+		annotations:  map[string]cppAnnotation{},
+		blocked:      map[string]bool{},
 		budget:       64,
 	}
 	cache := NativeCompletionCache{offset: start}
@@ -88,16 +91,23 @@ func (idx *Index) CPPComplete(ctx context.Context, uri string, at protocol.Posit
 	if last.matches(&cache) {
 		return last.filter(prefix), true
 	}
-	for _, u := range q.units {
-		q.collectAnnotations(u)
-	}
+	q.collectAnnotations()
 	u := q.units[0]
 	root := q.parse(u)
 	if root == nil {
 		return nil, true
 	}
 	id := root.NamedDescendantForByteRange(uint(start), uint(start+1))
-	if id == nil || unknownNativeCondition(id, u.src, nil) || id.Kind() != "field_identifier" || id.Parent() == nil || id.Parent().Kind() != "field_expression" {
+	if id == nil || id.Kind() != "field_identifier" {
+		return nil, true
+	}
+	if unknownNativeCondition(id, u.src, nil) {
+		id = q.inEditedArm(u, id)
+		if id == nil || id.Kind() != "field_identifier" || unknownNativeCondition(id, u.src, nil) {
+			return nil, true
+		}
+	}
+	if id.Parent() == nil || id.Parent().Kind() != "field_expression" {
 		return nil, true
 	}
 	items := suggestions{seen: map[string]bool{}}
@@ -109,39 +119,19 @@ func (idx *Index) CPPComplete(ctx context.Context, uri string, at protocol.Posit
 	return cache.filter(prefix), true
 }
 
-// Object-like macros used as visibility / constexpr annotations can cause
-// a whole class to be parsed as a free function. Blank only names declared
-// in this include graph, preserving every byte position in the scratch tree.
-var cppAnnotation = regexp.MustCompile(`(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)[ \t]*(?:(?:constexpr|inline|consteval|constinit|__declspec\([^)]*\))[ \t]*)?(?://[^\n]*)?\r?$`)
-
-func (q *cppCompletion) collectAnnotations(u *cppUnit) {
-	for line := range bytes.Lines(u.src) {
-		if !bytes.Contains(line, []byte("define")) {
-			continue
-		}
-		m := cppAnnotation.FindSubmatch(line)
-		if m == nil {
-			continue
-		}
-		name := string(m[1])
-		if target, ok := u.exports[name]; ok && target.module == "" {
-			q.annotations[name] = true
-		}
-	}
-	for _, e := range u.nativeEvents {
-		if e.value != "" {
-			q.annotations[e.name] = true
-		}
-	}
-}
-
 func cppWord(c byte) bool {
 	return c == '_' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9'
 }
 
-func (q *cppCompletion) mask(src []byte) []byte {
-	out := bytes.Clone(src)
+func (q *cppCompletion) mask(u *cppUnit) []byte {
+	out := bytes.Clone(u.src)
+	// Do not let an annotation leak backwards or across sibling headers.
+	var headers []*file
+	visible := -1
+	var row uint32
 	for line := range bytes.Lines(out) {
+		pos := protocol.Position{Line: row}
+		row++
 		if bytes.HasPrefix(bytes.TrimLeft(line, " \t"), []byte("#")) {
 			continue
 		}
@@ -154,10 +144,25 @@ func (q *cppCompletion) mask(src []byte) []byte {
 			for i < len(line) && cppWord(line[i]) {
 				i++
 			}
-			if q.annotations[string(line[start:i])] {
-				for j := start; j < i; j++ {
-					line[j] = ' '
+			m, ok := q.annotations[string(line[start:i])]
+			if !ok || m.namespace && !singleIdentifier.Match(bytes.TrimSuffix(line, []byte{'\n'})) {
+				continue
+			}
+			if m.owner.uri == u.uri {
+				if m.line >= pos.Line {
+					continue
 				}
+			} else {
+				if n := u.visibleImports(pos); n != visible {
+					visible = n
+					headers = q.walkHeaders(u.file, n, true)
+				}
+				if !slices.Contains(headers, m.owner) {
+					continue
+				}
+			}
+			for j := start; j < i; j++ {
+				line[j] = ' '
 			}
 		}
 	}
@@ -179,9 +184,16 @@ func (q *cppCompletion) parse(u *cppUnit) *ts.Node {
 		if q.hints != nil {
 			src = q.hints.project(u)
 		} else if len(q.annotations) > 0 {
-			src = q.mask(u.src)
+			src = q.mask(u)
 		}
 		tree, active := q.parseTree(p, src, "cpp", protocol.FilePath(u.file.uri))
+		if tree != nil && q.arm != nil {
+			if projected := q.arm.projectHeader(u.file, tree.RootNode(), active); projected != nil {
+				tree.Close()
+				active = projected
+				tree = p.Parse(active, nil)
+			}
+		}
 		u.tree = tree
 		if u.tree == nil {
 			return nil
