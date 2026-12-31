@@ -54,7 +54,7 @@ func (s cppScope) call(n *ts.Node, depth int) cppCall {
 	}
 	if id != nil && (id.Kind() == "template_function" || id.Kind() == "template_method") {
 		t := id.ChildByFieldName("arguments")
-		if t == nil || t.NamedChildCount() != 1 || t.EndByte()-t.StartByte() > 512 {
+		if t == nil || t.NamedChildCount() != 1 || t.NamedChild(0).Kind() != "type_descriptor" || t.EndByte()-t.StartByte() > 512 {
 			return cppCall{}
 		}
 		call.explicit = u.text(t.NamedChild(0))
@@ -335,7 +335,14 @@ func (s cppScope) resolve(c cppCall) (*cppFunction, string) {
 		return nil, ""
 	}
 	at := s.local.span(c.id).Start
+	records := 0
 	for _, u := range s.units {
+		if c.owner != "" {
+			records += u.records[c.owner]
+		}
+		if records > 1 {
+			return nil, ""
+		}
 		if _, unknown := slices.BinarySearch(u.pending, c.name); unknown {
 			return nil, ""
 		}

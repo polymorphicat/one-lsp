@@ -20,21 +20,20 @@ type cppProjection struct {
 	remaining int
 	sources   map[*file][]byte
 	checked   map[string]cppMarker
-	projected map[*file]bool
 }
 type cppMarker struct {
 	owner *file
 	line  uint32
 }
 
-var cppClassAttr = regexp.MustCompile(`\b(?:class|struct)[ \t]+([A-Za-z_]\w*)[ \t]+[A-Za-z_]\w*[ \t]*(?:final[ \t]*)?[{:]`)
-var cppBenignMacro = regexp.MustCompile(`^(?:\[\[[a-zA-Z_]\w*(?:::[a-zA-Z_]\w*)*\]\]|inline\s+namespace\s+[a-zA-Z_]\w*\s*\{|\})?$`)
+var cppClassAttr = regexp.MustCompile(`\b(?:class|struct)[ \t]+([A-Za-z_]\w*)[ \t]+(?:([A-Za-z_]\w*)[ \t]+)?[A-Za-z_]\w*[ \t]*(?:final[ \t]*)?[{:]`)
+var cppBenignMacro = regexp.MustCompile(`^(?:\[\[[a-zA-Z_]\w*(?:::[a-zA-Z_]\w*)*\]\]|__attribute__\s*\(\([a-zA-Z_]\w*\)\)|inline\s+namespace\s+[a-zA-Z_]\w*\s*\{|\})?$`)
 
 func (q *cppCompletion) projection(u *cppUnit, visible int, read func(string) []byte) *cppProjection {
 	return &cppProjection{
 		nativeLookup: q.nativeLookup, files: q.headersThrough(u.file, visible),
 		read: read, remaining: 4<<20 - len(u.src),
-		sources: map[*file][]byte{u.file: u.src}, checked: map[string]cppMarker{}, projected: map[*file]bool{},
+		sources: map[*file][]byte{u.file: u.src}, checked: map[string]cppMarker{},
 	}
 }
 
@@ -104,12 +103,15 @@ func (p *cppProjection) project(u *cppUnit) []byte {
 		}
 	}
 	for _, m := range cppClassAttr.FindAllSubmatchIndex(u.src, 128) {
-		mask(m[2], m[3], u.pos(m[2]).Line)
+		line := u.pos(m[2]).Line
+		mask(m[2], m[3], line)
+		if m[4] >= 0 {
+			mask(m[4], m[5], line)
+		}
 	}
 	if out == nil {
 		return u.src
 	}
-	p.projected[u.file] = true
 	return out
 }
 

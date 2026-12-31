@@ -53,6 +53,7 @@ func TestCPPRecoveringMember(t *testing.T) {
 		{"wrong template arity", "struct Item {template<typename T> bool is() const;};", "bool run(Item &it){return it.^is<int,int>();}"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			cppTarget(t, tc.header, inc+tc.body)
 			cppCheckTarget(t, tc.header, inc+tc.body+"\nvoid incomplete(", true)
 		})
 	}

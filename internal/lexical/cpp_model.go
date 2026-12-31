@@ -37,7 +37,8 @@ type cppUnit struct {
 	vars     map[protocol.Range]cppVariable
 	locals   map[protocol.Range]protocol.Range
 	// Access is lexical and may change several times in one class.
-	access map[uintptr]bool
+	access  map[uintptr]bool
+	records map[string]int
 }
 
 type cppVariable struct {
@@ -109,7 +110,7 @@ func (v *cppView) load(f *file) *cppUnit {
 		file: f, src: src, tree: tree, pos: syntax.Positions(src),
 		funcs: map[string][]*cppFunction{}, inferred: map[uintptr]string{},
 		macros: map[string]cppMacro{}, bases: map[string]string{},
-		access: map[uintptr]bool{}, vars: map[protocol.Range]cppVariable{}, locals: map[protocol.Range]protocol.Range{},
+		records: map[string]int{}, access: map[uintptr]bool{}, vars: map[protocol.Range]cppVariable{}, locals: map[protocol.Range]protocol.Range{},
 	}
 	v.units[f] = u
 	for _, r := range f.refs {
@@ -159,6 +160,14 @@ func (u *cppUnit) span(n *ts.Node) protocol.Range {
 
 func (u *cppUnit) collect(n *ts.Node) {
 	switch n.Kind() {
+	case "class_specifier", "struct_specifier":
+		id := n.ChildByFieldName("name")
+		if id != nil && n.ChildByFieldName("body") != nil {
+			if id.Kind() == "template_type" {
+				id = id.ChildByFieldName("name")
+			}
+			u.records[u.enclosingScope(n, true)+u.text(id)]++
+		}
 	case "access_specifier":
 		if body := n.Parent(); body != nil && body.Kind() == "field_declaration_list" {
 			u.access[body.Id()] = u.text(n) == "public"

@@ -14,16 +14,17 @@ import (
 // A navigation result here cannot establish the complete set of edits.
 type cppMemberLookup struct {
 	cppCompletion
-	headers []*file
-	visible int
-	loaded  map[*file]bool
+	headers   []*file
+	visible   int
+	loaded    map[*file]bool
+	site      *ts.Node
+	enclosing *cppEnclosing
 }
 
 type cppAccess struct {
-	name              string
-	args, explicit    *ts.Node
-	constant, static  bool
-	requireProjection bool
+	name             string
+	args, explicit   *ts.Node
+	constant, static bool
 }
 
 func (idx *Index) cppClassQualifier(f *file, r ref) bool {
@@ -44,7 +45,7 @@ func (idx *Index) cppClassQualifier(f *file, r ref) bool {
 	return false
 }
 
-func (idx *Index) cppDirectMember(ctx context.Context, f *file, at protocol.Position, read func(string) []byte, methods bool) protocol.Location {
+func (idx *Index) cppDirectMember(ctx context.Context, f *file, at protocol.Position, read func(string) []byte) protocol.Location {
 	q := cppMemberLookup{
 		cppCompletion: cppCompletion{nativeLookup: nativeLookup{Index: idx, edges: map[*file][]*file{}}, ctx: ctx, budget: 64},
 		visible:       f.visibleImports(at), loaded: map[*file]bool{},
@@ -69,13 +70,13 @@ func (idx *Index) cppDirectMember(ctx context.Context, f *file, at protocol.Posi
 	if id == nil || id.Parent() == nil || unknownNativeCondition(id, u.src, nil) {
 		return protocol.Location{}
 	}
+	q.site = id
 	access, typ := q.accessAt(u, id)
-	access.requireProjection = !methods && access.args != nil
 	if typ == "" || len(typ) > 512 {
 		return protocol.Location{}
 	}
 	record, _, _ := strings.Cut(strings.TrimPrefix(typ, "::"), "<")
-	return q.resolveAccess(record, access, uint(off))
+	return q.memberLocation(q.resolveAccess(record, access, uint(off)))
 }
 
 func (q *cppMemberLookup) accessAt(u *cppUnit, id *ts.Node) (cppAccess, string) {
@@ -92,14 +93,23 @@ func (q *cppMemberLookup) accessAt(u *cppUnit, id *ts.Node) (cppAccess, string) 
 	switch expr.Kind() {
 	case "field_expression":
 		receiver := expr.ChildByFieldName("argument")
-		if receiver == nil || receiver.Kind() != "identifier" || id.Kind() != "field_identifier" || expr.HasError() {
+		if receiver == nil || id.Kind() != "field_identifier" || expr.HasError() {
 			return a, ""
 		}
-		typ = cppReceiver(q.receiverVariable(u, receiver, false), u.text(expr.ChildByFieldName("operator")))
+		typ = cppReceiver(q.objectType(u, receiver, 0), u.text(expr.ChildByFieldName("operator")))
 		typ, a.constant = strings.CutPrefix(typ, "const ")
-		if typ != "" {
-			typ = q.boundRecordName(u, receiver, typ)
+	case "call_expression":
+		fn := expr.ChildByFieldName("function")
+		if fn == nil || fn.Id() != id.Id() || id.Kind() != "identifier" {
+			return a, ""
 		}
+		r, ok := u.refAt(u.span(id).Start)
+		if !ok || r.target.module != included {
+			return a, ""
+		}
+		env := q.enclosingMethod()
+		typ, a.constant, a.static = env.name, env.constant, env.static
+		expr = id
 	case "qualified_identifier":
 		expr = nativeQualifiedName(expr)
 		if expr.HasError() || id.Kind() != "identifier" || expr.StartByte() >= id.StartByte() {
@@ -165,7 +175,11 @@ func (q *cppMemberLookup) boundRecordName(u *cppUnit, id *ts.Node, typ string) s
 	target := q.files[protocol.FilePath(loc[0].URI)]
 	for _, sym := range target.outline {
 		if sym.kind == 5 && sym.span == loc[0].Range && (sym.name == r.target.name || strings.HasSuffix(sym.name, "::"+r.target.name)) {
-			return sym.name
+			suffix := typ[len(strings.TrimRight(typ, "*")):]
+			if strings.HasPrefix(typ, "const ") {
+				return "const " + sym.name + suffix
+			}
+			return sym.name + suffix
 		}
 	}
 	return typ
@@ -186,37 +200,21 @@ func (q *cppMemberLookup) visibleRecord(record string, off uint) cppRecord {
 	return c
 }
 
-func (q *cppMemberLookup) resolveAccess(record string, a cppAccess, off uint) protocol.Location {
+func (q *cppMemberLookup) resolveAccess(record string, a cppAccess, off uint) cppMember {
 	for range 8 {
 		c := q.visibleRecord(record, off)
-		if c.node == nil || a.requireProjection && !q.hints.projected[c.u.file] {
-			return protocol.Location{}
+		if c.node == nil {
+			return cppMember{}
 		}
-		var match protocol.Location
-		all := c.publicFields(a.constant, func(id, d, decl *ts.Node, kind int) {
-			if c.u.text(id) != a.name || (kind == 2) != (a.args != nil) || decl.HasError() {
-				return
-			}
-			if a.args != nil && !c.accepts(d, decl, a) {
-				return
-			}
-			match = protocol.Location{URI: c.u.uri, Range: c.u.span(id)}
-			if kind == 2 && decl.Kind() != "function_definition" {
-				match = q.memberBody(c, id, match)
-			}
-		})
-		if all[a.name] == 1 {
-			return match
-		}
-		if all[a.name] > 0 {
-			return protocol.Location{}
+		if hit, shadow := q.chooseMember(c, a); shadow {
+			return hit
 		}
 		record = c.singleBase()
 		if record == "" {
 			break
 		}
 	}
-	return protocol.Location{}
+	return cppMember{}
 }
 
 // A using-declaration or a second base can introduce an overload not in
@@ -283,6 +281,11 @@ func (c cppRecord) accepts(d, decl *ts.Node, a cppAccess) bool {
 		types := tpl.ChildByFieldName("parameters")
 		if types == nil || types.NamedChildCount() != a.explicit.NamedChildCount() || cppChildKind(tpl, "requires_clause") {
 			return false
+		}
+		for i := uint(0); i < types.NamedChildCount(); i++ {
+			if (types.NamedChild(i).Kind() == "type_parameter_declaration") != (a.explicit.NamedChild(i).Kind() == "type_descriptor") {
+				return false
+			}
 		}
 	}
 	if params.NamedChildCount() != a.args.NamedChildCount() {

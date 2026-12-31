@@ -222,20 +222,41 @@ func (u *cppUnit) storageClass(decl *ts.Node, name string) bool {
 
 // A member can be declared in-class and defined inline later in the same
 // header. Prefer the body only when the entire declarator matches.
-func (q *cppMemberLookup) memberBody(c cppRecord, id *ts.Node, decl protocol.Location) protocol.Location {
-	name := c.u.src[id.StartByte():id.EndByte()]
-	key := q.prototypeKey(c.u, id, false)
-	if key == "" || !bytes.Contains(c.u.src, append([]byte("::"), name...)) {
+func (q *cppCompletion) memberBody(u *cppUnit, id *ts.Node, decl protocol.Location) protocol.Location {
+	name := u.src[id.StartByte():id.EndByte()]
+	key := q.prototypeKey(u, id, false)
+	if key == "" || !bytes.Contains(u.src, append([]byte("::"), name...)) {
 		return decl
 	}
 	var loc protocol.Location
-	if !q.matchingSignature(c.u, name, key, true, &loc) {
+	if !q.matchingSignature(u, name, key, true, &loc) {
 		return protocol.Location{}
 	}
 	if loc.URI != "" {
 		return loc
 	}
 	return decl
+}
+
+func (v *cppView) definitionLocation(fn *cppFunction) protocol.Location {
+	if fn.owner == "" {
+		return fn.loc
+	}
+	f := v.files[protocol.FilePath(fn.loc.URI)]
+	u := v.units[f]
+	if u == nil || !bytes.Contains(u.src, []byte("::"+fn.name)) {
+		return fn.loc
+	}
+	off, ok := protocol.Offset(string(u.src), fn.loc.Range.Start)
+	if !ok || off >= len(u.src) {
+		return protocol.Location{}
+	}
+	id := u.tree.RootNode().NamedDescendantForByteRange(uint(off), uint(off+1))
+	if id == nil || u.text(id) != fn.name {
+		return protocol.Location{}
+	}
+	q := cppCompletion{nativeLookup: v.nativeLookup, ctx: v.ctx, budget: 4096}
+	return q.memberBody(u, id, fn.loc)
 }
 
 func (q *cppCompletion) prototypeKey(u *cppUnit, id *ts.Node, body bool) string {

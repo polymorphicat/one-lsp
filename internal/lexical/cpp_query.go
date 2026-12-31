@@ -124,32 +124,22 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 	default:
 		return out, false
 	}
-	// The index exports qualified out-of-line bodies, but a class name
-	// alone cannot invoke an instance method. Require evidence of a
-	// public static declaration before returning a class-qualified target.
+	overloaded := idx.cppOverload(f, at)
 	if method == "textDocument/definition" && f.lang == "cpp" {
-		if r, ok := f.refAt(at); ok && r.target.module == included && strings.Contains(r.target.name, "::") {
-			knownClass := idx.cppClassQualifier(f, r)
-			if knownClass || len(idx.Definition(uri, at)) == 0 {
-				loc := idx.cppDirectMember(ctx, f, at, read, true)
-				if loc.URI != "" {
-					return CPPResult{Resolved: true, Locations: []protocol.Location{loc}}, true
-				}
-				if knownClass {
-					return out, true
-				}
+		if r, ok := f.refAt(at); ok && r.target.module == included {
+			if result, handled := idx.cppIncludedCall(ctx, f, r, at, read, overloaded); handled {
+				return result, true
 			}
 		}
 	}
-	overloaded := idx.cppOverload(f, at)
-	direct := func(methods bool) (CPPResult, bool) {
+	direct := func() (CPPResult, bool) {
 		if overloaded {
 			return out, true
 		}
 		if method != "textDocument/definition" || f.lang != "cpp" || !idx.CPPMember(path, at) {
 			return out, false
 		}
-		if loc := idx.cppDirectMember(ctx, f, at, read, methods); loc.URI != "" {
+		if loc := idx.cppDirectMember(ctx, f, at, read); loc.URI != "" {
 			out.Resolved = true
 			out.Locations = append(out.Locations, loc)
 		}
@@ -161,7 +151,7 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 		if r, ok := f.refAt(at); ok && method == "textDocument/definition" && r.target.module == "" && r.span == r.target.span {
 			return out, true
 		}
-		return direct(true)
+		return direct()
 	}
 	switch method {
 	case "textDocument/definition":
@@ -177,7 +167,7 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 	defer v.close()
 	s := v.scope(f)
 	if v.incomplete {
-		return direct(true)
+		return direct()
 	}
 	fn, span, hover := s.at(at)
 	if method == "textDocument/hover" && hover != "" && (fn == nil || overloaded || fn.owner != "" || fn.parameter != "") {
@@ -185,12 +175,16 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 		return out, true
 	}
 	if fn == nil || !overloaded && fn.owner == "" {
-		return direct(false)
+		return direct()
 	}
 	out.Resolved = true
 	switch method {
 	case "textDocument/definition":
-		out.Locations = append(out.Locations, fn.loc)
+		if loc := v.definitionLocation(fn); loc.URI != "" {
+			out.Locations = append(out.Locations, loc)
+		} else {
+			out.Resolved = false
+		}
 	case "textDocument/references":
 		out.Locations = v.related(fn, false, include, "")
 	case "textDocument/implementation":
@@ -202,6 +196,26 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 		return CPPResult{Locations: []protocol.Location{}}, true
 	}
 	return out, true
+}
+
+// The index exports qualified out-of-line bodies, but a class name
+// alone cannot invoke an instance method. Bare calls can instead have
+// an implicit object in an out-of-line member definition.
+func (idx *Index) cppIncludedCall(ctx context.Context, f *file, r ref, at protocol.Position, read func(string) []byte, overloaded bool) (CPPResult, bool) {
+	qualified := strings.Contains(r.target.name, "::")
+	if _, call := f.arity(r.span.Start); !qualified && (!call || overloaded) {
+		return CPPResult{}, false
+	}
+	knownClass := qualified && idx.cppClassQualifier(f, r)
+	if !knownClass {
+		if hit := idx.Definition(f.uri, at); len(hit) > 0 {
+			return CPPResult{Resolved: true, Locations: hit}, true
+		}
+	}
+	if loc := idx.cppDirectMember(ctx, f, at, read); loc.URI != "" {
+		return CPPResult{Resolved: true, Locations: []protocol.Location{loc}}, true
+	}
+	return CPPResult{Locations: []protocol.Location{}}, knownClass
 }
 
 // Only a translation unit that reaches this declaration can refer to it.
