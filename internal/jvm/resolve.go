@@ -21,7 +21,7 @@ func sourceRank(f *file, s *symbol) int {
 }
 
 func visible(f *file, s *symbol) bool {
-	return (!s.private && !s.file.gradle && !strings.HasSuffix(s.file.uri, ".sbt")) || s.file.uri == f.uri
+	return (!s.private && !s.file.gradle && s.file.build == "" && !strings.HasSuffix(s.file.uri, ".sbt")) || s.file.uri == f.uri
 }
 
 func (idx *Index) extensionFor(s *symbol, owner string) bool {
@@ -51,9 +51,9 @@ func (idx *Index) implicitOwner(f *file, r *reference) string {
 
 func (idx *Index) resolve(f *file, r *reference, depth int) []*symbol {
 	targets := idx.resolveCandidates(f, r, depth)
-	// A tied Scala overload set is useful to type checking. It cannot
+	// A tied overload set is useful to type checking. It cannot
 	// identify a declaration for navigation, references, or renaming.
-	if f.scala && len(targets) > 1 {
+	if len(targets) > 1 && (f.scala || f.groovy || slices.ContainsFunc(targets, func(s *symbol) bool { return s.file.groovy })) {
 		return nil
 	}
 	return targets
@@ -65,6 +65,9 @@ func (idx *Index) resolveCandidates(f *file, r *reference, depth int) []*symbol 
 	}
 	if r.decl != nil {
 		return []*symbol{r.decl}
+	}
+	if f.groovy && (r.groovyKind == groovyDynamic || r.groovyKind == groovyType && f.javaTypeVariable(r.span.Start, r.name)) {
+		return nil
 	}
 	if r.label {
 		// A named argument can share its spelling with the value supplied
@@ -90,6 +93,9 @@ func (idx *Index) resolveCandidates(f *file, r *reference, depth int) []*symbol 
 		}
 		// Never rebind e.g. items[0].run() to the enclosing type's run().
 		if owner == "" {
+			if f.groovy {
+				return idx.groovyQualifiedType(f, r)
+			}
 			if lib := idx.binding(f); lib != nil {
 				path := r.name
 				for parent := r.receiver; parent != nil; parent = parent.receiver {
@@ -105,7 +111,7 @@ func (idx *Index) resolveCandidates(f *file, r *reference, depth int) []*symbol 
 		if r.name == "this" {
 			return idx.lookup(f, owner, -1)
 		}
-		if s := f.local(r.name, r.span.Start); s != nil {
+		if s := f.local(r.name, r.span.Start); s != nil && r.groovyKind != groovyType {
 			return []*symbol{s}
 		}
 		if f.scala {
@@ -117,15 +123,20 @@ func (idx *Index) resolveCandidates(f *file, r *reference, depth int) []*symbol 
 			}
 		}
 	}
-	if r.qualified || owner != f.pkg {
+	if r.qualified || owner != f.pkg && !r.groovyClosure {
 		var direct []*symbol
+		if f.groovy && idx.groovyAmbiguousOwner(f, owner) {
+			return nil
+		}
 		if f.scala {
 			direct = idx.scalaLookup(f, r, owner, static)
 		} else {
 			direct = idx.member(f, owner, r.name, r.arity(), map[string]bool{})
 		}
 		if static {
-			direct = slices.DeleteFunc(direct, (*symbol).needsInstance)
+			direct = slices.DeleteFunc(direct, func(s *symbol) bool {
+				return s.needsInstance() || (f.groovy || s.file.groovy) && !s.static && (s.kind == method || s.kind == field)
+			})
 		}
 		if matches := idx.selectTargets(f, r, direct, depth); len(matches) > 0 {
 			return matches
@@ -235,6 +246,9 @@ func (s *symbol) order(args []argument) (parameterOrder, bool) {
 // Keep ties for unknown types. Resolving arguments lazily avoids recursively
 // evaluating nested calls on the common path with a single candidate.
 func (idx *Index) selectTargets(f *file, r *reference, candidates []*symbol, depth int) []*symbol {
+	if f.groovy {
+		return slices.DeleteFunc(candidates, func(s *symbol) bool { return !idx.groovyAccepts(f, r, s) })
+	}
 	candidates = slices.DeleteFunc(candidates, func(s *symbol) bool {
 		if !visible(f, s) {
 			return true

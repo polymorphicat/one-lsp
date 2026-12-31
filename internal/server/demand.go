@@ -353,7 +353,7 @@ func (q *loadQuery) diagnosticInputs(path string, at protocol.Position) {
 		q.syntax.PythonInputs(path, q.load)
 	case "c", "cpp":
 		q.imports(path)
-	case "java", "kotlin", "scala", "go":
+	case "java", "kotlin", "scala", "groovy", "go":
 		if protocol.GradleScript(path) {
 			q.load(path)
 			return
@@ -467,7 +467,7 @@ func (q *loadQuery) buildFiles(path string, at protocol.Position) bool {
 		q.expand(func(p string) bool { return filepath.Base(p) == "pom.xml" })
 	case strings.HasSuffix(path, ".gradle"), protocol.GradleScript(path), gradleCatalog(path):
 		q.expand(func(p string) bool { return strings.HasSuffix(p, ".gradle") || protocol.GradleScript(p) })
-		if protocol.GradleScript(path) && q.jvm.NeedsSources(fileURI(path), at) {
+		if !gradleCatalog(path) && q.jvm.NeedsSources(fileURI(path), at) {
 			return false
 		}
 	case strings.HasSuffix(path, ".sbt"):
@@ -531,7 +531,7 @@ func (w *workspace) prepare(q *loadQuery, method, uri, itemURI string, at protoc
 			return
 		}
 		lang := sourceLanguage(path)
-		if lang == "java" || lang == "kotlin" && !protocol.GradleScript(path) {
+		if lang == "java" || lang == "groovy" || lang == "kotlin" && !protocol.GradleScript(path) {
 			w.ensureClasspath(q, path)
 		}
 		q.diagnosticInputs(path, at)

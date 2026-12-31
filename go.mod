@@ -7,6 +7,7 @@ require (
 	deps.dev/util/semver v0.0.0-20240109040450-1e316b822bc4
 	github.com/Microsoft/go-winio v0.6.2
 	github.com/UserNobody14/tree-sitter-dart v0.0.0-20261018035034-0038280b774b
+	github.com/dekobon/tree-sitter-groovy v0.9.0
 	github.com/golang/snappy v1.0.0
 	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/microsoft/typescript-go/one-lsp-bridge v0.0.0

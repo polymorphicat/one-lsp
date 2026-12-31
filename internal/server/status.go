@@ -41,6 +41,7 @@ type indexMemory struct {
 	Config     footprint.Usage `json:"buildInputs"`
 	Build      footprint.Usage `json:"jvmBuild"`
 	CMake      footprint.Usage `json:"cmake"`
+	Groovy     footprint.Usage `json:"groovy"`
 	Scala      footprint.Usage `json:"scala"`
 	Kotlin     footprint.Usage `json:"kotlin"`
 	Java       footprint.Usage `json:"java"`
@@ -93,6 +94,7 @@ func (w *workspace) stats() serverStatus {
 		mem.Go.Bytes += footprint.Entries(w.manifest.goReady)
 	}
 	mem.Scala = w.index.ScalaUsage()
+	mem.Groovy = w.index.GroovyUsage()
 	mem.Build = w.index.BuildUsage()
 	lexicalUsage := map[string]*footprint.Usage{
 		"cmake": &mem.CMake, "typescript": &mem.TypeScript, "javascript": &mem.JavaScript, "python": &mem.Python, "c": &mem.C,
@@ -121,6 +123,8 @@ func (w *workspace) stats() serverStatus {
 			mem.Go.Bytes += bytes
 		case lang == "maven" || lang == "gradle":
 			mem.Build.Bytes += bytes
+		case lang == "groovy":
+			mem.Groovy.Bytes += bytes
 		case lang == "scala":
 			mem.Scala.Bytes += bytes
 		case strings.HasSuffix(uri, ".java"):

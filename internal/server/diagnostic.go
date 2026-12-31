@@ -31,7 +31,7 @@ func diagnosticReport(uri, prev string, version *int, m *manifest, g *golang.Ind
 		check, items = g.Diagnostics(uri)
 	case m.files[path] == protocol.Failed:
 		check.Reason = "readFailed"
-	case jvm.BuildLanguage(path) != "":
+	case jvm.BuildLanguage(path) == "maven":
 		check.Reason = "unsupportedLanguage"
 	case language(path) == "lexical":
 		check = protocol.Check{State: "syntaxOnly"}

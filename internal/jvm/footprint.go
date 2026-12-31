@@ -11,6 +11,8 @@ func (idx *Index) Usage() (kotlin, java, gradle footprint.Usage) {
 
 func (idx *Index) BuildUsage() footprint.Usage { return idx.buildUsage }
 
+func (idx *Index) GroovyUsage() footprint.Usage { return idx.groovyUsage }
+
 func (idx *Index) ScalaUsage() footprint.Usage { return idx.scalaUsage }
 
 func (idx *Index) sourceUsage(f *file) *footprint.Usage {
@@ -19,6 +21,9 @@ func (idx *Index) sourceUsage(f *file) *footprint.Usage {
 	}
 	if f.gradle {
 		return &idx.gradleUsage
+	}
+	if f.groovy {
+		return &idx.groovyUsage
 	}
 	if f.scala {
 		return &idx.scalaUsage

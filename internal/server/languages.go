@@ -25,6 +25,9 @@ func sourceLanguage(path string) string {
 	if kind := jvm.BuildLanguage(path); kind != "" {
 		return kind
 	}
+	if jvm.GroovySource(path) {
+		return "groovy"
+	}
 	return lexical.Language(path)
 }
 
@@ -32,7 +35,7 @@ func sourceLanguage(path string) string {
 func language(path string) string {
 	id := sourceLanguage(path)
 	switch id {
-	case "maven", "gradle", "java", "kotlin", "scala":
+	case "maven", "gradle", "java", "kotlin", "scala", "groovy":
 		return "jvm"
 	}
 	if id != "" && id != "go" {
@@ -54,7 +57,7 @@ func (w *workspace) enabled(language string) bool {
 }
 
 func (w *workspace) jvmEnabled() bool {
-	return w.enabled("java") || w.enabled("kotlin") || w.enabled("scala")
+	return w.enabled("java") || w.enabled("kotlin") || w.enabled("scala") || w.enabled("groovy")
 }
 
 func (w *workspace) accepts(path string) bool {
@@ -67,7 +70,7 @@ func (w *workspace) accepts(path string) bool {
 		}
 		return w.enabled(id) || (filepath.Ext(path) == ".h" && w.enabled("cpp"))
 	}
-	return gradleCatalog(path) && w.enabled("kotlin")
+	return gradleCatalog(path) && (w.enabled("kotlin") || w.enabled("groovy"))
 }
 
 func dartConfig(path string) bool {
@@ -126,7 +129,7 @@ func tsConfig(path string) bool {
 
 func typedSource(path string) bool {
 	switch sourceLanguage(path) {
-	case "go", "typescript", "javascript", "kotlin", "java", "scala", "c", "cpp", "csharp", "python", "php", "dart":
+	case "go", "typescript", "javascript", "kotlin", "java", "scala", "groovy", "c", "cpp", "csharp", "python", "php", "dart":
 		return true
 	}
 	return tsConfig(path) || dartConfig(path) || filepath.Base(path) == compileCommands

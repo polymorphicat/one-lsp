@@ -99,6 +99,9 @@ func (f *file) encode(e *indexcache.Encoder) {
 		e.Bool(s.private)
 		e.Bool(s.jvmField)
 		e.Bool(s.static)
+		if f.groovy {
+			e.Bool(s.scriptLocal)
+		}
 		if !f.kotlin && !f.scala && s.kind == class {
 			e.Bool(s.final)
 		}
@@ -127,7 +130,7 @@ func (f *file) encode(e *indexcache.Encoder) {
 		if f.kotlin && (s.isType() || s.callable()) {
 			e.Strings(f.kotlinTypeParams[s])
 		}
-		if !f.kotlin && (s.isType() || s.kind == method || f.scala && s.callable()) {
+		if !f.kotlin && (s.isType() || s.kind == method || (f.scala || f.groovy) && s.callable()) {
 			g := f.generics[s]
 			e.Strings(g.params)
 			e.Count(len(g.bases))
@@ -177,6 +180,11 @@ func (f *file) encode(e *indexcache.Encoder) {
 		e.Int(symbols[r.decl])
 		e.Text(r.implicit)
 		e.Bool(r.qualified)
+		if f.groovy {
+			e.Int(int(r.groovyKind))
+			e.Bool(r.groovyClosure)
+			e.Bool(r.groovyStatic)
+		}
 		if (f.kotlin || f.scala) && r.receiver != nil {
 			e.Bool(r.label)
 		}
@@ -267,6 +275,9 @@ func (f *file) decode(d *indexcache.Decoder) {
 		s.private = d.Bool()
 		s.jvmField = d.Bool()
 		s.static = d.Bool()
+		if f.groovy {
+			s.scriptLocal = d.Bool()
+		}
 		if !f.kotlin && !f.scala && s.kind == class {
 			s.final = d.Bool()
 		}
@@ -314,7 +325,7 @@ func (f *file) decode(d *indexcache.Decoder) {
 				f.setKotlinTypeParameters(s, names)
 			}
 		}
-		if !f.kotlin && (s.isType() || s.kind == method || f.scala && s.callable()) {
+		if !f.kotlin && (s.isType() || s.kind == method || (f.scala || f.groovy) && s.callable()) {
 			g := generics{params: d.Strings()}
 			n := d.Count(1)
 			if n > len(s.bases) || n > 64 || len(g.params) > 128 {
@@ -395,6 +406,16 @@ func (f *file) decode(d *indexcache.Decoder) {
 		}
 		r.implicit = d.Text()
 		r.qualified = d.Bool()
+		if f.groovy {
+			kind := d.Int()
+			if kind < 0 || kind > int(groovyDynamic) {
+				d.Reject()
+				return
+			}
+			r.groovyKind = groovyReferenceKind(kind)
+			r.groovyClosure = d.Bool()
+			r.groovyStatic = d.Bool()
+		}
 		if (f.kotlin || f.scala) && r.receiver != nil {
 			r.label = d.Bool()
 		}

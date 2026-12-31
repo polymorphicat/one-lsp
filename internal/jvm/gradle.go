@@ -107,8 +107,8 @@ func (idx *Index) RemoveCatalog(uri string) {
 
 func (b *builder) gradleNode(n *node) {
 	switch n.Kind() {
-	case "navigation_expression":
-		if parent := n.Parent(); parent != nil && parent.Kind() == "navigation_expression" {
+	case "navigation_expression", "field_access":
+		if parent := n.Parent(); parent != nil && parent.Kind() == n.Kind() {
 			return
 		}
 		raw := b.text(n)
@@ -117,7 +117,7 @@ func (b *builder) gradleNode(n *node) {
 		}
 		key := strings.TrimSuffix(raw, ".get")
 		span := b.span(n)
-		// A Kotlin variable, parameter or explicit import can shadow Gradle's
+		// A variable, parameter or explicit import can shadow Gradle's
 		// generated accessor, including inside a single function or lambda.
 		if b.imports["libs"] != "" || b.local("libs", span.Start) != nil {
 			return
@@ -217,11 +217,16 @@ func (idx *Index) scriptDefinition(f *file, r scriptRef) scriptTarget {
 			}
 		}
 	case "taskDecl", "task":
+		var hit scriptTarget
 		for _, decl := range f.scriptRefs {
 			if decl.kind == "taskDecl" && decl.name == r.name {
-				return scriptTarget{Location{URI: f.uri, Range: decl.span}, "Gradle task " + r.name}
+				if hit.loc.URI != "" {
+					return scriptTarget{}
+				}
+				hit = scriptTarget{Location{URI: f.uri, Range: decl.span}, "Gradle task " + r.name}
 			}
 		}
+		return hit
 	case "module", "build", "apply", "rootApply", "projectDecl", "property", "propertyDecl", "pomModule":
 		return idx.buildTarget(f, r)
 	}

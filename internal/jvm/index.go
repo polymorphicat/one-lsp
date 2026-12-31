@@ -26,6 +26,7 @@ func (idx *Index) Attach(src DiskFile)          { idx.install(src.f) }
 type Index struct {
 	lastRefs                                        *referenceCandidates
 	needed                                          map[string]bool
+	groovyUsage                                     footprint.Usage
 	buildUsage                                      footprint.Usage
 	bindings                                        map[string]*library
 	catalogs                                        map[string]*versionCatalog
@@ -119,15 +120,15 @@ func prefixed(name, prefix string) bool {
 // facades do not create duplicate document/workspace symbols.
 func (s *symbol) bindings(add func(string, string)) {
 	add(s.owner, s.name)
-	if s.file.kotlin {
+	if s.file.kotlin || s.file.groovy && s.kind == field {
 		jvmOwner := s.owner
-		if s.owner == s.file.pkg && !s.isType() {
+		if s.file.kotlin && s.owner == s.file.pkg && !s.isType() {
 			jvmOwner = join(s.owner, s.file.facade)
 			add(jvmOwner, s.name)
 		}
 		if s.kind == field && !s.jvmField {
 			suffix := firstCase(s.name, true)
-			if prefixed(s.name, "is") {
+			if s.file.kotlin && prefixed(s.name, "is") {
 				suffix = s.name[2:]
 			} else {
 				add(jvmOwner, "get"+suffix)
@@ -141,7 +142,8 @@ func (s *symbol) bindings(add func(string, string)) {
 	}
 }
 
-func accepts(s *symbol, name string, args int, kotlin bool) bool {
+func accepts(s *symbol, name string, args int, f *file) bool {
+	kotlin := f.kotlin
 	if s.private && s.file.kotlin != kotlin {
 		return false
 	}
@@ -149,7 +151,7 @@ func accepts(s *symbol, name string, args int, kotlin bool) bool {
 		return true
 	}
 	if name != s.name {
-		if s.file.kotlin {
+		if s.file.kotlin || s.file.groovy && s.kind == field {
 			if kotlin {
 				return false
 			}
@@ -158,9 +160,12 @@ func accepts(s *symbol, name string, args int, kotlin bool) bool {
 			}
 			return args < 1
 		}
-		return kotlin && args < 0
+		return (kotlin || f.groovy) && args < 0
 	}
-	if !kotlin && s.file.kotlin && s.kind == field {
+	if !kotlin && !f.groovy && s.file.groovy && s.kind == field && !s.jvmField {
+		return false
+	}
+	if !kotlin && !f.groovy && s.file.kotlin && s.kind == field {
 		return s.jvmField || prefixed(s.name, "is")
 	}
 
@@ -234,7 +239,7 @@ func (idx *Index) lookup(f *file, path string, args int) []*symbol {
 	}
 	var out []*symbol
 	for _, s := range list {
-		if accessible(f, owner, s) && accepts(s, name, args, f.kotlin) {
+		if accessible(f, owner, s) && accepts(s, name, args, f) {
 			out = append(out, s)
 		}
 	}
@@ -321,6 +326,9 @@ func (f *file) local(name string, p Position) *symbol {
 	for i := len(f.symbols) - 1; i >= 0; i-- {
 		s := f.symbols[i]
 		if s.local && s.name == name && s.scope.Contains(p) && compare(s.selection.Start, p) <= 0 {
+			if s.scriptLocal && !f.insideScript(p) {
+				continue
+			}
 			return s
 		}
 	}
@@ -351,6 +359,9 @@ func (idx *Index) receiverInfo(f *file, r *reference, depth int) (string, bool) 
 		}
 	}
 	if r.name == "<string>" {
+		if f.groovy {
+			return "java.lang.String", false
+		}
 		return "kotlin.String", false
 	}
 	if f.gradle && f.testProviderGet(r) {
@@ -362,10 +373,10 @@ func (idx *Index) receiverInfo(f *file, r *reference, depth int) (string, bool) 
 		if f.scala && r.arity() >= 0 {
 			return idx.scalaApplyResult(f, owner, object, r, depth), false
 		}
-		return owner, object
+		return owner, object || r.groovyStatic
 	}
 	if r.name == "super" {
-		if bases := idx.bases(f, r.owner); len(bases) > 0 {
+		if bases := idx.bases(f, r.owner); len(bases) > 0 && (!f.groovy || len(bases) == 1) {
 			return bases[0], false
 		}
 		return "", false
@@ -421,6 +432,9 @@ func (idx *Index) receiverInfo(f *file, r *reference, depth int) (string, bool) 
 			}
 			return typ, false
 		}
+		if s.file.groovy && s.typ != "" && s.file.javaTypeVariable(s.selection.Start, s.typ) {
+			return "", false
+		}
 		if result := idx.typePath(s.file, s.typ, f.kotlin); result != "" {
 			return result, false
 		}
@@ -433,6 +447,10 @@ func (idx *Index) receiverInfo(f *file, r *reference, depth int) (string, bool) 
 		if result := idx.kotlinBuiltinResult(f, r, depth); result != "" {
 			return result, false
 		}
+	}
+	if f.groovy {
+		// An unresolved expression is not evidence for a static receiver.
+		return "", false
 	}
 	if !f.kotlin && !f.scala && r.receiver != nil && r.arity() >= 0 {
 		if result := idx.javaUtilResult(f, r, depth); result != "" {

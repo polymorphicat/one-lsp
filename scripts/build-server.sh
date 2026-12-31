@@ -34,6 +34,7 @@ go build "${rust_flags[@]}" -trimpath -buildvcs=false -o "$out/$binary" ./cmd/on
       printf '\n%s %s\nhttps://pkg.go.dev/%s@%s\n' "$module" "$version" "$module" "$version"
       license="$dir/LICENSE"
       if [ ! -f "$license" ]; then license="$dir/LICENSE.md"; fi
+      if [ ! -f "$license" ]; then license="$dir/LICENSE-MIT"; fi
       cat "$license"
       if [ -f "$dir/NOTICE" ]; then cat "$dir/NOTICE"; fi
       if [ -f "$dir/NOTICE.txt" ]; then cat "$dir/NOTICE.txt"; fi

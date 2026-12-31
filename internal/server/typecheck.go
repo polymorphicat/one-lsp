@@ -113,7 +113,7 @@ func (s *typeView) diagnostics(uri string) (protocol.Check, []protocol.Diagnosti
 			return protocol.Check{State: "syntaxOnly"}, s.syntax.Problems(uri), true
 		}
 		return protocol.Check{State: "incomplete", Engine: "one-lsp-cpp", Reason: "nativeLiteralArguments"}, append(items, s.syntax.Problems(uri)...), true
-	case "java", "kotlin", "scala":
+	case "java", "kotlin", "scala", "groovy":
 		if protocol.GradleScript(path) || s.index.Partial(uri) {
 			return protocol.Check{}, nil, false
 		}

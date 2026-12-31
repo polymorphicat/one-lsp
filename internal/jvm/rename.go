@@ -17,7 +17,7 @@ var (
 )
 
 func (idx *Index) editable(f *file) bool {
-	return f != nil && f.archive == "" && f.build == "" && !f.partial && idx.files[f.uri] == f && protocol.FilePath(f.uri) != ""
+	return f != nil && f.archive == "" && f.build != "maven" && !f.partial && idx.files[f.uri] == f && protocol.FilePath(f.uri) != ""
 }
 
 // RenameSites uses the same declaration identities as navigation. A reference
@@ -122,7 +122,11 @@ func (idx *Index) checkRename(s *symbol, newName string) error {
 		}
 		return nil
 	}
-	// Java type renames can require file moves and constructor edits.
+	// Groovy properties have generated accessors and map-style construction.
+	if s.file.groovy && s.kind == field && !s.jvmField {
+		return errRenameUnsafe
+	}
+	// Java and Groovy type renames can require file moves and constructor edits.
 	if s.isType() && !s.file.kotlin && !s.file.scala {
 		return errRenameUnsafe
 	}

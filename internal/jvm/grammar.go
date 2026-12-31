@@ -30,6 +30,7 @@ func grammarTable(extension string) func() *grammarInfo {
 var (
 	javaInfo   = grammarTable(".java")
 	kotlinInfo = grammarTable(".kt")
+	groovyInfo = grammarTable(".groovy")
 	scalaInfo  = grammarTable(".scala")
 )
 
@@ -37,6 +38,8 @@ func (f *file) grammar() *grammarInfo {
 	switch {
 	case f.kotlin:
 		return kotlinInfo()
+	case f.groovy:
+		return groovyInfo()
 	case f.scala:
 		return scalaInfo()
 	default:

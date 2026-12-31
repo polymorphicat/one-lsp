@@ -357,6 +357,10 @@ func (p *typePass) callTypes(n *node) {
 }
 
 func (p *typePass) check(n *node) {
+	if p.groovy {
+		p.groovyCheck(n)
+		return
+	}
 	var expected string
 	var value, id *node
 	code := "assignment"
