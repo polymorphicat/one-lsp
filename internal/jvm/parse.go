@@ -231,6 +231,9 @@ func (b *builder) declare(n, id *node, owner string, kind int, scope *node) *sym
 			s.final = childToken(mods, "final")
 		}
 	}
+	if !b.kotlin && !b.scala && (kind == field || kind == variable) {
+		s.mutable = b.kind(n) != "constant_declaration" && (mods == nil || !childToken(mods, "final"))
+	}
 	if kind == field && b.kind(n) == "constant_declaration" {
 		s.static = true // Java interface constant
 	}
@@ -366,6 +369,25 @@ func (b *builder) declaredType(n *node) string {
 	return name
 }
 
+// Java allows array brackets after a declarator, including a method's
+// parameter list. A declaration can mix scalar and array variables.
+func (b *builder) javaDimensions(declarator *node) string {
+	if b.kotlin || b.scala {
+		return ""
+	}
+	dims := b.field(declarator, "dimensions")
+	if dims == nil {
+		return ""
+	}
+	count := 0
+	for i := uint(0); i < dims.ChildCount(); i++ {
+		if b.kind(dims.Child(i)) == "[" {
+			count++
+		}
+	}
+	return strings.Repeat("[]", count)
+}
+
 // functionInfo records the callable arity and explicit return type. An
 // expression body can supply an inferred result after its children are indexed.
 func (b *builder) functionInfo(n *node, s *symbol) *node {
@@ -388,7 +410,7 @@ func (b *builder) functionInfo(n *node, s *symbol) *node {
 						optional: next != nil && b.kind(next) == "=",
 					})
 				}
-				s.params = append(s.params, b.declaredType(typ))
+				s.params = append(s.params, b.declaredType(typ)+b.javaDimensions(param))
 			}
 		}
 		s.minArgs = s.maxArgs
@@ -420,6 +442,7 @@ func (b *builder) functionInfo(n *node, s *symbol) *node {
 		}
 	} else {
 		s.setType(b.text(b.field(n, "type")))
+		s.typ += b.javaDimensions(n)
 	}
 	if s.typ == "" || s.typeArgs != "" {
 		return nil
@@ -582,6 +605,7 @@ func (b *builder) walk(n, parent *node, parentKind, owner string, scope *node) {
 		}
 		if s := b.declare(decl, b.field(n, "name"), owner, kind, scope); s != nil {
 			s.setType(b.text(b.field(decl, "type")))
+			s.typ += b.javaDimensions(n)
 			if s.typ == "var" {
 				s.typ = ""
 				inferred = s
