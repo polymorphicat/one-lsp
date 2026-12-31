@@ -163,3 +163,29 @@ func (idx *Index) PrepareFunctionCallers(target, name string, loadDir, loadImpor
 		}
 	}
 }
+
+// ReferenceName returns the spelling required at a physical use of the
+// resolved Go object. Generated and unresolved names require a full search.
+func (idx *Index) ReferenceName(uri string, at protocol.Position) string {
+	b := idx.at(uri, at)
+	if b == nil || b.obj == nil || !b.obj.Pos().IsValid() {
+		return ""
+	}
+	return b.obj.Name()
+}
+
+// ReferencePackages includes already-loaded sources, in particular changed
+// overlays. A filter hit alone never proves that two names denote the same
+// object. The value tells the loader whether the test variant is needed.
+func (idx *Index) ReferencePackages(name string) map[string]bool {
+	dirs := make(map[string]bool)
+	h := identifierHash(name)
+	for path, src := range idx.files {
+		if !src.mayContain(h) {
+			continue
+		}
+		dir := filepath.Dir(path)
+		dirs[dir] = dirs[dir] || src.variant != production
+	}
+	return dirs
+}

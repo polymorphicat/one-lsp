@@ -27,6 +27,19 @@ func relative(dir, path string) string {
 	return filepath.Join(dir, path)
 }
 func (idx *Index) module(dir string) string {
+	// Visit ancestors before unrelated modules. Windows retains the
+	// volume-aware, case-insensitive filepath.Rel check below.
+	if filepath.Separator == '/' && filepath.IsAbs(dir) {
+		for d := filepath.Clean(dir); ; {
+			if idx.mods[d] != nil {
+				return d
+			}
+			if d == "/" {
+				return ""
+			}
+			d = d[:max(1, strings.LastIndexByte(d, '/'))]
+		}
+	}
 	var best string
 	for path := range idx.mods {
 		if len(path) > len(best) && under(path, dir) {

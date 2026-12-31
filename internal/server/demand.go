@@ -36,6 +36,7 @@ type manifest struct {
 	jvmNames       map[string][]string
 	loaded, failed int
 	prepared       map[string]bool
+	goReady        map[string]bool
 	lastSearch     *callerSearch
 	symbolHints    map[string]*symbolHint
 	symbolScans    map[symbolScan]bool
@@ -76,6 +77,9 @@ func (m *manifest) discover(path string) {
 		return
 	}
 	m.dropSymbolHint(path)
+	if language(path) == "go" {
+		m.resetGoGraph()
+	}
 	m.symbolScans = nil
 	// A watcher can change a still-unparsed file without changing its state.
 	m.lastSearch = nil
@@ -105,6 +109,11 @@ func (m *manifest) mark(path string, state protocol.ParseState) {
 		return
 	}
 	m.dropSymbolHint(path)
+	// A first load of an already discovered file cannot change a completed
+	// import traversal. New files, edits, removals and failures can.
+	if language(path) == "go" && (m.files[path] != "" || state == "" || state == protocol.Failed) {
+		m.resetGoGraph()
+	}
 	if !m.known(path) {
 		m.discover(path)
 	} else if state == "" || state == protocol.Failed {
@@ -313,18 +322,7 @@ func (q *loadQuery) goImports(path string) {
 }
 
 func (q *loadQuery) goImportDir(root string, includeTests bool) {
-	q.walk(root, func(dir string) []string {
-		tests := dir == root && includeTests
-		q.loadGoDir(dir, tests)
-		return q.goIndex.LocalImports(dir, tests, func(dir string) bool {
-			for _, f := range q.dirs[dir] {
-				if language(f) == "go" {
-					return true
-				}
-			}
-			return false
-		})
-	})
+	q.goImportSet(map[string]bool{root: includeTests})
 }
 
 // Both session types load the same diagnostic inputs. Only the workspace
@@ -587,7 +585,7 @@ func (w *workspace) prepareCallers(q *loadQuery, method, path string, at protoco
 		w.prepareRPC(q)
 		return
 	}
-	if lang == "go" && method == "textDocument/references" && w.accepts(path) && q.goFunction(path, at, true) {
+	if lang == "go" && method == "textDocument/references" && w.accepts(path) && (q.goFunction(path, at, true) || q.goReferences(path, at)) {
 		return
 	}
 	if lang != "go" {

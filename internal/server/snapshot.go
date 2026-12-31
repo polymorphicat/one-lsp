@@ -102,6 +102,7 @@ func (s *snapshot) update(rel string, data []byte) error {
 		} else if filepath.Base(rel) == "Cargo.toml" {
 			s.syntax.Cargo(filePath(uri), data)
 		} else {
+			s.manifest.resetGoGraph()
 			s.goIndex.Config(filePath(uri), data)
 		}
 		return nil

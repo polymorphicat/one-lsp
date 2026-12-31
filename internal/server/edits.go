@@ -38,7 +38,7 @@ func (s *session) configureGo(build golang.BuildOptions) (any, *rpcError) {
 	if err := s.goIndex.Reconfigure(build); err != nil {
 		return nil, &rpcError{-32602, err.Error()}
 	}
-	s.manifest.prepared = nil
+	s.manifest.resetGoGraph()
 	for path, state := range s.manifest.files {
 		if language(path) != "go" || state == "" {
 			continue

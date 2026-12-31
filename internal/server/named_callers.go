@@ -117,7 +117,7 @@ func (q *loadQuery) pythonCandidates(related func(string) bool, target, name str
 	q.rememberSymbolScan(key)
 }
 
-// Adjacent ASCII identifier characters rule out a distinct Python name.
+// Adjacent ASCII identifier characters rule out a distinct Go or Python name.
 // Leave Unicode and malformed boundaries to the parser. Do not discard
 // occurrences in quotes, comments or f-string expressions here.
 func containsIdentifier(src, word []byte) bool {
