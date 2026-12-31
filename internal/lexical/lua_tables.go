@@ -1,0 +1,267 @@
+package lexical
+
+import (
+	"path/filepath"
+	"strings"
+
+	ts "github.com/tree-sitter/go-tree-sitter"
+)
+
+// Resolve only manifest entries. No package searcher, bytecode, user code or
+// filesystem lookup runs when a buffer opens.
+func luaPath(root, dir, spec string, known func(string) bool) string {
+	if strings.ContainsAny(spec, "\\:\x00") {
+		return ""
+	}
+	spec = strings.TrimSuffix(spec, ".lua")
+	if spec == "" || spec == "." || spec == ".." {
+		return ""
+	}
+	bases := []string{root, filepath.Join(root, "lua"), filepath.Join(root, "src"), filepath.Join(root, "lib"), dir}
+	if strings.HasPrefix(spec, "./") || strings.HasPrefix(spec, "../") {
+		bases = []string{dir}
+	} else if !strings.Contains(spec, "/") {
+		if strings.HasPrefix(spec, ".") || strings.Contains(spec, "..") {
+			return ""
+		}
+		spec = strings.ReplaceAll(spec, ".", "/")
+	}
+	for _, base := range bases {
+		path := filepath.Join(base, filepath.FromSlash(spec))
+		if known(path + ".lua") {
+			return path + ".lua"
+		}
+		if init := filepath.Join(path, "init.lua"); known(init) {
+			return init
+		}
+	}
+	return ""
+}
+
+func (l *luaPass) selector(n *ts.Node, s *scope) (*luaValue, *ts.Node) {
+	obj := l.visit(n.ChildByFieldName("table"), s)
+	field := n.ChildByFieldName("field")
+	switch n.Kind() {
+	case "method_index_expression":
+		field = n.ChildByFieldName("method")
+	case "bracket_index_expression":
+		l.visit(field, s)
+		field = luaString(field)
+	}
+	return obj, field
+}
+
+func (l *luaPass) member(obj *luaValue, id *ts.Node) *luaValue {
+	if obj == nil || id == nil || id.IsMissing() {
+		return nil
+	}
+	l.offer(id, obj.table, obj.link)
+	key := l.text(id)
+	if obj.table != nil {
+		if to, ok := obj.table.lookup(key); ok {
+			l.reference(id, to)
+			return l.values[to.span]
+		}
+		// A function can call a method assigned later to the same table.
+		l.use(id, obj.table, key, "")
+		return nil
+	}
+	if obj.link.module == "" || !luaMemberName(key) || len(obj.link.name)+len(key) > 1024 {
+		return nil
+	}
+	link := obj.link
+	link.name = luaJoin(link.name, key)
+	l.reference(id, link)
+	if link.module == qualified {
+		if to, ok := l.exports[luaGlobal+link.name]; ok && to.module == "" {
+			if value := l.values[to.span]; value != nil {
+				return value
+			}
+		}
+	}
+	return &luaValue{link: link}
+}
+
+func (l *luaPass) table(n *ts.Node, s *scope) *luaValue {
+	obj := &luaValue{kind: "table", table: &scope{}}
+	for i, count := uint(0), n.NamedChildCount(); i < count; i++ {
+		field := n.NamedChild(i)
+		if field.Kind() != "field" {
+			continue
+		}
+		name := field.ChildByFieldName("name")
+		if field.Child(0) != nil && field.Child(0).Kind() == "[" {
+			l.visit(name, s)
+			name = luaString(name)
+		}
+		value := l.visit(field.ChildByFieldName("value"), s)
+		l.setField(obj, name, value)
+	}
+	return obj
+}
+
+func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
+	if id == nil || obj == nil || id.IsMissing() {
+		return
+	}
+	if obj.table != nil {
+		if prior, ok := obj.table.names[l.text(id)]; ok {
+			l.reference(id, prior)
+			l.values[prior.span] = v
+			return
+		}
+		kind := 8
+		if v != nil && v.kind == "function" {
+			kind = 6
+		}
+		l.local(obj.table, id, v, kind)
+		if obj.global != "" && luaMemberName(l.text(id)) {
+			l.public(luaJoin(obj.global, l.text(id)), id)
+		}
+		return
+	}
+	if obj.link.module == qualified && luaMemberName(l.text(id)) {
+		key := luaJoin(obj.link.name, l.text(id))
+		l.reference(id, binding{span: l.span(id)})
+		l.values[l.span(id)] = v
+		l.public(key, id)
+	} else if obj.link.module != "" {
+		l.member(obj, id)
+	}
+}
+
+func (l *luaPass) metatable(first, second *luaValue) *luaValue {
+	if second == nil || second.table == nil {
+		return first
+	}
+	target, ok := second.table.lookup("__index")
+	if !ok {
+		return first
+	}
+	index := l.values[target.span]
+	if index == nil || index.table == nil {
+		return first
+	}
+	if first == nil || first.table == nil {
+		return &luaValue{kind: "table", table: &scope{parent: index.table}}
+	}
+	// A separate view avoids introducing cycles in the lexical parent chain.
+	return &luaValue{kind: "table", table: &scope{names: first.table.names, parent: index.table}}
+}
+
+func luaMemberName(key string) bool {
+	return key != "" && !strings.ContainsAny(key, ".()\x00")
+}
+
+func luaJoin(prefix, part string) string {
+	if prefix == "" {
+		return part
+	}
+	if part == "" {
+		return prefix
+	}
+	return prefix + "." + part
+}
+
+const (
+	luaGlobal  = "\x00lua-global."
+	luaForward = "\x00lua-forward."
+)
+
+func (l *luaPass) public(key string, id *ts.Node) {
+	to := binding{span: l.span(id)}
+	if previous, ok := l.exports[luaGlobal+key]; ok && previous != to {
+		to = binding{module: ambiguous}
+	}
+	l.exports[luaGlobal+key] = to
+}
+
+// LDoc @function records a public name, including names exposed by a
+// factory under a global table. Require an exact leaf and adjacent comments.
+func (l *luaPass) documented(n, id *ts.Node) {
+	row := n.StartPosition().Row
+	for c := n.PrevNamedSibling(); c != nil && c.Kind() == "comment" && c.EndPosition().Row+1 >= row; c = c.PrevNamedSibling() {
+		row = c.StartPosition().Row
+		line := strings.TrimSpace(strings.TrimLeft(l.text(c), "-"))
+		name, ok := strings.CutPrefix(line, "@function ")
+		if !ok {
+			continue
+		}
+		name, _, _ = strings.Cut(strings.TrimSpace(name), "(")
+		name = strings.ReplaceAll(strings.TrimSpace(name), ":", ".")
+		if strings.HasSuffix(name, "."+l.text(id)) && !strings.ContainsAny(name, " \t\n") {
+			l.public(name, id)
+		}
+		return
+	}
+}
+
+// A returned table describes the module. Track nested tables and static
+// factory results without retaining scopes or references to other files.
+func (l *luaPass) export(v *luaValue) {
+	active := map[*luaValue]bool{}
+	budget := 4096
+	var add func(*luaValue, string, int)
+	add = func(value *luaValue, prefix string, depth int) {
+		if value == nil || depth > 12 || budget < 0 || len(prefix) > 1024 || active[value] {
+			return
+		}
+		active[value] = true
+		defer delete(active, value)
+		if value.link.module != "" && value.link.module != qualified {
+			l.exports[luaForward+prefix] = value.link
+		}
+		if value.result != nil {
+			add(value.result, prefix+"()", depth+1)
+		}
+		for st := value.table; st != nil; st = st.parent {
+			for key, to := range st.names {
+				if !luaMemberName(key) {
+					continue
+				}
+				name := luaJoin(prefix, key)
+				if _, exists := l.exports[name]; exists {
+					continue
+				}
+				budget--
+				if budget < 0 {
+					return
+				}
+				l.exports[name] = to
+				add(l.values[to.span], name, depth+1)
+			}
+		}
+	}
+	add(v, "", 0)
+	// Never publish a random subset of a pathological graph.
+	if budget < 0 {
+		clear(l.exports)
+	}
+}
+
+// Preserve an unresolved path through a re-export, e.g. return require("api").
+func luaExport(dep *file, key string) (binding, bool) {
+	if hit, ok := dep.exports[key]; ok {
+		return hit, true
+	}
+	return luaForwarded(dep, key)
+}
+
+func luaForwarded(dep *file, key string) (binding, bool) {
+	for prefix := key; ; {
+		if origin, ok := dep.exports[luaForward+prefix]; ok {
+			tail := strings.TrimPrefix(key[len(prefix):], ".")
+			if strings.HasPrefix(tail, "()") {
+				origin.name += tail
+			} else {
+				origin.name = luaJoin(origin.name, tail)
+			}
+			return origin, true
+		}
+		if prefix == "" {
+			break
+		}
+		prefix = prefix[:max(0, strings.LastIndexAny(prefix, ".("))]
+	}
+	return binding{}, false
+}

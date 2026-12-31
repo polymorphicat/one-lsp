@@ -106,7 +106,7 @@ func Call(src []byte, grammar *ts.Language, p protocol.Position) (protocol.Posit
 						}
 					}
 					return
-				case "member_expression", "member_access_expression", "field_expression", "qualified_identifier", "navigation_expression", "attribute":
+				case "dot_index_expression", "method_index_expression", "member_expression", "member_access_expression", "field_expression", "qualified_identifier", "navigation_expression", "attribute":
 					if id.NamedChildCount() == 0 {
 						return
 					}
@@ -130,6 +130,11 @@ func SignatureAt(src []byte, grammar *ts.Language, p protocol.Position) *Signatu
 	}
 	var sig *Signature
 	AtNode(src, grammar, off, func(n *ts.Node) {
+		if n.Kind() == "identifier" && int(n.StartByte()) == off {
+			if sig = luaSignature(src, n); sig != nil {
+				return
+			}
+		}
 		for ; n != nil; n = n.Parent() {
 			var id *ts.Node
 			switch n.Kind() {

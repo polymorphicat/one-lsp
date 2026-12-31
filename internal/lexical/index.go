@@ -50,12 +50,10 @@ func (idx *Index) Remove(uri string) {
 		u.Files--
 		u.Bytes -= f.bytes
 		idx.usage[f.lang] = u
-		if NeedsNamespace(path) {
-			for key := range f.exports {
-				idx.qualified[key] = slices.DeleteFunc(idx.qualified[key], func(candidate *file) bool { return candidate == f })
-				if len(idx.qualified[key]) == 0 {
-					delete(idx.qualified, key)
-				}
+		for key := range f.namespaceKeys() {
+			idx.qualified[key] = slices.DeleteFunc(idx.qualified[key], func(candidate *file) bool { return candidate == f })
+			if len(idx.qualified[key]) == 0 {
+				delete(idx.qualified, key)
 			}
 		}
 		delete(idx.files, path)
@@ -96,8 +94,8 @@ func (idx *Index) install(uri string, f *file) {
 		f.bytes += uint64(len(e.name) + len(e.value))
 	}
 	f.bytes += footprint.Slice(f.refs) + footprint.Slice(f.outline)
-	if NeedsNamespace(path) {
-		f.bytes += uint64(len(f.exports)) * (footprint.Size[*file]() + footprint.Size[[]*file]() + footprint.Size[string]())
+	for range f.namespaceKeys() {
+		f.bytes += footprint.Size[*file]() + footprint.Size[[]*file]() + footprint.Size[string]()
 	}
 	for _, sym := range f.outline {
 		f.bytes += uint64(len(sym.name))
@@ -131,10 +129,8 @@ func (idx *Index) Attach(src DiskFile) {
 	u.Files++
 	u.Bytes += f.bytes
 	idx.usage[f.lang] = u
-	if f.lang == "csharp" || f.lang == "php" {
-		for key := range f.exports {
-			idx.qualified[key] = append(idx.qualified[key], f)
-		}
+	for key := range f.namespaceKeys() {
+		idx.qualified[key] = append(idx.qualified[key], f)
 	}
 }
 
@@ -201,6 +197,7 @@ type file struct {
 	outline        []symbol
 }
 type builder struct {
+	luaQuery    *luaCompletion
 	phpQuery    *phpRequest
 	pyCursor    *protocol.Position
 	pyReturn    pyHint
@@ -263,6 +260,9 @@ func (idx *Index) scanTreeAt(path string, src []byte, cursor *protocol.Position)
 	defer tree.Close()
 	f := &file{lang: Language(path), partial: tree.RootNode().HasError(), exports: map[string]binding{}}
 	b := builder{pyCursor: cursor, file: f, top: &scope{}, src: src, guard: idx.guard}
+	if f.lang == "lua" && cursor != nil {
+		b.luaQuery = &luaCompletion{at: *cursor}
+	}
 	if f.lang == "php" && cursor != nil {
 		b.phpQuery = &phpRequest{at: *cursor}
 	}
@@ -459,8 +459,12 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 	// A namespace lookup must end in the declared identifier, even when
 	// the source spells its container through an alias.
 	var leaf string
-	if NeedsNamespace(protocol.FilePath(uri)) {
+	if NeedsNamespace(protocol.FilePath(uri)) || dst != nil && dst.lang == "lua" {
 		leaf = idx.LookupName(protocol.FilePath(defs[0].URI), defs[0].Range.Start)
+	}
+	if dst != nil && dst.lang == "lua" && leaf == "" && defs[0].Range != (protocol.Range{}) {
+		// An unexported local has no importers.
+		local = true
 	}
 	// An interface may have many implementations. Test membership once
 	// per reference without scanning the entire group for every token.
@@ -505,7 +509,9 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 			if r.target.module == "" && len(defs) == 1 && f.uri != defs[0].URI {
 				continue
 			}
-			if r.target.module == qualified && leaf != "" && lookupName(f.lang, r.target.name) != leaf {
+			// Lua preserves the exported leaf across table and module aliases.
+			// Rule out unrelated members before walking their import chains.
+			if leaf != "" && (r.target.module == qualified || f.lang == "lua" && r.target.module != "") && lookupName(f.lang, r.target.name) != leaf {
 				continue
 			}
 			if r.target.module == included {

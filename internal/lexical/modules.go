@@ -67,6 +67,8 @@ func (idx *Index) modulePath(f *file, spec string, known func(string) bool) stri
 			return local
 		}
 		return ""
+	case "lua":
+		return luaPath(root, f.dir, spec, check)
 	case "javascript", "typescript":
 		if !strings.HasPrefix(spec, "./") && !strings.HasPrefix(spec, "../") {
 			return ""
@@ -287,7 +289,11 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 				}
 			}
 		}
-		t, ok = dep.exports[t.name]
+		if f.lang == "lua" {
+			t, ok = luaExport(dep, t.name)
+		} else {
+			t, ok = dep.exports[t.name]
+		}
 		if !ok {
 			break
 		}
@@ -334,6 +340,24 @@ func (idx *Index) includes(start *file) iter.Seq[*file] {
 	}
 }
 
+// Lua module returns are private to the import graph. Only explicit globals
+// participate in the workspace namespace.
+func (f *file) namespaceKeys() iter.Seq[string] {
+	return func(yield func(string) bool) {
+		if f.lang != "php" && f.lang != "csharp" && f.lang != "lua" {
+			return
+		}
+		for key := range f.exports {
+			if f.lang == "lua" && !strings.HasPrefix(key, luaGlobal) {
+				continue
+			}
+			if !yield(key) {
+				return
+			}
+		}
+	}
+}
+
 func (idx *Index) memberAt(f *file, root, key string, found protocol.Location) (protocol.Location, bool) {
 	for _, dep := range idx.qualified[key] {
 		if dep.lang != f.lang || idx.root(dep.dir) != root {
@@ -365,6 +389,10 @@ func (idx *Index) lookup(f *file, name string) protocol.Location {
 		if loc, done := idx.csNamespaceMember(f, root, name); done {
 			return loc
 		}
+	}
+	if f.lang == "lua" {
+		loc, _ := idx.memberAt(f, root, luaGlobal+name, protocol.Location{})
+		return loc
 	}
 	for _, space := range f.spaces {
 		var unique bool

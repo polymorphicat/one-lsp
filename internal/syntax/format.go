@@ -67,6 +67,8 @@ func Format(src []byte, grammar *ts.Language, language string, opts FormatOption
 				if language != "shellscript" {
 					operatorSpacing(n, kind, gap)
 					switch language {
+					case "lua":
+						layout.lua(n, kind, gap, replace)
 					case "python":
 						pythonSpacing(n, kind, gap)
 					case "scala":
