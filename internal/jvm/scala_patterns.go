@@ -31,22 +31,6 @@ func (b *builder) scalaConstructor(s *symbol, n *node) {
 	if !childToken(n, "case") {
 		return
 	}
-	if params := b.field(n, "type_parameters"); params != nil {
-		var names []string
-		for i := uint(0); i < params.NamedChildCount(); i++ {
-			p := params.NamedChild(i)
-			switch b.kind(p) {
-			case "identifier":
-				names = append(names, b.text(p))
-			case "covariant_type_parameter", "contravariant_type_parameter":
-				names = append(names, b.text(b.field(p, "name")))
-			}
-		}
-		if len(names) > 0 {
-			// Match symbol.setType's normalized type argument representation.
-			s.typeArgs = strings.Join(names, ",") + ">"
-		}
-	}
 	if fields := b.field(n, "class_parameters"); fields != nil {
 		for i := uint(0); i < fields.NamedChildCount(); i++ {
 			p := fields.NamedChild(i)
@@ -164,7 +148,7 @@ func (b *builder) scalaLambda(n *node, owner string) {
 }
 
 func (idx *Index) scalaTypeIn(s *symbol, name string, depth int) string {
-	return idx.scalaReceiverType(&symbol{file: s.file, owner: s.owner, typ: name}, depth)
+	return idx.scalaReceiverType(&symbol{file: s.file, owner: s.owner, typ: name, selection: s.selection}, depth)
 }
 
 func (idx *Index) scalaPatternType(s *symbol, pat scalaPattern, depth int) string {
@@ -189,6 +173,13 @@ func (idx *Index) scalaPatternType(s *symbol, pat scalaPattern, depth int) strin
 		return idx.receiver(s.file, s.init, depth+1)
 	}
 	path := idx.scalaTypeIn(s, pat.constructor, depth+1)
+	if path == "" && !strings.Contains(pat.constructor, ".") {
+		// Extractors may be standalone nested objects with no type side.
+		r := &reference{name: pat.constructor, owner: s.owner, span: s.selection, scalaTerm: true}
+		if matches := idx.scalaLookup(s.file, r, s.owner, false); len(matches) == 1 && matches[0].static && matches[0].isType() {
+			path = matches[0].path()
+		}
+	}
 	if path == "" {
 		// scala.Some is the standard single-element extractor for Option.
 		// Local declarations, user imports and other containers take priority.
@@ -203,6 +194,17 @@ func (idx *Index) scalaPatternType(s *symbol, pat scalaPattern, depth int) strin
 		}
 		return ""
 	}
+	custom := idx.scalaMember(s.file, path, "unapply", -1, true, map[string]bool{})
+	if len(custom) > 0 {
+		if len(custom) != 1 || !visible(s.file, custom[0]) {
+			return ""
+		}
+		return idx.scalaTupleType(custom[0], pat.index, pat.count, depth+1)
+	}
+	return idx.scalaCaseField(s, pat, path, depth)
+}
+
+func (idx *Index) scalaCaseField(s *symbol, pat scalaPattern, path string, depth int) string {
 	var ctor *symbol
 	for _, candidate := range idx.lookup(s.file, path, -1) {
 		if candidate.file.scala && candidate.kind == class && !candidate.static && len(candidate.params) == pat.count {
@@ -216,24 +218,10 @@ func (idx *Index) scalaPatternType(s *symbol, pat scalaPattern, depth int) strin
 		return ""
 	}
 	fieldType := ctor.params[pat.index]
-	formals := strings.TrimSuffix(ctor.typeArgs, ">")
-	i := 0
-	for name := range strings.SplitSeq(formals, ",") {
-		if name != fieldType || name == "" {
-			i++
-			continue
+	for i, name := range ctor.file.generics[ctor].params {
+		if name == fieldType && name != "" {
+			return idx.scalaPatternArgument(s, ctor, i, depth+1)
 		}
-		// Resolve the actual argument in the scrutinee's declaring file,
-		// where its imports are visible, not in the extractor's package.
-		values := idx.resolve(s.file, s.init, depth+1)
-		if len(values) != 1 {
-			return ""
-		}
-		value := values[0]
-		if idx.typePath(value.file, value.typ, false) != path {
-			return ""
-		}
-		return idx.typePath(value.file, value.typeArgument(i), false)
 	}
 	return idx.scalaTypeIn(ctor, fieldType, depth+1)
 }

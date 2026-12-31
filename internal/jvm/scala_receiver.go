@@ -11,8 +11,18 @@ import (
 func (idx *Index) scalaReceiverType(s *symbol, depth int) string {
 	for ; depth <= maxDepth; depth++ {
 		f, name := s.file, s.typ
+		if name == "" {
+			return ""
+		}
 		var path string
 		if !strings.Contains(name, ".") {
+			if param := f.local(name, s.selection.Start); param != nil && param.isType() {
+				if param.typ == "" || s == param {
+					return ""
+				}
+				s = param
+				continue
+			}
 			for owner := s.owner; owner != "" && owner != f.pkg; owner, _ = split(owner) {
 				for _, t := range idx.member(f, owner, name, -1, map[string]bool{}) {
 					if !t.isType() || t.static || !visible(f, t) {
@@ -30,6 +40,20 @@ func (idx *Index) scalaReceiverType(s *symbol, depth int) string {
 		}
 		if path == "" {
 			path = idx.typePath(f, name, false)
+		}
+		if prefix, field, ok := strings.Cut(name, "."); ok && path == "" && !strings.Contains(field, ".") {
+			// A type alias may refer to a stable member path (type Elem = input.Part).
+			site := &importSite{name: s.selection, scoped: &scalaImportScope{owner: s.owner}}
+			if v, found := idx.scalaImportValue(f, site, prefix); found && v != nil {
+				receiver := idx.scalaImportReceiver(f, site, v, depth+1)
+				if receiver == "" {
+					return ""
+				}
+				members := idx.scalaMember(f, receiver, field, -1, false, map[string]bool{})
+				if len(members) == 1 && members[0].isType() && !members[0].static && visible(f, members[0]) {
+					path = members[0].path()
+				}
+			}
 		}
 		if path == "" {
 			return ""
@@ -182,15 +206,23 @@ func (idx *Index) scalaLookup(f *file, r *reference, owner string, object bool) 
 // Calling a stable value or this selects apply. Its result, not the
 // callable itself, is the receiver in value(a).method or this(a) op b.
 func (idx *Index) scalaApplyResult(f *file, owner string, object bool, r *reference, depth int) string {
-	if owner == "" || depth >= maxDepth {
+	target := idx.scalaApply(f, owner, object, r, depth)
+	if target == nil {
 		return ""
+	}
+	return idx.scalaReceiverType(target, depth+1)
+}
+
+func (idx *Index) scalaApply(f *file, owner string, object bool, r *reference, depth int) *symbol {
+	if owner == "" || depth >= maxDepth {
+		return nil
 	}
 	apply := *r
 	apply.name, apply.scalaTerm = "apply", true
 	members := idx.scalaMember(f, owner, apply.name, apply.arity(), object, map[string]bool{})
 	targets := idx.selectTargets(f, &apply, members, depth+1)
 	if len(targets) == 1 && targets[0].callable() {
-		return idx.scalaReceiverType(targets[0], depth+1)
+		return targets[0]
 	}
-	return ""
+	return nil
 }

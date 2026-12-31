@@ -112,6 +112,7 @@ func (b *builder) scalaType(n *node) string {
 
 func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *node) {
 	var infer *symbol
+	var tuple []*symbol
 	var value *node
 	nodeKind := b.kind(n)
 	switch nodeKind {
@@ -137,6 +138,7 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 		}
 		if s := b.declare(n, b.field(n, "name"), owner, kind, scope); s != nil {
 			s.static = b.kind(n) == "object_definition"
+			b.scalaParameters(s, n)
 			switch nodeKind {
 			case "class_definition":
 				b.scalaConstructor(s, n)
@@ -158,6 +160,7 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 				for i := uint(0); i < ext.ChildCount(); i++ {
 					if ext.FieldNameForChild(uint32(i)) == "type" {
 						s.bases = append(s.bases, b.scalaType(ext.Child(i)))
+						b.baseArguments(s, child(ext.Child(i), "type_arguments"))
 					}
 				}
 			}
@@ -168,6 +171,7 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 			kind = function
 		}
 		if s := b.declare(n, b.field(n, "name"), owner, kind, scope); s != nil {
+			b.scalaParameters(s, n)
 			b.setScalaType(s, b.field(n, "return_type"))
 			if parentKind == "extension_definition" {
 				if p := child(b.field(parent, "parameters"), "parameter"); p != nil {
@@ -199,6 +203,9 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 			}
 			if s.typ == "" {
 				infer, value = s, b.field(n, "body")
+				if s.name == "unapply" {
+					tuple = []*symbol{s}
+				}
 			}
 		}
 		scope = n
@@ -234,6 +241,16 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 		if scope != nil {
 			kind = variable
 		}
+		if id != nil && b.kind(id) == "tuple_pattern" && nodeKind == "val_definition" && id.NamedChildCount() <= maxScalaTupleEntries {
+			value = b.field(n, "value")
+			tuple = make([]*symbol, id.NamedChildCount())
+			for i := range tuple {
+				part := id.NamedChild(uint(i))
+				if b.kind(part) == "identifier" && scalaVariable(b.text(part)) {
+					tuple[i] = b.declare(n, part, owner, kind, scope)
+				}
+			}
+		}
 		if id != nil && b.kind(id) == "identifier" {
 			if s := b.declare(n, id, owner, kind, scope); s != nil {
 				s.mutable = nodeKind == "var_definition" || nodeKind == "var_declaration" || nodeKind == "class_parameter" && childToken(n, "var")
@@ -244,9 +261,15 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 				}
 			}
 		}
-	case "identifier", "type_identifier":
+	case "identifier", "type_identifier", "operator_identifier":
 		// In s"$s" only the interpolated expression refers to a local s.
 		if parentKind == "interpolated_string_expression" {
+			return
+		}
+		// A right-associative operator's receiver is written after it.
+		// Cached receiver chains must point backwards, so leave these
+		// operators unresolved rather than binding them to the left side.
+		if parentKind == "infix_expression" && nodeKind == "operator_identifier" && strings.HasSuffix(b.text(n), ":") {
 			return
 		}
 		b.addReference(n, parent, parentKind, owner)
@@ -267,12 +290,10 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 		// x execute y selects execute on x, never a local declaration.
 		if op := b.expression(b.field(n, "operator")); op != nil {
 			left, right := b.field(n, "left"), b.field(n, "right")
-			if strings.HasSuffix(op.name, ":") {
-				left, right = right, left
-			}
 			op.qualified, op.receiver = true, b.expression(left)
 			if right != nil {
 				op.arguments = []argument{b.callArgument(right)}
+				b.scalaPlaceholder(op, right)
 			}
 		}
 	case "instance_expression":
@@ -281,6 +302,9 @@ func (b *builder) walkScala(n, parent *node, parentKind, owner string, scope *no
 		if fn := b.field(n, "function"); fn != nil && b.kind(fn) != "call_expression" {
 			b.call(n)
 		}
+	}
+	if len(tuple) > 0 {
+		b.scalaTupleResult(value, tuple)
 	}
 	if infer != nil {
 		infer.init = b.expression(value)

@@ -103,6 +103,16 @@ func (f *file) encode(e *indexcache.Encoder) {
 			e.Bool(s.final)
 		}
 		ref(s.init)
+		if f.scala {
+			t := f.scalaTuples[s]
+			e.Count(t.width)
+			if t.width > 0 {
+				e.Count(len(t.values))
+				for _, v := range t.values {
+					ref(v)
+				}
+			}
+		}
 		if f.scala && s.local && s.kind == variable {
 			pat, ok := f.patterns[s]
 			e.Bool(ok)
@@ -117,8 +127,8 @@ func (f *file) encode(e *indexcache.Encoder) {
 		if f.kotlin && (s.isType() || s.callable()) {
 			e.Strings(f.kotlinTypeParams[s])
 		}
-		if !f.kotlin && !f.scala && (s.isType() || s.kind == method) {
-			g := f.javaGenerics[s]
+		if !f.kotlin && (s.isType() || s.kind == method || f.scala && s.callable()) {
+			g := f.generics[s]
 			e.Strings(g.params)
 			e.Count(len(g.bases))
 			for _, args := range g.bases {
@@ -172,6 +182,7 @@ func (f *file) encode(e *indexcache.Encoder) {
 		}
 		if f.scala {
 			e.Bool(r.scalaTerm)
+			e.Bool(r.placeholder)
 		}
 		e.Bool(r.arguments != nil)
 		if r.arguments != nil {
@@ -260,6 +271,23 @@ func (f *file) decode(d *indexcache.Decoder) {
 			s.final = d.Bool()
 		}
 		s.init = ref(nr)
+		if f.scala {
+			if width := d.Count(1); width > 0 {
+				total := d.Count(1)
+				if total == 0 || total > maxScalaTupleEntries || total%width != 0 {
+					d.Reject()
+					return
+				}
+				t := scalaTuple{width: width, values: make([]*reference, total)}
+				for j := range t.values {
+					t.values[j] = ref(nr)
+				}
+				if f.scalaTuples == nil {
+					f.scalaTuples = make(map[*symbol]scalaTuple)
+				}
+				f.scalaTuples[s] = t
+			}
+		}
 		if f.scala && s.local && s.kind == variable && d.Bool() {
 			pat := scalaPattern{constructor: d.Text(), index: d.Int(), count: d.Int(), callback: d.Bool()}
 			if pat.index < 0 || pat.count < 0 || pat.index >= max(1, pat.count) {
@@ -286,8 +314,8 @@ func (f *file) decode(d *indexcache.Decoder) {
 				f.setKotlinTypeParameters(s, names)
 			}
 		}
-		if !f.kotlin && !f.scala && (s.isType() || s.kind == method) {
-			g := javaGenerics{params: d.Strings()}
+		if !f.kotlin && (s.isType() || s.kind == method || f.scala && s.callable()) {
+			g := generics{params: d.Strings()}
 			n := d.Count(1)
 			if n > len(s.bases) || n > 64 || len(g.params) > 128 {
 				d.Reject()
@@ -302,7 +330,7 @@ func (f *file) decode(d *indexcache.Decoder) {
 				g.bases = append(g.bases, args)
 			}
 			if n != 0 || len(g.params) != 0 {
-				f.setJavaGenerics(s, g)
+				f.setGenerics(s, g)
 			}
 		}
 		s.params = d.Strings()
@@ -372,6 +400,7 @@ func (f *file) decode(d *indexcache.Decoder) {
 		}
 		if f.scala {
 			r.scalaTerm = d.Bool()
+			r.placeholder = d.Bool()
 		}
 		if d.Bool() {
 			r.arguments = make([]argument, d.Count(2))

@@ -28,7 +28,7 @@ func (p *typePass) javaDeclaredScalar(s *symbol, name string) string {
 }
 
 func (p *typePass) javaSourceType(n *node, r *reference, s *symbol, depth int, unique bool) string {
-	if s.javaMethod() && (s.resultParam > 0 || slices.Contains(s.file.javaGenerics[s].params, s.typ)) {
+	if s.javaMethod() && (s.resultParam > 0 || slices.Contains(s.file.generics[s].params, s.typ)) {
 		if !unique || s.file.partial || n.Kind() != "method_invocation" || depth >= maxDepth {
 			return ""
 		}
@@ -73,7 +73,7 @@ func (p *typePass) javaTypeArguments(n *node) javaTypeArguments {
 // The boolean distinguishes a method type variable from a declared type.
 // An unbound variable must not fall through to a same-named class.
 func (types javaTypeArguments) bind(s *symbol, name string) (string, bool) {
-	params := s.file.javaGenerics[s].params
+	params := s.file.generics[s].params
 	i := slices.Index(params, name)
 	if i < 0 {
 		return name, false

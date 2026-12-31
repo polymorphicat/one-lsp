@@ -350,7 +350,7 @@ func (b *builder) bases(n *node, s *symbol) {
 	case "user_type", "type_identifier", "scoped_type_identifier", "generic_type":
 		s.bases = append(s.bases, typeName(b.text(n)))
 		if !b.kotlin && b.kind(n) == "generic_type" {
-			b.javaBaseArguments(s, child(n, "type_arguments"))
+			b.baseArguments(s, child(n, "type_arguments"))
 		}
 	case "superclass", "super_interfaces", "extends_interfaces", "type_list", "delegation_specifiers", "delegation_specifier", "constructor_invocation":
 		for i, count := uint(0), n.NamedChildCount(); i < count; i++ {
@@ -678,7 +678,7 @@ func (b *builder) expression(n *node) *reference {
 			n = b.field(n, "argument")
 		case "generic_function", "instance_expression", "call_expression", "parenthesized_expression", "generic_type", "postfix_expression":
 			n = n.NamedChild(0)
-		case "identifier", "type_identifier", "this", "this_expression", "super", "super_expression":
+		case "identifier", "type_identifier", "operator_identifier", "this", "this_expression", "super", "super_expression":
 			if b.identifiers == nil {
 				return b.at(b.position(n.StartPosition()))
 			}
@@ -695,7 +695,7 @@ func (b *builder) addReference(n, p *node, parentKind, owner string) {
 	if start == end || n.IsMissing() {
 		return
 	}
-	r := &reference{scalaTerm: b.scala && b.kind(n) == "identifier", name: strings.Trim(string(b.src[start:end]), "`"), owner: owner, span: b.span(n), decl: b.declarations[start], implicit: b.implicit}
+	r := &reference{scalaTerm: b.scala && (b.kind(n) == "identifier" || b.kind(n) == "operator_identifier"), name: strings.Trim(string(b.src[start:end]), "`"), owner: owner, span: b.span(n), decl: b.declarations[start], implicit: b.implicit}
 	var receiver *node
 	switch parentKind {
 	case "field_expression":
@@ -798,6 +798,9 @@ func (b *builder) call(n *node) {
 			}
 		}
 		r.arguments = append(r.arguments, a)
+		if b.scala && count == 1 {
+			b.scalaPlaceholder(r, arg)
+		}
 	}
 }
 

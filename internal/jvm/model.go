@@ -34,9 +34,10 @@ const (
 // A file owns its symbols and references. Links between files are resolved on
 // demand so replacing an editor buffer never leaves stale cross-file pointers.
 type file struct {
+	scalaTuples                 map[*symbol]scalaTuple
 	scalaPackages               []string // enclosing packages introduced by successive Scala clauses
 	patterns                    map[*symbol]scalaPattern
-	javaGenerics                map[*symbol]javaGenerics
+	generics                    map[*symbol]generics
 	kotlinTypeParams            map[*symbol][]string
 	problems                    syntax.Problems
 	importSites                 []importSite
@@ -90,6 +91,7 @@ type reference struct {
 	decl        *symbol
 	arguments   []argument // nil for a non-call
 	implicit    string     // receiver type inside a Kotlin extension
+	placeholder bool       // field projection from a Scala placeholder argument
 	scalaTerm   bool       // Scala term identifiers prefer a companion object over the type.
 	qualified   bool       // preserve explicit receivers even when expression analysis fails
 	label       bool       // named argument: receiver is the callee, not the supplied value

@@ -34,12 +34,16 @@ func (idx *Index) sourceUsage(f *file) *footprint.Usage {
 func (f *file) estimate() uint64 {
 	n := footprint.Size[file]() + uint64(len(f.uri)+len(f.pkg)+len(f.facade)+len(f.sourceSet))
 	n += footprint.Entries(f.patterns) + footprint.Strings(f.scalaPackages)
+	n += footprint.Entries(f.scalaTuples)
+	for _, t := range f.scalaTuples {
+		n += footprint.Slice(t.values)
+	}
 	n += footprint.Entries(f.kotlinTypeParams)
 	for _, names := range f.kotlinTypeParams {
 		n += footprint.Strings(names)
 	}
-	n += footprint.Entries(f.javaGenerics)
-	for _, g := range f.javaGenerics {
+	n += footprint.Entries(f.generics)
+	for _, g := range f.generics {
 		n += footprint.Strings(g.params) + footprint.Slice(g.bases)
 		for _, args := range g.bases {
 			n += footprint.Strings(args)
