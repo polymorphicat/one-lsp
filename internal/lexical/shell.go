@@ -9,14 +9,30 @@ import (
 
 // Keep literal facts only during the existing syntax walk. The shared file
 // retains diagnostic spans, never expression trees or the values themselves.
+type shellFacts struct {
+	literals map[protocol.Range]bool
+	forward  []int
+}
+
 type shellScan struct {
 	*builder
-	literals map[protocol.Range]bool
+	*shellFacts
+	region     protocol.Range // zero means file scope
+	source     protocol.Range // most recent visible source argument
+	inFunction bool
 }
 
 func (b *builder) shell(root *ts.Node, s *scope) {
-	scan := shellScan{builder: b}
+	scan := shellScan{builder: b, shellFacts: &shellFacts{}}
 	scan.walk(root, s, false, b.partial)
+	// A function can invoke a helper defined later in the script. Keep
+	// declaration order for top-level commands and all function locals.
+	for _, i := range scan.forward {
+		r := &b.refs[i]
+		if t, ok := b.exports[r.target.name]; ok {
+			r.target = t
+		}
+	}
 }
 
 // split is true only in a word subject to field splitting. Quoting, assignments,
@@ -27,30 +43,48 @@ func (b *shellScan) walk(n *ts.Node, s *scope, split, disabled bool) {
 	}
 	kind := n.Kind()
 	switch kind {
+	case "function_definition":
+		id := n.ChildByFieldName("name")
+		export := ""
+		if s == b.top {
+			export = b.text(id)
+		}
+		b.define(id, s, 12, export)
+		if body := n.ChildByFieldName("body"); body != nil {
+			nested := *b
+			nested.region, nested.inFunction = b.span(body), true
+			nested.walk(body, &scope{parent: s}, false, disabled)
+		}
+		return
+	case "subshell", "command_substitution", "process_substitution", "if_statement", "elif_clause", "else_clause", "case_item", "do_group":
+		nested := *b
+		nested.region = b.span(n)
+		nested.children(n, &scope{parent: s}, false, disabled)
+		return
 	case "command":
-		split = true
 		id := n.ChildByFieldName("name")
 		name := b.text(id)
 		if name == "source" || name == "." {
-			arg := n.ChildByFieldName("argument")
-			if arg != nil {
-				b.module(arg, b.sourcePath(n, arg))
-			}
-		} else if id != nil && id.NamedChildCount() == 1 && id.NamedChild(0).Kind() == "word" {
-			b.use(id, s, name, "")
+			b.children(n, s, true, disabled)
+			b.addSource(n)
+			return
 		}
-	case "function_definition":
-		id := n.ChildByFieldName("name")
-		b.define(id, b.top, 12, b.text(id))
-		b.walk(n.ChildByFieldName("body"), &scope{parent: s}, false, disabled)
+		if id != nil && id.NamedChildCount() == 1 && id.NamedChild(0).Kind() == "word" {
+			b.read(id, s, name)
+		}
+		split = true
+	case "unset_command":
+		b.unset(n, s, disabled)
 		return
 	case "variable_assignment":
 		value := n.ChildByFieldName("value")
-		b.assign(n, value, s)
+		// Bash expands the initializer in the previous environment,
+		// including the common "local name=$name" idiom.
 		b.walk(value, s, false, disabled)
+		b.assign(n, value, s)
 		return
 	case "variable_name":
-		b.use(n, s, "$"+b.text(n), "")
+		b.read(n, s, "$"+b.text(n))
 		return
 	case "simple_expansion", "expansion":
 		if split && !disabled && len(b.problems) < 50 && b.needsQuotes(n, s) {
@@ -69,7 +103,25 @@ func (b *shellScan) walk(n *ts.Node, s *scope, split, disabled bool) {
 	default:
 		split = false
 	}
-	declare := kind == "for_statement" || kind == "declaration_command" && n.ChildCount() != 0 && n.Child(0).Kind() != "export"
+	b.children(n, s, split, disabled)
+}
+
+func (b *shellScan) children(n *ts.Node, s *scope, split, disabled bool) {
+	kind := n.Kind()
+	var loop *ts.Node
+	declare := kind == "declaration_command" && n.ChildCount() != 0 && n.Child(0).Kind() != "export"
+	// The then branch ends before the first alternative. A source or
+	// declaration in one branch does not become visible in its siblings.
+	parent := *b
+	if kind == "if_statement" {
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			child := n.NamedChild(i)
+			if child.Kind() == "elif_clause" || child.Kind() == "else_clause" {
+				b.region.End = b.span(child).Start
+				break
+			}
+		}
+	}
 	first, skip := true, false
 	for i, count := uint(0), n.NamedChildCount(); i < count; i++ {
 		child := n.NamedChild(i)
@@ -85,7 +137,19 @@ func (b *shellScan) walk(n *ts.Node, s *scope, split, disabled bool) {
 		// Bare declarations (including "local -a names") and loop
 		// variables introduce names even without an assignment.
 		switch {
-		case declare && kind == "declaration_command" && child.Kind() == "word":
+		case kind == "if_statement" && (child.Kind() == "elif_clause" || child.Kind() == "else_clause"):
+			parent.walk(child, s.parent, split, disabled || skip)
+		case kind == "pipeline" || kind == "list" && i > 0 || backgroundCommand(child):
+			nested := *b
+			nested.region = b.span(child)
+			nested.walk(child, &scope{parent: s}, split, disabled || skip)
+		case kind == "for_statement" && child.Kind() == "variable_name":
+			loop = child
+		case loop != nil && child.Kind() == "do_group":
+			// The list is expanded before the loop variable is assigned.
+			b.variable(loop, s)
+			b.walk(child, s, split, disabled || skip)
+		case declare && child.Kind() == "word":
 			// Printing a variable or querying a function declares no variable.
 			if flag := b.text(child); strings.HasPrefix(flag, "-") && strings.ContainsAny(flag, "pfF") {
 				declare = false
@@ -106,6 +170,13 @@ func (b *shellScan) walk(n *ts.Node, s *scope, split, disabled bool) {
 // ShellCheck directive. Keep the path relative for cache relocation and
 // never expand variables or execute substitutions.
 func (b *shellScan) sourcePath(n, arg *ts.Node) string {
+	switch arg.Kind() {
+	case "word", "raw_string", "string":
+		path := strings.Trim(b.text(arg), "'\"")
+		if !strings.ContainsAny(path, "$`*?~\\") {
+			return path
+		}
+	}
 	if prev := n.PrevSibling(); prev != nil && prev.Kind() == "comment" &&
 		prev.EndPosition().Row+1 == n.StartPosition().Row &&
 		strings.TrimSpace(string(b.src[prev.StartByte()-prev.StartPosition().Column:prev.StartByte()])) == "" {
@@ -121,13 +192,6 @@ func (b *shellScan) sourcePath(n, arg *ts.Node) string {
 			}
 		}
 	}
-	switch arg.Kind() {
-	case "word", "raw_string", "string":
-		path := strings.Trim(b.text(arg), "'\"")
-		if !strings.ContainsAny(path, "$`*?~\\") {
-			return path
-		}
-	}
 	return ""
 }
 
@@ -135,8 +199,13 @@ const shellCheckSource = "\x00shellcheck:"
 
 func (b *shellScan) variable(id *ts.Node, s *scope) binding {
 	// Variables and commands have separate namespaces.
-	t := binding{span: b.span(id)}
 	key := "$" + b.text(id)
+	if current, ok := s.names[key]; ok && current.module == "" {
+		b.reference(id, current)
+		delete(b.literals, current.span)
+		return current
+	}
+	t := binding{span: b.span(id)}
 	b.declareBinding(s, key, t.span, t)
 	b.reference(id, t)
 	if s == b.top {
@@ -157,6 +226,16 @@ func (b *shellScan) assign(n, value *ts.Node, s *scope) {
 		}
 		b.walk(id.ChildByFieldName("index"), s, false, true)
 		return
+	}
+	// An ordinary assignment updates a visible variable. An explicit
+	// declaration such as "local x" starts a new binding instead.
+	key := "$" + b.text(id)
+	if _, local := s.names[key]; !local && s.parent != nil && n.Parent().Kind() != "declaration_command" {
+		if current, visible := s.parent.lookup(key); visible && current.module == "" {
+			b.reference(id, current)
+			delete(b.literals, current.span)
+			return
+		}
 	}
 	t := b.variable(id, s)
 	if op := n.Child(1); op == nil || op.Kind() != "=" || !b.safeWord(value) {

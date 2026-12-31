@@ -84,7 +84,7 @@ ONE_LSP_TEST_PROJECTS="$PWD/../one-lsp-samples" ./scripts/test-languages.sh
 | ripgrep | Haystack 类型和经过分组重导出的 flags::parse |
 | Dapper | DbString 调用 SqlMapper.SanitizeParameterValue |
 | Monolog | Logger 参数类型 HandlerInterface |
-| bats-core | 同脚本内的 bats_load_safe，固定 source 路径另有跨文件测试 |
+| bats-core | 同脚本内的 `bats_load_safe`，以及经直接和传递 `source` 定位 `bats_format_file_line_reference`、`bats_version_lt` |
 
 ### VS Code 客户端测试
 

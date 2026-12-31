@@ -281,7 +281,7 @@ func (b *builder) bind(u use) (binding, bool) {
 		return t, true
 	}
 	switch b.lang {
-	case "cmake", "c", "cpp", "shellscript":
+	case "cmake", "c", "cpp":
 		return binding{module: included, name: u.name}, true
 	case "csharp", "php":
 		name := u.name

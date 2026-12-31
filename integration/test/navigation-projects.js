@@ -21,6 +21,8 @@ const cases = [
   ['rust','ripgrep','crates/core/main.rs',44,'parse','crates/core/flags/parse.rs',49],
   ['csharp','Dapper','Dapper/DbString.cs',89,'SanitizeParameterValue','Dapper/SqlMapper.cs',2440],
   ['php','monolog','src/Monolog/Logger.php',215,'HandlerInterface','src/Monolog/Handler/HandlerInterface.php',21],
+  ['shellscript','bats-core','lib/bats-core/tracing.bash',75,'bats_format_file_line_reference','lib/bats-core/common.bash',242],
+  ['shellscript','bats-core','lib/bats-core/warnings.bash',31,'bats_version_lt','lib/bats-core/common.bash',34],
   ['shellscript','bats-core','lib/bats-core/test_functions.bash',150,'bats_load_safe','lib/bats-core/test_functions.bash',91],
 ];
 for (const [lang,dir,from,line,token,to,target] of cases) {

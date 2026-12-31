@@ -262,7 +262,13 @@ func (idx *Index) scanTreeAt(path string, src []byte, cursor *protocol.Position)
 	if err := p.SetLanguage(lang); err != nil {
 		return nil, err
 	}
-	tree, active := idx.parseTree(p, src, Language(path), path)
+	var tree *ts.Tree
+	active := src
+	if lang := Language(path); lang == "shellscript" {
+		tree = syntax.ParseShell(p, src)
+	} else {
+		tree, active = idx.parseTree(p, src, lang, path)
+	}
 	if tree == nil {
 		return nil, fmt.Errorf("could not parse %s", path)
 	}
@@ -325,7 +331,7 @@ func (idx *Index) finish(uri string, b *builder) {
 			}
 		}
 	}
-	if f.c != nil { // C uses were bound in declaration order.
+	if f.c != nil || f.lang == "shellscript" { // Bound in declaration order during the walk.
 		b.uses = nil
 	}
 	for _, u := range b.uses {
