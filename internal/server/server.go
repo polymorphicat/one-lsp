@@ -38,6 +38,11 @@ type params struct {
 	PreviousResultID string               `json:"previousResultId"`
 	WorkDoneToken    json.RawMessage      `json:"workDoneToken"`
 	Capabilities     struct {
+		TextDocument struct {
+			DocumentSymbol struct {
+				Hierarchical bool `json:"hierarchicalDocumentSymbolSupport"`
+			} `json:"documentSymbol"`
+		} `json:"textDocument"`
 		Window struct {
 			WorkDoneProgress bool `json:"workDoneProgress"`
 		} `json:"window"`
@@ -104,6 +109,7 @@ type params struct {
 }
 
 type session struct {
+	hierarchicalSymbols                                     bool
 	versionedEdits                                          bool
 	refreshDiagnostics, pulledDiagnostics, dirtyDiagnostics bool
 	onWork                                                  func(any)

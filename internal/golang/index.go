@@ -404,6 +404,12 @@ func outline(uri string, file *ast.File, tf *token.File, c corrections) []protoc
 			}
 		case *ast.GenDecl:
 			for _, spec := range n.Specs {
+				// Include the keyword for a single declaration. Replacing a
+				// grouped spec must leave the enclosing group and siblings intact.
+				var extent ast.Node = spec
+				if !n.Lparen.IsValid() {
+					extent = n
+				}
 				switch s := spec.(type) {
 				case *ast.ValueSpec:
 					kind := 13
@@ -411,7 +417,7 @@ func outline(uri string, file *ast.File, tf *token.File, c corrections) []protoc
 						kind = 14
 					}
 					for _, name := range s.Names {
-						add(name, kind, pkg, s)
+						add(name, kind, pkg, extent)
 					}
 				case *ast.TypeSpec:
 					kind, member := 5, 8
@@ -422,7 +428,7 @@ func outline(uri string, file *ast.File, tf *token.File, c corrections) []protoc
 					case *ast.InterfaceType:
 						kind, member, fields = 11, 6, typ.Methods
 					}
-					add(s.Name, kind, pkg, s)
+					add(s.Name, kind, pkg, extent)
 					if fields != nil {
 						for _, field := range fields.List {
 							for _, name := range field.Names {

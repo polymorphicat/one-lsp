@@ -155,7 +155,7 @@ func (s *session) navigation(req request, p params, load *loadQuery) (any, *rpcE
 	case "textDocument/completion":
 		return s.completions(uri, p.Position, load), nil
 	case "textDocument/documentSymbol":
-		return s.engine(uri).Symbols(uri, ""), nil
+		return s.documentSymbols(uri), nil
 	case "workspace/symbol":
 		symbols := append(s.index.Symbols("", p.Query), s.goIndex.Symbols("", p.Query)...)
 		return append(symbols, s.syntax.Symbols("", p.Query)...), nil
@@ -264,7 +264,7 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 		if !s.accepts(path) {
 			return []protocol.SymbolInfo{}, true
 		}
-		return s.syntax.Symbols(uri, ""), true
+		return s.documentSymbols(uri), true
 	case "textDocument/hover":
 		if sourceLanguage(path) == "dart" && s.accepts(path) {
 			return s.syntax.DartHover(uri, p.Position), true

@@ -43,27 +43,36 @@ func visit(src []byte, grammar *ts.Language, emit func(int, int)) {
 		})
 		return
 	}
-	withTree(src, grammar, func(tree *ts.Tree) {
-		cursor := tree.Walk()
-		defer cursor.Close()
-		if !cursor.GotoFirstChild() {
-			return
-		}
-		for {
-			n := cursor.Node()
-			if n.IsNamed() {
-				emit(int(n.StartByte()), int(n.EndByte()))
-			}
-			if cursor.GotoFirstChild() {
-				continue
-			}
-			for !cursor.GotoNextSibling() {
-				if !cursor.GotoParent() {
-					return
-				}
-			}
-		}
+	visitNamed(src, grammar, func(n *ts.Node) {
+		emit(int(n.StartByte()), int(n.EndByte()))
 	})
+}
+
+// Nodes are borrowed for the callback and visited parent-first in source order.
+func visitNamed(src []byte, grammar *ts.Language, visit func(*ts.Node)) {
+	withTree(src, grammar, func(tree *ts.Tree) { walkNamed(tree, visit) })
+}
+
+func walkNamed(tree *ts.Tree, visit func(*ts.Node)) {
+	cursor := tree.Walk()
+	defer cursor.Close()
+	if !cursor.GotoFirstChild() {
+		return
+	}
+	for {
+		n := cursor.Node()
+		if n.IsNamed() {
+			visit(n)
+		}
+		if cursor.GotoFirstChild() {
+			continue
+		}
+		for !cursor.GotoNextSibling() {
+			if !cursor.GotoParent() {
+				return
+			}
+		}
+	}
 }
 
 func lineStarts(src []byte) []int {
