@@ -37,6 +37,7 @@ type engine interface {
 	Hover(string, protocol.Position) *protocol.Hover
 	Complete(string, string, protocol.Position) []protocol.Completion
 	Symbols(string, string) []protocol.SymbolInfo
+	DocumentSymbols(string) []*protocol.DocumentSymbol
 	PrepareCalls(string, protocol.Position) []protocol.CallItem
 	Calls(protocol.CallItem, bool) []protocol.Call
 }

@@ -39,6 +39,7 @@ func (s *session) initialize(p params) (any, *rpcError) {
 	}
 	s.manifest = newManifest(p.Options.IndexMode)
 
+	s.hierarchicalSymbols = p.Capabilities.TextDocument.DocumentSymbol.Hierarchical
 	s.versionedEdits = p.Capabilities.Workspace.WorkspaceEdit.DocumentChanges
 	s.refresh = p.Capabilities.Workspace.CodeLens.Refresh
 	s.refreshDiagnostics = p.Capabilities.Workspace.Diagnostics.Refresh

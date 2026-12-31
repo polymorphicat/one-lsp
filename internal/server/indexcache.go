@@ -59,7 +59,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 	} else if strings.HasSuffix(path, ".java") {
 		ns = "java-v10:" // Java array dimensions after declarators
 	} else if strings.HasSuffix(path, ".go") {
-		ns = "go-v1:" + runtime.Version() + ":"
+		ns = "go-v2:" + runtime.Version() + ":"
 	} else if language(path) == "lexical" {
 		ns = "lexical-v1:" + id + ":"
 		if id == "javascript" {
