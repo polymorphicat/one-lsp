@@ -18,6 +18,27 @@ const caller = [
 ].join('\n');
 
 for (const indexMode of ['onDemand', 'preload']) {
+  test('Kotlin parameter nullability follows unsaved changes from a KTS caller ' + indexMode, async t => {
+    const script = 'Send.kts';
+    const body = 'fun run(name: String?) { println("👋"); send(name) }';
+    const send = 'package demo\nfun send(name: String?) {}';
+    const l = await fixture(t, {[script]: 'package demo\n' + body, [decl]: send}, {languages: ['kotlin'], indexMode});
+    await l.open(script);
+    await l.open(decl);
+    const clean = await l.diag(script);
+    assert.deepEqual(clean.items, []);
+    await l.change(decl, 2, send.replace('String?', 'String'));
+    const problem = await l.diag(script, clean.resultId);
+    const offset = body.lastIndexOf('name');
+    assert.equal(problem.version, 1);
+    assert.deepEqual(problem.items.map(d => [d.code, d.range]), [
+      ['jvm.argument', {start: {line: 1, character: offset}, end: {line: 1, character: offset+4}}],
+    ]);
+    await l.close(decl);
+    assert.deepEqual((await l.diag(script, problem.resultId)).items, []);
+    await l.stop();
+  });
+
   test('Kotlin extension identity and nullable receiver overlays ' + indexMode, async t => {
     const l = await fixture(t, {[src]: caller, [decl]: api}, {languages: ['kotlin'], indexMode});
     await l.open(src);

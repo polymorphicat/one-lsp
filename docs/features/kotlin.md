@@ -4,7 +4,9 @@
 
 按接收者区分同名扩展函数。改名只修改 User 的两处，能报出并清除 UNSAFE_CALL。
 
-可空检查覆盖显式可空参数、部分局部 val 和常用判空保护。Gradle KTS 可参与部分导航和改名，未提供同等类型检查。原生服务一次复测仅改声明，详见下方记录。
+Kotlin 和普通 KTS 会检查显式可空参数和初始化为 `null` 的局部 `val`。除接收者调用外，检查还覆盖标量值用于非空形参、变量初始化、返回值和布尔条件的情况。常见的提前返回、`requireNotNull` 和安全调用可用于判空。复杂控制流、可变值和自定义契约的分析仍有限。
+
+Gradle KTS 可参与部分导航和改名，未提供同等类型检查。原生服务一次复测仅改声明，详见下方记录。
 
 [原生 Kotlin 复测](../../integration/benchmark/results/semantic-linux-x64/kotlin-repeat.jsonl)保留了只改声明的一次结果。
 
