@@ -34,7 +34,8 @@ func (v *typeView) scriptInfo(path, text string, q tsbridge.MemberQuery) (tsbrid
 // building a compiler graph on every comma of a simple call in a large project.
 func (s *session) staticTSSignature(uri string, at protocol.Position, def protocol.Location, sig *syntax.Signature) bool {
 	head, _, _ := strings.Cut(sig.Label, "(")
-	if strings.Contains(head, "<") || !strings.Contains(sig.Label, "):") || !s.syntax.SingleTSFunction(def) {
+	function, overloaded := s.syntax.TSFunction(def)
+	if !function || overloaded || strings.Contains(head, "<") || !strings.Contains(sig.Label, "):") {
 		return false
 	}
 	for _, param := range sig.Parameters {
