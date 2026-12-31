@@ -10,8 +10,6 @@ import (
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
-const conditionalMacro = "\x00conditional"
-
 type nativeEvent struct {
 	line        int
 	name, value string // empty for use, "-" for close, namespace prefix for open
@@ -23,32 +21,61 @@ var namespaceOpen = regexp.MustCompile(`^(inline\s+)?namespace\s+([a-zA-Z_]\w*(?
 // Namespace wrappers are often defined in a different header. Persist only
 // the spelling and line, and resolve against the current include graph.
 func (b *builder) nativeUses(root *ts.Node) []byte {
-	var repair []byte
-	start := 0
-	for raw := range bytes.Lines(b.src) {
-		m := singleIdentifier.FindSubmatchIndex(bytes.TrimSuffix(raw, []byte{'\n'}))
-		if m != nil {
-			begin, end := uint(start+m[2]), uint(start+m[3])
-			n := root.NamedDescendantForByteRange(begin, end)
-			if n != nil && n.StartByte() == begin && n.EndByte() == end && (n.Kind() == "identifier" || n.Kind() == "type_identifier" || n.Kind() == "namespace_identifier") {
-				b.nativeEvents = append(b.nativeEvents, nativeEvent{int(n.StartPosition().Row), b.text(n), ""})
-				// In an unexpanded header the grammar can consume the next
-				// namespace keyword as the declarator of this identifier.
-				// Preserve the macro use and all source coordinates.
-				if root.HasError() && bytes.HasPrefix(bytes.TrimLeft(b.src[start+len(raw):], " \t\n\r"), []byte("namespace ")) {
-					if repair == nil {
-						repair = bytes.Clone(b.src)
-					}
-					for i := begin; i < end; i++ {
-						repair[i] = ' '
-					}
-					b.use(n, b.top, b.text(n), "")
-				}
-			}
+	return nativeNamespaceSource(root, b.src, func(n *ts.Node, repaired bool) {
+		b.nativeEvents = append(b.nativeEvents, nativeEvent{int(n.StartPosition().Row), b.text(n), ""})
+		if repaired {
+			b.use(n, b.top, b.text(n), "")
 		}
-		start += len(raw)
+	})
+}
+
+// In an unexpanded header the grammar can consume the next namespace
+// keyword as a declarator. Apply the same byte-preserving repair during
+// indexing and during request-local member and prototype queries.
+func nativeNamespaceSource(root *ts.Node, src []byte, visit func(*ts.Node, bool)) []byte {
+	var repair []byte
+	end := 0
+	for raw := range bytes.Lines(src) {
+		start := end
+		end += len(raw)
+		m := singleIdentifier.FindSubmatchIndex(bytes.TrimSuffix(raw, []byte{'\n'}))
+		if m == nil {
+			continue
+		}
+		begin, finish := uint(start+m[2]), uint(start+m[3])
+		n := root.NamedDescendantForByteRange(begin, finish)
+		if n == nil || n.StartByte() != begin || n.EndByte() != finish || unknownNativeCondition(n, src, nil) {
+			continue
+		}
+		switch n.Kind() {
+		case "identifier", "type_identifier", "namespace_identifier":
+		default:
+			continue
+		}
+		projected := root.HasError() && bytes.HasPrefix(bytes.TrimLeft(src[end:], " \t\n\r"), []byte("namespace "))
+		if visit != nil {
+			visit(n, projected)
+		}
+		if !projected {
+			continue
+		}
+		if repair == nil {
+			repair = bytes.Clone(src)
+		}
+		for i := begin; i < finish; i++ {
+			repair[i] = ' '
+		}
 	}
 	return repair
+}
+
+func retryNativeTree(p *ts.Parser, original *ts.Tree, source []byte) *ts.Tree {
+	next := p.Parse(source, nil)
+	if next != nil && headerErrors(next.RootNode()) > headerErrors(original.RootNode()) {
+		next.Close()
+		return nil
+	}
+	return next
 }
 
 func namespaceBody(s string) string {
@@ -69,8 +96,6 @@ func namespaceBody(s string) string {
 	}
 	return prefix
 }
-
-type branch struct{ group, arm uint }
 
 // Macro replacement lists are opaque tokens. A member spelling there
 // can hide a use from typed rename, including through a macro parameter.
@@ -96,50 +121,13 @@ func (b *builder) nativeMacro(n *ts.Node) {
 		}
 	}
 	key := b.text(name)
-	_, prior := b.exports[key]
 	b.define(name, b.top, 14, key)
-	if n.Kind() == "preproc_def" {
+	if !b.unknownC && n.Kind() == "preproc_def" {
 		if body := namespaceBody(b.text(n.ChildByFieldName("value"))); body != "" {
 			b.nativeEvents = append(b.nativeEvents, nativeEvent{int(name.StartPosition().Row), key, body})
 		}
 	}
-	// Only sibling arms of the same #if group are alternatives. Unrelated
-	// duplicate definitions and function overloads stay ambiguous.
-	parent := n.Parent()
-	if parent != nil {
-		arm := parent.StartByte()
-		for parent != nil && (parent.Kind() == "preproc_else" || parent.Kind() == "preproc_elif" || parent.Kind() == "preproc_elifdef") {
-			parent = parent.Parent()
-		}
-		if parent != nil && (parent.Kind() == "preproc_if" || parent.Kind() == "preproc_ifdef") {
-			if b.branches == nil {
-				b.branches = map[string]branch{}
-			}
-			group := parent.StartByte()
-			if prev, ok := b.branches[key]; prior && ok && prev.group == group && prev.arm != arm {
-				b.exports[key] = binding{module: conditionalMacro, name: key}
-				b.branches[key] = branch{group, arm}
-			} else if !prior {
-				b.branches[key] = branch{group, arm}
-			} else {
-				delete(b.branches, key)
-			}
-		}
-	}
-	if b.unknownC && b.exports[key].module == "" {
-		b.exports[key] = binding{module: conditionalMacro, name: key}
-	}
 	b.top.put(key, b.exports[key])
-}
-
-func macroAlternatives(f *file, name string) []protocol.Location {
-	var out []protocol.Location
-	for _, decl := range f.outline {
-		if decl.kind == 14 && decl.name == name {
-			out = append(out, protocol.Location{URI: f.uri, Range: decl.span})
-		}
-	}
-	return out
 }
 
 // Cache resolved edges for one request. A later edit, a different snapshot
@@ -203,7 +191,7 @@ func (idx nativeLookup) selectedIncludes(f *file, limit int, definite bool) []*f
 	var deps []*file
 	for i, spec := range f.imports[:limit] {
 		if filter {
-			if _, unknown := slices.BinarySearch(f.c.optional, i); unknown {
+			if _, unknown := slices.BinarySearch(f.optional, i); unknown {
 				continue
 			}
 		}
@@ -215,15 +203,19 @@ func (idx nativeLookup) selectedIncludes(f *file, limit int, definite bool) []*f
 }
 
 func (idx nativeLookup) definiteHeader(f, target *file, count int, headers []*file) bool {
-	if f.c == nil || !slices.ContainsFunc(headers, hasOptionalInclude) {
+	if f.nativeDirectives == nil || !slices.ContainsFunc(headers, hasOptionalInclude) {
 		return true
 	}
 	return slices.Contains(idx.walkHeaders(f, count, true), target)
 }
 
 func (idx nativeLookup) namespaceAt(f *file, line uint32) string {
+	if f.nativeDirectives == nil || !slices.ContainsFunc(f.nativeEvents, func(e nativeEvent) bool { return e.value == "" && e.line < int(line) }) {
+		return ""
+	}
 	defined := map[string]string{}
-	for _, h := range idx.headers(f) {
+	visible := f.visibleImports(protocol.Position{Line: line})
+	for _, h := range idx.walkHeaders(f, visible, true) {
 		for _, event := range h.nativeEvents {
 			if event.value == "" || h == f && event.line >= int(line) {
 				continue
@@ -253,56 +245,46 @@ func (idx nativeLookup) namespaceAt(f *file, line uint32) string {
 	return strings.Join(stack, "")
 }
 
-func (idx nativeLookup) nativeDefinitions(f *file, t binding, visible int) []protocol.Location {
-	if t.module == conditionalMacro {
-		if f.lang == "c" {
-			return nil
-		}
-		return macroAlternatives(f, t.name)
+// Namespace wrapper macros affect declarations inside their expansion.
+// A macro definition itself always has preprocessor scope.
+func (idx nativeLookup) matchesNativeName(h *file, found binding, name, key string) bool {
+	prefix := idx.namespaceAt(h, found.span.Start.Line)
+	if prefix != "" && slices.ContainsFunc(h.outline, func(s symbol) bool { return s.kind == 14 && s.span == found.span }) {
+		prefix = ""
 	}
-	if t.module != included {
-		return nil
-	}
-	var out []protocol.Location
-	headers := idx.headersThrough(f, visible)
-	for _, h := range headers[1:] {
-		name := t.name
-		for {
-			if found, ok := nativeExport(f, h, name); ok {
-				if name == t.name || idx.namespaceAt(h, found.span.Start.Line)+name == t.name {
-					if len(out) > 0 {
-						return nil
-					}
-					switch found.module {
-					case conditionalMacro:
-						if f.lang == "c" {
-							return nil
-						}
-						out = macroAlternatives(h, name)
-					case "":
-						out = []protocol.Location{{URI: h.uri, Range: found.span}}
-					default:
-						return nil
-					}
-				}
-			}
-			_, rest, ok := strings.Cut(name, "::")
-			if !ok || rest == "" {
-				break
-			}
-			name = rest
-		}
-	}
-	if f.c != nil && len(out) > 0 && !idx.definiteHeader(f, idx.files[protocol.FilePath(out[0].URI)], visible, headers) {
-		return nil
-	}
-	return out
+	return prefix+name == key
 }
 
-func hasOptionalInclude(f *file) bool { return f.c != nil && len(f.c.optional) > 0 }
+func (idx nativeLookup) nativeDefinitions(f *file, use nativeUse) []protocol.Location {
+	headers := idx.headersThrough(f, use.visible)
+	for key := range use.names() {
+		var target *file
+		var span protocol.Range
+		for _, h := range headers[1:] {
+			for name := key; name != ""; {
+				if found, ok := nativeExport(f, h, name); ok && idx.matchesNativeName(h, found, name, key) {
+					if target != nil || found.module != "" {
+						return nil
+					}
+					target, span = h, found.span
+				}
+				_, name, _ = strings.Cut(name, "::")
+			}
+		}
+		if target != nil {
+			if !idx.definiteHeader(f, target, use.visible, headers) {
+				return nil
+			}
+			return []protocol.Location{{URI: target.uri, Range: span}}
+		}
+	}
+	return nil
+}
+
+func hasOptionalInclude(f *file) bool { return f.nativeDirectives != nil && len(f.optional) > 0 }
 
 // Resolve all exported spellings once per reverse query. A typedef may
-// name the same field as a tag, while a conditional macro has several arms.
+// name the same field as a tag.
 func nativeSpellings(dst *file, span protocol.Range) []string {
 	var names []string
 	for _, sym := range dst.outline {
@@ -321,20 +303,16 @@ func nativeSpellings(dst *file, span protocol.Range) []string {
 	return names
 }
 
-// An unresolved condition may link one use to multiple possible declarations.
-// Reverse lookup keeps the use reachable from each arm without picking a winner.
+// Reverse lookup uses the same reference-specific visibility as definition.
 func (idx nativeLookup) nativeReferences(f *file, defs []protocol.Location, names []string) func(ref) bool {
-	type key struct {
-		target  binding
-		visible int
-	}
-	cached := map[key]bool{}
+	cached := map[nativeUse]bool{}
+	target := idx.files[protocol.FilePath(defs[0].URI)]
 	return func(r ref) bool {
 		t := r.target
 		if t.module == "" {
-			return slices.Contains(defs, protocol.Location{URI: f.uri, Range: t.span})
+			return slices.Contains(defs, protocol.Location{URI: f.uri, Range: t.span}) && f.validCPPCall(r.span.Start, f, t.span.Start)
 		}
-		if t.module != included && t.module != conditionalMacro {
+		if t.module != included {
 			// An include directive targets a file, not an exported symbol.
 			return defs[0].Range == (protocol.Range{}) && slices.Contains(defs, idx.resolve(f, r))
 		}
@@ -342,11 +320,14 @@ func (idx nativeLookup) nativeReferences(f *file, defs []protocol.Location, name
 			if !nativeNameMatches(t.name, name) {
 				continue
 			}
-			id := key{t, f.visibleImports(r.span.Start)}
+			if !f.validCPPCall(r.span.Start, target, defs[0].Range.Start) {
+				return false
+			}
+			id := f.nativeUse(r)
 			if found, ok := cached[id]; ok {
 				return found
 			}
-			for _, candidate := range idx.nativeDefinitions(f, t, id.visible) {
+			for _, candidate := range idx.nativeDefinitions(f, id) {
 				if slices.Contains(defs, candidate) {
 					cached[id] = true
 					return true

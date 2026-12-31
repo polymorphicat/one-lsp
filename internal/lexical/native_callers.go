@@ -47,6 +47,9 @@ func NativeCallerFilter(path, key string) func(string, []byte) bool {
 		cmd = strings.HasPrefix(key, "cmd:")
 		key = strings.TrimPrefix(strings.TrimPrefix(key, "var:"), "cmd:")
 	}
+	if pos := strings.LastIndex(key, "::"); !cmd && pos >= 0 {
+		key = key[pos+2:]
+	}
 	name := []byte(key)
 	return func(_ string, data []byte) bool {
 		if cmd {
@@ -74,6 +77,11 @@ func (idx *Index) NativeMayRefer(path, key string) bool {
 }
 
 func nativeNameMatches(use, key string) bool {
+	// The caller can omit any common namespace prefix. Matching the leaf
+	// is a candidate filter. The include resolver still verifies identity.
+	if i := strings.LastIndex(key, "::"); i >= 0 {
+		key = key[i+2:]
+	}
 	prefix, ok := strings.CutSuffix(use, key)
 	return ok && (prefix == "" || strings.HasSuffix(prefix, "::") || strings.HasSuffix(prefix, "."))
 }
@@ -153,7 +161,7 @@ func literalIncludes(data []byte, add func(string)) bool {
 // the exported symbol, so keep this declaration's entire include closure.
 func (idx *Index) NativeNamespaceDependencies(path, leaf string) bool {
 	f := idx.files[path]
-	if f == nil || len(f.nativeEvents) == 0 {
+	if f == nil || f.nativeDirectives == nil || len(f.nativeEvents) == 0 {
 		return false
 	}
 	for _, event := range f.nativeEvents {

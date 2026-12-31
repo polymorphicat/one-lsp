@@ -36,6 +36,8 @@ type cppUnit struct {
 	calls    []*ts.Node
 	vars     map[protocol.Range]cppVariable
 	locals   map[protocol.Range]protocol.Range
+	// Access is lexical and may change several times in one class.
+	access map[uintptr]bool
 }
 
 type cppVariable struct {
@@ -44,10 +46,11 @@ type cppVariable struct {
 }
 
 type cppFunction struct {
-	loc                                  protocol.Location
-	name, owner, parameter, result, args string
-	types                                []string
-	constMethod, virtual                 bool
+	loc                                             protocol.Location
+	name, namespace, owner, parameter, result, args string
+	types                                           []string
+	constMethod, virtual, classTemplate             bool
+	unavailable, unsupported                        bool
 }
 
 type cppMacro struct {
@@ -106,7 +109,7 @@ func (v *cppView) load(f *file) *cppUnit {
 		file: f, src: src, tree: tree, pos: syntax.Positions(src),
 		funcs: map[string][]*cppFunction{}, inferred: map[uintptr]string{},
 		macros: map[string]cppMacro{}, bases: map[string]string{},
-		vars: map[protocol.Range]cppVariable{}, locals: map[protocol.Range]protocol.Range{},
+		access: map[uintptr]bool{}, vars: map[protocol.Range]cppVariable{}, locals: map[protocol.Range]protocol.Range{},
 	}
 	v.units[f] = u
 	for _, r := range f.refs {
@@ -123,10 +126,16 @@ func (v *cppView) load(f *file) *cppUnit {
 			return nil
 		}
 		n := cursor.Node()
-		if n.IsNamed() {
+		// Unknown preprocessor alternatives cannot establish a unique overload.
+		skip := (n.Kind() == "preproc_if" || n.Kind() == "preproc_ifdef") && !headerGuard(n, src)
+		if skip {
+			if body := n.Parent(); body != nil && body.Kind() == "field_declaration_list" {
+				u.access[body.Id()] = false
+			}
+		} else if n.IsNamed() {
 			u.collect(n)
 		}
-		if cursor.GotoFirstChild() {
+		if !skip && cursor.GotoFirstChild() {
 			continue
 		}
 		for !cursor.GotoNextSibling() {
@@ -150,6 +159,10 @@ func (u *cppUnit) span(n *ts.Node) protocol.Range {
 
 func (u *cppUnit) collect(n *ts.Node) {
 	switch n.Kind() {
+	case "access_specifier":
+		if body := n.Parent(); body != nil && body.Kind() == "field_declaration_list" {
+			u.access[body.Id()] = u.text(n) == "public"
+		}
 	case "function_declarator":
 		if fn := u.signature(n); fn != nil {
 			u.funcs[fn.name] = append(u.funcs[fn.name], fn)
@@ -160,9 +173,12 @@ func (u *cppUnit) collect(n *ts.Node) {
 		d := n.ChildByFieldName("declarator")
 		id, params := declarator(d)
 		if id != nil && params == nil {
-			typ := u.text(n.ChildByFieldName("type"))
-			if d.Kind() == "pointer_declarator" {
-				typ += "*"
+			typ := u.receiverType(n, d)
+			if u.qualifier(n, "const") {
+				typ = "const " + typ
+			}
+			if u.qualifier(n, "volatile") || d.Kind() == "array_declarator" {
+				typ = ""
 			}
 			u.vars[u.span(id)] = cppVariable{typ: typ, value: d.ChildByFieldName("value")}
 		}
@@ -179,10 +195,38 @@ func (u *cppUnit) collect(n *ts.Node) {
 			}
 			base = u.text(child)
 		}
-		u.bases[u.text(n.Parent().ChildByFieldName("name"))] = base
+		ns := u.enclosingNamespace(n)
+		u.bases[ns+u.text(n.Parent().ChildByFieldName("name"))] = ns + base
 	case "preproc_function_def":
 		u.forwardMacro(n)
 	}
+}
+
+func (u *cppUnit) qualifier(n *ts.Node, qualifier string) bool {
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		c := n.NamedChild(i)
+		if c.Kind() == "type_qualifier" && u.text(c) == qualifier {
+			return true
+		}
+	}
+	return false
+}
+
+func cppChildKind(n *ts.Node, kind string) bool {
+	for i := uint(0); i < n.ChildCount(); i++ {
+		if n.Child(i).Kind() == kind {
+			return true
+		}
+	}
+	return false
+}
+
+func (u *cppUnit) templateParameter(decl *ts.Node) string {
+	params := decl.ChildByFieldName("parameters")
+	if params == nil || params.NamedChildCount() != 1 || params.NamedChild(0).Kind() != "type_parameter_declaration" {
+		return ""
+	}
+	return u.text(params.NamedChild(0).NamedChild(0))
 }
 
 func (u *cppUnit) signature(n *ts.Node) *cppFunction {
@@ -190,29 +234,20 @@ func (u *cppUnit) signature(n *ts.Node) *cppFunction {
 	if parent == nil || parent.Parent() == nil {
 		return nil
 	}
-	id := n.ChildByFieldName("declarator")
-	args := n.ChildByFieldName("parameters")
-	if id == nil || args == nil || args.NamedChildCount() > 64 || (id.Kind() != "identifier" && id.Kind() != "field_identifier") {
-		return nil
-	}
-	if args.EndByte()-args.StartByte() > 4096 {
+	id, args := n.ChildByFieldName("declarator"), n.ChildByFieldName("parameters")
+	if id == nil || args == nil || args.NamedChildCount() > 64 || (id.Kind() != "identifier" && id.Kind() != "field_identifier") || args.EndByte()-args.StartByte() > 4096 {
 		return nil
 	}
 	fn := &cppFunction{
 		name: u.text(id), loc: protocol.Location{URI: u.uri, Range: u.span(id)},
-		args: u.text(args), result: u.text(parent.ChildByFieldName("type")),
+		args: u.text(args), result: cppDeclaredType(u, parent, n), namespace: u.enclosingNamespace(n),
+		unavailable: cppChildKind(parent, "delete_method_clause"),
+		unsupported: cppChildKind(n, "ref_qualifier") || u.qualifier(n, "volatile") || cppChildKind(n, "requires_clause"),
 	}
 	enclosing := parent.Parent()
 	if enclosing.Kind() == "template_declaration" {
-		t := enclosing.ChildByFieldName("parameters")
-		if t == nil || t.NamedChildCount() != 1 || t.NamedChild(0).Kind() != "type_parameter_declaration" {
-			return nil
-		}
-		fn.parameter = u.text(t.NamedChild(0).NamedChild(0))
-		enclosing = enclosing.Parent()
-	}
-	// The common outer include guard does not introduce a C++ scope.
-	if enclosing != nil && enclosing.Kind() == "preproc_ifdef" && enclosing.ChildByFieldName("alternative") == nil && enclosing.ChildCount() > 0 && enclosing.Child(0).Kind() == "#ifndef" {
+		fn.parameter = u.templateParameter(enclosing)
+		fn.unsupported = fn.unsupported || fn.parameter == "" || cppChildKind(enclosing, "requires_clause")
 		enclosing = enclosing.Parent()
 	}
 	if enclosing == nil {
@@ -220,19 +255,25 @@ func (u *cppUnit) signature(n *ts.Node) *cppFunction {
 	}
 	switch enclosing.Kind() {
 	case "field_declaration_list":
-		fn.owner = u.text(enclosing.Parent().ChildByFieldName("name"))
-		for i := uint(0); i < parent.ChildCount(); i++ {
-			if parent.Child(i).Kind() == "virtual" {
-				fn.virtual = true
-			}
+		record := enclosing.Parent()
+		if record == nil || record.ChildByFieldName("name") == nil {
+			return nil
 		}
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			c := n.NamedChild(i)
-			if c.Kind() == "type_qualifier" && u.text(c) == "const" {
-				fn.constMethod = true
-			}
+		fn.owner = u.enclosingScope(record, true) + u.text(record.ChildByFieldName("name"))
+		public, explicit := u.access[enclosing.Id()]
+		if !explicit {
+			public = record.Kind() != "class_specifier"
 		}
-	case "translation_unit":
+		fn.unavailable = fn.unavailable || !public
+		fn.virtual = cppChildKind(parent, "virtual")
+		fn.constMethod = u.qualifier(n, "const")
+		if t := record.Parent(); t != nil && t.Kind() == "template_declaration" {
+			fn.classTemplate = true
+			fn.unsupported = fn.unsupported || fn.parameter != ""
+			fn.parameter = u.templateParameter(t)
+			fn.unsupported = fn.unsupported || fn.parameter == ""
+		}
+	case "declaration_list", "preproc_ifdef", "preproc_if", "translation_unit":
 	default:
 		return nil
 	}
@@ -241,14 +282,18 @@ func (u *cppUnit) signature(n *ts.Node) *cppFunction {
 		if p.IsExtra() {
 			continue
 		}
-		if p.Kind() != "parameter_declaration" {
-			return nil
-		}
 		d := p.ChildByFieldName("declarator")
-		if d != nil && d.Kind() != "identifier" && d.Kind() != "reference_declarator" {
-			return nil
+		if p.Kind() != "parameter_declaration" || d != nil && d.Kind() != "identifier" && d.Kind() != "reference_declarator" {
+			fn.unsupported = true
 		}
-		fn.types = append(fn.types, u.text(p.ChildByFieldName("type")))
+		if d != nil && d.Kind() == "reference_declarator" && (!u.qualifier(p, "const") || cppChildKind(d, "&&")) {
+			fn.unsupported = true
+		}
+		typ := u.text(p.ChildByFieldName("type"))
+		if typ == "void" && args.NamedChildCount() == 1 && d == nil {
+			break
+		}
+		fn.types = append(fn.types, typ)
 	}
 	return fn
 }
@@ -271,20 +316,23 @@ func (u *cppUnit) forwardMacro(n *ts.Node) {
 		return
 	}
 	name := u.text(n.ChildByFieldName("name"))
-	if u.exports[name].module != "" {
+	if target, ok := u.exports[name]; !ok || target.module != "" || target.span != u.span(n.ChildByFieldName("name")) {
 		return
 	}
 	u.macros[name] = cppMacro{target: m[1], arity: len(names)}
 }
 
 type cppScope struct {
-	local *cppUnit
-	units []*cppUnit
+	lookup   nativeLookup
+	optional bool
+	local    *cppUnit
+	units    []*cppUnit
 }
 
 func (v *cppView) scope(f *file) cppScope {
-	var s cppScope
+	s := cppScope{lookup: v.nativeLookup}
 	for _, h := range v.headers(f) {
+		s.optional = s.optional || hasOptionalInclude(h)
 		u := v.load(h)
 		if u == nil {
 			return cppScope{}
@@ -323,7 +371,7 @@ func (s cppScope) macro(name string) (cppMacro, bool) {
 }
 
 func (s cppScope) overrides(fn, base *cppFunction) bool {
-	if fn.owner == "" || fn.owner == base.owner || fn.name != base.name || fn.constMethod != base.constMethod || !slices.Equal(fn.types, base.types) {
+	if fn.unsupported || fn.owner == "" || fn.owner == base.owner || fn.name != base.name || fn.constMethod != base.constMethod || !slices.Equal(fn.types, base.types) {
 		return false
 	}
 	owner := fn.owner

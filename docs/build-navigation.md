@@ -10,7 +10,7 @@
 | Gradle Groovy | `include`、`project(':x')`、`includeBuild`、`apply from:`、同脚本任务。模块没有独立脚本时查根脚本中的 `project(':x') { ... }` | 只分析字面量和常见的 `$rootDir/` 前缀，不解释动态 Groovy |
 | Gradle Kotlin DSL | 子工程、任务、默认版本目录、测试 API | Java 调 Kotlin 多平台类优先选择 JVM 实现。只有匹配发行包时才能证明测试 API 对应具体 Gradle 版本 |
 | sbt | 同一构建里的项目变量和 `dependsOn` 引用，按需读取相邻 `project/` 下的 Scala 文件 | 共享 Java、Scala 的源码导航。暂未从 sbt 导出外部类路径、插件和隐式构建设置 |
-| CMake | 同文件的函数、宏和变量，字面量 `include` 和 `add_subdirectory` | C++ 可查头文件、显式模板函数、模板参数、模板基类和宏定义。未解释编译数据库、预处理条件、模板实例化和动态生成的 include 路径 |
+| CMake | 同文件的函数、宏和变量，字面量 `include` 和 `add_subdirectory` | C++ 可查头文件、模板、宏、成员和部分重载。可处理明确的预处理条件。完整模板实例化、用户定义的转换和动态生成的 include 路径仍有限制 |
 
 Scala 使用 Tree-sitter。声明、作用域、引用和导入写入可共享的文件记录，原生树在提取后关闭。类与伴生对象分别参与类型和表达式解析。测试覆盖 Scala 2 与 Scala 3 的常见语法，真实 sbt 编译采用 Scala 2.13.16。隐式转换、given、宏、复杂泛型推导、局部 import 和重载选择尚不完整。工作区同名声明不等同于编译器的模块可见性。建议核对返回位置再批量修改。
 
@@ -49,7 +49,10 @@ export ONE_LSP_TEST_BUILD_PROJECTS="$PWD/../build-samples"
 从 0.22 起，以下两个 fmt 案例同时检查目标范围和反向引用。
 
 - [max_value<int>](https://github.com/fmtlib/fmt/blob/9c5558403cd34cd812b3add6416bd9faec6f6fb6/test/format-test.cc#L1407) 通过宏打开的命名空间定位到 `include/fmt/format.h:1503`。
-- [FMT_STRING](https://github.com/fmtlib/fmt/blob/9c5558403cd34cd812b3add6416bd9faec6f6fb6/test/format-test.cc#L2313) 对应 `include/fmt/format.h` 第 4665、4667 行的两份条件定义。缺少编译上下文时返回两个候选，两处都能反查调用。
+- [FMT_STRING](https://github.com/fmtlib/fmt/blob/9c5558403cd34cd812b3add6416bd9faec6f6fb6/test/format-test.cc#L2313) 在 C++17 样例中显式指定 `-DFMT_USE_CONSTEVAL=0`，目标是 `include/fmt/format.h` 第 4667 行。C++20 样例指定 `-DFMT_USE_CONSTEVAL=1`，目标是第 4665 行。测试分别验证反向引用。条件未知时应返回空结果。
+- GoogleTest 样例用 `-UGTEST_DONT_DEFINE_TEST_F` 启用 `TEST_F`，用 `-DGTEST_DONT_DEFINE_TEST_F=1` 禁用。禁用后，调用处不应跳到宏定义。
+
+[C++ 协议测试](../integration/test/cpp-dispatch.test.js) 在预加载和按需加载两种模式下验证同名接收者、`const` 成员、单参数类模板、重载、条件宏和未保存的头文件变更。在实现处请求跳转时，会按命名空间、所属类、参数类型和限定符寻找唯一可见的头文件声明。复杂转换、无法确定的候选和无效接收者可能没有结果。
 
 ### 真实构建与源码包
 

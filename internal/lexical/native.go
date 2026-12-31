@@ -26,6 +26,37 @@ func declarator(n *ts.Node) (id, params *ts.Node) {
 	return nil, params
 }
 
+func nativeQualifiedName(id *ts.Node) *ts.Node {
+	for p := id.Parent(); p != nil && p.Kind() == "qualified_identifier"; p = p.Parent() {
+		id = p
+	}
+	return id
+}
+
+// Preserve pointer depth and qualifiers but ignore parameter names. A
+// function pointer, pack or array needs more than this spelling comparison.
+func nativeParameterType(src []byte, p *ts.Node) string {
+	if p.Kind() != "parameter_declaration" && p.Kind() != "optional_parameter_declaration" {
+		return ""
+	}
+	end := p.EndByte()
+	if d := p.ChildByFieldName("declarator"); d != nil {
+		switch d.Kind() {
+		case "identifier", "pointer_declarator", "reference_declarator":
+		default:
+			return ""
+		}
+		name, params := declarator(d)
+		if name == nil || params != nil || name.Kind() != "identifier" || d.EndByte() != name.EndByte() {
+			return ""
+		}
+		end = name.StartByte()
+	} else if p.Kind() == "optional_parameter_declaration" {
+		return ""
+	}
+	return strings.Join(strings.Fields(string(src[p.StartByte():end])), " ")
+}
+
 func (b *builder) native(n *ts.Node, s *scope, ns string) {
 	if n == nil {
 		return
@@ -41,7 +72,7 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 	case "preproc_if", "preproc_ifdef":
 		// Known branches were already flattened by parseTree. Remaining
 		// conditional references cannot safely drive navigation or edits.
-		if b.c != nil && !b.unknownC && !headerGuard(n, b.src) {
+		if !b.unknownC && !headerGuard(n, b.src) {
 			b.unknownC = true
 			defer func() { b.unknownC = false }()
 		}
@@ -64,14 +95,19 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 		}
 		return
 	case "preproc_call":
-		b.cUndef(n)
+		b.nativeUndef(n)
 		return
 	case "preproc_def", "preproc_function_def":
 		b.nativeMacro(n)
 		return
 	case "namespace_definition":
 		inner := &scope{parent: s}
-		b.native(n.ChildByFieldName("body"), inner, ns+b.text(n.ChildByFieldName("name"))+"::")
+		body := n.ChildByFieldName("body")
+		prefix := ns + b.text(n.ChildByFieldName("name")) + "::"
+		if body != nil && !b.unknownC && prefix != "::" {
+			b.namespaces = append(b.namespaces, cppNamespace{b.span(body), prefix})
+		}
+		b.native(body, inner, prefix)
 		return
 	case "function_definition", "declaration", "type_definition", "parameter_declaration", "field_declaration":
 		b.native(n.ChildByFieldName("type"), s, ns)
@@ -81,7 +117,7 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 			}
 			d := n.Child(i)
 			id, params := declarator(d)
-			if id == nil {
+			if id == nil || id.IsMissing() {
 				continue
 			}
 			kind := 13
@@ -90,11 +126,14 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 			} else if nodeKind == "type_definition" {
 				kind = 5
 			}
+			// A definition such as Sink::write does not introduce a bare
+			// write in the translation unit.
+			key := b.text(nativeQualifiedName(id))
 			exp := ""
 			if nodeKind == "parameter_declaration" {
 				decl = s
 			} else if decl == b.top || ns != "" {
-				exp = ns + b.text(id)
+				exp = ns + key
 			}
 			// A macro like TEST_F(suite,name) { ... } looks like a
 			// function without a return type. Do not replace its header binding.
@@ -115,7 +154,10 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 					b.cVariable(decl, n, d, id)
 				}
 			}
-			b.define(id, decl, kind, exp)
+			if params != nil && exp != "" && !b.unknownC {
+				b.cppParameters(n, id, params)
+			}
+			b.defineKey(id, decl, kind, key, exp)
 			if ns != "" && exp != "" {
 				b.top.put(exp, b.exports[exp])
 			}
@@ -169,6 +211,10 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 		}
 		b.native(body, inner, "")
 		return
+	case "call_expression":
+		if b.lang == "cpp" && !b.unknownC {
+			b.cppCallSite(n)
+		}
 	case "field_expression":
 		if b.c != nil {
 			b.cField(n, s, ns)
@@ -193,7 +239,7 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 			name = name.ChildByFieldName("name")
 		}
 		if name != nil && name.EndByte() >= n.StartByte() {
-			key := strings.TrimPrefix(string(b.src[n.StartByte():name.EndByte()]), "::")
+			key := string(b.src[n.StartByte():name.EndByte()])
 			b.use(name, s, key, "")
 		}
 		return

@@ -38,16 +38,16 @@ func nativeExport(caller, header *file, name string) (binding, bool) {
 // The import prefix is a property of the reference, not a global choice
 // for this file. Transitive includes are complete once the header returns.
 func (f *file) visibleImports(at protocol.Position) int {
-	if f.c == nil || len(f.c.includeLines) == 0 {
+	if f.nativeDirectives == nil || len(f.includeLines) == 0 {
 		return len(f.imports)
 	}
-	return sort.Search(len(f.c.includeLines), func(i int) bool { return f.c.includeLines[i] >= at.Line })
+	return sort.Search(len(f.includeLines), func(i int) bool { return f.includeLines[i] >= at.Line })
 }
 
 // Undefinition affects subsequent uses. Keep the original declaration
 // and all preceding references at their source positions.
-func (b *builder) cUndef(n *ts.Node) {
-	if b.c == nil || strings.TrimSpace(strings.TrimPrefix(b.text(n.ChildByFieldName("directive")), "#")) != "undef" {
+func (b *builder) nativeUndef(n *ts.Node) {
+	if strings.TrimSpace(strings.TrimPrefix(b.text(n.ChildByFieldName("directive")), "#")) != "undef" {
 		return
 	}
 	arg := n.ChildByFieldName("argument")
@@ -59,10 +59,16 @@ func (b *builder) cUndef(n *ts.Node) {
 		return
 	}
 	name := b.text(arg)[match[2]:match[3]]
+	if b.unknownC {
+		b.pending = append(b.pending, name)
+		b.top.put(name, binding{module: ambiguous})
+		b.exports[name] = binding{module: ambiguous}
+		return
+	}
 	if existing, ok := b.top.names[name]; ok {
 		macro := false
 		for _, decl := range b.outline {
-			if decl.kind == 14 && decl.name == name && (decl.span == existing.span || existing.module == conditionalMacro) {
+			if decl.kind == 14 && decl.name == name && (decl.span == existing.span || existing.module == ambiguous) {
 				macro = true
 				break
 			}

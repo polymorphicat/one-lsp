@@ -164,7 +164,7 @@ func (idx nativeLookup) unknownCField(f *file, old, next string) bool {
 			continue
 		}
 		checked[t] = true
-		if len(idx.nativeDefinitions(f, t, f.visibleImports(r.span.Start))) != 1 {
+		if len(idx.nativeDefinitions(f, f.nativeUse(r))) != 1 {
 			return true
 		}
 	}

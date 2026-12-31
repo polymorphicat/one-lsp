@@ -64,21 +64,38 @@ const projects = {
     ['CMakeLists.txt',128,'join','CMakeLists.txt',21,'join','refs'],
     ['CMakeLists.txt',644,'test','test/CMakeLists.txt'],
     ['test/format-test.cc',1407,'max_value','include/fmt/format.h',1503,'max_value','refs'],
-    ['test/format-test.cc',2313,'FMT_STRING','include/fmt/format.h',[4665,4667],'FMT_STRING','refs'],
+    ['test/format-test.cc',2313,'FMT_STRING','include/fmt/format.h',p=>p.stringLine,'FMT_STRING','refs'],
     ['test/format-test.cc',2027,'FMT_BEGIN_NAMESPACE','include/fmt/core.h',294,'FMT_BEGIN_NAMESPACE','refs'],
   ],
   googletest: [
     ['test/googletest-param-test-test.cc',1030,'TestWithParam',gtest,1723,'TestWithParam','refs'],
-    ['samples/sample3_unittest.cc',117,'TEST_F',gtest,2224,'TEST_F','refs'],
+    ['samples/sample3_unittest.cc',117,'TEST_F',gtest,p=>p.fixtureLine,'TEST_F','refs'],
     ['samples/sample3_unittest.cc',119,'EXPECT_EQ',gtest,1884,'EXPECT_EQ','refs'],
   ],
 };
 
 const contains = (r,p) => r.start.line === p.line && r.start.character <= p.character &&
   r.end.line === p.line && r.end.character > p.character;
-for (const [repo, rev] of Object.entries(revisions)) {
+// A conditional macro has one active declaration. Exercise each branch
+// and require an empty result when the build omits or disables the macro.
+const fmtFlags = ['-Iinclude', '-Itest/gtest', '-DFMT_USE_STRING_VIEW=', '-UFMT_HEADER_ONLY'];
+const gtestFlags = ['-Iinclude', '-I.', '-std=c++17', '-DGTEST_HAS_EXCEPTIONS=1'];
+const profiles = {
+  fmt: [
+    {name: 'C++17', stringLine: 4667, flags: [...fmtFlags, '-std=c++17', '-DFMT_USE_CONSTEVAL=0']},
+    {name: 'C++20', stringLine: 4665, flags: [...fmtFlags, '-std=c++20', '-DFMT_USE_CONSTEVAL=1']},
+    {name: 'unknown consteval', stringLine: null, flags: fmtFlags},
+  ],
+  googletest: [
+    {name: 'fixture enabled', fixtureLine: 2224, flags: [...gtestFlags, '-UGTEST_DONT_DEFINE_TEST_F']},
+    {name: 'fixture disabled', fixtureLine: null, flags: [...gtestFlags, '-DGTEST_DONT_DEFINE_TEST_F=1']},
+  ],
+};
+const builds = Object.entries(revisions).flatMap(([repo, rev]) =>
+  (profiles[path.basename(repo)] ?? [{}]).map(profile => ({repo, rev, profile})));
+for (const {repo, rev, profile} of builds) {
   const name = path.basename(repo);
-  test(repo+' '+rev.slice(0,8), {timeout:180000}, async t => {
+  test([repo,rev.slice(0,8),profile.name].filter(Boolean).join(' '), {timeout:180000}, async t => {
     const checkout = fs.realpathSync(path.join(base,name));
     const git = (...args) => execFileSync('git',['-C',checkout,...args],{encoding:'utf8',timeout:30000}).trim();
     assert.equal(git('rev-parse','HEAD'),rev);
@@ -88,7 +105,7 @@ for (const [repo, rev] of Object.entries(revisions)) {
     const module = name==='googletest' ? path.join(checkout,'googletest') : checkout;
     fs.cpSync(module,root,{recursive:true,filter:p=>!['.git','.gradle','.go','target','build','node_modules'].includes(path.basename(p))&&!fs.lstatSync(p).isSymbolicLink()});
     const languages = ['fmt','googletest'].includes(name) ? ['cpp'] : ['java','scala','kotlin'];
-    const {send,uri,read,point,stop,pid} = await connect(t,root,{languages,indexMode:'onDemand'});
+    const {send,uri,read,point,stop,pid} = await connect(t,root,{languages,indexMode:'onDemand',fallbackFlags:profile.flags});
     const status = () => send('oneLsp/status',{});
     const position = (file,n,token) => {
       const line = read(file).split('\n')[n-1];
@@ -121,7 +138,8 @@ for (const [repo, rev] of Object.entries(revisions)) {
         t.diagnostic(text.split('\n')[0]);
         continue;
       }
-      const expected=(Array.isArray(m)?m:[m]).map(line=>{
+      const selected = typeof m === 'function' ? m(profile) : m;
+      const expected=(selected === null ? [] : [selected].flat()).map(line=>{
         const start=line?position(to,line,target):{line:0,character:0};
         const end={...start,character:start.character+(line?target.length:0)};
         return {uri:uri(to),range:{start,end}};

@@ -49,12 +49,7 @@ func (idx *Index) Save(uri string, cache *indexcache.Cache, key indexcache.Key) 
 			f.problems.Save(e)
 		}
 		if f.lang == "c" || f.lang == "cpp" {
-			e.Count(len(f.nativeEvents))
-			for _, event := range f.nativeEvents {
-				e.Int(event.line)
-				e.Text(event.name)
-				e.Text(event.value)
-			}
+			f.nativeDirectives.save(e)
 		}
 		e.Strings(f.imports)
 		if f.lang == "cmake" {
@@ -109,9 +104,7 @@ func (idx *Index) Restore(uri string, cache *indexcache.Cache, key indexcache.Ke
 			f.problems.Restore(d)
 		}
 		if lang := Language(protocol.FilePath(uri)); lang == "c" || lang == "cpp" {
-			for range d.Count(3) {
-				f.nativeEvents = append(f.nativeEvents, nativeEvent{d.Int(), d.Text(), d.Text()})
-			}
+			f.nativeDirectives = restoreNativeDirectives(d)
 		}
 		f.imports = d.Strings()
 		if Language(protocol.FilePath(uri)) == "cmake" {

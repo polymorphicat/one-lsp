@@ -13,7 +13,7 @@ import (
 // stable for the original UTF-16 position map. There is no external CPP.
 func (idx *Index) parseTree(p *ts.Parser, src []byte, lang string) (*ts.Tree, []byte) {
 	tree := p.Parse(src, nil)
-	usesConditions := lang == "c" || lang == "cpp" && idx.native != nil && len(idx.native.macros) > 0
+	usesConditions := lang == "c" || lang == "cpp"
 	if tree == nil || !usesConditions || !bytes.Contains(src, []byte("#")) {
 		return tree, src
 	}

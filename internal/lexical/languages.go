@@ -129,9 +129,10 @@ func (b *builder) scan(root *ts.Node) {
 		b.python(root, b.top)
 	case "c", "cpp":
 		b.native(root, b.top, "")
-		if b.c != nil && len(b.c.pending) > 1 {
-			slices.Sort(b.c.pending)
-			b.c.pending = slices.Compact(b.c.pending)
+		slices.SortFunc(b.arities, cppArity.compare)
+		if len(b.pending) > 1 {
+			slices.Sort(b.pending)
+			b.pending = slices.Compact(b.pending)
 		}
 		if b.c != nil && len(b.c.untyped) > 1 {
 			slices.Sort(b.c.untyped)
@@ -176,9 +177,9 @@ func (b *builder) define(n *ts.Node, s *scope, kind int, export string) {
 func (b *builder) defineKey(n *ts.Node, s *scope, kind int, key, export string) {
 	name := b.text(n)
 	target := binding{span: b.span(n)}
-	if b.unknownC && kind != 14 {
+	if b.unknownC {
 		target.module = ambiguous
-		b.c.pending = append(b.c.pending, name)
+		b.pending = append(b.pending, name)
 	} else {
 		b.reference(n, target)
 	}
@@ -202,11 +203,11 @@ func (b *builder) module(n *ts.Node, spec string) {
 	if spec == "" {
 		return
 	}
-	if b.c != nil {
+	if b.nativeDirectives != nil {
 		if b.unknownC {
-			b.c.optional = append(b.c.optional, len(b.file.imports))
+			b.optional = append(b.optional, len(b.file.imports))
 		}
-		b.c.includeLines = append(b.c.includeLines, uint32(n.StartPosition().Row))
+		b.includeLines = append(b.includeLines, uint32(n.StartPosition().Row))
 	}
 	b.file.imports = append(b.file.imports, spec)
 	if !b.unknownC {
@@ -247,6 +248,9 @@ func (b *builder) bind(u use) (binding, bool) {
 		u.member = ""
 	}
 	t, ok := u.scope.lookup(u.name)
+	if b.nativeDirectives != nil && strings.HasPrefix(u.name, "::") {
+		t, ok = b.top.lookup(u.name[2:])
+	}
 	if b.py != nil {
 		return b.bindPython(u, t, ok)
 	}

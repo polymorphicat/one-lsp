@@ -15,6 +15,7 @@ func TestNativeCallerSelection(t *testing.T) {
 	for _, tc := range []struct {
 		name, api, caller, source, use string
 		inputs                         map[string]string
+		flags                          []string
 	}{
 		{
 			name: "template and competing headers",
@@ -28,8 +29,9 @@ func TestNativeCallerSelection(t *testing.T) {
 			},
 		},
 		{
-			name: "C++ calling conditional C macros",
-			api:  "api.h", source: "#if ENABLED\n#define @VALUE 42\n#else\n#define VALUE 0\n#endif\n",
+			name:  "C++ calling conditional C macros",
+			flags: []string{"-DENABLED"},
+			api:   "api.h", source: "#if ENABLED\n#define @VALUE 42\n#else\n#define VALUE 0\n#endif\n",
 			caller: "main.cpp", use: "#include \"wrapper.h\"\nint n = @VALUE;",
 			inputs: map[string]string{
 				"wrapper.h": "#include \"api.h\"\n",
@@ -63,6 +65,9 @@ func TestNativeCallerSelection(t *testing.T) {
 			root := t.TempDir()
 			data := make(map[string][]byte)
 			q := &loadQuery{manifest: newManifest(onDemand), syntax: lexical.New(root), ctx: context.Background(), progress: func(string, int, int) {}}
+			if err := q.syntax.SetFallbackFlags(tc.flags); err != nil {
+				t.Fatal(err)
+			}
 			add := func(name, source string) (string, protocol.Position) {
 				path := filepath.Join(root, name)
 				prefix, _, _ := strings.Cut(source, "@")
@@ -122,6 +127,15 @@ func TestNativeCallerSelection(t *testing.T) {
 				t.Fatalf("coverage skipped %d files", len(q.files)-q.loaded)
 			}
 			check(api, at, 2)
+			if len(tc.flags) > 0 {
+				// A header overlay can change the branch without touching any callers.
+				parse(api, []byte(strings.Replace(string(data[api]), "#if ENABLED", "#if UNKNOWN", 1)))
+				check(api, at, 0)
+				check(caller, use, 0)
+				parse(api, []byte(strings.Replace(string(data[api]), "#if ENABLED", "#if 0", 1)))
+				check(api, at, 0)
+				check(caller, use, 2)
+			}
 		})
 	}
 }

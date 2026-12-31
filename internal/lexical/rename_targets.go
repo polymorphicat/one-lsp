@@ -80,10 +80,10 @@ func (idx *Index) nativeRenameGroup(ctx context.Context, def protocol.Location, 
 	path := protocol.FilePath(def.URI)
 	target := idx.files[path]
 	group := []protocol.Location{def}
+	if !idx.knownNativeRename(ctx, target, old, name) {
+		return nil, fmt.Errorf("unresolved preprocessor condition may use %q or %q", old, name)
+	}
 	if target.c != nil {
-		if !idx.knownCRename(ctx, target, old, name) {
-			return nil, fmt.Errorf("unresolved C conditional may use %q or %q", old, name)
-		}
 		for _, sym := range target.outline {
 			if sym.kind == 8 && sym.span == def.Range {
 				if !idx.safeCFieldRename(ctx, target, old, name, read) {

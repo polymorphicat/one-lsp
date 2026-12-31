@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"regexp"
-
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -51,13 +50,7 @@ func (idx *Index) CPPComplete(ctx context.Context, uri string, at protocol.Posit
 		budget:       64,
 	}
 	cache := NativeCompletionCache{offset: start}
-	defer func() {
-		for _, u := range q.units {
-			if u.tree != nil {
-				u.tree.Close()
-			}
-		}
-	}()
+	defer q.close()
 	size := 0
 	seen := map[*file]bool{f: true}
 	headers := []*file{f}
@@ -77,7 +70,11 @@ func (idx *Index) CPPComplete(ctx context.Context, uri string, at protocol.Posit
 		u := &cppUnit{file: h, src: data}
 		q.units = append(q.units, u)
 		cache.inputs = append(cache.inputs, nativeInput{h.uri, sha256.Sum256(data)})
-		for _, dep := range q.includes(h) {
+		limit := len(h.imports)
+		if h == f {
+			limit = h.visibleImports(at)
+		}
+		for _, dep := range q.selectedIncludes(h, limit, true) {
 			if !seen[dep] {
 				if len(headers) >= 96 {
 					return nil, true
@@ -99,7 +96,7 @@ func (idx *Index) CPPComplete(ctx context.Context, uri string, at protocol.Posit
 		return nil, true
 	}
 	id := root.NamedDescendantForByteRange(uint(start), uint(start+1))
-	if id == nil || id.Kind() != "field_identifier" || id.Parent() == nil || id.Parent().Kind() != "field_expression" {
+	if id == nil || unknownNativeCondition(id, u.src, nil) || id.Kind() != "field_identifier" || id.Parent() == nil || id.Parent().Kind() != "field_expression" {
 		return nil, true
 	}
 	items := suggestions{seen: map[string]bool{}}
@@ -126,7 +123,7 @@ func (q *cppCompletion) collectAnnotations(u *cppUnit) {
 			continue
 		}
 		name := string(m[1])
-		if _, ok := u.exports[name]; ok {
+		if target, ok := u.exports[name]; ok && target.module == "" {
 			q.annotations[name] = true
 		}
 	}
@@ -180,9 +177,18 @@ func (q *cppCompletion) parse(u *cppUnit) *ts.Node {
 		if len(q.annotations) > 0 {
 			src = q.mask(u.src)
 		}
-		u.tree, _ = q.parseTree(p, src, "cpp")
+		tree, active := q.parseTree(p, src, "cpp")
+		u.tree = tree
 		if u.tree == nil {
 			return nil
+		}
+		if tree.RootNode().HasError() && len(u.nativeEvents) > 0 {
+			if repaired := nativeNamespaceSource(tree.RootNode(), active, nil); repaired != nil {
+				if retry := retryNativeTree(p, tree, repaired); retry != nil {
+					tree.Close()
+					u.tree = retry
+				}
+			}
 		}
 		u.pos = syntax.Positions(u.src)
 	}
@@ -190,17 +196,7 @@ func (q *cppCompletion) parse(u *cppUnit) *ts.Node {
 }
 
 func (q *cppCompletion) owner(u *cppUnit, n *ts.Node) string {
-	t := q.receiver(u, n.ChildByFieldName("argument"))
-	if u.text(n.ChildByFieldName("operator")) == "->" {
-		if !strings.HasSuffix(t, "*") {
-			return ""
-		}
-		return strings.TrimSuffix(t, "*")
-	}
-	if strings.HasSuffix(t, "*") {
-		return ""
-	}
-	return t
+	return cppReceiver(q.receiver(u, n.ChildByFieldName("argument")), u.text(n.ChildByFieldName("operator")))
 }
 
 func (q *cppCompletion) receiver(u *cppUnit, n *ts.Node) string {
@@ -212,31 +208,7 @@ func (q *cppCompletion) receiver(u *cppUnit, n *ts.Node) string {
 	case "parenthesized_expression":
 		return q.receiver(u, n.NamedChild(0))
 	case "identifier":
-		r, ok := u.refAt(u.pos(int(n.StartByte())))
-		if !ok || r.target.module != "" {
-			return ""
-		}
-		off, ok := protocol.Offset(string(u.src), r.target.span.Start)
-		if !ok || off >= int(n.StartByte()) {
-			return ""
-		}
-		id := u.tree.RootNode().NamedDescendantForByteRange(uint(off), uint(off+1))
-		if id == nil || u.text(id) != u.text(n) {
-			return ""
-		}
-		for d := id; d.Parent() != nil; d = d.Parent() {
-			switch parent := d.Parent(); parent.Kind() {
-			case "declaration", "parameter_declaration":
-				t := cppDeclaredType(u, parent, d)
-				if t == "auto" {
-					return q.receiver(u, d.ChildByFieldName("value"))
-				}
-				return t
-			case "pointer_declarator", "init_declarator", "reference_declarator":
-			default:
-				return ""
-			}
-		}
+		return q.receiverVariable(u, n, true)
 	case "compound_literal_expression":
 		return u.text(n.ChildByFieldName("type"))
 	case "call_expression":
@@ -270,4 +242,51 @@ func (q *cppCompletion) memberType(u *cppUnit, n *ts.Node, want int) string {
 		found, result = true, typ
 	})
 	return result
+}
+
+func (q *cppCompletion) close() {
+	for _, u := range q.units {
+		if u.tree != nil {
+			u.tree.Close()
+		}
+	}
+}
+
+func (q *cppCompletion) receiverVariable(u *cppUnit, n *ts.Node, infer bool) string {
+	r, ok := u.refAt(u.pos(int(n.StartByte())))
+	if !ok || r.target.module != "" {
+		return ""
+	}
+	off, ok := protocol.Offset(string(u.src), r.target.span.Start)
+	if !ok || off >= int(n.StartByte()) {
+		return ""
+	}
+	id := u.tree.RootNode().NamedDescendantForByteRange(uint(off), uint(off+1))
+	if id == nil || u.text(id) != u.text(n) {
+		return ""
+	}
+	for d := id; d.Parent() != nil; d = d.Parent() {
+		switch parent := d.Parent(); parent.Kind() {
+		case "declaration", "parameter_declaration":
+			t := u.receiverType(parent, d)
+			if t == "auto" {
+				if !infer {
+					return ""
+				}
+				t = q.receiver(u, d.ChildByFieldName("value"))
+			}
+			if u.qualifier(parent, "volatile") {
+				return ""
+			}
+			if t != "" && u.qualifier(parent, "const") && !strings.HasPrefix(t, "const ") {
+				t = "const " + t
+			}
+			return t
+		case "pointer_declarator", "init_declarator", "reference_declarator":
+		default:
+			return ""
+		}
+	}
+
+	return ""
 }
