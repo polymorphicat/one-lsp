@@ -36,6 +36,12 @@ func Inspect(ctx context.Context, name, config string, files *FileSet, read func
 	if q.Cache != nil {
 		options.Host = reuseHost{options.Host, q.Cache.dependencies}
 	}
+	// An unrelated dependency can exhaust the input limit before the
+	// checker reaches the direct require at the cursor. Prioritize nearby
+	// imports for read-only JS queries just as we do for completion.
+	if quick && q.JavaScript {
+		options.Host = javascriptCompletionHost(ctx, name, options)
+	}
 	prog := compiler.NewProgram(options)
 	file := prog.GetSourceFile(name)
 	if file == nil || ctx.Err() != nil {

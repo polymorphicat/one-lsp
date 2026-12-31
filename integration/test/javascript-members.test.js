@@ -230,3 +230,51 @@ test('JavaScript rejects stale exports, shadowed require calls and overwritten p
   assert.equal((await go(call))[0].uri,l.uri('data.js'));
   await l.stop();
 });
+
+test('JavaScript checks a constant exported alongside a default class', async t => {
+  const data = [
+    '/** @typedef {object} Options */',
+    'const State=Object.freeze({ ready: 1 });',
+    'class Store {}',
+    'module.exports = Store;',
+    'module.exports.State = State;',
+  ].join('\n');
+  const main = '// @ts-check\nconst { State } = require("./data");\nState.ready.toFixed(2);';
+  const l=await fixture(t, {'data.js':data, 'main.js':main}, options);
+  await l.open('main.js');
+  assert.deepEqual((await l.diag('main.js')).items, []);
+  await l.change('main.js', 2, main.replace('ready','missing'));
+  assert.ok((await l.diag('main.js')).items.some(d=>d.code==='TS2339'));
+  await l.change('main.js', 3, main);
+  await l.open('data.js');
+  await l.change('data.js', 2, data.replace('exports.State','exports.Other'));
+  assert.ok((await l.diag('main.js')).items.some(d=>d.code==='TS2305'));
+  await l.close('data.js');
+  assert.deepEqual((await l.diag('main.js')).items, []);
+  await l.stop();
+});
+
+test('JavaScript retains nearby quick info when a side import exceeds the file budget', async t => {
+  const helper = '/** @param {number} count */\nconst render = count => String(count);\nmodule.exports=render;';
+  const source = 'require("./busy");\nconst render = require("./helper");\nrender(3);';
+  const files = {'helper.js':helper,'main.js':source,'busy.js':''};
+  for (let i=0;i<260;i++) {
+    files['busy.js'] += 'require("./other'+i+'");\n';
+    files['other'+i+'.js'] = 'module.exports = {};';
+  }
+  const l=await fixture(t, files, options);
+  await l.open('main.js');
+  const hover=()=>l.query('hover', 'main.js', 2, 0);
+  const sig=()=>l.query('signatureHelp', 'main.js', 2, 7);
+  assert.match((await hover())?.contents ?? '', /count: number/);
+  assert.match((await sig())?.signatures?.[0].label ?? '', /count: number/);
+  await l.open('helper.js');
+  await l.change('helper.js', 2, helper.replace('number','string'));
+  assert.match((await hover())?.contents ?? '', /count: string/);
+  assert.match((await sig())?.signatures?.[0].label ?? '', /count: string/);
+  await l.change('helper.js', 3, '');
+  assert.equal(await sig(), null);
+  await l.close('helper.js');
+  assert.match((await sig())?.signatures?.[0].label ?? '', /count: number/);
+  await l.stop();
+});
