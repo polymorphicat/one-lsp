@@ -9,6 +9,9 @@ import (
 )
 
 func TestNativeFallbackFlags(t *testing.T) {
+	const version = "#if defined(__cplusplus) && (__cplusplus >= 201703L)\nint pick(int);\n#else\nint pick(double);\n#endif\n"
+	const cVersion = "#if !defined(__cplusplus) && 201112L <= __STDC_VERSION__\nint pick(int);\n#else\nint pick(double);\n#endif\n"
+	const level = "#if VALUE > 3 && VALUE < 7 && VALUE != 5 && VALUE == (0x04u)\nint pick(int);\n#else\nint pick(double);\n#endif\n"
 	const branches = "#ifdef FEATURE\nint pick(int);\n#else\nint pick(double);\n#endif\n"
 	const macro = "#ifdef FEATURE\n#define pick(x) (x)\n#else\n#define pick(x) (x + 1)\n#endif\n"
 	const braces = "#ifndef API_H\n#define API_H\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint pick(int);\n#ifdef __cplusplus\n}\n#endif\n#endif\n"
@@ -17,6 +20,20 @@ func TestNativeFallbackFlags(t *testing.T) {
 		flags              []string
 		line               int
 	}{
+		{"cpp17", "cpp", version, []string{"-std=c++17"}, 1},
+		{"cpp14", "cpp", version, []string{"-std=gnu++14"}, 3},
+		{"cpp mode overridden", "cpp", version, []string{"-std=c++14", "--std=gnu++20"}, 1},
+		{"cpp explicit define", "cpp", version, []string{"-D__cplusplus=199711L", "-std=c++17"}, 3},
+		{"cpp explicit undefine", "cpp", version, []string{"-std=c++17", "-U__cplusplus"}, 3},
+		{"cpp unspecified", "cpp", version, nil, -1},
+		{"cpp draft date", "cpp", version, []string{"-std=c++2b"}, -1},
+		{"unknown standard", "cpp", version, []string{"-std=c++17", "-std=unknown"}, -1},
+		{"ambiguous arguments", "cpp", version, []string{"-std=c++17", "@flags.txt"}, -1},
+		{"c17", "c", cVersion, []string{"-std=gnu17"}, 1},
+		{"c99", "c", cVersion, []string{"-std=c99"}, 3},
+		{"integer comparisons", "c", level, []string{"-DVALUE=04UL"}, 1},
+		{"integer inequality", "c", level, []string{"-DVALUE=5"}, 3},
+		{"integer macro tokens", "c", level, []string{"-DVALUE=1+3"}, -1},
 		{"defined even if zero", "c", branches, []string{"-DFEATURE=0"}, 1},
 		{"last definition", "c", branches, []string{"-UFEATURE", "-D", "FEATURE"}, 1},
 		{"last undefinition", "c", branches, []string{"-DFEATURE", "-U", "FEATURE"}, 3},

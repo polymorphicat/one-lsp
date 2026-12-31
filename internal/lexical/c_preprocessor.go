@@ -2,7 +2,6 @@ package lexical
 
 import (
 	"bytes"
-	"strconv"
 	"strings"
 
 	ts "github.com/tree-sitter/go-tree-sitter"
@@ -310,17 +309,6 @@ func (p *nativeConditions) defined(id *ts.Node) ppTruth {
 	return ppNo
 }
 
-func ppNumber(value string) ppTruth {
-	n, err := strconv.ParseUint(strings.TrimRight(strings.TrimSpace(value), "uUlL"), 0, 64)
-	if err != nil {
-		return ppUnknown
-	}
-	if n == 0 {
-		return ppNo
-	}
-	return ppYes
-}
-
 func (p *nativeConditions) expression(n *ts.Node, depth int) ppTruth {
 	if n == nil || depth > 32 || n.HasError() {
 		return ppUnknown
@@ -330,17 +318,11 @@ func (p *nativeConditions) expression(n *ts.Node, depth int) ppTruth {
 		if n.NamedChildCount() == 1 {
 			return p.expression(n.NamedChild(0), depth+1)
 		}
-	case "number_literal":
-		return ppNumber(n.Utf8Text(p.src))
-	case "identifier":
-		v, ok := p.macro(n.Utf8Text(p.src))
-		if !ok {
-			return ppUnknown
+	case "number_literal", "identifier":
+		value, ok := p.integer(n, depth)
+		if ok {
+			return ppBool(value != 0)
 		}
-		if !v.defined {
-			return ppNo
-		}
-		return ppNumber(v.value)
 	case "preproc_defined":
 		if n.NamedChildCount() == 1 {
 			return p.defined(n.NamedChild(0))
@@ -351,8 +333,11 @@ func (p *nativeConditions) expression(n *ts.Node, depth int) ppTruth {
 		}
 	case "binary_expression":
 		op := n.ChildByFieldName("operator")
-		if op == nil || op.Kind() != "&&" && op.Kind() != "||" {
+		if op == nil {
 			return ppUnknown
+		}
+		if op.Kind() != "&&" && op.Kind() != "||" {
+			return p.compare(n, op.Kind(), depth)
 		}
 		left := p.expression(n.ChildByFieldName("left"), depth+1)
 		right := p.expression(n.ChildByFieldName("right"), depth+1)

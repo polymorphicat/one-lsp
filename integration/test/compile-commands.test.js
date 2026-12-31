@@ -86,3 +86,38 @@ for (const indexMode of ['onDemand', 'preload']) {
     await client.stop();
   });
 }
+
+for (const indexMode of ['onDemand', 'preload']) {
+  for (const snapshot of [false, true]) {
+    test('C++ standard changes invalidate a shared header in ' + indexMode +
+      (snapshot ? ' snapshot' : ' session'), async t => {
+      const file = 'app.cpp';
+      const use = '#include "api.hpp"\nint f() { return score(1); }\n';
+      const body = '#if __cplusplus >= 201703L\nint score(int);\n#else\nint score(double);\n#endif\n';
+      const standard = (...args) => JSON.stringify([{
+        directory: '.', file, arguments: ['c++', ...args, '-c', file],
+      }]);
+      const client = await fixture(t, {[file]: use, 'api.hpp': body, [config]: standard('-std=c++17')},
+        {indexMode, snapshot, languages: ['cpp']});
+      const check = async line => {
+        const hits = await client.query('definition', file, 1, use.split('\n')[1].indexOf('score'));
+        assert.deepEqual(hits.map(hit => [hit.uri, hit.range.start.line, hit.range.start.character]),
+          line == null ? [] : [[client.uri('api.hpp'), line, 4]]);
+      };
+      await client.open(file);
+      await check(1);
+      await client.open(config);
+      await client.change(config, 2, standard('-std=gnu++14'));
+      await check(3);
+      await client.change(config, 3, standard('-std=c++2b'));
+      await check(null);
+      await client.change(config, 4, standard('-D__cplusplus=201703L', '-std=c++14'));
+      await check(1);
+      await client.change(config, 5, standard('-std=c++20', '-U__cplusplus'));
+      await check(3);
+      await client.close(config);
+      await check(1);
+      await client.stop();
+    });
+  }
+}
