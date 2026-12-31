@@ -564,9 +564,13 @@ const client = create(); client.keep();
 function run(value: User) { value.keep() }
 function other(client: {keep(): void}) { client.keep() }
 import {Host} from '../types/host';
-class Screen extends Host { show() { this.team.keep() } }`
+class Screen extends Host { show() { this.team.keep() } }
+import {Wrapped} from '../types/wrapped';
+function wrap<T>(x: T): T { return x }
+const resource = wrap(new Wrapped()); resource.keep();`
 	input := map[string]string{"lib/base.ts": base, "types/client.ts": provider}
 	input["types/host.ts"] = "import {Store} from '../lib/base'; export class Host { protected team = new Store() }"
+	input["types/wrapped.ts"] = "import {Store} from '../lib/base'; export class Wrapped extends Store {}"
 	var busy strings.Builder
 	for i := range tsFileLimit + 1 {
 		fmt.Fprintf(&busy, "import '../noise/f%d';\n", i)
@@ -577,10 +581,10 @@ class Screen extends Host { show() { this.team.keep() } }`
 	s, _ := createSnapshot(t, input)
 	target := snapshotQuery(s.uri("lib/base.ts"), 0, strings.Index(base, "keep"))
 	got := snapshotRequest(t, s, "textDocument/references", target, 0).([]protocol.Location)
-	if len(got) != 3 {
-		t.Fatalf("expected an imported factory, annotated receiver and inherited field: %v", got)
+	if len(got) != 4 {
+		t.Fatalf("expected an imported factory, annotated receiver, inherited field and wrapped value: %v", got)
 	}
-	for i, line := range []uint32{tsFileLimit + 2, tsFileLimit + 3, tsFileLimit + 6} {
+	for i, line := range []uint32{tsFileLimit + 2, tsFileLimit + 3, tsFileLimit + 6, tsFileLimit + 9} {
 		if got[i].URI != s.uri("app/use.ts") || got[i].Range.Start.Line != line {
 			t.Fatalf("unexpected receiver: %v", got)
 		}

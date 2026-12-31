@@ -27,8 +27,15 @@ type tsReferenceCache struct {
 	primary []tsbridge.Site
 }
 
-func newTSReferenceCache(target tsbridge.Site, config string, include bool) *tsReferenceCache {
-	return &tsReferenceCache{target: target, config: config, include: include, inputs: make(map[string][sha256.Size]byte)}
+func newTSReferenceCache(target tsbridge.Site, config, active string, q tsbridge.MemberQuery) *tsReferenceCache {
+	// Compiler paths can be slices of a larger input. Own every string
+	// kept beyond this request and charge it to the same cache budget.
+	target.Path = strings.Clone(target.Path)
+	return &tsReferenceCache{
+		target: target, config: strings.Clone(config), include: q.IncludeDeclaration,
+		active: strings.Clone(active), at: q.At, inputs: make(map[string][sha256.Size]byte),
+		size: len(target.Path) + len(config) + len(active),
+	}
 }
 
 func (c *tsReferenceCache) valid(v *typeView, in *tsInput, target tsbridge.Site, include bool) bool {
@@ -58,6 +65,9 @@ func (c *tsReferenceCache) valid(v *typeView, in *tsInput, target tsbridge.Site,
 
 func (c *tsReferenceCache) remember(graph *tsInput) bool {
 	for name, text := range graph.loaded {
+		if graph.ctx.Err() != nil {
+			return false
+		}
 		digest := sha256.Sum256([]byte(text))
 		if known, ok := c.inputs[name]; ok {
 			if known != digest {
@@ -66,10 +76,10 @@ func (c *tsReferenceCache) remember(graph *tsInput) bool {
 			continue
 		}
 		c.size += len(name) + 64
-		if c.size > tsReferenceCacheBudget || graph.ctx.Err() != nil {
+		if c.size > tsReferenceCacheBudget {
 			return false
 		}
-		c.inputs[name] = digest
+		c.inputs[strings.Clone(name)] = digest
 	}
 	return true
 }

@@ -97,8 +97,7 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 		return mergeTSSites(append(initial.Sites, cached.sites...))
 	}
 	v.manifest.tsReferences = nil
-	pending := newTSReferenceCache(target, in.config, q.IncludeDeclaration)
-	pending.active, pending.at = active, q.At
+	pending := newTSReferenceCache(target, in.config, active, q)
 	q.At, q.Offset = target.Range.Start, offset
 	q.JavaScript = sourceLanguage(filepath.FromSlash(target.Path)) == "javascript"
 	var cache tsbridge.CompletionCache
@@ -158,7 +157,7 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 		return nil
 	}
 	sites = mergeTSSites(sites)
-	if pending != nil && pending.remember(in) && pending.save(sites, initial) {
+	if pending != nil && pending.remember(in) && pending.save(sites, initial) && in.ctx.Err() == nil {
 		v.manifest.tsReferences = pending
 	}
 	return mergeTSSites(append(initial.Sites, sites...))

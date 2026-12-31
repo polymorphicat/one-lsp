@@ -77,7 +77,24 @@ func receiverImports(ctx context.Context, f *ast.SourceFile, member string) (nam
 			case ast.KindPropertyAccessExpression:
 				want(n.Name())
 				n = n.Expression()
-			case ast.KindCallExpression, ast.KindNewExpression, ast.KindNonNullExpression, ast.KindParenthesizedExpression, ast.KindAwaitExpression:
+			case ast.KindCallExpression:
+				// Generic factories and identity wrappers can return a
+				// type supplied by a constructor or an explicit type argument.
+				call := n.AsCallExpression()
+				for _, arg := range call.Arguments.Nodes {
+					if ast.IsNewExpression(arg) {
+						want(arg.Expression())
+					}
+				}
+				if call.TypeArguments != nil {
+					for _, typ := range call.TypeArguments.Nodes {
+						if typ.Kind == ast.KindTypeReference {
+							want(typ.AsTypeReferenceNode().TypeName)
+						}
+					}
+				}
+				n = n.Expression()
+			case ast.KindNewExpression, ast.KindNonNullExpression, ast.KindParenthesizedExpression, ast.KindAwaitExpression:
 				n = n.Expression()
 			case ast.KindTypeReference:
 				n = n.AsTypeReferenceNode().TypeName

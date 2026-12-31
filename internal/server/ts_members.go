@@ -96,7 +96,7 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		c.active == name && c.at == q.At && c.valid(v, in, c.target, q.IncludeDeclaration) {
 		sites := mergeTSSites(append(slices.Clone(c.sites), c.primary...))
 		sites = v.tsProjectReferences(in, sites)
-		return tsbridge.MemberResult{ReferenceTarget: c.target, Sites: sites}, len(sites) > 0
+		return tsbridge.MemberResult{ReferenceTarget: c.target, Sites: sites}, len(sites) > 0 && in.ctx.Err() == nil
 	}
 	navigation := q.Method == "textDocument/definition" || q.Method == "textDocument/references"
 	// From a declaration the needed receiver types belong to its callers.
