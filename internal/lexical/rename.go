@@ -98,6 +98,9 @@ func (idx *Index) RenameSites(ctx context.Context, uri string, at protocol.Posit
 // Reject overloads and duplicate namespace declarations even when a local
 // lookup by source position would pick one of them.
 func (idx *Index) checkDeclaration(f *file, span protocol.Range, name string) error {
+	if f.anonymousDefault(span) {
+		return fmt.Errorf("an anonymous default export has no editable name")
+	}
 	if f.py != nil {
 		if f.py.fieldName(span) != "" {
 			return fmt.Errorf("cannot verify dynamic references to a Python class member")

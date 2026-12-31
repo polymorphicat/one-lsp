@@ -19,6 +19,27 @@ type ecmaBuilder struct {
 	lines   []int
 }
 
+// Most modules only have named bindings. Keep wildcard sources and the
+// display ranges of anonymous exports off the common file representation.
+type ecmaExports struct {
+	stars            []string
+	statement, arrow protocol.Range
+}
+
+func (f *file) ecmaStars() []string {
+	if f.ecma == nil {
+		return nil
+	}
+	return f.ecma.stars
+}
+
+func (f *file) addECMAStar(spec string) {
+	if f.ecma == nil {
+		f.ecma = &ecmaExports{}
+	}
+	f.ecma.stars = append(f.ecma.stars, spec)
+}
+
 func (idx *Index) scanECMA(path string, src []byte) *builder {
 	f := &file{lang: Language(path), exports: map[string]binding{}}
 	b := &builder{file: f, top: &scope{}, src: src, guard: idx.guard}
@@ -77,7 +98,7 @@ func (e *ecmaBuilder) Declare(id tsbridge.Token, kind int, export string, up int
 	if s == e.top {
 		e.outline = append(e.outline, symbol{strings.Clone(id.Text), kind, span})
 		if export != "" {
-			e.exports[strings.Clone(export)] = binding{name: id.Text}
+			e.exportBinding(strings.Clone(export), binding{name: id.Text})
 		}
 	}
 }
@@ -94,11 +115,45 @@ func (e *ecmaBuilder) ExportValue(id tsbridge.Token, kind int, name string) {
 
 func (e *ecmaBuilder) ClearExports() {
 	clear(e.exports)
-	e.stars = nil
+	e.ecma = nil
 }
 
 func (e *ecmaBuilder) ExportAll(spec string) {
-	e.stars = append(e.stars, strings.Clone(spec))
+	e.addECMAStar(strings.Clone(spec))
+}
+
+func (e *ecmaBuilder) exportBinding(name string, target binding) {
+	if prev, exists := e.exports[name]; name == "default" && exists && prev != target {
+		target = binding{module: ambiguous}
+	}
+	e.exports[name] = target
+}
+
+// A default export without a name has a stable identity at the keyword.
+// Its definition spans a statement or expression, never an editable name.
+func (e *ecmaBuilder) AnonymousDefault(keyword, statement, arrow tsbridge.Token) {
+	if e.ecma == nil {
+		e.ecma = &ecmaExports{}
+	}
+	e.ecma.statement, e.ecma.arrow = e.token(statement), e.token(arrow)
+	target := binding{span: e.token(keyword)}
+	e.exportBinding("default", target)
+	e.refs = append(e.refs, ref{target.span, target})
+}
+
+func (f *file) anonymousDefault(span protocol.Range) bool {
+	return f != nil && f.ecma != nil && f.ecma.statement != (protocol.Range{}) &&
+		span != (protocol.Range{}) && f.exports["default"].span == span
+}
+
+// ECMADefaultRanges returns display ranges for an anonymous export while
+// keeping the keyword as the reference identity across aliases and callers.
+func (idx *Index) ECMADefaultRanges(def protocol.Location) (statement, arrow protocol.Range, ok bool) {
+	f := idx.files[protocol.FilePath(def.URI)]
+	if !f.anonymousDefault(def.Range) {
+		return statement, arrow, false
+	}
+	return f.ecma.statement, f.ecma.arrow, true
 }
 
 // Distinguish module.exports = value from exports.default = value.
@@ -147,7 +202,7 @@ func (e *ecmaBuilder) Import(id, original tsbridge.Token, spec, name string, up 
 
 func (e *ecmaBuilder) Export(id, original tsbridge.Token, spec, name string) {
 	t := binding{module: strings.Clone(spec), name: strings.Clone(name)}
-	e.exports[ecmaExportName(id.Text)] = t
+	e.exportBinding(ecmaExportName(id.Text), t)
 	for _, x := range []tsbridge.Token{original, id} {
 		if x.End <= x.Start {
 			continue

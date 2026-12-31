@@ -41,6 +41,18 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 			if q.Method != "textDocument/definition" || len(defs) != 1 {
 				return empty, false
 			}
+			if statement, arrow, ok := v.syntax.ECMADefaultRanges(defs[0]); ok {
+				if arrow != (protocol.Range{}) {
+					text := string(v.read(path))
+					if offset, valid := protocol.Offset(text, at); valid && tsbridge.DirectCall(path, text, offset) {
+						statement = arrow
+					}
+				}
+				site := tsbridge.Site{Path: filepath.ToSlash(filePath(defs[0].URI)), Range: tsbridge.Range{
+					Start: tsbridge.Position(statement.Start), End: tsbridge.Position(statement.End),
+				}}
+				return tsbridge.MemberResult{Sites: []tsbridge.Site{site}}, true
+			}
 			if _, overloaded := v.syntax.TSFunction(defs[0]); !overloaded {
 				return empty, false
 			}

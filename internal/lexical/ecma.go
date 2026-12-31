@@ -95,7 +95,7 @@ func (b *builder) walk(n *ts.Node, s *scope, export string) {
 				typeOnly = true
 			case "*":
 				if s == b.top && !typeOnly && module != "" {
-					b.stars = append(b.stars, module)
+					b.addECMAStar(module)
 				}
 			case "default":
 				export = "default"

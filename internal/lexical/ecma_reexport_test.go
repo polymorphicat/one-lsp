@@ -84,3 +84,52 @@ func TestTypeScriptShadowedImports(t *testing.T) {
 		t.Fatalf("unexpected import references %v", refs)
 	}
 }
+
+func TestECMAAnonymousDefaultIdentity(t *testing.T) {
+	for _, ext := range []string{".ts", ".js"} {
+		t.Run(ext, func(t *testing.T) {
+			const src = "/*🌿*/ export /* keyword */ default () => 1;"
+			const client = "import show from './public.js';\nshow();\nfunction nested(show) { show() }"
+			module := func(name string) string { return "file:///src/" + name + ext }
+			paths := map[string]string{
+				module("model"):  src,
+				module("public"): "export {default} from './model.js'",
+				module("main"):   client,
+				module("other"):  "export default () => 2",
+			}
+			keyword := syntax.Positions([]byte(src))(strings.Index(src, "default"))
+			for _, cached := range []bool{false, true} {
+				idx := namespaceProject(t, paths, cached)
+				at := protocol.Position{Line: 1}
+				got := idx.Definition(module("main"), at)
+				if len(got) != 1 || got[0].URI != module("model") || got[0].Range.Start != keyword {
+					t.Fatalf("cached=%v: unexpected default binding: %v", cached, got)
+				}
+				statement, arrow, ok := idx.ECMADefaultRanges(got[0])
+				pos := syntax.Positions([]byte(src))
+				if !ok || statement.Start != pos(strings.Index(src, "export")) || arrow.Start != pos(strings.Index(src, "()")) {
+					t.Fatalf("cached=%v: unexpected definition ranges: %v %v", cached, statement, arrow)
+				}
+				for _, include := range []bool{false, true} {
+					refs := idx.References(t.Context(), module("main"), at, include)
+					n := 3
+					if include {
+						n++
+					}
+					if len(refs) != n || slices.Contains(refs, got[0]) != include || slices.ContainsFunc(refs, func(r protocol.Location) bool { return r.URI == module("main") && r.Range.Start.Line == 2 }) {
+						t.Fatalf("cached=%v include=%v: references=%v", cached, include, refs)
+					}
+				}
+				if _, _, _, err := idx.RenameSites(t.Context(), module("model"), keyword, "run", func(uri string) (string, error) { return paths[uri], nil }); err == nil {
+					t.Fatal("a default keyword is not an editable declaration")
+				}
+				if err := idx.Update(module("public"), []byte("export * from './model.js'")); err != nil {
+					t.Fatal(err)
+				}
+				if got := idx.Definition(module("main"), at); len(got) != 0 {
+					t.Fatalf("export * leaked an anonymous default: %v", got)
+				}
+			}
+		})
+	}
+}

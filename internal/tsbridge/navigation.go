@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/microsoft/typescript-go/internal/ast"
+	"github.com/microsoft/typescript-go/internal/astnav"
 	"github.com/microsoft/typescript-go/internal/core"
 	"github.com/microsoft/typescript-go/internal/parser"
 	"github.com/microsoft/typescript-go/internal/scanner"
@@ -29,6 +30,7 @@ type Bindings interface {
 	Import(id, original Token, spec, name string, up int)
 	Export(id, original Token, spec, name string)
 	ExportAll(spec string)
+	AnonymousDefault(keyword, statement, arrow Token)
 }
 
 type walker struct {
@@ -75,6 +77,9 @@ func (w *walker) token(n *ast.Node) Token {
 
 func (w *walker) declare(n *ast.Node, kind int) {
 	if n.Name() == nil || n.Name().Kind != ast.KindIdentifier {
+		if w.depth == 0 && n.Name() == nil && (ast.IsFunctionDeclaration(n) || ast.IsClassDeclaration(n)) && ast.GetCombinedModifierFlags(n)&ast.ModifierFlagsDefault != 0 {
+			w.anonymousDefault(n, nil)
+		}
 		return
 	}
 	id := w.token(n.Name())
@@ -89,6 +94,31 @@ func (w *walker) declare(n *ast.Node, kind int) {
 		}
 	}
 	w.Declare(id, kind, export, w.hoist(n))
+}
+
+func (w *walker) anonymousDefault(n, arrow *ast.Node) {
+	keyword := astnav.FindChildOfKind(n, ast.KindDefaultKeyword, ast.GetSourceFileOfNode(n))
+	if keyword != nil {
+		w.AnonymousDefault(w.token(keyword), w.token(n), w.token(arrow))
+	}
+}
+
+// On a direct invocation TypeScript selects the arrow's call signature.
+// Passing the same import as a value selects the whole export statement.
+func DirectCall(path, text string, offset int) (called bool) {
+	defer func() {
+		if recover() != nil {
+			called = false
+		}
+	}()
+	id := astnav.GetTouchingPropertyName(parseBuffer(path, text), offset)
+	if id == nil || id.Parent == nil || !ast.IsIdentifier(id) {
+		return false
+	}
+	if ast.IsPropertyAccessExpression(id.Parent) && id.Parent.Name() == id {
+		id = id.Parent
+	}
+	return id.Parent != nil && ast.IsCallExpression(id.Parent) && id.Parent.Expression() == id
 }
 
 // var declarations, including require aliases, belong to the enclosing
@@ -113,8 +143,18 @@ func (w *walker) visit(n *ast.Node) bool {
 		return false
 	case ast.KindExportAssignment:
 		x := n.AsExportAssignment()
-		if w.depth == 0 && !x.IsExportEquals && x.Expression.Kind == ast.KindIdentifier {
-			w.Export(Token{Text: "default"}, Token{}, "", w.token(x.Expression).Text)
+		if w.depth == 0 && !x.IsExportEquals {
+			switch x.Expression.Kind {
+			case ast.KindIdentifier:
+				w.Export(Token{Text: "default"}, Token{}, "", w.token(x.Expression).Text)
+			case ast.KindArrowFunction:
+				w.anonymousDefault(n, x.Expression)
+			case ast.KindObjectLiteralExpression, ast.KindArrayLiteralExpression,
+				ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindBigIntLiteral,
+				ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword,
+				ast.KindNoSubstitutionTemplateLiteral, ast.KindTemplateExpression:
+				w.anonymousDefault(n, nil)
+			}
 		}
 	case ast.KindFunctionDeclaration:
 		w.declare(n, 12)

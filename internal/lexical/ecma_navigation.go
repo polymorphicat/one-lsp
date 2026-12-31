@@ -107,7 +107,7 @@ func (idx *Index) ECMAReexports(path string) []string {
 		return nil
 	}
 	var deps []string
-	for _, spec := range f.stars {
+	for _, spec := range f.ecmaStars() {
 		if dep := idx.modulePath(f, spec, idx.knownModule); dep != "" {
 			deps = append(deps, dep)
 		}
@@ -127,7 +127,7 @@ func (idx *Index) ECMAReexports(path string) []string {
 // sources can supply the same name, so check them before accepting a caller.
 func (idx *Index) LoadECMAStars(path string, load func(string)) {
 	f := idx.files[path]
-	if f == nil || len(f.stars) == 0 {
+	if f == nil || len(f.ecmaStars()) == 0 {
 		return
 	}
 	imported := idx.loadModule(load)
@@ -139,7 +139,7 @@ func (idx *Index) LoadECMAStars(path string, load func(string)) {
 			return
 		}
 		seen[f] = true
-		for _, spec := range f.stars {
+		for _, spec := range f.ecmaStars() {
 			if remaining == 0 {
 				return
 			}
@@ -206,7 +206,7 @@ func (q *ecmaLookup) resolve(f *file, t binding) protocol.Location {
 
 func (q *ecmaLookup) wildcard(f *file, name string) protocol.Location {
 	var match protocol.Location
-	if name == "default" || name == commonDefault || len(f.stars) == 0 {
+	if name == "default" || name == commonDefault || len(f.ecmaStars()) == 0 {
 		return match
 	}
 	if q.seen == nil {
@@ -217,7 +217,7 @@ func (q *ecmaLookup) wildcard(f *file, name string) protocol.Location {
 		return match
 	}
 	q.seen[key] = true
-	for _, spec := range f.stars {
+	for _, spec := range f.ecmaStars() {
 		site := q.resolve(f, binding{module: spec, name: name})
 		if q.conflict || site.URI != "" && match.URI != "" && site != match {
 			q.conflict = true
