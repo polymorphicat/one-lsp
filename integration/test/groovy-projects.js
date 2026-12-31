@@ -35,6 +35,15 @@ async function probe(t, source, select) {
   return {...client, at, loc, jump, status};
 }
 
+test('CodeNarc resolves an explicit constructor inside a closure on the first request', {timeout: 60000}, async t => {
+  const {jump, status, stop} = await probe(t, path.join(codeNarc, 'src/main/groovy'),
+    (file, dir) => dir || file.endsWith('.groovy'));
+  await jump(['org/codenarc/CodeNarc.groovy', 162, 'CodeNarcRunner'],
+    ['org/codenarc/CodeNarcRunner.groovy', 44, 'CodeNarcRunner']);
+  assert.equal((await status()).loaded, 2);
+  await stop();
+});
+
 test('CodeNarc/CodeNarc 3334d9410884e1504bf287feb9ce406cfa1aae2b', {timeout: 60000}, async t => {
   const {send, jump, at, loc, stop, status} = await probe(t, path.join(codeNarc, 'src/main/groovy'),
     (file, dir) => dir || file.endsWith('.groovy'));

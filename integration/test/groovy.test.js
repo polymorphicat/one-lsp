@@ -141,3 +141,34 @@ test('Groovy scripts, Gradle catalogs, local renames and stable formatting', asy
   assert.equal(apply(files[build], result.documentChanges[0].edits), files[build].replaceAll('taskLabel', 'labelText'));
   await l.stop();
 });
+
+for (const snapshot of [false, true]) {
+  test('Groovy cold lookup in a closure distinguishes new from an unresolved delegate, snapshot=' + snapshot, async t => {
+    const file = 'demo/Caller.groovy';
+    const decl = 'demo/Runner.groovy';
+    const body = 'class Caller { protected Closure factory = { def r = new Runner() } }';
+    const original = 'package demo\n' + body;
+    const l = await fixture(t, {
+      [file]: original,
+      [decl]: 'package demo\nclass Runner {}',
+      'demo/Unrelated.groovy': 'package demo\nclass Unrelated {}',
+    }, {languages: ['groovy'], indexMode: 'onDemand', snapshot, onProgress: () => {}});
+    const find = (text = body) => l.query('definition', file, 1, text.indexOf('Runner'));
+    const expected = [{uri: l.uri(decl), range: {
+      start: {line: 1, character: 6}, end: {line: 1, character: 12},
+    }}];
+    assert.deepEqual(await find(), expected);
+    assert.equal((await l.send('oneLsp/status', {})).loaded, 2);
+    await l.open(file);
+    await l.change(file, 2, original.replace('new ', ''));
+    assert.deepEqual(await find(body.replace('new ', '')), []);
+    await l.change(file, 3, original);
+    assert.deepEqual(await find(), expected);
+    await l.open(decl);
+    await l.change(decl, 2, '');
+    assert.deepEqual(await find(), []);
+    await l.close(decl);
+    assert.deepEqual(await find(), expected);
+    await l.stop();
+  });
+}
