@@ -69,3 +69,46 @@ test('Zig bound signatures omit the implicit receiver only on an instance', asyn
   }
   await l.stop();
 });
+
+for (const indexMode of ['onDemand', 'preload']) {
+  test('Zig import and generic receiver identity survive replacements and deletion ' + indexMode, async t => {
+    const source = 'pub const Entry = struct { pub fn score(self: @This()) u32 { _ = self; return 1; } };';
+    const empty = 'pub const Entry = struct { id: u8 };';
+    const box = 'pub fn Box(comptime T: type) type { return struct { value: T, pub fn get(self: @This()) T { return self.value; } }; }';
+    const code = 'const module = @import("a/type.zig"); const Box = @import("box.zig").Box; pub fn read(item: Box(module.Entry)) u32 { return item.get().score(); }';
+    const selected = 'a/type.zig', alternate = 'b/type.zig';
+    const l = await fixture(t, {[app]:code, 'box.zig':box, [selected]:source, [alternate]:source, 'c/type.zig':empty}, {languages:['zig'], indexMode});
+    const go = (text=code) => l.query('definition', app, 0, text.indexOf('score'));
+    const where = async (text, target) => {
+      const locations = await go(text);
+      assert.deepEqual(locations.map(r => [r.uri, r.range.start.character]),
+        target ? [[l.uri(target), source.indexOf('score')]] : []);
+    };
+    await l.open(app);
+    await where(code, selected);
+    const swapped = code.replace(selected,alternate);
+    await l.change(app,2,swapped);
+    await where(swapped,alternate);
+    const wrong = code.replace(selected,'c/type.zig');
+    await l.change(app,3,wrong);
+    await where(wrong);
+    await l.change(app,4,code);
+    await where(code,selected);
+    await l.open(selected);
+    await l.change(selected,2,empty);
+    await where(code);
+    await l.change(selected,3,source);
+    await where(code,selected);
+    await l.change(selected,4,empty);
+    await l.close(selected);
+    await where(code,selected);
+    const watched = type => l.notify('workspace/didChangeWatchedFiles', {changes:[{uri:l.uri(selected),type}]});
+    require('node:fs').unlinkSync(require('node:path').join(l.root,selected));
+    await watched(3);
+    await where(code);
+    l.write(selected,source);
+    await watched(1);
+    await where(code,selected);
+    await l.stop();
+  });
+}

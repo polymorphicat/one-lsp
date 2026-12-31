@@ -141,19 +141,19 @@ func (idx *Index) ZigProblems(ctx context.Context, uri string) []protocol.Diagno
 			return nil
 		}
 		target := targets[call[0].method].target
-		sig := locals[target.span]
+		decl := locals[target.span]
 		skip := 0
 		if target.module == zigMember {
 			v := zigResolve(f, target.name, idx.imported)
 			if v.file == nil || v.file.partial {
 				continue
 			}
-			sig = v.decl
+			decl = v.decl
 			if v.bound {
 				skip = 1
 			}
 		}
-		if sig == nil || sig.kind != 12 || len(sig.params) != call[0].arity+skip {
+		if decl == nil || decl.sig == nil || len(decl.sig.params) != call[0].arity+skip {
 			continue
 		}
 		for _, arg := range call {
@@ -161,8 +161,8 @@ func (idx *Index) ZigProblems(ctx context.Context, uri string) []protocol.Diagno
 				return items
 			}
 			slot := arg.index + skip
-			if slot >= 0 && slot < len(sig.params) && zigLiteralMismatch(sig.params[slot], arg.kind) {
-				items = append(items, zigProblem(arg.span, sig.params[slot], arg.kind, "zig.argument"))
+			if slot >= 0 && slot < len(decl.sig.params) && zigLiteralMismatch(decl.sig.params[slot], arg.kind) {
+				items = append(items, zigProblem(arg.span, decl.sig.params[slot], arg.kind, "zig.argument"))
 			}
 		}
 	}

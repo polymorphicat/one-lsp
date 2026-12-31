@@ -1,6 +1,7 @@
 package lexical
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -12,44 +13,83 @@ type zigResolver struct {
 	imported func(*file, string) *file
 	steps    int
 }
+
 type zigValue struct {
 	file     *file
 	key      string
 	decl     *zigDecl
 	instance bool
 	bound    bool
+	tuple    bool
+	depth    int
+	args     *zigBindings
+}
+
+// A type parameter belongs to the site that instantiated the container.
+// Keeping this context on the query avoids sharing substitutions between
+// e.g. Box(Left) and Box(Right), even when both use the same declaration.
+type zigBindings struct {
+	file  *file
+	paths []string
+	outer *zigBindings
 }
 
 func (r *zigResolver) unwrap(v zigValue) zigValue {
 	for v.decl != nil && v.decl.kind != 12 && v.decl.value != "" {
-		v = r.eval(v.file, v.decl.value)
+		v = r.eval(v.file, v.decl.value, v.args)
 	}
 	return v
 }
 
-func (r *zigResolver) start(src *file, key string) zigValue {
-	if key == zigSelf {
-		return zigValue{file: src}
+func zigSlot(key, prefix string) int {
+	raw, ok := strings.CutPrefix(key, prefix)
+	if !ok {
+		return -1
 	}
-	if strings.HasSuffix(key, "."+zigCall) {
-		return zigValue{file: src, key: key}
+	i, err := strconv.Atoi(raw)
+	if err != nil {
+		return -1
+	}
+	return i
+}
+
+func (r *zigResolver) typeArgument(args *zigBindings, slot int) zigValue {
+	if args == nil || slot < 0 || slot >= len(args.paths) {
+		return zigValue{}
+	}
+	v := r.unwrap(r.eval(args.file, args.paths[slot], args.outer))
+	if v.instance {
+		return zigValue{}
+	}
+	return v
+}
+
+func (r *zigResolver) start(src *file, key string, args *zigBindings) zigValue {
+	if key == zigSelf {
+		return zigValue{file: src, args: args}
+	}
+	if strings.HasPrefix(key, zigTypeVar) {
+		return r.typeArgument(args, zigSlot(key, zigTypeVar))
+	}
+	if key == zigStd || strings.HasSuffix(key, "."+zigCall) {
+		return zigValue{file: src, key: key, args: args}
 	}
 	if spec, ok := strings.CutPrefix(key, "@"); ok {
 		return zigValue{file: r.imported(src, spec)}
 	}
 	if d := src.zig.decls[key]; d != nil && d.kind != 0 {
-		return zigValue{file: src, key: key, decl: d}
+		return zigValue{file: src, key: key, decl: d, args: args}
 	}
 	return zigValue{}
 }
 
-func (r *zigResolver) eval(src *file, expr string) zigValue {
+func (r *zigResolver) eval(src *file, expr string, args *zigBindings) zigValue {
 	if src == nil || src.zig == nil || expr == "" || r.steps >= 64 {
 		return zigValue{}
 	}
 	r.steps++
 	key, rest, _ := strings.Cut(expr, zigStep)
-	v := r.start(src, key)
+	v := r.start(src, key, args)
 	for rest != "" {
 		r.steps++
 		v = r.unwrap(v)
@@ -57,31 +97,122 @@ func (r *zigResolver) eval(src *file, expr string) zigValue {
 			return zigValue{}
 		}
 		key, rest, _ = strings.Cut(rest, zigStep)
-		switch key {
-		case zigInstance:
+		switch {
+		case key == zigInstance:
 			v.instance = true
-		case zigCall:
-			if v.decl == nil || v.decl.kind != 12 {
-				return zigValue{}
-			}
-			v = r.eval(v.file, v.decl.value)
+		case key == zigSlice:
+			v.depth++
+		case key == zigElement && v.depth > 0:
+			v.depth--
+			v.instance = true
+		case v.depth > 0 || key == zigElement:
+			return zigValue{}
+		case strings.HasPrefix(key, zigCall):
+			v = r.call(v, src, zigSlot(key, zigCall), args)
+		case strings.HasPrefix(key, zigTuple):
+			v = r.tupleField(v, zigSlot(key, zigTuple))
+		case strings.HasPrefix(key, zigArgument):
+			v = r.parameter(v, zigSlot(key, zigArgument))
 		default:
-			name := zigJoin(v.key, key)
-			d := v.file.zig.decls[name]
-			// A public alias may point to a private import in its own
-			// declaring module. Visibility is checked at each actual access.
-			if d == nil || d.kind == 0 || !d.public && src != v.file {
-				return zigValue{}
-			}
-			v = zigValue{file: v.file, key: name, decl: d, bound: v.instance}
+			v = r.member(v, src, key)
 		}
 	}
 	return v
 }
 
+func (r *zigResolver) tupleField(v zigValue, slot int) zigValue {
+	if !v.tuple || slot < 0 || slot >= len(v.decl.sig.tuple) {
+		return zigValue{}
+	}
+	return r.eval(v.file, v.decl.sig.tuple[slot], v.args)
+}
+
+func (r *zigResolver) parameter(v zigValue, slot int) zigValue {
+	if v.decl == nil || v.decl.sig == nil || slot < 0 {
+		return zigValue{}
+	}
+	if v.bound {
+		slot++
+	}
+	if slot >= len(v.decl.sig.types) {
+		return zigValue{}
+	}
+	return r.eval(v.file, v.decl.sig.types[slot], v.args)
+}
+
+// Only recognize the standard library's array-backed maps. Their keys() and
+// values() slices project the corresponding type parameter. No stdlib source
+// is loaded and these synthetic operations are never returned as locations.
+const zigMap = "@arrayHashMap"
+
+func (r *zigResolver) call(v zigValue, src *file, index int, outer *zigBindings) zigValue {
+	args := v.args
+	factory := v.decl != nil && v.decl.sig != nil && v.decl.sig.factory
+	if factory || strings.HasPrefix(v.key, zigStd+".") {
+		args = nil
+		if index >= 0 && index < len(src.zig.typeArgs) {
+			args = &zigBindings{file: src, paths: src.zig.typeArgs[index], outer: outer}
+		}
+	}
+	switch v.key {
+	case zigStd + ".array_hash_map.Custom", zigStd + ".array_hash_map.Auto", zigStd + ".ArrayHashMap", zigStd + ".AutoArrayHashMap":
+		return zigValue{file: src, key: zigMap, args: args}
+	case zigMap + ".keys", zigMap + ".values":
+		slot := 0
+		if v.key == zigMap+".values" {
+			slot = 1
+		}
+		element := r.typeArgument(v.args, slot)
+		element.depth++
+		return element
+	}
+	if v.decl == nil || v.decl.sig == nil || v.tuple {
+		return zigValue{}
+	}
+	if len(v.decl.sig.tuple) > 0 {
+		v.tuple = true
+		return v
+	}
+	return r.eval(v.file, v.decl.value, args)
+}
+
+func (r *zigResolver) member(v zigValue, src *file, key string) zigValue {
+	name := zigJoin(v.key, key)
+	if v.key == zigStd || v.key == zigStd+".array_hash_map" || v.key == zigMap && v.instance && (key == "keys" || key == "values") {
+		return zigValue{file: v.file, key: name, args: v.args}
+	}
+	d := v.file.zig.decls[name]
+	// A public alias may point to a private import in its own declaring
+	// module. Visibility is checked separately at each actual access.
+	if d == nil || d.kind == 0 || !d.public && src != v.file || v.tuple || !r.accepts(v, d) {
+		return zigValue{}
+	}
+	return zigValue{file: v.file, key: name, decl: d, bound: v.instance, instance: d.kind == 8, args: v.args}
+}
+
+// Type.method(instance, arg) is a namespace lookup. instance.method(arg)
+// requires the first parameter to accept this receiver, even if a different
+// static function happens to have the requested name.
+func (r *zigResolver) accepts(v zigValue, d *zigDecl) bool {
+	if !v.instance {
+		return d.kind != 8
+	}
+	if d.kind == 8 || d.kind == 22 {
+		return true
+	}
+	if d.sig == nil || len(d.sig.params) == 0 || len(d.sig.types) == 0 {
+		return false
+	}
+	if d.sig.params[0] == "anytype" {
+		return true
+	}
+	receiver := r.unwrap(r.eval(v.file, d.sig.types[0], v.args))
+	return receiver.file == v.file && receiver.key == v.key && receiver.depth == 0 && !receiver.instance
+}
+
 func zigResolve(src *file, expr string, imported func(*file, string) *file) zigValue {
 	r := zigResolver{imported: imported}
-	return r.eval(src, expr)
+	return r.eval(src, expr, nil)
 }
 
 func (v zigValue) location() protocol.Location {
@@ -96,7 +227,7 @@ func (idx *Index) ZigBoundMethod(uri string, at protocol.Position) bool {
 	f := idx.files[protocol.FilePath(uri)]
 	if hit, ok := f.refAt(at); ok && hit.target.module == zigMember {
 		v := zigResolve(f, hit.target.name, idx.imported)
-		return v.bound && v.decl != nil && v.decl.kind == 12 && len(v.decl.params) > 0
+		return v.bound && v.decl != nil && v.decl.kind == 12 && len(v.decl.sig.params) > 0
 	}
 	return false
 }
@@ -115,8 +246,8 @@ func (idx *Index) suggestZig(f *file, at protocol.Position, items *suggestions, 
 			return
 		}
 		r := zigResolver{imported: imported}
-		v := r.unwrap(r.eval(f, hit.target.name[:sep]))
-		if v.file == nil || v.file.zig == nil {
+		v := r.unwrap(r.eval(f, hit.target.name[:sep], nil))
+		if v.file == nil || v.file.zig == nil || v.depth > 0 || v.tuple {
 			return
 		}
 		prefix := ""
@@ -125,7 +256,11 @@ func (idx *Index) suggestZig(f *file, at protocol.Position, items *suggestions, 
 		}
 		for key, decl := range v.file.zig.decls {
 			name, ok := strings.CutPrefix(key, prefix)
-			if !ok || !decl.public && v.file != f || decl.kind == 0 {
+			if !ok || strings.Contains(name, ".") || !decl.public && v.file != f || decl.kind == 0 {
+				continue
+			}
+			check := r
+			if !check.accepts(v, decl) {
 				continue
 			}
 			kind := 21
