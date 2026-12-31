@@ -21,10 +21,10 @@ python3 -B -m unittest discover -s bench/accuracy -v
 export GOPROXY=off CARGO_NET_OFFLINE=true
 unset GOWORK
 timeout -k 15 7200 python3 -B bench/accuracy/run.py \
-  --sources "$SOURCES" --one-lsp "$ONE_LSP" --out "$OUT" --projects go ts rs py
+  --sources "$SOURCES" --one-lsp "$ONE_LSP" --out "$OUT" --projects go ts rs py zig lua dart
 
 # Recalculate directly from the saved replies, with no running language servers.
-python3 -B bench/accuracy/run.py --out "$OUT" --side score --projects go ts rs py
+python3 -B bench/accuracy/run.py --out "$OUT" --side score --projects go ts rs py zig lua dart
 ```
 
 Use a subset such as `--projects py` for one language. `--side native` and
@@ -56,6 +56,12 @@ timeout -k 15 3600 python3 -B bench/accuracy/plan.py py \
 diff -u bench/accuracy/plans/py.json "$REBUILT/plans/py.json"
 ```
 
+To check the order of the selected calls without launching either server, use
+`python3 -B bench/accuracy/plan.py py --sources "$SOURCES" --audit bench/accuracy/plans/py.json`.
+The audit verifies the selected positions and rejection count against the seeded
+prefix. Only native regeneration can verify the reasons for each rejection.
+The Go candidate pass uses `go tool dist list` to recognize platform suffixes.
+
 The generator never launches One LSP. Candidate order is the SHA-256 order of
 `20261231/project-key/relative-path/line/UTF-16-column`. It checks up to 5,000
 **call-shaped ASCII identifiers** followed by `(` on the same line. Simple rules
@@ -70,10 +76,27 @@ read access or implicit call. Tests inside the listed directories are eligible.
 | ts | VS Code `src/vs`, `.ts` | typescript-language-server |
 | rs | Tokio `src` directories for tokio, tokio-stream, tokio-util, tokio-test and tokio-macros | rust-analyzer |
 | py | Django `django` | Pyright |
+| zig | ZLS `src` | ZLS |
+| lua | Kong `kong` | Lua Language Server |
+| dart | Pub `lib` | Dart SDK language server |
 
 Go skips source files marked as generated, explicitly build-tagged or suffixed
 with a target OS or architecture to avoid switching gopls build targets. Rust
 enables all Cargo features with build scripts, proc macros and save checks off.
+For Zig the launcher hides the compiler executable from ZLS's `PATH`, disables
+build-on-save and provides the Zig standard library location when available.
+ZLS can resolve repository-relative imports without running a project build.
+In the full pinned checkout ZLS 0.17.1 skips its search for dependants when
+the associated build is unresolved. The native reference sample contained
+only same-file results. Its cross-file reference recall is therefore undefined.
+A difference on that sample need not indicate an error in One LSP.
+See [ZLS's candidate selection](https://github.com/zigtools/zls/blob/7ca5d2f35aeb996c7ced24213145bdffa48dd2f1/src/features/references.zig#L380-L386).
+
+LuaLS reads the bundled JSON settings with third-party setup disabled. Dart uses
+relative imports in the original snapshot with analytics suppressed. No `pub get`
+or project build is required. These settings constrain the symbols each server
+can resolve. A repository-local result may include a checked-in vendor file or
+a generated definition even when those files are excluded as caller candidates.
 
 A call site is accepted only if the native server returns **one distinct
 repository-local definition in a different file**, unseen for this project.
