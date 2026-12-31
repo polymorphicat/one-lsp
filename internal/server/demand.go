@@ -278,6 +278,9 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 			}
 			return
 		case lexical.Namespace:
+			if lexical.Language(path) == "php" && q.phpDefinition(path, at) {
+				return
+			}
 			if q.peek != nil && len(q.files) >= 32 && q.namedReferences(path, at) {
 				return
 			}
@@ -336,6 +339,9 @@ func (q *loadQuery) diagnosticInputs(path string, at protocol.Position) {
 		q.syntax.ZigInputs(path, q.load)
 	case "csharp", "php":
 		q.load(path)
+		if lexical.Language(path) == "php" {
+			q.withPHPTypes(path, func(load func(string)) { q.syntax.PHPMethodInputs(path, "", load) })
+		}
 		names, includes := q.syntax.LiteralCallInputs(path)
 		if includes {
 			q.imports(path)

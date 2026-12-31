@@ -41,14 +41,24 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 			if c.Kind() == "file_scoped_namespace_declaration" || (c.Kind() == "namespace_definition" && c.ChildByFieldName("body") == nil) {
 				prefix = namespaceName(b.text(c.ChildByFieldName("name"))) + "."
 				b.declaredNamespace(prefix)
+				if b.php != nil {
+					s = &scope{}
+					s.put(phpNamespace, binding{name: prefix})
+				}
 				continue
 			}
 			b.namespaced(c, s, prefix)
 		}
 		return
 	case "namespace_declaration", "namespace_definition":
-		prefix += namespaceName(b.text(n.ChildByFieldName("name"))) + "."
+		if name := namespaceName(b.text(n.ChildByFieldName("name"))); name != "" {
+			prefix += name + "."
+		}
 		b.declaredNamespace(prefix)
+		if b.php != nil {
+			s = &scope{}
+			s.put(phpNamespace, binding{name: prefix})
+		}
 		b.namespaced(n.ChildByFieldName("body"), s, prefix)
 		return
 	case "using_directive":
@@ -63,19 +73,8 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 			b.spaces = append(b.spaces, space+".")
 		}
 		return
-	case "namespace_use_clause":
-		path := n.NamedChild(0)
-		if path == nil {
-			return
-		}
-		name := namespaceName(b.text(path))
-		t := binding{module: qualified, name: name}
-		b.reference(path, t)
-		if alias := n.ChildByFieldName("alias"); alias != nil {
-			b.alias(s, alias, nil, t)
-		} else {
-			s.put(name[strings.LastIndex(name, ".")+1:], t)
-		}
+	case "namespace_use_declaration":
+		b.phpImports(n, s)
 		return
 	case "require_once_expression", "require_expression", "include_expression", "include_once_expression":
 		src := n.NamedChild(0)
@@ -118,7 +117,12 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 		if n.Kind() == "property_declaration" {
 			kind = 7
 		}
-		b.define(id, s, kind, name)
+		if b.php != nil && n.Kind() == "method_declaration" && id != nil {
+			// A bare function call in PHP never invokes a method.
+			b.defineKey(id, s, kind, phpInstance+b.text(id), name)
+		} else {
+			b.define(id, s, kind, name)
+		}
 		if b.cs != nil && id != nil && n.Kind() == "method_declaration" {
 			b.csDeclareMethod(n, id, prefix, s)
 		} else if b.cs != nil && id != nil && n.Kind() == "property_declaration" {
@@ -145,7 +149,13 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 		}
 		return
 	case "function_call_expression":
-		b.phpArguments(n, n.ChildByFieldName("function"))
+		fn := n.ChildByFieldName("function")
+		if fn != nil && (fn.Kind() == "name" || fn.Kind() == "qualified_name") {
+			b.use(fn, s, phpFunction+b.text(fn), "")
+			b.phpArguments(n, fn)
+			b.namespaced(n.ChildByFieldName("arguments"), s, prefix)
+			return
+		}
 	case "invocation_expression":
 		if b.cs != nil {
 			b.csArguments(n)
@@ -155,30 +165,17 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 			b.csMember(n.Parent().ChildByFieldName("condition"), n.ChildByFieldName("name"), s, prefix)
 			return
 		}
-	case "member_call_expression", "nullsafe_member_call_expression", "nullsafe_member_access_expression":
+	case "member_call_expression", "nullsafe_member_call_expression", "nullsafe_member_access_expression", "scoped_call_expression":
 		b.phpMember(n, s, prefix)
 		return
-	case "member_access_expression", "scoped_call_expression":
-		if b.php != nil && n.Kind() == "member_access_expression" {
+	case "member_access_expression":
+		if b.php != nil {
 			b.phpMember(n, s, prefix)
-			return
+		} else {
+			obj := n.ChildByFieldName("expression")
+			b.namespaced(obj, s, prefix)
+			b.csMember(obj, n.ChildByFieldName("name"), s, prefix)
 		}
-		obj := n.ChildByFieldName("expression")
-		if obj == nil {
-			obj = n.ChildByFieldName("scope")
-		}
-		prop := n.ChildByFieldName("name")
-		b.namespaced(obj, s, prefix)
-		if b.cs != nil {
-			b.csMember(obj, prop, s, prefix)
-			return
-		}
-		b.phpArguments(n, prop)
-		b.phpReceiver(obj, prop, s, prefix, true)
-		if obj != nil && (obj.Kind() == "identifier" || obj.Kind() == "name" || obj.Kind() == "qualified_name" || obj.Kind() == "member_access_expression") {
-			b.use(prop, s, namespaceName(b.text(obj)), b.text(prop))
-		}
-		b.namespaced(n.ChildByFieldName("arguments"), s, prefix)
 		return
 	case "parameter", "simple_parameter", "property_promotion_parameter", "variable_declarator":
 		name := n.ChildByFieldName("name")
@@ -193,6 +190,19 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 			}
 		}
 		return
+	case "anonymous_function", "arrow_function":
+		if b.php != nil {
+			b.phpClosure(n, s, prefix)
+			return
+		}
+	case "if_statement", "else_if_clause", "conditional_expression", "for_statement", "while_statement":
+		if b.php != nil && b.phpGuard(n, s, prefix) {
+			return
+		}
+	case "foreach_statement":
+		if b.php != nil && b.phpForeach(n, s, prefix) {
+			return
+		}
 	case "assignment_expression":
 		left := n.ChildByFieldName("left")
 		if left != nil && left.Kind() == "variable_name" {
@@ -201,14 +211,21 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 			} else {
 				b.use(left, s, b.text(left), "")
 			}
+			b.namespaced(n.ChildByFieldName("right"), s, prefix)
 			if b.php != nil {
 				b.phpAssignment(n, left, s, prefix)
 			}
-			b.namespaced(n.ChildByFieldName("right"), s, prefix)
 			return
 		}
-	case "identifier", "name", "variable_name", "qualified_name":
-		b.use(n, s, namespaceName(b.text(n)), "")
+		if b.php != nil {
+			b.phpForget(s, b.phpSubject(left))
+		}
+	case "identifier", "name", "variable_name", "qualified_name", "relative_scope":
+		if b.php != nil {
+			b.phpName(n, s)
+		} else {
+			b.use(n, s, namespaceName(b.text(n)), "")
+		}
 		return
 	case "block":
 		s = &scope{parent: s}

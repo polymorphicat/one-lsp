@@ -70,7 +70,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "csharp-v6:" // namespace scopes and named argument signatures
 		}
 		if id == "php" {
-			ns = "php-v5:" // named arguments, defaults and nullable signatures
+			ns = "php-v6:" // dispatch paths, parent classes and scoped imports
 		}
 		if id == "shellscript" {
 			ns = "shellscript-v3:" // ShellCheck source hints and declaration bindings

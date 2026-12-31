@@ -186,6 +186,9 @@ func (idx *Index) LiteralCallInputs(path string) (names []string, includes bool)
 			includes = includes || r.target.module == included
 			continue
 		}
+		if f.php != nil && strings.HasPrefix(r.target.name, phpInstance) {
+			continue // PHPMethodInputs follows the typed receiver instead.
+		}
 		name := lookupName(f.lang, r.target.name)
 		if !seen[name] {
 			names = append(names, name)
