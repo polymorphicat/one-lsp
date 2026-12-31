@@ -155,10 +155,23 @@ func (q *dartLookup) resolve(f *file, b binding) dartNode {
 		if rest == "" {
 			break
 		}
+		if call && dartValue(current) {
+			ops, tail := dartProjectionSteps("", rest)
+			current = q.callWith(current, ops)
+			rest = tail
+			if rest == "" {
+				break
+			}
+			if current.file == nil {
+				return dartNode{}
+			}
+			instance = true
+		}
 		var next string
 		next, rest, _ = strings.Cut(rest, ".")
 		next, call = strings.CutSuffix(next, "()")
-		if next == "[]" || next == "~" {
+		if dartProjectionStep(next) {
+			next, rest = dartProjectionSteps(next, rest)
 			current = q.project(current, next)
 			instance = true
 			continue
@@ -183,6 +196,29 @@ func (q *dartLookup) resolve(f *file, b binding) dartNode {
 	return current
 }
 
+func dartValue(node dartNode) bool {
+	kind := node.decl().kind
+	return kind == dartVariable || kind == dartField
+}
+
+func (q *dartLookup) callWith(receiver dartNode, ops string) dartNode {
+	typ := q.resolve(receiver.file, receiver.decl().typ)
+	if typ.file == nil {
+		return dartNode{}
+	}
+	if _, ok := typ.file.dart.projections[typ.span]; ok {
+		if ops != "" {
+			ops = "." + ops
+		}
+		return q.project(typ, "()"+ops)
+	}
+	result := q.member(typ, "call", false, receiver.file)
+	if ops != "" {
+		return q.project(result, ops)
+	}
+	return result
+}
+
 func (q *dartLookup) parent(class dartNode) dartNode {
 	return q.resolve(class.file, class.decl().typ)
 }
@@ -198,6 +234,9 @@ func (q *dartLookup) class(n dartNode) dartNode {
 			return dartExport(n.file, key)
 		}
 		n = q.resolve(n.file, decl.typ)
+		if strings.HasSuffix(decl.typ.name, "()") && dartValue(n) {
+			n = q.callWith(n, "")
+		}
 	}
 	return dartNode{}
 }

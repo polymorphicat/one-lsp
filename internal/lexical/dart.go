@@ -72,10 +72,16 @@ func (b *builder) scanDart(root *ts.Node) {
 	// later top-level declaration, and return types can be recursive.
 	for span, s := range d.types {
 		decl := d.dart.decls[span]
-		decl.typ = dartBind(s, decl.typ.name)
+		if decl.typ.name != "" {
+			decl.typ = dartBind(s, decl.typ.name)
+		}
 		if pr, ok := d.dart.projections[span]; ok {
-			pr.elem = dartBind(s, pr.elem.name)
-			d.dart.projections[span] = pr
+			if pr.shadowed(s) {
+				delete(d.dart.projections, span)
+			} else {
+				pr.elem = dartBind(s, pr.elem.name)
+				d.dart.projections[span] = pr
+			}
 		}
 		d.dart.decls[span] = decl
 	}
@@ -110,6 +116,11 @@ func dartChild(n *ts.Node, kind string) *ts.Node {
 	}
 	return nil
 }
+func dartPrev(n *ts.Node) *ts.Node {
+	for n = n.PrevNamedSibling(); n != nil && n.IsExtra(); n = n.PrevNamedSibling() {
+	}
+	return n
+}
 func dartNext(n *ts.Node) *ts.Node {
 	for n = n.NextNamedSibling(); n != nil && n.IsExtra(); n = n.NextNamedSibling() {
 	}
@@ -142,10 +153,7 @@ func (d *dartScanner) annotate(id *ts.Node, s *scope, decl dartDecl) {
 	if decl.typ.name != "" {
 		d.types[span] = s
 		if pr, ok := d.projection(id, decl.typ.name); ok {
-			if d.dart.projections == nil {
-				d.dart.projections = make(map[protocol.Range]dartProjection)
-			}
-			d.dart.projections[span] = pr
+			d.setProjection(id, s, pr)
 		}
 	}
 }
@@ -182,6 +190,9 @@ func (d *dartScanner) walk(n *ts.Node, s *scope) {
 	case "type_alias", "type_parameter":
 		id := dartChild(n, "type_identifier")
 		d.record(id, s, dartDecl{kind: dartClass})
+		if n.Kind() == "type_alias" && id != nil {
+			d.callbackAlias(n, id, s)
+		}
 		d.children(n, &scope{parent: s}, id)
 		return
 	case "enum_constant":
@@ -208,7 +219,14 @@ func (d *dartScanner) walk(n *ts.Node, s *scope) {
 		d.walk(n.ChildByFieldName("body"), nested)
 		d.result = prev
 		return
-	case "block", "for_statement", "for_element", "catch_clause":
+	case "catch_clause":
+		// The catch parameters and the block are siblings. Bind them
+		// when entering their own block to avoid leaking into later arms.
+		return
+	case "block":
+		s = &scope{parent: s}
+		d.catchParameters(n, s)
+	case "for_statement", "for_element":
 		s = &scope{parent: s}
 	case "initialized_variable_definition", "for_loop_parts":
 		if id := n.ChildByFieldName("name"); id != nil {
@@ -296,7 +314,7 @@ func (d *dartScanner) variable(n, id *ts.Node, s *scope, typ string, static bool
 		label = "var " + d.text(id)
 		typ = d.infer(value)
 		if typ != "" && n.Kind() == "for_loop_parts" {
-			typ += ".[]"
+			typ += ".*"
 		}
 	} else if value != nil && n.Kind() != "for_loop_parts" {
 		d.checkScalar(value, typ, "assignment")
@@ -306,21 +324,21 @@ func (d *dartScanner) variable(n, id *ts.Node, s *scope, typ string, static bool
 }
 
 func (d *dartScanner) precedingType(n *ts.Node) string {
-	c := n.PrevNamedSibling()
+	c := dartPrev(n)
 	nullable := ""
 	if c != nil && c.Kind() == "nullable_type" {
 		nullable = "?"
-		c = c.PrevNamedSibling()
+		c = dartPrev(c)
 	}
 	if c != nil && c.Kind() == "type_arguments" {
-		c = c.PrevNamedSibling()
+		c = dartPrev(c)
 	}
 	if c == nil || c.Kind() != "type_identifier" {
 		return ""
 	}
 	name := d.text(c)
 	if dartQualified(c) {
-		name = d.text(c.PrevNamedSibling()) + "." + name
+		name = d.text(dartPrev(c)) + "." + name
 	}
 	return name + nullable
 }
@@ -395,4 +413,34 @@ func (d *dartScanner) directive(n *ts.Node, s *scope) {
 		}
 	}
 	d.dart.edges = append(d.dart.edges, edge)
+}
+
+// Catch variables also shadow outer variables in untyped handlers. The
+// optional second binding is a stack trace, never the exception type.
+func (d *dartScanner) catchParameters(block *ts.Node, s *scope) {
+	if p := block.Parent(); p == nil || p.Kind() != "try_statement" {
+		return
+	}
+	prev := dartPrev(block)
+	if prev == nil || prev.Kind() != "catch_clause" {
+		return
+	}
+	args := dartChild(prev, "catch_parameters")
+	if args == nil {
+		return
+	}
+	typ := d.precedingType(prev)
+	for i := uint(0); i < args.NamedChildCount(); i++ {
+		id := args.NamedChild(i)
+		if id.Kind() != "identifier" {
+			continue
+		}
+		if d.text(id) != "_" {
+			d.record(id, s, dartDecl{kind: dartVariable, typ: binding{name: typ}})
+			if typ != "" {
+				d.types[d.span(id)] = s.parent
+			}
+		}
+		typ = ""
+	}
 }
