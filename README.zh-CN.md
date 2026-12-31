@@ -2,6 +2,8 @@
 
 [English](README.md) · [性能实测](#性能实测) · [0.25 补全与格式化实测](docs/editing-performance.md) · [0.24 功能对照](docs/language-features.md) · [授权与致谢](THIRD_PARTY.md) · [试用准备](docs/public-preview.md)
 
+**VS Code 插件 One Code**（`polymorphicat.one-code`）由 [one-code 仓库](https://github.com/polymorphicat/one-code) 提供。[安装指南](https://github.com/polymorphicat/one-code/blob/main/README.zh-CN.md#安装-vs-code-扩展) · [插件源码](https://github.com/polymorphicat/one-code/tree/main/vscode-client)
+
 **`dev` 开发预览版 · 扩展 0.27.6 · Server 0.27.3** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
 
 One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 Go、Java、Kotlin 和 [10 种可选导航语言](docs/navigation.md)，共 13 种。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
@@ -36,16 +38,16 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 G
 
 ## 安装
 
-**VS Code 只需安装一个 [One LSP 扩展](https://github.com/polymorphicat/one-code/tree/dev)**。三个系统共用一个轻量 VSIX，含 13 种语言的编辑器资源。首次在受信任的工作区打开支持的文件时，扩展会优先复用本机程序。未找到时，默认询问是否从 [GitHub Releases](https://github.com/polymorphicat/one-lsp/releases) 下载对应平台的服务端。安装前检查扩展内固定的 SHA-256、版本和程序自测结果。旧的独立 Server 扩展和 One Code 语言包可以卸载。
+**VS Code 只需安装一个 [One Code 扩展](https://github.com/polymorphicat/one-code/tree/main/vscode-client)**。三个系统共用一个轻量 VSIX，含 13 种语言的编辑器资源。首次在受信任的工作区打开支持的文件时，扩展会优先复用本机程序。未找到时，默认询问是否从 [GitHub Releases](https://github.com/polymorphicat/one-lsp/releases) 下载对应平台的服务端。安装前检查扩展内固定的 SHA-256、版本和程序自测结果。旧的独立 Server 扩展和 One Code 语言包可以卸载。
 
-Windows、macOS 和 Linux 均支持 x64 和 arm64。Windows 默认使用 `%LOCALAPPDATA%\one-lsp\one-lsp.exe`，macOS 和 Linux 使用 `~/.local/share/one-lsp/one-lsp`。可以通过 **One LSP: 关联已安装的服务端** 选择其他位置。默认按需启动。可选的用户级注册不会在登录时启动进程。
+Windows、macOS 和 Linux 均支持 x64 和 arm64。Windows 默认使用 `%LOCALAPPDATA%\one-lsp\one-lsp.exe`，macOS 和 Linux 使用 `~/.local/share/one-lsp/one-lsp`。可以通过 **One Code: 关联已安装的服务端** 选择其他位置。默认按需启动。可选的用户级注册不会在登录时启动进程。
 
 | macOS 或 Linux 下的源码安装方式 | 在 One Code 运行 |
 | --- | --- |
 | 安装跨平台扩展，默认启用全部语言 | `./install.sh` |
 | 仅安装或更新共享程序，不安装扩展 | `./install.sh --server-only` |
 
-扩展 ID 是 `polymorphicat.one-lsp`。要替换默认程序，请执行 **One LSP: 更新服务端** 并确认。若要同时取消注册并删除默认程序，先执行 **One LSP: 卸载服务端** 再卸载扩展。单独卸载扩展会保留共享程序和缓存。外部程序由原安装渠道管理。
+扩展 ID 是 `polymorphicat.one-code`。要替换默认程序，请执行 **One Code: 更新服务端** 并确认。若要同时取消注册并删除默认程序，先执行 **One Code: 卸载服务端** 再卸载扩展。单独卸载扩展会保留共享程序和缓存。外部程序由原安装渠道管理。
 
 从源码构建扩展需要 Git、Node.js 22+、npm 和 unzip。如果对应的服务端尚未发布，可以使用 Go 1.26+ 和 C 编译器自行安装服务端。
 
@@ -147,13 +149,13 @@ git pull --ff-only
 
 上述命令使用安装路径 `~/.local/share/one-lsp/one-lsp`。私有目录 `~/.local/share/one-lsp/run` 权限为 `0700`。服务在 `workspace.sock` 接受编辑器会话，在 `snapshot.sock` 接受只读修订，两者的协议均为 LSP。控制命令另用 `control.sock`，套接字权限均为 `0600`。工具链和缓存环境以启动服务时为准，Go SDK 和模块路径优先采用当前编辑器传来的配置。修改 Maven 或 Gradle 缓存环境后可在对应终端执行 `service restart`。需要单独的服务环境时，关闭 `one-lsp.shareWorkspaceIndex` 并重载窗口。
 
-多个窗口对同一路径、同一版本的已保存源码只保留一份文件级解析结果。A 打开 X、Y，B 打开 Y、Z 时，关闭 A 会释放 X，Y 和 Z 仍供 B 使用。未保存编辑、Go 类型检查、类路径和 RPC 关系按窗口隔离。点击底栏 **One LSP** 可查看服务端版本、共享进程 PID、RSS、驻留文件数、本窗口文件数和内存复用次数。各语言按当前窗口的逻辑数据量估算，多窗口不能直接相加。
+多个窗口对同一路径、同一版本的已保存源码只保留一份文件级解析结果。A 打开 X、Y，B 打开 Y、Z 时，关闭 A 会释放 X，Y 和 Z 仍供 B 使用。未保存编辑、Go 类型检查、类路径和 RPC 关系按窗口隔离。点击底栏 **One Code** 可查看服务端版本、共享进程 PID、RSS、驻留文件数、本窗口文件数和内存复用次数。各语言按当前窗口的逻辑数据量估算，多窗口不能直接相加。
 
 ## 复用磁盘索引
 
 默认按需加载。底栏显示加载策略和已处理的源码数，点击可查看索引覆盖及当前文件的解析状态。切换到 `"one-lsp.indexMode": "preload"` 并重载窗口可恢复启动时预加载。查引用时会按符号筛选可能的调用方，返回结果后底栏仍可能显示部分加载。查询工作区符号会补齐工作区索引。
 
-普通工作区默认启用 SQLite 缓存。重新加载窗口后，点击底栏 **One LSP** 查看源码和 JAR 的命中率、重建数、恢复时间及共享缓存的磁盘占用。切换 Git 分支后会按文件内容复用可用版本。若怀疑编辑器遗漏文件事件，执行 **One LSP: Rescan Workspace** 核对项目。
+普通工作区默认启用 SQLite 缓存。重新加载窗口后，点击底栏 **One Code** 查看源码和 JAR 的命中率、重建数、恢复时间及共享缓存的磁盘占用。切换 Git 分支后会按文件内容复用可用版本。若怀疑编辑器遗漏文件事件，执行 **One Code: 重新扫描工作区** 核对项目。
 
 未保存的编辑只在内存里处理。索引可能包含源码片段、签名和注释。Mac 默认目录为 `~/Library/Caches/one-lsp/index`。可在 VS Code 设置中关闭 `one-lsp.indexCache` 后重新加载窗口。只读快照不使用该缓存。SQLite 在打开时和运行期间每小时分批清理 30 天没有使用的索引，活跃页目标为 256 MiB。
 
@@ -196,8 +198,8 @@ return http.Get(endpoint)
 - 在 `Get` 上按 F12 查看本地函数，执行“转到实现”或点击标注上方的链接跳到远端处理函数。处理函数的引用与调用层次中也会出现跨服务调用方。
 - `.one-lsp/rpc.json` 声明服务源码目录和清单文件。可使用 Kubernetes DNS、Service 端口与标签、容器环境变量、ConfigMap 或显式服务 ID。Spring MVC 路由自动复用，其他处理函数使用 `// one-lsp:serve grpc /shop.Pricing/Quote` 或外部规则。
 - 外部配置写在 [`.one-lsp/rpc-bindings.json`](examples/rpc-external/.one-lsp/rpc-bindings.json)。`calls` 用服务 ID、函数全名和调用表达式定位客户端，`handlers` 用服务 ID 和函数全名定位处理函数。建议优先用于不能改源码的工程。函数内有多个相同调用时，可以单独用注释区分。
-- **One LSP: Preview RPC Bindings from Comments** 生成未保存的 JSON 草稿。两种方式可共存，重复关系会合并，冲突时暂停该处远端跳转。
-- **One LSP: Show RPC Links** 展示解析依据和缺失信息。遇到多个候选或配置不足时不跳转。详见 [RPC 标注和部署配置](docs/rpc.md)，包括如何按服务安全地传入运行时注入的端点。
+- **One Code: 预览注释中的 RPC 绑定** 生成未保存的 JSON 草稿。两种方式可共存，重复关系会合并，冲突时暂停该处远端跳转。
+- **One Code: 显示 RPC 调用关系** 展示解析依据和缺失信息。遇到多个候选或配置不足时不跳转。详见 [RPC 标注和部署配置](docs/rpc.md)，包括如何按服务安全地传入运行时注入的端点。
 
 ## 试一下 Java 和 Kotlin 双向跳转
 
@@ -235,13 +237,13 @@ public class Greeter {
 
 ### 在受信任的项目中导入构建
 
-在命令面板运行 **One LSP: Import Maven or Gradle Build**。选择当前文件夹、系统里的 `mvn` 或 `gradle`，也可以选择项目自带的 Wrapper。构建在扩展宿主所在的机器运行，需要项目兼容的 JDK 和构建工具。**导入会运行项目脚本和插件，可能访问仓库、读取构建工具配置和凭据、下载依赖并写入构建目录。** 打开项目、编辑文件和普通 LSP 请求均不会执行构建。转到定义时的公开源码下载见下文。
+在命令面板运行 **One Code: 导入 Maven 或 Gradle 构建**。选择当前文件夹、系统里的 `mvn` 或 `gradle`，也可以选择项目自带的 Wrapper。构建在扩展宿主所在的机器运行，需要项目兼容的 JDK 和构建工具。**导入会运行项目脚本和插件，可能访问仓库、读取构建工具配置和凭据、下载依赖并写入构建目录。** 打开项目、编辑文件和普通 LSP 请求均不会执行构建。转到定义时的公开源码下载见下文。
 
 - Maven 用 `maven-dependency-plugin:3.9.0:list` 逐模块导出实际解析的依赖路径和 scope。主源码使用 compile、provided、system，测试源码还可以看到 test 和 runtime。使用实际生效的 profile、父 POM、BOM、分类器、排除和版本仲裁。多模块项目依赖尚未发布的上游构件时，可以在导入参数中加入 `compile`。
 - Gradle 通过临时 init script，在各子项目内解析编译配置和测试编译配置。插件、动态版本、替换规则和约束由 Gradle 处理。支持常见 JVM、Kotlin 多平台的 JVM 配置、Java 插件的自定义 source set 和 Android 默认 debug 变体。项目依赖优先导航到工作区源码。
 - 在 VS Code 的 `one-lsp.mavenArguments` 和 `one-lsp.gradleArguments` 设置中，每个数组项对应一个构建参数。例如 `["-Pdev", "compile", "-DskipTests"]` 或 `["-Pflavor=dev"]`。修改参数、工具链、外部设置或动态版本后，请再次导入。避免把密钥放进命令行参数。
-- 成功后会在 One LSP 缓存的 `.builds` 下保存按工作区根目录区分的类路径快照。服务重启直接读取快照。修改已跟踪的 POM、Gradle 脚本、版本目录等文件会使快照失效，服务暂时回到离线解析。失败或取消的构建不会覆盖上次成功的快照。**One LSP: Clear Build Classpath** 清除快照并切回离线解析，保留已下载的依赖。
-- **One LSP: Reload Classpath** 重新读取本地状态，在输出面板显示构建工具、模块数、JAR 和类数、缺失项与问题。这个命令不会重新执行构建。外部缓存变化后可手动重载。
+- 成功后会在 One LSP 缓存的 `.builds` 下保存按工作区根目录区分的类路径快照。服务重启直接读取快照。修改已跟踪的 POM、Gradle 脚本、版本目录等文件会使快照失效，服务暂时回到离线解析。失败或取消的构建不会覆盖上次成功的快照。**One Code: 清除构建类路径** 清除快照并切回离线解析，保留已下载的依赖。
+- **One Code: 重新加载类路径** 重新读取本地状态，在输出面板显示构建工具、模块数、JAR 和类数、缺失项与问题。这个命令不会重新执行构建。外部缓存变化后可手动重载。
 
 命令行中，One LSP 的选项写在目录之前，构建工具参数写在目录之后。两种构建文件同时存在时，CLI 默认选择 Maven。
 
@@ -261,7 +263,7 @@ one-lsp forget /path/to/project
 没有有效快照时，服务端静态读取构建文件和本地缓存。查找 `~/.m2/repository`、`$GRADLE_USER_HOME/caches/modules-2/files-2.1`（默认在 `~/.gradle` 下）、One LSP 缓存和项目内 `lib/`、`libs/` 的 JAR、AAR。可用 `MAVEN_REPO_LOCAL` 和 `ONE_LSP_CACHE` 指定离线 Maven 仓库与 One LSP 缓存，后者默认在系统用户缓存目录的 `one-lsp/repository`。
 
 - Maven 静态读取父 POM、属性、`dependencyManagement`、BOM 和常见传递依赖。Gradle 静态读取 Groovy 和 Kotlin DSL 的常见配置、固定版本、简单变量、版本目录、`platform`、Spring Boot BOM 和本地模块元数据中的常见 JVM 变体。离线模式按根目录合并类路径，冲突时按广度优先的首次命中选择。需要实际的 profile 或插件行为时请使用构建导入。
-- **One LSP: Sync Dependencies from Maven Central and Google Maven** 或 `one-lsp sync /path/to/project` 可以补齐静态解析出的公网依赖。该操作将缺失的 AndroidX 坐标发给 Google Maven，其他坐标发给 Maven Central，校验 SHA-1 后写入独立缓存。它不会运行项目脚本或使用私有仓库凭据。含内部包名的项目宜使用自己的构建工具。遇到限流时可查看 `Retry-After`。
+- **One Code: 从 Maven Central 和 Google Maven 同步依赖** 或 `one-lsp sync /path/to/project` 可以补齐静态解析出的公网依赖。该操作将缺失的 AndroidX 坐标发给 Google Maven，其他坐标发给 Maven Central，校验 SHA-1 后写入独立缓存。它不会运行项目脚本或使用私有仓库凭据。含内部包名的项目宜使用自己的构建工具。遇到限流时可查看 `Retry-After`。
 
 ### 查看依赖声明
 
@@ -272,8 +274,8 @@ one-lsp forget /path/to/project
 - Core 0.13.2 在可信工作区默认按需获取公开源码。只有明确的导入路径触发的 `textDocument/definition` 才会请求下载。VS Code 在按住 ⌘ 或 Ctrl 预览定义时也可能发出该请求。打开文件、普通悬停、补全、查引用和通配符导入不会触发下载。
 - 本地 Maven、Gradle、One LSP 缓存和 JAR 同目录的源码包优先。已有 JAR 时按当前模块和源码集选中的版本只下载 `-sources.jar`。若连 JAR 也缺失，离线解析器会用导入包名匹配已声明的缺失依赖。仅当能确定唯一的固定版本候选时才取该 JAR 和源码包。常见包名映射包括 Kotlin 测试库、Spring Web、Okio 和 Gson。不会执行构建脚本、遍历下载传递依赖或修改项目文件。
 - `one-lsp.sourceDownloadGroups` 列出允许查询的 Maven group ID，按完整名称匹配。用户列表替换默认列表。仅向 Maven Central 或 Google Maven（AndroidX）发送依赖坐标，下载校验后写入 One LSP 缓存。私有依赖请用自己的工具准备。完全关闭自动下载可在 VS Code 用户设置里将 `one-lsp.autoDownloadSources` 设为 `false`，然后重载窗口。工作区设置不能扩大权限。其他标准输入输出客户端需在 `initializationOptions.sourceDownloadGroups` 显式提供列表，只读快照始终离线。
-- 下载在后台执行，同一依赖的请求合并。单次传输最多等待 12 秒，失败后一分钟内避免重试，遇到仓库限流会停止本次会话的自动下载。缺少源码时仍可查看已有的 JAR 签名。坐标不明确时可执行 **One LSP: Import Maven or Gradle Build** 获取真实类路径。
-- 要预先下载整个项目的公开源码，可显式运行 **One LSP: Sync Dependencies with Sources from Maven Central and Google Maven**，或在命令行运行 `one-lsp sync-sources .` 再执行 **One LSP: Reload Classpath**。这两个手动同步入口使用构建快照或静态解析结果，可能发送项目中所有依赖的坐标，包含已下载的二进制依赖，不受自动下载分组限制。
+- 下载在后台执行，同一依赖的请求合并。单次传输最多等待 12 秒，失败后一分钟内避免重试，遇到仓库限流会停止本次会话的自动下载。缺少源码时仍可查看已有的 JAR 签名。坐标不明确时可执行 **One Code: 导入 Maven 或 Gradle 构建** 获取真实类路径。
+- 要预先下载整个项目的公开源码，可显式运行 **One Code: 从 Maven Central 和 Google Maven 同步依赖及源码**，或在命令行运行 `one-lsp sync-sources .` 再执行 **One Code: 重新加载类路径**。这两个手动同步入口使用构建快照或静态解析结果，可能发送项目中所有依赖的坐标，包含已下载的二进制依赖，不受自动下载分组限制。
 
 - Java 视图读取 JVM 的 `Signature`、`MethodParameters`、`Exceptions` 和描述符。显示类型形参、交叉上界、嵌套泛型、通配符、数组、变长参数和抛出的异常。缺失参数名时使用 `arg0` 等占位符。简单的类类型参数可以沿调用链传播。
 - Kotlin 视图读取 `kotlin.Metadata` 和 `.kotlin_module`。支持常见的泛型与可空类型、属性、主构造函数、顶层声明、扩展接收者、`suspend`、类型别名和 `@JvmName` 映射。默认参数用 `= …` 表示。Java 调用仍展示对应的 JVM 方法。缺少可用元数据时回退到 Java 视图。签名页不包含函数体、原始默认值和注释。

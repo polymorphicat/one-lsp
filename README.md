@@ -1,6 +1,8 @@
 # One LSP
 
-[中文指南](README.zh-CN.md) · [Benchmarks](#benchmarks) · [Install in VS Code](https://github.com/polymorphicat/one-code/tree/dev) · [Language coverage](docs/language-features.md) · [Report a bug](https://github.com/polymorphicat/one-lsp/issues/new/choose)
+[中文指南](README.zh-CN.md) · [Benchmarks](#benchmarks) · [Language coverage](docs/language-features.md) · [Report a bug](https://github.com/polymorphicat/one-lsp/issues/new/choose)
+
+The **VS Code extension** (`polymorphicat.one-code`) lives in [polymorphicat/one-code](https://github.com/polymorphicat/one-code). [Installation guide](https://github.com/polymorphicat/one-code#install-one-extension) · [Extension source](https://github.com/polymorphicat/one-code/tree/main/vscode-client)
 
 One LSP is a local language server for mixed-language projects. Open a Go caller, follow a configured HTTP route to a Kotlin handler, then jump to the Go implementation of its gRPC dependency. The [example](examples/rpc) works without starting any of those services.
 
@@ -35,9 +37,9 @@ Medians can hide slow requests. In a separate 100-edit TypeScript typing test, O
 
 ## Try the cross-language example
 
-Install the [One LSP extension](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) on Windows, macOS or Linux. One universal VSIX supports 13 languages. Open a supported file in a trusted workspace. The extension reuses an existing server or asks to download the matching [release ZIP](https://github.com/polymorphicat/one-lsp/releases). It verifies the SHA-256 pinned for the host OS and CPU, checks the version and runs a self-test before installation. Set `one-lsp.serverPath` to select a different absolute path.
+Install the [One Code](https://github.com/polymorphicat/one-code/tree/main/vscode-client) on Windows, macOS or Linux. One universal VSIX supports 13 languages. Open a supported file in a trusted workspace. The extension reuses an existing server or asks to download the matching [release ZIP](https://github.com/polymorphicat/one-lsp/releases). It verifies the SHA-256 pinned for the host OS and CPU, checks the version and runs a self-test before installation. Set `one-lsp.serverPath` to select a different absolute path.
 
-Windows, Linux and macOS support x64 and arm64. The shared executable lives at `%LOCALAPPDATA%\one-lsp\one-lsp.exe` on Windows or `~/.local/share/one-lsp/one-lsp` on Unix. It starts on demand. Even with optional per-user registration, signing in does not launch the server. Use **One LSP: Uninstall Server** before removing the extension if you want to remove the default executable and registration. Removing the extension alone preserves your server and cache.
+Windows, Linux and macOS support x64 and arm64. The shared executable lives at `%LOCALAPPDATA%\one-lsp\one-lsp.exe` on Windows or `~/.local/share/one-lsp/one-lsp` on Unix. It starts on demand. Even with optional per-user registration, signing in does not launch the server. Use **One Code: Uninstall Server** before removing the extension if you want to remove the default executable and registration. Removing the extension alone preserves your server and cache.
 
 To build the extension on macOS or Linux, use Git, Node.js 22+, npm, unzip and VS Code 1.82+ with the `code` command. If a release is unavailable, `./install.sh --server-only` builds and installs the pinned server locally with Go 1.26+ and a C compiler.
 
@@ -50,9 +52,9 @@ code vendor/one-lsp/examples/rpc
 
 1. Reload existing VS Code windows. Review the example before trusting its folder. The 13-language client enables both Go and Kotlin for this example.
 2. Open [checkout/client.go](examples/rpc/checkout/client.go). Press **F12 on the RPC comment** above `http.Get`. The target is `Catalog.item` in [Catalog.kt](examples/rpc/catalog/Catalog.kt). F12 on the HTTP call itself still follows the local Go symbol.
-3. Follow the RPC comment above `pricing.quote` to [Quote](examples/rpc/pricing/server.go). Click **One LSP** in the status bar for the file version, index activity and memory. [How RPC bindings work](docs/rpc.md).
+3. Follow the RPC comment above `pricing.quote` to [Quote](examples/rpc/pricing/server.go). Click **One Code** in the status bar for the file version, index activity and memory. [How RPC bindings work](docs/rpc.md).
 
-To narrow the selection, change `one-lsp.bundledLanguages` in user settings and reload. If you previously installed extensions from a different publisher, disable or uninstall those copies before enabling `polymorphicat.one-lsp`. Existing standalone servers can stay installed. Other active language services can also contribute results.
+To narrow the selection, change `one-lsp.bundledLanguages` in user settings and reload. If you previously installed extensions from a different publisher, disable or uninstall those copies before enabling `polymorphicat.one-code`. Existing standalone servers can stay installed. Other active language services can also contribute results.
 
 ## What to expect
 
@@ -86,7 +88,7 @@ A local build with Cargo and rustc 1.98+ can embed rust-analyzer libraries. Inst
 
 ## Updates and data
 
-- Run `git pull --ff-only` and `./install.sh --server-only` in One Code to update just the shared service. To use the version in the updated extension, run **One LSP: Update Server** and confirm before replacing an existing executable. Reload windows after client updates. Compare `--version` with `service status` to check the installed binary and live daemon. [Version and session behavior](docs/sessions.md).
+- Run `git pull --ff-only` and `./install.sh --server-only` in One Code to update just the shared service. To use the version in the updated extension, run **One Code: Update Server** and confirm before replacing an existing executable. Reload windows after client updates. Compare `--version` with `service status` to check the installed binary and live daemon. [Version and session behavior](docs/sessions.md).
 - `service stop` stops the shared process. Active clients can reconnect and restart it. Closing a client releases its references. The shared daemon exits 30 seconds after the last workspace or snapshot disconnects. Clients can start it again with `service ensure`.
 - Review [trust, downloads and local data](SECURITY.md) before opening a project. Automatic JVM source lookup can send allowlisted dependency coordinates to Maven Central or Google Maven. Disable it with `one-lsp.autoDownloadSources`.
 
