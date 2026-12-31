@@ -10,7 +10,7 @@ import (
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
-// Check scalar mismatches and nullable Kotlin receivers without treating an
+// Check scalar mismatches and nullable Kotlin values without treating an
 // unknown type or incomplete classpath as an error.
 // The request owns the tree and inferred locals, even for shared disk entries.
 type typePass struct {
@@ -166,6 +166,12 @@ func incompatible(want, got string, kotlin bool, literal bool) bool {
 		return false
 	}
 	expected := simpleType(want)
+	if kotlin && strings.HasSuffix(got, "?") {
+		if !strings.HasSuffix(want, "?") && literalFamily(expected) != "" {
+			return true
+		}
+		got = strings.TrimSuffix(got, "?")
+	}
 	a, b := literalFamily(expected), literalFamily(got)
 	if a == "" || b == "" || got == expected {
 		return false
@@ -199,7 +205,7 @@ func (p *typePass) mismatch(expected string, n *node) (string, bool) {
 	if n == nil || expected == "" {
 		return "", false
 	}
-	got := p.actual(n, 0)
+	got := p.valueType(n)
 	return got, incompatible(expected, got, p.kotlin, p.literal(n))
 }
 
@@ -291,7 +297,7 @@ func (p *typePass) callTypes(n *node) {
 		orders[j] = order
 	}
 	for i, arg := range nodes {
-		got := p.actual(arg, 0)
+		got := p.valueType(arg)
 		if got == "" {
 			continue
 		}
@@ -305,8 +311,13 @@ func (p *typePass) callTypes(n *node) {
 			} else if p.kotlin && s.file.kotlin {
 				t = ktTypes.bind(s, t)
 			}
+			actual := got
+			if p.kotlin && (!s.file.kotlin || s.file.archive != "") {
+				// Platform and binary parameters may accept nullable values.
+				actual = strings.TrimSuffix(got, "?")
+			}
 			if got == "null" && s.file.kotlin != p.kotlin ||
-				!incompatible(t, got, p.kotlin, p.literal(arg)) ||
+				!incompatible(t, actual, p.kotlin, p.literal(arg)) ||
 				javaSource && !typeParam && p.javaDeclaredScalar(s, t) == "" {
 				expected = nil
 				break

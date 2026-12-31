@@ -23,6 +23,35 @@ func (p *typePass) kotlinNullable(n *node) {
 	p.nullable[r.decl] = true
 }
 
+// valueType keeps nullability at a use site, without changing the simplified
+// types used for resolution and inference. A reassignment has only the
+// simplified type of its target, so its nullability is unknown.
+func (p *typePass) valueType(n *node) string {
+	got := p.actual(n, 0)
+	if len(p.nullable) == 0 || literalFamily(got) == "" {
+		return got
+	}
+	if parent := n.Parent(); parent != nil && parent.Kind() == "assignment" {
+		return got
+	}
+	for depth := 0; depth < maxDepth && n.Kind() == "parenthesized_expression" && n.NamedChildCount() == 1; depth++ {
+		n = n.NamedChild(0)
+	}
+	if n.Kind() == "identifier" && p.unguardedNullable(n) != nil {
+		return got + "?"
+	}
+	return got
+}
+
+func (p *typePass) unguardedNullable(n *node) *symbol {
+	name := p.text(n)
+	param := p.file.local(strings.Trim(name, "`"), p.position(n.StartPosition()))
+	if !p.nullable[param] || p.kotlinGuarded(n, name, param) {
+		return nil
+	}
+	return param
+}
+
 func (p *typePass) kotlinNavigation(n *node) {
 	if len(p.nullable) == 0 || n.NamedChildCount() < 2 {
 		return
@@ -38,9 +67,8 @@ func (p *typePass) kotlinNavigation(n *node) {
 	if dot == nil || dot.Kind() != "." {
 		return
 	}
-	name := p.text(receiver)
-	param := p.file.local(strings.Trim(name, "`"), p.position(receiver.StartPosition()))
-	if !p.nullable[param] || p.kotlinGuarded(n, name) {
+	param := p.unguardedNullable(receiver)
+	if param == nil {
 		return
 	}
 	r := p.expression(n)
@@ -57,7 +85,7 @@ func (p *typePass) kotlinNavigation(n *node) {
 	}
 	p.items = append(p.items, protocol.Diagnostic{
 		Range: p.span(dot), Code: "UNSAFE_CALL", Source: "one-lsp-jvm", Severity: 1,
-		Message: fmt.Sprintf("Cannot use '.' on nullable receiver %s of type %s?. Use a safe call (?.) or check for null first.", name, param.typ),
+		Message: fmt.Sprintf("Cannot use '.' on nullable receiver %s of type %s?. Use a safe call (?.) or check for null first.", p.text(receiver), param.typ),
 	})
 }
 
@@ -88,7 +116,7 @@ func (p *typePass) requiresNonNull(param *symbol, r *reference) bool {
 
 // Follow only short, structured guard chains. Unknown control flow or a
 // long preceding block can hide a proof of non-nullness, so abstain there.
-func (p *typePass) kotlinGuarded(n *node, name string) bool {
+func (p *typePass) kotlinGuarded(n *node, name string, param *symbol) bool {
 	budget := 64
 	for parent := n.Parent(); parent != nil; n, parent = parent, parent.Parent() {
 		budget--
@@ -97,7 +125,10 @@ func (p *typePass) kotlinGuarded(n *node, name string) bool {
 		}
 		switch parent.Kind() {
 		case "function_declaration":
-			return false
+			// A local function may capture a value checked in its parent.
+			if compare(param.selection.Start, p.position(parent.StartPosition())) >= 0 {
+				return false
+			}
 		case "lambda_literal", "when_expression":
 			return true
 		case "if_expression", "while_statement":
@@ -137,6 +168,20 @@ func (p *typePass) nonNullTest(cond *node, name string, truth bool, depth int) b
 		return p.nonNullTest(cond.NamedChild(0), name, truth, depth+1)
 	case "unary_expression":
 		return childToken(cond, "!") && p.nonNullTest(p.field(cond, "argument"), name, !truth, depth+1)
+	case "call_expression":
+		// The false result of these standard library predicates implies a
+		// non-null receiver. The grammar attaches ! to the receiver in !x.f().
+		head, args := cond.NamedChild(0), child(cond, "value_arguments")
+		if head == nil || head.Kind() != "navigation_expression" || args == nil || args.NamedChildCount() != 0 || !childToken(head, ".") {
+			return false
+		}
+		receiver := head.NamedChild(0)
+		if receiver != nil && receiver.Kind() == "unary_expression" && childToken(receiver, "!") {
+			truth = !truth
+			receiver = p.field(receiver, "argument")
+		}
+		member := p.text(head.NamedChild(1))
+		return !truth && p.text(receiver) == name && (member == "isNullOrBlank" || member == "isNullOrEmpty")
 	case "is_expression":
 		target := p.field(cond, "right")
 		return target != nil && target.Kind() != "nullable_type" &&
@@ -185,7 +230,13 @@ func (p *typePass) kotlinSafeChain(n *node, name string) bool {
 	for depth := 0; n != nil && depth < maxDepth; depth++ {
 		switch n.Kind() {
 		case "identifier":
-			return p.text(n) == name
+			if p.text(n) == name {
+				return true
+			}
+			// An immutable alias can convey the same smart cast.
+			alias := p.file.local(p.text(n), p.position(n.StartPosition()))
+			return alias != nil && !alias.mutable && alias.init != nil && !alias.init.qualified &&
+				alias.init.arity() < 0 && alias.init.name == name
 		case "navigation_expression":
 			if !childToken(n, "?.") {
 				return false
@@ -207,44 +258,74 @@ func (p *typePass) kotlinGuard(n *node, name string) bool {
 	switch n.Kind() {
 	case "if_expression":
 		cond := p.field(n, "condition")
-		if cond == nil || !p.nonNullTest(cond, name, false, 0) {
+		if cond == nil {
 			return false
 		}
 		then := cond.NextNamedSibling()
-		if then != nil && then.Kind() == "block" && then.NamedChildCount() > 0 {
-			then = then.NamedChild(then.NamedChildCount() - 1)
-		}
-		return kotlinExit(then)
+		return p.kotlinExit(then) && p.nonNullTest(cond, name, false, 0) ||
+			then != nil && p.kotlinExit(then.NextNamedSibling()) && p.nonNullTest(cond, name, true, 0)
 	case "property_declaration":
 		if n.NamedChildCount() > 0 {
 			n = n.NamedChild(n.NamedChildCount() - 1)
 		}
 	}
-	switch n.Kind() {
-	case "binary_expression":
-		rhs := p.field(n, "right")
-		return childToken(n, "?:") && kotlinExit(rhs) && p.kotlinSafeChain(p.field(n, "left"), name)
-	case "call_expression":
+	if n.Kind() == "call_expression" {
+		// A trailing lazy-message lambda wraps the original check in a call.
+		if head := n.NamedChild(0); head != nil && head.Kind() == "call_expression" && child(n, "annotated_lambda") != nil {
+			n = head
+		}
 		arg := child(child(n, "value_arguments"), "value_argument")
-		switch p.text(n.NamedChild(0)) {
-		case "requireNotNull", "checkNotNull":
-			return p.text(arg) == name
-		case "require", "check":
-			return arg != nil && p.nonNullTest(arg.NamedChild(0), name, true, 0)
+		if arg != nil && arg.NamedChildCount() != 0 {
+			arg = arg.NamedChild(arg.NamedChildCount() - 1)
+			switch strings.TrimPrefix(p.text(n.NamedChild(0)), "kotlin.") {
+			case "requireNotNull", "checkNotNull":
+				return p.text(arg) == name
+			case "require", "check":
+				return p.nonNullTest(arg, name, true, 0)
+			}
+			// Only an unconditional call evaluates its argument on every path.
+			if head := n.NamedChild(0); head != nil && head.Kind() == "identifier" && p.kotlinValueGuard(arg, name) {
+				return true
+			}
 		}
 		n = n.NamedChild(0)
 	}
-	if n != nil && n.Kind() == "navigation_expression" {
+	return p.kotlinValueGuard(n, name)
+}
+
+func (p *typePass) kotlinValueGuard(n *node, name string) bool {
+	for depth := 0; n != nil && depth < maxDepth && n.Kind() == "parenthesized_expression"; depth++ {
+		n = n.NamedChild(0)
+	}
+	if n == nil {
+		return false
+	}
+	switch n.Kind() {
+	case "binary_expression":
+		return childToken(n, "?:") && p.kotlinExit(p.field(n, "right")) && p.kotlinSafeChain(p.field(n, "left"), name)
+	case "as_expression":
+		target := p.field(n, "right")
+		return childToken(n, "as") && target != nil && target.Kind() == "user_type" && p.text(p.field(n, "left")) == name
+	case "navigation_expression":
 		n = n.NamedChild(0)
 	}
 	return n != nil && n.Kind() == "unary_expression" && childToken(n, "!!") && p.text(p.field(n, "argument")) == name
 }
 
-func kotlinExit(n *node) bool {
+func (p *typePass) kotlinExit(n *node) bool {
+	if n != nil && n.Kind() == "block" && n.NamedChildCount() > 0 {
+		n = n.NamedChild(n.NamedChildCount() - 1)
+		for n != nil && n.IsExtra() {
+			n = n.PrevNamedSibling()
+		}
+	}
 	if n == nil {
 		return false
 	}
 	switch n.Kind() {
+	case "call_expression":
+		call := strings.TrimPrefix(p.text(n.NamedChild(0)), "kotlin.")
+		return call == "error" || call == "TODO"
 	case "return_expression", "throw_expression", "break_expression", "continue_expression":
 		return true
 	}
