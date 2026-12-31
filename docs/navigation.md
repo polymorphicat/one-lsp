@@ -8,7 +8,7 @@ Core 和服务端 0.24 支持 13 种语言，全部可在 One Code 独立安装�
 
 以下是模块化客户端的兼容选项。已有服务时可运行 `./install.sh --all` 安装独立语言包，或指定语言，如 `./install.sh kotlin java scala`。
 
-没有安装相应的可选语言包时，仍可在 One LSP 仓库运行 `./install.sh --vscode`。在 VS Code 的用户设置 JSON 中保留需要的语言，执行 **Developer: Reload Window**，在受信任的工作区打开相应文件。
+模块化客户端还可以通过用户设置启用部分没有安装独立语言包的语言。在 VS Code 的用户设置 JSON 中保留需要的语言，执行 **Developer: Reload Window**，在受信任的工作区打开相应文件。
 
 ```json
 {
@@ -93,12 +93,6 @@ ONE_LSP_TEST_PROJECTS="$PWD/../one-lsp-samples" ./scripts/test-languages.sh
 | Monolog | Logger 参数类型 HandlerInterface |
 | bats-core | 同脚本内的 bats_load_safe，固定 source 路径另有跨文件测试 |
 
-### 真实 VS Code 扩展宿主
+### VS Code 客户端测试
 
-测试脚本创建临时用户目录和扩展目录，分别用默认关闭与显式开启的设置运行。它会构建本仓服务端，禁用内置 TypeScript 和 PHP 功能提供者，验证 10 处跳转、引用和索引统计。需要本机已安装 VS Code。没有桌面的 Linux 可在命令前加 `xvfb-run -a`。
-
-```sh
-./scripts/test-vscode-navigation.sh
-# macOS 可直接指定应用内的可执行文件
-ONE_LSP_VSCODE="/Applications/Visual Studio Code.app/Contents/MacOS/Electron" ./scripts/test-vscode-navigation.sh
-```
+VS Code 扩展和宿主测试由 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 维护。在该仓库运行 `npm test` 测试客户端，运行 `./scripts/verify-package.sh` 直接验证打包后的扩展和服务端。两者均无需启动编辑器。

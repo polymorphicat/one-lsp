@@ -18,7 +18,7 @@ if [[ ${ONE_LSP_TEST_RACE:-0} == 1 ]]; then flags+=(-race); fi
 go test "${rust_flags[@]}" -timeout=180s "${flags[@]}" ./... github.com/microsoft/typescript-go/one-lsp-bridge
 go build "${rust_flags[@]}" -trimpath -buildvcs=false -o "$LSP_BINARY" ./cmd/one-lsp
 "$LSP_BINARY" --self-test
-node --test --test-concurrency=2 --test-timeout=90000 vscode/test/*.test.js integration/test/*.test.js
+node --test --test-concurrency=2 --test-timeout=90000 integration/test/*.test.js
 if [[ -n ${ONE_LSP_TEST_PROJECTS:-} ]]; then
   node integration/test/navigation-projects.js "$ONE_LSP_TEST_PROJECTS"
 fi

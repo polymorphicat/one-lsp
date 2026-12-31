@@ -1,8 +1,0 @@
-{
-  "description": "Optional per-user One LSP server installer for editors and other local clients.",
-  "install": "One LSP Server: Install or Update",
-  "replace": "Replace Server",
-  "confirm": "Replace {0} with One LSP {1}? This can replace a separately managed version and reconnect active clients.",
-  "installed": "One LSP is installed at {0}.",
-  "failed": "One LSP installation failed. {0}"
-}

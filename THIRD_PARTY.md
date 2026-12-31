@@ -4,7 +4,7 @@
 
 ## What a build contains
 
-The server build generates `THIRD_PARTY_NOTICES.txt` beside the executable. The Server VSIX includes this file. The Client VSIX includes separate notices for its packaged JavaScript libraries and, when included, [One Code language assets](https://github.com/polymorphicat/one-code/tree/dev/extensions). Installation places the matching notice in `~/.local/share/one-lsp/`. Keep the file when redistributing the binary, together with the applicable license texts and notices. Exact versions depend on the target and build flags.
+The server build generates `THIRD_PARTY_NOTICES.txt` beside the executable. [One Code](https://github.com/polymorphicat/one-code/tree/dev) packages it in the Server VSIX and maintains the [client and language asset notices](https://github.com/polymorphicat/one-code/blob/dev/THIRD_PARTY.md). Installation places the matching notice in `~/.local/share/one-lsp/`. Keep the file when redistributing the binary, together with the applicable license texts and notices. Exact versions depend on the target and build flags.
 
 | Area | Upstream work |
 | --- | --- |
@@ -14,9 +14,9 @@ The server build generates `THIRD_PARTY_NOTICES.txt` beside the executable. The 
 | Local data | [SQLite](https://www.sqlite.org/copyright.html), [go-sqlite3](https://github.com/mattn/go-sqlite3), [go-pointer](https://github.com/mattn/go-pointer), [Snappy](https://github.com/golang/snappy), [xxh3](https://github.com/zeebo/xxh3) and [cpuid](https://github.com/klauspost/cpuid) |
 | Dependency metadata | [deps.dev Maven and semver utilities](https://github.com/google/deps.dev), [go-toml](https://github.com/pelletier/go-toml), [go-yaml](https://github.com/go-yaml/yaml), [Maven](https://maven.apache.org/), [Gradle](https://gradle.org/) and [Cargo](https://doc.rust-lang.org/cargo/) |
 | Optional Rust engine | [Rust](https://github.com/rust-lang/rust), [rust-analyzer](https://github.com/rust-lang/rust-analyzer), [ra-ap compiler crates](https://github.com/ada4a/rust), [syn](https://github.com/dtolnay/syn), [proc-macro2](https://github.com/dtolnay/proc-macro2) and their [locked dependencies](internal/rust/engine/Cargo.lock). The opt-in compiler driver uses a separately installed toolchain. |
-| Editor client | [VS Code](https://github.com/microsoft/vscode), [vscode-languageserver-node](https://github.com/microsoft/vscode-languageserver-node), [minimatch](https://github.com/isaacs/minimatch), [balanced-match](https://github.com/juliangruber/balanced-match), [brace-expansion](https://github.com/juliangruber/brace-expansion) and [semver](https://github.com/npm/node-semver) |
 
-Review the [Go module graph](go.mod), [bridge graph](internal/tsbridge/go.mod), [Rust manifest](internal/rust/engine/Cargo.toml), [Core lockfile](vscode/package-lock.json) and [test lockfile](integration/package-lock.json). The [server build](scripts/build-server.sh), [Cargo notice writer](scripts/rust-notices/main.go), [offline grants](scripts/licenses/README.md) and [client notice writer](scripts/npm-notices.mjs) describe how notices are assembled. Build and test tools include [Node.js](https://nodejs.org/), [npm](https://github.com/npm/cli), [vsce](https://github.com/microsoft/vscode-vsce), [Python](https://www.python.org/) and [the JDK](https://openjdk.org/).
+
+Review the [Go module graph](go.mod), [bridge graph](internal/tsbridge/go.mod), [Rust manifest](internal/rust/engine/Cargo.toml), and [test lockfile](integration/package-lock.json). The [server build](scripts/build-server.sh), [Cargo notice writer](scripts/rust-notices/main.go) and [offline grants](scripts/licenses/README.md) describe how notices are assembled. Build and test tools include [Node.js](https://nodejs.org/), [npm](https://github.com/npm/cli), [vscode-jsonrpc](https://github.com/microsoft/vscode-languageserver-node), [Python](https://www.python.org/) and [the JDK](https://openjdk.org/).
 
 ## Interfaces and comparisons
 

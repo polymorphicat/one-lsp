@@ -1,12 +1,38 @@
 # One LSP
 
-[English](README.md) · [0.26 编辑延迟与内存](docs/editing-026.md) · [0.25 补全与格式化实测](docs/editing-performance.md) · [0.24 功能对照](docs/language-features.md) · [授权与致谢](THIRD_PARTY.md) · [试用准备](docs/public-preview.md)
+[English](README.md) · [性能实测](#性能实测) · [0.25 补全与格式化实测](docs/editing-performance.md) · [0.24 功能对照](docs/language-features.md) · [授权与致谢](THIRD_PARTY.md) · [试用准备](docs/public-preview.md)
 
-**开发预览版 · Client 0.27.3 · Server 0.27.2** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
+**`dev` 开发预览版 · Client 0.27.3 · Server 0.27.2** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
 
 One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 Go、Java、Kotlin 和 [10 种可选导航语言](docs/navigation.md)，共 13 种。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
 
 维护入口见[请求路径、扩展点和代码整理报告](docs/cleanup-report.md)。
+
+## 性能实测
+
+在这次 **One LSP 0.26.0** 测试中，13 个项目有 12 个的编辑后补全耗时中位数低于参照服务。PHP 的 Monolog 项目中，Intelephense 更快。每格按 **One LSP / 参照服务** 排列，两项指标均越低越好。
+
+| 语言 · 项目 | 参照服务 | 编辑到补全 P50（ms） | 峰值 RSS（MiB） |
+| --- | --- | ---: | ---: |
+| Go · [chi](https://github.com/go-chi/chi/tree/71307f9b7e4e9527638bc951c42b782cd1560331) | gopls | 6.24 / 26.65 | 73.4 / 428.4 |
+| Rust · [tokio](https://github.com/tokio-rs/tokio/tree/556820ff84030b37e74e11b86b7733f5795770ea) | rust-analyzer | 65.99 / 77.28 | 537.3 / 1433.4 |
+| TypeScript · [VS Code](https://github.com/microsoft/vscode/tree/f1a4fb101478ce6ec82fe9627c43efbf9e98c813) | typescript-language-server | 20.59 / 61.72 | 84.5 / 2199.0 |
+| JavaScript · [webpack](https://github.com/webpack/webpack/tree/3612d36e44bda5644dc3b353e2cade7fe442ba59) | typescript-language-server | 26.14 / 41.03 | 91.0 / 559.3 |
+| Python · [flask](https://github.com/pallets/flask/tree/49943b5a94413a530761350f04e896f76e8d620e) | Pyright + Ruff | 22.16 / 89.85 | 39.5 / 285.2 |
+| C · [cJSON](https://github.com/DaveGamble/cJSON/tree/6d9f2443ab071f86e5d9b43025a40929ec41c46c) | clangd | 81.50 / 138.36 | 44.1 / 173.5 |
+| C++ · [fmt](https://github.com/fmtlib/fmt/tree/9c5558403cd34cd812b3add6416bd9faec6f6fb6) | clangd | 67.28 / 1162.54 | 59.3 / 505.3 |
+| C# · [Dapper](https://github.com/DapperLib/Dapper/tree/a0407f36ec3feaeee5619b8aab4db7407646618e) | OmniSharp | 108.62 / 205.86 | 65.8 / 467.8 |
+| Java · [gson](https://github.com/google/gson/tree/e44a74aa314719656369f5f6773fe0d358f8a8cd) | Eclipse JDT LS | 17.21 / 54.06 | 67.8 / 1087.2 |
+| Kotlin · [Spring Petclinic](https://github.com/spring-petclinic/spring-petclinic-kotlin/tree/c8a715b8d1f4cf03b4fee687ea61eed0f3dd26ae) | fwcd Kotlin LS | 4.19 / 596.92 | 31.2 / 1144.0 |
+| Scala · [parser-combinators](https://github.com/scala/scala-parser-combinators/tree/1a1b2c0e79cb20039c03d08da07c851bc65f81de) | Dotty + Metals | 15.28 / 935.24 | 38.1 / 392.9 |
+| PHP · [monolog](https://github.com/Seldaek/monolog/tree/b68d165f6e9fe355967ea5d59da48cb0985b25bd) | Intelephense | 7.90 / 3.53 | 29.7 / 298.1 |
+| Shell · [bats-core](https://github.com/bats-core/bats-core/tree/76427d91811320feb57b36edb6107ef6791af692) | bash-language-server + shfmt | 16.54 / 25.86 | 29.8 / 578.5 |
+
+测试在 Linux x86-64（4 核、32 GiB）上逐个启动服务，直接发送 LSP 请求。延迟从发送未保存修改算到返回正确补全，只统计双方都命中的位置，排除首个用例和无修改的重复请求。内存按进程树采样，另跑的 Ruff 和 Metals 格式化进程不计入。每个项目各跑一轮，各服务的后台索引和类型检查范围不同。
+
+中位数不能反映最慢的请求。另一组 TypeScript 连续输入 100 次的测试中，One LSP 的 P95 为 35.87 ms，最慢一次为 358.50 ms。参照服务分别为 71.07 ms 和 90.33 ms。
+
+[完整结果与限制](docs/editing-026.md) · [复现方法](integration/benchmark/editing.md) · [跳转性能](docs/language-performance.md) · [安装](#安装)
 
 ## 安装
 
@@ -14,15 +40,15 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 G
 
 | 需要的组件 | 在 One Code 运行 |
 | --- | --- |
-| 已有服务，只装含 13 种语言的 [One LSP Client](vscode) | `./install.sh --client-only` |
-| 同时安装 Client 和 [One LSP Server](vscode-server) | `./install.sh --with-server` |
+| 已有服务，只装含 13 种语言的 [One LSP Client](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) | `./install.sh --client-only` |
+| 同时安装 Client 和 [One LSP Server](https://github.com/polymorphicat/one-code/tree/dev/vscode-server) | `./install.sh --with-server` |
 | 只安装可选的 Server 扩展 | `./install.sh --server-vsix` |
 
-Client 沿用 `rivetcat.one-lsp`，可以原位升级。它默认连接 `~/.local/share/one-lsp/one-lsp`，也可以在 VS Code 用户设置中将 `one-lsp.serverPath` 设为其他安装位置的绝对路径。用 `one-lsp.bundledLanguages` 选择启用的语言，修改后重载窗口。已有独立语言包时，可停用以免出现重复片段。
+Client 的扩展 ID 是 `polymorphicat.one-lsp`。首次切换发布者时，请先停用或卸载旧扩展。已安装的独立服务可以保留。它默认连接 `~/.local/share/one-lsp/one-lsp`，也可以在 VS Code 用户设置中将 `one-lsp.serverPath` 设为其他安装位置的绝对路径。用 `one-lsp.bundledLanguages` 选择启用的语言，修改后重载窗口。已有独立语言包时，可停用以免出现重复片段。
 
 Server 在受信任的工作区首次激活时补齐缺失的程序。若已有默认程序或指定了外部路径，自动安装会跳过。要更新默认程序，请执行 **One LSP Server: 安装或更新** 并确认。卸载扩展保留共享服务和缓存。外部安装的版本由原渠道更新。
 
-本仓库的 `./install.sh --vscode` 安装适配独立语言包的模块化客户端。构建客户端需要 Node.js 22+、npm 和 unzip。构建 Server 扩展还需要 Go 1.26+ 和 C 编译器。
+两个 VS Code 扩展及独立语言包均由 One Code 构建。本仓库的 `./install.sh` 只安装独立服务。构建客户端需要 Node.js 22+、npm 和 unzip。构建 Server 扩展还需要 Go 1.26+ 和 C 编译器。
 
 **只需要服务端** 时，在本仓库根目录运行以下命令。需要 Go 1.26+ 和 C 编译器。macOS 可安装 Xcode Command Line Tools。首次编译会下载 Go 依赖。
 
@@ -57,7 +83,7 @@ ONE_LSP_RUST=1 ./install.sh --server-only
 
 `./scripts/build-server.sh <输出目录>` 生成可执行文件 `one-lsp` 和 `THIRD_PARTY_NOTICES.txt`。客户端可在自己的临时目录调用此入口。构建脚本不访问任何编辑器仓库，交叉编译由调用方设置目标平台和 C 工具链。
 
-`./scripts/package-vsix.sh` 构建模块化客户端 VSIX。`./scripts/package-vsix.sh --server` 单独构建当前平台的 Server VSIX。运行 `npm --prefix vscode test` 检查激活和状态栏。选择语言由普通会话的 `initializationOptions.languages` 控制，可用 ID 见[语言列表](docs/navigation.md)。省略该选项时保持原有 Go、Java 和 Kotlin 范围。空数组不索引任何语言。只读快照按文件后缀识别这 13 种语言。
+在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `npm run vsix -- --with-server` 构建两个 VSIX，运行 `npm test` 检查激活和状态栏。选择语言由普通会话的 `initializationOptions.languages` 控制，可用 ID 见[语言列表](docs/navigation.md)。省略该选项时保持原有 Go、Java 和 Kotlin 范围。空数组不索引任何语言。只读快照按文件后缀识别这 13 种语言。
 
 ## 补全与格式化
 
@@ -101,7 +127,7 @@ macOS 和 Linux 上，同一用户的受信任 VS Code 窗口和只读快照客�
 
 首次使用和断线重连时，客户端可执行 `service ensure` 再连接。预启动后 30 秒内没有连接也会退出。重复执行 `ensure` 会重新计时，查看 `status` 或 `memory` 不会。macOS 无需配置登录项。如果已有 LaunchAgent，请关闭 `KeepAlive`，避免空闲退出后又被拉起。
 
-**首次从旧版迁移**，在 One Code 的 `dev` 分支运行一次 `./install.sh --with-server`，然后在各个已打开的窗口执行 **Developer: Reload Window**。旧客户端按原规则释放各自的服务。此后，在本仓库或 One Code 的 `dev` 分支更新兼容的服务端时运行以下命令。
+更换扩展后在各窗口执行 **Developer: Reload Window**。在本仓库或 One Code 的 `dev` 分支更新兼容的服务端时运行以下命令。
 
 ```sh
 git pull --ff-only
@@ -265,7 +291,7 @@ one-lsp forget /path/to/project
 
 ## 单独构建与测试
 
-在仓库根目录运行 `./scripts/test-languages.sh` 可一次执行 Go 单元测试、双修订自检、真实服务端 JSON-RPC 回归及 VS Code Core 单元测试。脚本使用临时目录安装锁定的协议测试依赖、构建服务端并隔离索引缓存。需要 Go、C 编译器、Node.js 22+ 和 npm。它不会替换已经安装的服务，所有请求均直接发送给服务端，全程无需启动编辑器。
+在仓库根目录运行 `./scripts/test-languages.sh` 可一次执行 Go 单元测试、双修订自检和真实服务端 JSON-RPC 回归。脚本使用临时目录安装锁定的协议测试依赖、构建服务端并隔离索引缓存。需要 Go、C 编译器、Node.js 22+ 和 npm。它不会替换已经安装的服务，所有请求均直接发送给服务端，全程无需启动编辑器。
 
 可选环境变量包括 `ONE_LSP_TEST_RACE=1`（Go 竞态检测）、`ONE_LSP_TEST_SOURCES=1`（已准备好示例依赖源码）和 `ONE_LSP_TEST_DOWNLOADS=1`（隔离缓存中实际下载公开依赖）。默认跳过需要这些额外条件的用例。
 

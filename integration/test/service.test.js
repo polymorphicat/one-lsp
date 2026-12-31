@@ -97,8 +97,8 @@ test('one service across editors and read-only clients, private snapshots, upgra
     const stage = path.join(home, 'candidate');
     fs.mkdirSync(stage);
     fs.writeFileSync(path.join(stage,'THIRD_PARTY_NOTICES.txt'),'');
-    const install = (locale = 'en') => exec(path.resolve(__dirname,'../../scripts/install-vsix.sh'),
-      ['--server-only',stage], {env:{...env,LC_ALL:'',LC_MESSAGES:locale}});
+    const install = (locale = 'en') => exec(path.resolve(__dirname,'../../scripts/install-server.sh'),
+      [stage], {env:{...env,LC_ALL:'',LC_MESSAGES:locale}});
     fs.writeFileSync(path.join(stage,'one-lsp'),'#!/bin/sh\nexit 1\n');
     await assert.rejects(install());
     assert.equal((await service('status')).pid,pid);

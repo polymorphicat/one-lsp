@@ -16,7 +16,7 @@ Scala 使用 Tree-sitter。声明、作用域、引用和导入写入可共享�
 
 ## 自动化入口
 
-只运行本机进程。Node 直接通过 stdio 或 Unix socket 对 One LSP 发 LSP 请求。Core 测试使用内存中的接口替身。所有命令都不需要编辑器、显示器、浏览器或扩展宿主。默认任务需要 Go 1.26+、C 编译器、Node.js 22+ 和 npm。构建二进制和协议测试依赖放在临时目录。
+只运行本机进程。Node 直接通过 stdio 或 Unix socket 对 One LSP 发 LSP 请求。扩展测试由 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 单独运行。所有命令都不需要编辑器、显示器、浏览器或扩展宿主。默认任务需要 Go 1.26+、C 编译器、Node.js 22+ 和 npm。构建二进制和协议测试依赖放在临时目录。
 
 ```sh
 ./scripts/test-languages.sh

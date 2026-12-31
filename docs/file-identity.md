@@ -8,7 +8,7 @@
 
 在 [Kotlin 和 Java 混合项目](../examples/kotlin) 中启用这两种语言。即使只打开 `Main.kt`，在 `Greeter().greet(person)` 的 `greet` 上按 F12，也能打开 `Greeter.java`。
 
-1. **建立工作区**时，[One LSP 扩展](../vscode/extension.js) 发送工作区根目录和语言配置，监听文件变化。服务端[扫描根目录](../internal/server/workspace.go)，读取支持的源码和工程信息。打开的文档另行同步，未保存内容只覆盖本会话里的对应文件。
+1. **建立工作区**时，[One LSP 扩展](https://github.com/polymorphicat/one-code/blob/dev/vscode-client/extension.js) 发送工作区根目录和语言配置，监听文件变化。服务端[扫描根目录](../internal/server/workspace.go)，读取支持的源码和工程信息。打开的文档另行同步，未保存内容只覆盖本会话里的对应文件。
 2. **点击符号**时，VS Code [调用匹配的定义提供器](https://github.com/microsoft/vscode/blob/efda38e70c05a91a89e6d8261990aa2463b935bd/src/vs/editor/contrib/gotoSymbol/browser/goToSymbol.ts#L32-L57)。扩展可以直接实现它，也可像 One LSP 一样通过 [语言客户端](https://github.com/microsoft/vscode-docs/blob/21b07591b1100a7a86ba60b3b62d1abebe1c5c8e/api/language-extensions/programmatic-language-features.md#L316-L360) 发出 `textDocument/definition`。请求只要当前文档 URI 和光标位置，无需提前知道目标文件。
 3. **解析并显示**时，[服务端](../internal/server/server.go) 根据声明、作用域、导入和接收者类型查找方法，返回目标 URI 和范围。编辑器打开对应文档、选中目标并记录返回位置。标准定义结果没有独立的 Git 修订字段，客户端要保证显示的文本与查询时的版本一致。
 

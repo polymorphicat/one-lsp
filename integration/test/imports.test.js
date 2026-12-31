@@ -79,8 +79,8 @@ test('every example import opens its dependency source in Kotlin-only mode',
     }
   });
 
-// Network access is opt-in for this check. Use the same allowlist as the
-// extension and never read or modify the developer's existing repositories.
+// Opt in to network access only for the dependencies used by the example projects.
+// A protocol client supplies its own allowlist and isolated caches.
 test('cold import downloads one dependency, persists it and reuses its sources',
   { skip: process.env.ONE_LSP_TEST_DOWNLOADS !== '1', timeout: 60000 }, async t => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'one-lsp-download-'));
@@ -93,7 +93,7 @@ test('cold import downloads one dependency, persists it and reuses its sources',
       });
       process.env[key] = path.join(dir, key);
     }
-    const groups = require('../../vscode/package.json').contributes.configuration.properties['one-lsp.sourceDownloadGroups'].default;
+    const groups = ['org.jetbrains.kotlin', 'org.springframework'];
     const cache = process.env.ONE_LSP_CACHE;
     const jars = () => fs.existsSync(cache) ? fs.readdirSync(cache, { recursive: true })
       .filter(file => file.endsWith('.jar')).map(file => path.basename(file)).sort() : [];
