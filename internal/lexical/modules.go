@@ -62,6 +62,10 @@ func (idx *Index) modulePath(f *file, spec string, known func(string) bool) stri
 	}
 	local := filepath.Join(f.dir, filepath.FromSlash(spec))
 	switch f.lang {
+	case "dart":
+		if path := idx.dartPath(f.dir, root, spec); path != "" && check(path) {
+			return path
+		}
 	case "javascript", "typescript":
 		if !strings.HasPrefix(spec, "./") && !strings.HasPrefix(spec, "../") {
 			return ""
@@ -222,6 +226,8 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 			return protocol.Location{URI: f.uri, Range: t.span}
 		case ambiguous:
 			return protocol.Location{}
+		case dartName:
+			return newDartLookup(imported).resolve(f, t).location()
 		case pythonMember:
 			return idx.pythonField(f, t, imported)
 		case included:
@@ -262,6 +268,9 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 		}
 		if dep == nil {
 			break
+		}
+		if f.dart != nil && t.name != "" {
+			return newDartLookup(imported).lookup(dep, "", t.name, true).location()
 		}
 		if t.name == commonDefault {
 			t.name = "default"

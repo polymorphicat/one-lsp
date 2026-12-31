@@ -103,7 +103,7 @@ func (w *workspace) stats() serverStatus {
 		lang := sourceLanguage(path)
 		usage := lexicalUsage[lang]
 		switch {
-		case cargoConfig(path) || tsConfig(path):
+		case cargoConfig(path) || tsConfig(path) || dartConfig(path):
 			mem.Config.Files++
 			mem.Config.Bytes += bytes
 		case strings.HasSuffix(uri, ".go"):

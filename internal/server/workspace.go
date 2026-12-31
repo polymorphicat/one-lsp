@@ -230,6 +230,8 @@ func (w *workspace) remove(uri string) {
 	}
 	path := filePath(uri)
 	switch {
+	case dartConfig(path):
+		w.syntax.DartConfig(path, nil)
 	case tsConfig(path):
 		w.manifest.setTSConfig(path, false)
 		return
@@ -263,6 +265,9 @@ func (w *workspace) indexFile(uri string, data []byte, open bool, key indexcache
 	state := protocol.Parsed
 	path := filePath(uri)
 	switch {
+	case dartConfig(path):
+		w.syntax.DartConfig(path, data)
+		return state, nil
 	case tsConfig(path):
 		w.manifest.setTSConfig(path, true)
 		return state, nil
@@ -337,7 +342,7 @@ func (w *workspace) inScope(path string) bool {
 
 // Build inputs can be synchronized without being indexed as source files.
 func (w *workspace) syncs(path string) bool {
-	if tsConfig(path) || cargoConfig(path) {
+	if tsConfig(path) || cargoConfig(path) || dartConfig(path) {
 		return w.tracks(path) && w.inScope(path)
 	}
 	return w.accepts(path)

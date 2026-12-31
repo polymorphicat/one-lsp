@@ -255,7 +255,7 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 	case "lexical":
 		q.load(path)
 		switch lexical.Family(path) {
-		case "rust", "ecma", "python":
+		case "rust", "ecma", "python", "dart":
 			q.syntax.FollowImport(path, at, q.load)
 			return
 		}
@@ -326,6 +326,9 @@ func (q *loadQuery) diagnosticInputs(path string, at protocol.Position) {
 			q.imports(path)
 		}
 		q.namespaceSuppliers(path, names)
+	case "dart":
+		q.load(path)
+		q.syntax.DartInputs(path, q.load)
 	case "python":
 		q.load(path)
 		q.syntax.PythonInputs(path, q.load)

@@ -19,6 +19,9 @@ func (idx *Index) LookupName(path string, at protocol.Position) string {
 	case qualified, included:
 		return lookupName(f.lang, r.target.name)
 	case "":
+		if f.dart != nil {
+			return f.dart.spelling(r.target.span)
+		}
 		for name, t := range f.exports {
 			if t == r.target {
 				return lookupName(f.lang, name)

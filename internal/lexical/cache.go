@@ -32,6 +32,9 @@ func (idx *Index) Save(uri string, cache *indexcache.Cache, key indexcache.Key) 
 		if f.cs != nil {
 			f.cs.save(e)
 		}
+		if f.dart != nil {
+			f.dart.save(e, write)
+		}
 		if f.py != nil {
 			f.py.save(e, write)
 		}
@@ -85,6 +88,9 @@ func (idx *Index) Restore(uri string, cache *indexcache.Cache, key indexcache.Ke
 		}
 		if Language(protocol.FilePath(uri)) == "csharp" {
 			f.cs = restoreCSharp(d)
+		}
+		if Language(protocol.FilePath(uri)) == "dart" {
+			f.dart = restoreDart(d, read)
 		}
 		if Language(protocol.FilePath(uri)) == "python" {
 			f.py = restorePython(d, read)

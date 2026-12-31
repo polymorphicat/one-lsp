@@ -92,6 +92,9 @@ func (idx *Index) CompleteWithImports(uri, text string, at protocol.Position, lo
 			continue
 		}
 		switch {
+		case f.dart != nil:
+			b.uri, b.dir = f.uri, f.dir
+			idx.suggestDart(b, u, &items, load)
 		case u.member != "" && f.py != nil:
 			b.uri, b.dir = f.uri, f.dir
 			idx.suggestPython(b, u, &items, load)

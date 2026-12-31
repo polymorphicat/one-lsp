@@ -242,6 +242,13 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 			return raw, true
 		}
 	}
+	if method == "textDocument/typeDefinition" && lang == "dart" && s.accepts(path) && s.inScope(path) {
+		var read func(string)
+		if load != nil {
+			read = load.load
+		}
+		return s.syntax.DartTypeDefinition(uri, p.Position, read), true
+	}
 	if method == "textDocument/implementation" && sourceLanguage(path) == "csharp" && s.accepts(path) {
 		return s.syntax.CSharpImplementations(s.ctx, uri, p.Position), true
 	}
@@ -266,6 +273,9 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 		}
 		return s.syntax.Symbols(uri, ""), true
 	case "textDocument/hover":
+		if sourceLanguage(path) == "dart" && s.accepts(path) {
+			return s.syntax.DartHover(uri, p.Position), true
+		}
 		if sourceLanguage(path) == "python" && s.accepts(path) {
 			if h := s.syntax.PythonHover(uri, p.Position); h != nil {
 				return h, true
@@ -288,7 +298,7 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 				return items, true
 			}
 		}
-		if load != nil && sourceLanguage(path) == "python" {
+		if load != nil && (sourceLanguage(path) == "python" || sourceLanguage(path) == "dart") {
 			return s.syntax.CompleteWithImports(uri, text, p.Position, load.load), true
 		}
 		if items := load.completeNamespace(path, text, p.Position); items != nil {

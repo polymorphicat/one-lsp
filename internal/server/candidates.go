@@ -52,6 +52,8 @@ func (q *loadQuery) selectCallers(path string, at protocol.Position) bool {
 	switch lexical.Family(path) {
 	case "rust":
 		return q.rustReferences(path, at)
+	case "dart":
+		return q.dartReferences(path, at)
 	case "python":
 		return q.pythonReferences(path, at)
 	case "csharp", "php", "shellscript":

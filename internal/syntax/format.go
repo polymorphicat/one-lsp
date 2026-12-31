@@ -53,6 +53,8 @@ func Format(src []byte, grammar *ts.Language, language string, opts FormatOption
 			if n.IsNamed() && !opaqueForFormatting(kind) && !cMacroCall(n, kind, src, macros) &&
 				!(language == "shellscript" && shellOpaque(kind)) {
 				switch language {
+				case "dart":
+					dartSpacing(n, kind, gap)
 				case "php":
 					phpSpacing(n, kind, gap)
 				case "shellscript":

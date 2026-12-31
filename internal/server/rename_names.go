@@ -13,6 +13,7 @@ const ecmaKeywords = "await break case catch class const continue debugger defau
 const cKeywords = "alignas alignof auto bool break case char const constexpr continue default do double else enum extern false float for goto if inline int long nullptr register restrict return short signed sizeof static static_assert struct switch thread_local true typedef typeof typeof_unqual union unsigned void volatile while _Alignas _Alignof _Atomic _BitInt _Bool _Complex _Decimal128 _Decimal32 _Decimal64 _Generic _Imaginary _Noreturn _Static_assert _Thread_local"
 
 var reservedNames = map[string]string{
+	"dart":        "_ assert await break case catch class const continue default do else enum extends false final finally for if in is new null rethrow return super switch this throw true try var void while with yield",
 	"typescript":  ecmaKeywords,
 	"javascript":  ecmaKeywords,
 	"c":           cKeywords,
@@ -33,7 +34,7 @@ func validRenameName(lang, name string) bool {
 		return false
 	}
 	for i, r := range name {
-		if r == '$' && (lang == "java" || lang == "typescript" || lang == "javascript") {
+		if r == '$' && (lang == "dart" || lang == "java" || lang == "typescript" || lang == "javascript") {
 			continue
 		}
 		if lang == "shellscript" && r > unicode.MaxASCII {
