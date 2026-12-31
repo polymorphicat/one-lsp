@@ -103,9 +103,13 @@ def build(args):
         for _, path, line, character, symbol in order:
             query = {"path": path, "line": line, "character": character, "symbol": symbol}
             target = point(root, query)
-            client.open(target)
+            # LuaLS already indexed the closed files during the startup probe.
+            # Reopening each candidate invalidates its workspace diagnostics.
+            if key != "lua":
+                client.open(target)
             reply = client.request("definition", target, args.timeout)
-            client.release(target)
+            if key != "lua":
+                client.release(target)
             reason = rejected(reply, path, seen)
             if reason:
                 counts[reason] += 1

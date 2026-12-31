@@ -92,7 +92,9 @@ only same-file results. Its cross-file reference recall is therefore undefined.
 A difference on that sample need not indicate an error in One LSP.
 See [ZLS's candidate selection](https://github.com/zigtools/zls/blob/7ca5d2f35aeb996c7ced24213145bdffa48dd2f1/src/features/references.zig#L380-L386).
 
-LuaLS reads the bundled JSON settings with third-party setup disabled. Dart uses
+LuaLS reads the bundled JSON settings with third-party setup disabled. During
+sampling, its definition queries use the preloaded index for closed files. Both
+servers still receive identical document opens for the scored replay. Dart uses
 relative imports in the original snapshot with analytics suppressed. No `pub get`
 or project build is required. These settings constrain the symbols each server
 can resolve. A repository-local result may include a checked-in vendor file or
