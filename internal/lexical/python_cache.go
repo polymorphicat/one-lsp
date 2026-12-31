@@ -47,7 +47,7 @@ func (p *pyFile) size() uint64 {
 		for _, base := range class.bases {
 			n += uint64(len(base.module) + len(base.name))
 		}
-		for _, members := range [][]pyMember{class.members, class.setup} {
+		for _, members := range [][]pyMember{class.members, class.setup, class.nested} {
 			n += footprint.Slice(members)
 			for _, m := range members {
 				n += uint64(len(m.name) + len(m.typ.module) + len(m.typ.name))
@@ -111,7 +111,7 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 		for _, base := range class.bases {
 			write(base)
 		}
-		for _, members := range [][]pyMember{class.members, class.setup} {
+		for _, members := range [][]pyMember{class.members, class.setup, class.nested} {
 			e.Count(len(members))
 			for _, m := range members {
 				e.Text(m.name)
@@ -204,13 +204,13 @@ func restorePython(d *indexcache.Decoder, read func() binding) *pyFile {
 			p.choices[span] = append(p.choices[span], pyPath{root: read(), steps: d.Strings()})
 		}
 	}
-	for range d.Count(8) {
+	for range d.Count(9) {
 		id := d.Range()
 		class := pyClass{name: d.Text()}
 		for range d.Count(6) {
 			class.bases = append(class.bases, read())
 		}
-		for _, members := range []*[]pyMember{&class.members, &class.setup} {
+		for _, members := range []*[]pyMember{&class.members, &class.setup, &class.nested} {
 			for range d.Count(12) {
 				*members = append(*members, pyMember{name: d.Text(), kind: d.Int(), typ: read(), span: d.Range(), receiver: pyReceiver(d.Int())})
 			}

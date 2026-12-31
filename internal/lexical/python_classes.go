@@ -13,14 +13,16 @@ type pyClass struct {
 	name    string
 	bases   []binding
 	members []pyMember
+	nested  []pyMember // inner classes are separate from outline members
 	setup   []pyMember // potential unittest fixture fields, verified during lookup
 }
 
 // LSP CompletionItemKind values.
 const (
-	pyMethod    = 2
-	pyAttribute = 5
-	pyProperty  = 10
+	pyMethod      = 2
+	pyNestedClass = 7
+	pyAttribute   = 5
+	pyProperty    = 10
 )
 
 // Ordinary methods bind their receiver on instances, class methods bind on
@@ -254,6 +256,11 @@ func (b *builder) pythonClass(n, id *ts.Node, s *scope) {
 			}
 		}
 		switch child.Kind() {
+		case "class_definition":
+			if name := child.ChildByFieldName("name"); name != nil && child.Parent().Kind() != "decorated_definition" {
+				span := b.span(name)
+				class.nested = append(class.nested, pyMember{name: b.text(name), kind: pyNestedClass, typ: binding{span: span}, span: span})
+			}
 		case "expression_statement":
 			b.pyField(&class, child, s, "", nil)
 		case "function_definition":

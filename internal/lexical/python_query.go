@@ -36,7 +36,7 @@ func (sig pySignature) find(name string) int {
 
 func (p *pyFile) fieldName(span protocol.Range) string {
 	for _, class := range p.classes {
-		for _, members := range [][]pyMember{class.members, class.setup} {
+		for _, members := range [][]pyMember{class.members, class.setup, class.nested} {
 			for _, m := range members {
 				if m.span == span {
 					return m.name

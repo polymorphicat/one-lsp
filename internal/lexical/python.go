@@ -142,6 +142,10 @@ func (b *builder) python(n *ts.Node, s *scope) {
 		if !n.HasError() {
 			b.pyCheckLiteral(b.pyReturn, n.NamedChild(0), true)
 		}
+	case "with_item":
+		if b.pyContext(n, s) {
+			return
+		}
 	case "for_statement":
 		b.python(n.ChildByFieldName("right"), s)
 		b.pyTarget(n.ChildByFieldName("left"), s)
@@ -168,6 +172,17 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			return
 		}
 		if id != nil {
+			// A guarded value is still the old value on the right of x = x.f().
+			rhs := n.ChildByFieldName("right")
+			previous, bound := s.names[b.text(id)]
+			readScope := s
+			if previous.module != "" {
+				// Uses are normally bound at the end of the walk. Keep the
+				// imported name visible in the expression that replaces it.
+				readScope = &scope{parent: s}
+				readScope.put(b.text(id), previous)
+			}
+			b.python(rhs, readScope)
 			pyInvalidateGuard(s, b.text(id))
 			if s == b.top {
 				delete(s.names, pyFactory+b.text(id))
@@ -183,23 +198,21 @@ func (b *builder) python(n *ts.Node, s *scope) {
 				exp = b.text(id)
 			}
 			// Assignment can replace a previously imported alias with a local.
-			if previous, ok := s.names[b.text(id)]; !ok || previous.module != "" {
+			if !bound || previous.module != "" {
 				b.define(id, s, 13, exp)
-				typ, rhs := n.ChildByFieldName("type"), n.ChildByFieldName("right")
-				b.pythonLocal(id, typ, rhs, s)
-				if typ == nil && !b.pyConditional(id, rhs, s) {
+				typ := n.ChildByFieldName("type")
+				b.pythonLocal(id, typ, rhs, readScope)
+				if typ == nil && !b.pyConditional(id, rhs, readScope) {
 					if _, typed := b.py.locals[b.span(id)]; !typed || b.pyCursor != nil {
-						b.pyPathAt(id, rhs, s)
+						b.pyPathAt(id, rhs, readScope)
 					}
 				}
 			} else {
 				// A reassignment may change the receiver. Do not keep the
 				// original inferred type for later member requests.
 				b.pyReassign(n, previous, s)
-				delete(b.py.locals, previous.span)
 				b.use(id, s, b.text(id), "")
 			}
-			b.python(n.ChildByFieldName("right"), s)
 			b.python(n.ChildByFieldName("type"), s)
 			return
 		}

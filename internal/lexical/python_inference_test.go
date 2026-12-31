@@ -107,10 +107,63 @@ class Client(Case):
     def test_delivery(self):
         self.worker.§send(1, 'ok')
 `
+	const contexts = `from api import Worker
+from another import Other
+class Resource:
+    def acquire(self):
+        return self
+    def __enter__(self):
+        return Worker()
+    def __exit__(self, *args):
+        pass
+def run():
+    source = Resource()
+    with source.acquire() as target:
+        target.§send(1, 'ok')
+    with source.acquire() as target:
+        pass
+`
+	const prop = `from api import Worker
+from another import Other
+class Route:
+    def __init__(self):
+        self.first = Worker()
+        self.last = Worker()
+    @property
+    def target(self):
+        return self.first if ready else self.last
+Route().target.§send(1, 'ok')
+`
+	const repeated = `from lib import api as tasks
+from another import Other
+def use():
+    tool = tasks.Worker()
+    tool = tasks.Worker()
+    tool = tasks.Worker()
+    tool.§send(1, 'ok')
+`
+	const inner = `from api import Worker
+class Collection:
+    class Task(Worker): pass
+Collection.Task().§send(1, 'ok')
+`
 	const send = "api.py"
 	for _, tt := range []struct {
 		name, src, want, shadow string
 	}{
+		{"context return", contexts, send, ""},
+		{"context returns different object", strings.Replace(contexts, "return Worker()", "return Other()", 1), "another.py", ""},
+		{"context no enter", strings.Replace(contexts, "__enter__", "other", 1), "", ""},
+		{"context unknown return", strings.Replace(contexts, "return Worker()", "return missing()", 1), "", ""},
+		{"conditional return", prop, send, ""},
+		{"conditional return conflict", strings.Replace(prop, "self.last = Worker()", "self.last = Other()", 1), "", ""},
+		{"conditional return unknown", strings.Replace(prop, "else self.last", "else unknown", 1), "", ""},
+		{"nested constructor", inner, send, ""},
+		{"nested unknown", strings.Replace(inner, "Task(Worker)", "Task(Other)", 1), "", ""},
+		{"matching constructors", repeated, send, ""},
+		{"mixed constructors", strings.Replace(repeated, "tool = tasks.Worker()", "tool = Other()", 1), "", ""},
+		{"guarded previous value", strings.Replace(guard, "x.§", "x = x.§", 1), send, ""},
+		{"guarded field alias", strings.Replace(fieldGuard, "self.current.§", "alias = self.current\n            alias.§", 1), send, ""},
 		{"dotted import", "import lib.api\nlib.api.Worker().§send(1, 'ok')", send, ""},
 		{"dotted annotation", "import lib.api\ndef use(w: lib.api.Worker): w.§send(1, 'ok')", send, ""},
 		{"dotted assignment", "import lib.api\nw=lib.api.Worker()\nw.§send(1, 'ok')", send, ""},
@@ -207,5 +260,38 @@ class Client(Case):
 				t.Errorf("unexpected diagnostics %v", problems)
 			}
 		})
+	}
+}
+
+func TestPythonImportReboundToWrapper(t *testing.T) {
+	idx := New("/project")
+	const caller = "file:///project/main.py"
+	const api = "file:///project/api.py"
+	const code = "from api import send\nfrom functools import partial\nsend = partial(send, 1)\nsend('text')\n"
+	if err := idx.Update(api, []byte("def send(count: int, text: str): pass\n")); err != nil {
+		t.Fatal(err)
+	}
+	if err := idx.Update(caller, []byte(code)); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		at   protocol.Position
+		uri  string
+		want protocol.Position
+	}{
+		{protocol.Position{Line: 2, Character: 15}, api, protocol.Position{Character: 4}},
+		{protocol.Position{Line: 3}, caller, protocol.Position{Line: 2}},
+	} {
+		hits := idx.Definition(caller, tc.at)
+		if len(hits) != 1 || hits[0].URI != tc.uri || hits[0].Range.Start != tc.want {
+			t.Errorf("at %v got %v", tc.at, hits)
+		}
+		refs := idx.References(t.Context(), tc.uri, tc.want, false)
+		if len(refs) == 0 || refs[len(refs)-1].Range.Start != tc.at {
+			t.Errorf("references at %v got %v", tc.want, refs)
+		}
+	}
+	if got := idx.PythonProblems(t.Context(), caller); len(got) != 0 {
+		t.Fatalf("checked partially applied arguments against the original signature: %v", got)
 	}
 }

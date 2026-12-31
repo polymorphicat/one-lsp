@@ -146,17 +146,23 @@ func (q *pyLookup) receiver(f *file, path pyPath) pyDecl {
 				}
 				i--
 			}
-			if ret, ok := f.py.paths[m.span]; ok && m.kind != pyAttribute && m.typ == (binding{}) {
+			ret, inferred := f.py.paths[m.span]
+			choices := f.py.choices[m.span]
+			if (inferred || len(choices) > 0) && m.kind != pyAttribute && m.typ == (binding{}) {
 				old := q.self
 				if !owner.skipOwn || old.file == nil {
 					q.self = owner
 					q.self.skipOwn = false
 				}
-				next = q.receiver(f, ret)
+				if len(choices) > 0 {
+					next = q.common(f, choices, "")
+				} else {
+					next = q.receiver(f, ret)
+				}
 				q.self = old
 			} else {
 				next = q.resolve(f, m.typ)
-				next.instance = true
+				next.instance = m.kind != pyNestedClass
 			}
 			return true
 		})
@@ -173,9 +179,11 @@ func (q *pyLookup) members(owner pyDecl, seen map[pyDecl]bool, visit func(*file,
 	}
 	seen[owner] = true
 	class := owner.file.py.classes[owner.span]
-	for _, member := range class.members {
-		if !owner.skipOwn && visit(owner.file, class.name, member) {
-			return true
+	for _, members := range [][]pyMember{class.members, class.nested} {
+		for _, member := range members {
+			if !owner.skipOwn && visit(owner.file, class.name, member) {
+				return true
+			}
 		}
 	}
 	if owner.instance && !owner.skipOwn && len(class.setup) != 0 && q.unittestCase(owner) {
@@ -192,9 +200,11 @@ func (q *pyLookup) members(owner pyDecl, seen map[pyDecl]bool, visit func(*file,
 		}
 		for _, base := range ancestors {
 			c := base.file.py.classes[base.span]
-			for _, m := range c.members {
-				if visit(base.file, c.name, m) {
-					return true
+			for _, members := range [][]pyMember{c.members, c.nested} {
+				for _, m := range members {
+					if visit(base.file, c.name, m) {
+						return true
+					}
 				}
 			}
 		}

@@ -33,7 +33,9 @@ func (b *builder) pyInferReturn(method, id *ts.Node, outer, inner *scope) {
 	}
 	result := last.NamedChild(0)
 	if _, isMethod := inner.names[pyMethodOwner]; isMethod {
-		b.pyPathAt(id, result, inner)
+		if !b.pyConditional(id, result, inner) {
+			b.pyPathAt(id, result, inner)
+		}
 	} else if outer == b.top && b.pyDynamicResult(method, result, inner) {
 		outer.put(pyFactory+b.text(id), binding{span: b.span(id)})
 	}
@@ -344,10 +346,19 @@ func (b *builder) pyReassign(n *ts.Node, previous binding, s *scope) {
 	if !hasPath && len(choices) == 0 {
 		local, ok := b.py.locals[previous.span]
 		if !ok || local.self || local.optional {
+			delete(b.py.locals, previous.span)
 			return
+		}
+		// An imported constructor can be represented as a single member,
+		// whereas pyPathOf keeps each step. Compare like forms.
+		if rhs := n.ChildByFieldName("right"); rhs != nil && rhs.Kind() == "call" {
+			if owner, ok := b.pyNamedType(b.text(rhs.ChildByFieldName("function")), s); ok && owner == local.owner {
+				return
+			}
 		}
 		prior = pyPath{root: local.owner, steps: []string{"()"}}
 	}
+	delete(b.py.locals, previous.span)
 	rhs := n.ChildByFieldName("right")
 	next := b.pyPathOf(rhs, s)
 	if hasPath && prior.root == next.root && slices.Equal(prior.steps, next.steps) {
@@ -405,4 +416,46 @@ func (b *builder) pyAlternative(n *ts.Node, previous binding) bool {
 		}
 	}
 	return false
+}
+
+// A with target denotes the result of __enter__, which may differ from
+// the manager itself. Keep the call in the path so edits to the manager
+// can change the destination without having to reparse the consumer.
+func (b *builder) pyContext(n *ts.Node, s *scope) bool {
+	value := n.ChildByFieldName("value")
+	if value == nil || value.Kind() != "as_pattern" || value.NamedChildCount() != 2 {
+		return false
+	}
+	alias := value.ChildByFieldName("alias")
+	if alias == nil || alias.NamedChildCount() != 1 {
+		return false
+	}
+	id := alias.NamedChild(0)
+	if id.Kind() != "identifier" {
+		return false
+	}
+	expr := value.NamedChild(0)
+	b.python(expr, s)
+	path := b.pyPathOf(expr, s)
+	enter := "__enter__"
+	if clause := n.Parent(); clause != nil && clause.Kind() == "with_clause" {
+		if stmt := clause.Parent(); stmt != nil && stmt.ChildCount() > 0 && stmt.Child(0).Kind() == "async" {
+			enter = "__aenter__"
+		}
+	}
+	path.steps = slices.Concat([]string{"()", enter}, path.steps)
+	if prev, ok := s.names[b.text(id)]; ok && prev.module == "" {
+		prior := b.pyPaths[prev.span]
+		if prior.root == path.root && slices.Equal(prior.steps, path.steps) {
+			b.reference(id, prev)
+			return true
+		}
+		b.pyTarget(id, s)
+		return true
+	}
+	b.pyTarget(id, s)
+	if path.root != (binding{}) && len(path.steps) <= 16 {
+		b.setPyPath(id, path)
+	}
+	return true
 }
