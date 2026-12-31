@@ -113,6 +113,7 @@ func (q *dartLookup) resolve(f *file, b binding) dartNode {
 		return dartNode{}
 	}
 	path, label, _ := strings.Cut(b.name, dartParameter)
+	path, doc := strings.CutPrefix(path, dartDoc)
 	path = strings.TrimSuffix(path, "?")
 	first, rest, _ := strings.Cut(path, ".")
 	root, call := strings.CutSuffix(first, "()")
@@ -177,7 +178,12 @@ func (q *dartLookup) resolve(f *file, b binding) dartNode {
 			continue
 		}
 		static := current.decl().kind == dartClass && !instance
-		current = q.member(current, next, static, f)
+		owner := current
+		current = q.member(owner, next, static, f)
+		if doc && static && current.file == nil {
+			// A Dartdoc link such as [Queue.add] can refer to an instance method.
+			current = q.member(owner, next, false, f)
+		}
 		instance = false
 	}
 	if q.steps <= 0 {

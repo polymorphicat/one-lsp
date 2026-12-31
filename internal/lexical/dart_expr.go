@@ -56,6 +56,13 @@ func (d *dartScanner) function(n, sig *ts.Node, s *scope) {
 		d.use(original, s, d.text(original), d.text(original))
 	}
 	decl.params = d.parameters(args, nested)
+	header := n
+	if lambda := n.Parent(); lambda != nil && lambda.Kind() == "lambda_expression" {
+		if local := lambda.Parent(); local != nil && local.Kind() == "local_function_declaration" {
+			header = local
+		}
+	}
+	d.docScope(header, nested)
 	for i := uint(0); i < sig.NamedChildCount(); i++ {
 		child := sig.NamedChild(i)
 		if child.Kind() == "formal_parameter_list" || child.Kind() == "identifier" {
@@ -94,12 +101,26 @@ func (d *dartScanner) function(n, sig *ts.Node, s *scope) {
 			}
 		}
 	}
+	d.functionBody(n, nested, decl.typ.name)
+}
+
+// Operators have a parameter list and a body but no identifier to index.
+func (d *dartScanner) operator(n, sig *ts.Node, s *scope) {
+	nested := &scope{parent: s}
+	d.docScope(n, nested)
+	args := dartChild(sig, "formal_parameter_list")
+	d.parameters(args, nested)
+	d.children(sig, nested, args)
+	d.functionBody(n, nested, d.typePath(sig, args))
+}
+
+func (d *dartScanner) functionBody(n *ts.Node, nested *scope, result string) {
 	body := dartNext(n)
 	if body == nil || body.Kind() != "function_body" {
 		return
 	}
 	previous := d.result
-	d.result = decl.typ.name
+	d.result = result
 	if body.Child(0).Kind() == "=>" {
 		d.checkResult(body)
 	}
@@ -137,7 +158,18 @@ func (d *dartScanner) parameters(params *ts.Node, s *scope) []dartParam {
 		if id == nil {
 			continue
 		}
-		typ := d.typePath(arg, id)
+		// The optional explicit type in "Item this.value" or "Item super.value"
+		// lives inside the forwarding parameter rather than next to it.
+		owner := arg
+		if forward != nil {
+			owner = forward
+		} else if field != nil {
+			owner = field
+		}
+		if owner != arg {
+			d.children(owner, s, id)
+		}
+		typ := d.typePath(owner, id)
 		param := dartParam{name: d.text(id), label: d.text(arg), typ: typ, named: params.Child(0).Kind() == "{", span: d.span(id)}
 		param.required = params.Kind() == "formal_parameter_list"
 		if prev := arg.PrevSibling(); prev != nil && prev.Kind() == "required" {

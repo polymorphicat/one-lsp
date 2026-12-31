@@ -60,6 +60,7 @@ const (
 type dartScanner struct {
 	*builder
 	types         map[protocol.Range]*scope
+	docs          map[uintptr]*scope
 	member        *scope
 	class, result string
 }
@@ -90,6 +91,13 @@ func (b *builder) scanDart(root *ts.Node) {
 // Use the lexical root only. The rest depends on imports and receiver types
 // and must be re-evaluated after another buffer changes.
 func dartBind(s *scope, path string) binding {
+	if plain, doc := strings.CutPrefix(path, dartDoc); doc {
+		target := dartBind(s, plain)
+		if target.module == dartName && strings.Contains(plain, ".") {
+			target.name = dartDoc + target.name
+		}
+		return target
+	}
 	root, _, _ := strings.Cut(path, ".")
 	root, _, _ = strings.Cut(root, dartParameter)
 	root = strings.TrimSuffix(strings.TrimSuffix(root, "()"), "?")
@@ -159,6 +167,10 @@ func (d *dartScanner) annotate(id *ts.Node, s *scope, decl dartDecl) {
 }
 
 func (d *dartScanner) walk(n *ts.Node, s *scope) {
+	if n != nil && n.Kind() == "documentation_comment" {
+		d.documentation(n, s)
+		return
+	}
 	if n == nil || n.IsMissing() || n.IsExtra() {
 		return
 	}
@@ -201,6 +213,10 @@ func (d *dartScanner) walk(n *ts.Node, s *scope) {
 		d.children(n, s, id)
 		return
 	case "declaration", "method_signature":
+		if op := dartChild(n, "operator_signature"); op != nil {
+			d.operator(n, op, s)
+			return
+		}
 		if sig := dartFunctionNode(n); sig != nil {
 			d.function(n, sig, s)
 			return
@@ -263,6 +279,12 @@ func (d *dartScanner) children(n *ts.Node, s *scope, skip *ts.Node) {
 		// A selector is an expression suffix, not a fresh lexical name.
 		switch child.Kind() {
 		case "selector", "conditional_assignable_selector", "unconditional_assignable_selector":
+			if typeArgs := dartChild(child, "type_arguments"); typeArgs != nil {
+				d.walk(typeArgs, s)
+			}
+			if typeArgs := dartChild(dartChild(child, "argument_part"), "type_arguments"); typeArgs != nil {
+				d.walk(typeArgs, s)
+			}
 			if arg := dartArguments(child); arg != nil {
 				d.walk(arg, s)
 			}
@@ -286,6 +308,13 @@ func (d *dartScanner) classDecl(n *ts.Node, s *scope) {
 		id = dartChild(n, "identifier")
 	}
 	if id == nil {
+		// An unnamed extension is visible only inside its own library.
+		// Its body and extended type still contain ordinary references.
+		if n.Kind() == "extension_declaration" {
+			nested := &scope{parent: s}
+			d.docScope(n, nested)
+			d.children(n, nested, nil)
+		}
 		return
 	}
 	parent := ""
@@ -296,6 +325,7 @@ func (d *dartScanner) classDecl(n *ts.Node, s *scope) {
 	old, oldScope := d.class, d.member
 	d.class, d.member = d.text(id), &scope{parent: s}
 	self := binding{span: d.span(id)}
+	d.docScope(n, d.member)
 	d.member.put(dartClassScope, self)
 	d.member.put("this", self)
 	d.member.put("super", self)
