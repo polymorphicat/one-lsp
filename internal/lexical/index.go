@@ -109,6 +109,9 @@ func (idx *Index) install(uri string, f *file) {
 	}
 	for _, r := range f.refs {
 		f.bytes += uint64(len(r.target.module) + len(r.target.name))
+		if f.py != nil && r.target.module != "" {
+			f.py.noteExternal(r.target.name)
+		}
 	}
 	idx.Attach(DiskFile{f})
 }
@@ -531,6 +534,11 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 	var nativeNames []string
 	for path, f := range idx.files {
 		if local && uri != f.uri || !related(path) {
+			continue
+		}
+		// Local bindings in a different file cannot reach a single Python
+		// declaration. Keep the defining file and all import aliases.
+		if pythonNames != nil && f.py != nil && f != dst && len(defs) == 1 && !f.py.mayUseAny(pythonNames) {
 			continue
 		}
 		// Only names exported by the selected header/script could reach it

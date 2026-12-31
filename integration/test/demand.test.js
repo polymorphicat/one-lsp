@@ -15,7 +15,8 @@ async function setup(t, files, snapshot = false, indexMode = 'onDemand') {
   }
   for (const [name, text] of Object.entries(files)) write(name, text);
   const progress = [], work = [];
-  const languages = Object.keys(files).some(f => /\.[jt]sx?$/.test(f))
+  const languages = Object.keys(files).some(f => /\.py$/.test(f)) ? ['python'] :
+    Object.keys(files).some(f => /\.[jt]sx?$/.test(f))
     ? ['go', 'java', 'kotlin', 'typescript', 'javascript'] : undefined;
   const s = await connect(t, root, { snapshot, indexMode, languages,
     onProgress: p => progress.push(p), onWork: p => work.push(p) });
@@ -36,7 +37,7 @@ async function setup(t, files, snapshot = false, indexMode = 'onDemand') {
   const first = await status();
   assert.equal(first.indexMode, indexMode);
   assert.equal(progress.at(-1).phase,'ready');
-  assert.equal(first.discovered, Object.keys(files).filter(n => /\.(?:go|kts?|java|[tj]sx?)$/.test(n)).length);
+  assert.equal(first.discovered, Object.keys(files).filter(n => /\.(?:go|kts?|java|[tj]sx?|py)$/.test(n)).length);
   if (indexMode==='onDemand') {
     assert.equal(first.loaded,0);
     assert.equal(first.files,0);
@@ -443,4 +444,40 @@ test('workspace searches keep pending hints separate from disk changes and unsav
   assert.equal(all.coverage,'complete');
   assert.equal(all.indexMemory.symbolHintBytes ?? 0,0);
   await stop();
+});
+
+test('Python caller filtering preserves aliases, wildcard imports and live overlays', async t => {
+  const files = {
+    'engine.py': 'def process(): pass\n',
+    'api.py': 'from engine import process as submit\n',
+    'facade.py': 'from api import submit as send\n',
+    'client.py': 'from facade import send\nsend()\n',
+    'plain.py': 'from engine import *\nprocess()\n',
+    'unrelated.py': 'def process(): pass\nprocess()\n',
+    'change.py': 'before_process = "idle"\n',
+  };
+  for (let i = 0; i < 40; i++) files['idle' + i + '.py'] = 'preprocess = 1\n';
+  const full = await setup(t, files, false, 'preload');
+  const expected = await references(full, full.point('engine.py', 0, 6));
+  assert(expected.some(([file, range]) => file === 'client.py' && range.start.line === 1));
+  assert(expected.some(([file, range]) => file === 'plain.py' && range.start.line === 1));
+  assert(!expected.some(([file]) => file === 'unrelated.py'));
+  await full.stop();
+
+  const s = await setup(t, files);
+  const refs = () => references(s, s.point('engine.py', 0, 6));
+  assert.deepEqual(await refs(), expected);
+  assert((await s.status()).loaded <= 6);
+  const name = 'change.py';
+  const textDocument = {uri: s.uri(name)};
+  s.write(name, 'from api import submit\nsubmit()\n');
+  await s.notify('workspace/didChangeWatchedFiles', {changes: [{...textDocument, type: 2}]});
+  const changed = await refs();
+  assert(changed.some(([file, range]) => file === name && range.start.line === 1));
+  await s.notify('textDocument/didOpen', {textDocument: {...textDocument, languageId: 'python', version: 1, text: s.read(name)}});
+  await s.notify('textDocument/didChange', {textDocument: {...textDocument, version: 2}, contentChanges: [{text: 'def submit(): pass\nsubmit()\n'}]});
+  assert.deepEqual(await refs(), expected);
+  await s.notify('textDocument/didClose', {textDocument});
+  assert.deepEqual(await refs(), changed);
+  await s.stop();
 });

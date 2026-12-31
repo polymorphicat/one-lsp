@@ -1,6 +1,7 @@
 package lexical
 
 import (
+	"hash/maphash"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -170,6 +171,30 @@ func (q *pyLookup) target(f *file, t binding) protocol.Location {
 		return protocol.Location{}
 	}
 	return protocol.Location{URI: d.file.uri, Range: d.span}
+}
+
+// Built once when an immutable file is installed, including SQLite restores.
+// It can only reject absent spellings. Hash collisions still go through
+// the normal binding checks and cannot create a reference or an edit.
+var pyNameSeed = maphash.MakeSeed()
+
+func (p *pyFile) noteExternal(name string) {
+	h := maphash.String(pyNameSeed, name)
+	p.externalNames[h&7] |= 1 << ((h >> 3) & 63)
+}
+
+func (p *pyFile) mayUse(name string) bool {
+	h := maphash.String(pyNameSeed, name)
+	return p.externalNames[h&7]&(1<<((h>>3)&63)) != 0
+}
+
+func (p *pyFile) mayUseAny(names map[string]bool) bool {
+	for name := range names {
+		if p.mayUse(name) {
+			return true
+		}
+	}
+	return false
 }
 
 // A caller of a re-exported binding may know its alias alone. Filter by every
