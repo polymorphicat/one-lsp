@@ -119,7 +119,11 @@ func (s *session) sourceSignature(uri string, at protocol.Position) *syntax.Sign
 			return sig
 		}
 	}
-	return syntax.SignatureAt(data, grammar, defs[0].Range.Start)
+	sig := syntax.SignatureAt(data, grammar, defs[0].Range.Start)
+	if sig != nil && len(sig.Parameters) > 0 && sourceLanguage(filePath(uri)) == "zig" && s.syntax.ZigBoundMethod(uri, at) {
+		sig.Parameters = sig.Parameters[1:]
+	}
+	return sig
 }
 
 func (s *session) sourceHelp(load *loadQuery, uri string, p protocol.Position) any {

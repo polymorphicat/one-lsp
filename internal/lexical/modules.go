@@ -62,6 +62,11 @@ func (idx *Index) modulePath(f *file, spec string, known func(string) bool) stri
 	}
 	local := filepath.Join(f.dir, filepath.FromSlash(spec))
 	switch f.lang {
+	case "zig":
+		if strings.HasSuffix(spec, ".zig") && check(local) {
+			return local
+		}
+		return ""
 	case "javascript", "typescript":
 		if !strings.HasPrefix(spec, "./") && !strings.HasPrefix(spec, "../") {
 			return ""
@@ -222,6 +227,8 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 			return protocol.Location{URI: f.uri, Range: t.span}
 		case ambiguous:
 			return protocol.Location{}
+		case zigMember:
+			return zigResolve(f, t.name, imported).location()
 		case pythonMember:
 			return idx.pythonField(f, t, imported)
 		case included:

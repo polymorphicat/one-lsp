@@ -38,6 +38,9 @@ func (idx *Index) Save(uri string, cache *indexcache.Cache, key indexcache.Key) 
 		if f.php != nil {
 			f.php.save(e)
 		}
+		if f.zig != nil {
+			f.zig.save(e)
+		}
 		e.Bool(f.partial)
 		if cacheProblems(f.partial, f.lang) {
 			f.problems.Save(e)
@@ -91,6 +94,9 @@ func (idx *Index) Restore(uri string, cache *indexcache.Cache, key indexcache.Ke
 		}
 		if Language(protocol.FilePath(uri)) == "php" {
 			f.php = restorePHP(d)
+		}
+		if Language(protocol.FilePath(uri)) == "zig" {
+			f.zig = restoreZig(d)
 		}
 		f.partial = d.Bool()
 		if cacheProblems(f.partial, Language(protocol.FilePath(uri))) {

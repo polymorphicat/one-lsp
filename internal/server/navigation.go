@@ -292,7 +292,7 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 				return items, true
 			}
 		}
-		if load != nil && sourceLanguage(path) == "python" {
+		if load != nil && (sourceLanguage(path) == "python" || sourceLanguage(path) == "zig") {
 			return s.syntax.CompleteWithImports(uri, text, p.Position, load.load), true
 		}
 		if items := load.completeNamespace(path, text, p.Position); items != nil {

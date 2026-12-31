@@ -57,6 +57,8 @@ func Format(src []byte, grammar *ts.Language, language string, opts FormatOption
 					phpSpacing(n, kind, gap)
 				case "shellscript":
 					layout.shell(n, kind, gap, replace)
+				case "zig":
+					zigSpacing(n, kind, gap)
 				case "rust":
 					rustSpacing(n, kind, gap)
 				case "kotlin":
