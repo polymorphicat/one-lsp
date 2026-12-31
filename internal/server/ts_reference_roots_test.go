@@ -596,6 +596,12 @@ function unrelated(Style: {build(): void}) { Style.build() }`
 			check(call, true)
 			check(decl, true)
 			check(local, true)
+			for _, p := range []params{call, decl, local} {
+				p.NewName = "assemble"
+				if reply, failure := s.query(request{Method: "textDocument/rename"}, p); failure == nil || reply != nil {
+					t.Fatal("unverified namespace callers authorized edits", reply, failure)
+				}
+			}
 			doc := document{URI: target, Text: "export namespace Layout { function hidden() {} }", Version: 1}
 			s.changeDocument("textDocument/didOpen", params{Document: doc})
 			check(call, false)
