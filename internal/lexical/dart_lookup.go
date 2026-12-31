@@ -70,7 +70,7 @@ func (q *dartLookup) lookup(f *file, prefix, name string, exported bool) dartNod
 				continue
 			}
 			dep := q.imported(src, edge.spec)
-			if dep == nil || dep == f || dep.uri == f.uri || seen[dep] {
+			if dep == nil || dep.dart == nil || dep == f || dep.uri == f.uri || seen[dep] {
 				continue
 			}
 			if seen == nil {
@@ -83,7 +83,7 @@ func (q *dartLookup) lookup(f *file, prefix, name string, exported bool) dartNod
 					return
 				}
 				found = dartNode{dep, b.span}
-			} else if len(dep.dart.edges) > 0 {
+			} else if dep.dart.reexports {
 				visit(dep, true)
 			}
 			if q.steps <= 0 {
@@ -113,6 +113,7 @@ func (q *dartLookup) resolve(f *file, b binding) dartNode {
 		return dartNode{}
 	}
 	path, label, _ := strings.Cut(b.name, dartParameter)
+	path, doc := strings.CutPrefix(path, dartDoc)
 	path = strings.TrimSuffix(path, "?")
 	first, rest, _ := strings.Cut(path, ".")
 	root, call := strings.CutSuffix(first, "()")
@@ -155,16 +156,47 @@ func (q *dartLookup) resolve(f *file, b binding) dartNode {
 		if rest == "" {
 			break
 		}
+		if call && strings.HasPrefix(rest, dartCallback) {
+			return q.inputOf(current, rest)
+		}
+		if call && dartValue(current) {
+			ops, tail := dartProjectionSteps("", rest)
+			current = q.callWith(current, ops)
+			rest = tail
+			if rest == "" {
+				break
+			}
+			if current.file == nil {
+				return dartNode{}
+			}
+			instance = true
+		}
 		var next string
 		next, rest, _ = strings.Cut(rest, ".")
+		step := next
 		next, call = strings.CutSuffix(next, "()")
-		if next == "[]" || next == "~" {
+		if dartProjectionStep(next) {
+			next, rest = dartProjectionSteps(next, rest)
 			current = q.project(current, next)
 			instance = true
 			continue
 		}
 		static := current.decl().kind == dartClass && !instance
-		current = q.member(current, next, static, f)
+		owner := current
+		current = q.member(owner, next, static, f)
+		if current.file == nil && !static && dartIterableCallback(step, rest) {
+			return q.project(owner, "*")
+		}
+		if current.file == nil && rest != "" && !static && dartSequenceStep(step) {
+			current, rest = q.sequence(owner, step, rest)
+			call = false
+			instance = true
+			continue
+		}
+		if doc && static && current.file == nil {
+			// A Dartdoc link such as [Queue.add] can refer to an instance method.
+			current = q.member(owner, next, false, f)
+		}
 		instance = false
 	}
 	if q.steps <= 0 {
@@ -183,6 +215,29 @@ func (q *dartLookup) resolve(f *file, b binding) dartNode {
 	return current
 }
 
+func dartValue(node dartNode) bool {
+	kind := node.decl().kind
+	return kind == dartVariable || kind == dartField
+}
+
+func (q *dartLookup) callWith(receiver dartNode, ops string) dartNode {
+	typ := q.resolve(receiver.file, receiver.decl().typ)
+	if typ.file == nil {
+		return dartNode{}
+	}
+	if _, ok := typ.file.dart.projections[typ.span]; ok {
+		if ops != "" {
+			ops = "." + ops
+		}
+		return q.project(typ, "()"+ops)
+	}
+	result := q.member(typ, "call", false, receiver.file)
+	if ops != "" {
+		return q.project(result, ops)
+	}
+	return result
+}
+
 func (q *dartLookup) parent(class dartNode) dartNode {
 	return q.resolve(class.file, class.decl().typ)
 }
@@ -197,7 +252,24 @@ func (q *dartLookup) class(n dartNode) dartNode {
 			key, _, _ := strings.Cut(decl.key, ".")
 			return dartExport(n.file, key)
 		}
-		n = q.resolve(n.file, decl.typ)
+		if inputs := n.file.dart.arguments[n.span]; len(inputs) > 0 {
+			if result, applied := q.genericResult(n, inputs); applied {
+				return result
+			}
+		}
+		if p, ok := n.file.dart.projections[n.span]; ok && p.layers == "" {
+			return q.projectionValue(n.file, p, "")
+		}
+		src := n.file
+		n = q.resolve(src, decl.typ)
+		if n.file == nil && q.steps > 0 {
+			if parent, steps := dartProjectionSource(decl.typ, "", true); parent != decl.typ && steps != "" {
+				return q.project(q.resolve(src, parent), steps)
+			}
+		}
+		if strings.HasSuffix(decl.typ.name, "()") && dartValue(n) {
+			n = q.callWith(n, "")
+		}
 	}
 	return dartNode{}
 }
@@ -205,6 +277,11 @@ func (q *dartLookup) class(n dartNode) dartNode {
 func (q *dartLookup) member(receiver dartNode, name string, static bool, from *file) dartNode {
 	owner := q.class(receiver)
 	for owner.file != nil && q.steps > 0 {
+		// Type parameters and local aliases can share a name with a top-level
+		// class. Only the class owning an export may resolve through its member key.
+		if dartExport(owner.file, owner.decl().key) != owner {
+			return dartNode{}
+		}
 		if owner.file.uri != from.uri && strings.HasPrefix(name, "_") {
 			return dartNode{}
 		}

@@ -11,10 +11,13 @@ import (
 // A Dart file retains relative names and declaration spans. Resolving a path
 // (including a receiver's type) always uses the querying session's modules.
 type dartFile struct {
+	reexports   bool
 	edges       []dartEdge
 	decls       map[protocol.Range]dartDecl
 	checks      []dartCheck
 	projections map[protocol.Range]dartProjection
+	rules       map[protocol.Range]dartRule
+	arguments   map[protocol.Range][]dartEvidence
 }
 
 type dartEdge struct {
@@ -60,6 +63,8 @@ const (
 type dartScanner struct {
 	*builder
 	types         map[protocol.Range]*scope
+	docs          map[uintptr]*scope
+	callbacks     map[uintptr]string
 	member        *scope
 	class, result string
 }
@@ -72,10 +77,26 @@ func (b *builder) scanDart(root *ts.Node) {
 	// later top-level declaration, and return types can be recursive.
 	for span, s := range d.types {
 		decl := d.dart.decls[span]
-		decl.typ = dartBind(s, decl.typ.name)
+		if decl.typ.name != "" {
+			decl.typ = dartBind(s, decl.typ.name)
+		}
+		for i, input := range d.dart.arguments[span] {
+			if input.path.name != "" {
+				d.dart.arguments[span][i].path = dartBind(s, input.path.name)
+			}
+		}
 		if pr, ok := d.dart.projections[span]; ok {
-			pr.elem = dartBind(s, pr.elem.name)
-			d.dart.projections[span] = pr
+			if pr.shadowed(s) {
+				delete(d.dart.projections, span)
+			} else {
+				if pr.elem.name != "" {
+					pr.elem = dartBind(s, pr.elem.name)
+				}
+				for i, path := range pr.paths {
+					pr.paths[i] = dartBind(s, path.name)
+				}
+				d.dart.projections[span] = pr
+			}
 		}
 		d.dart.decls[span] = decl
 	}
@@ -84,6 +105,13 @@ func (b *builder) scanDart(root *ts.Node) {
 // Use the lexical root only. The rest depends on imports and receiver types
 // and must be re-evaluated after another buffer changes.
 func dartBind(s *scope, path string) binding {
+	if plain, doc := strings.CutPrefix(path, dartDoc); doc {
+		target := dartBind(s, plain)
+		if target.module == dartName && strings.Contains(plain, ".") {
+			target.name = dartDoc + target.name
+		}
+		return target
+	}
 	root, _, _ := strings.Cut(path, ".")
 	root, _, _ = strings.Cut(root, dartParameter)
 	root = strings.TrimSuffix(strings.TrimSuffix(root, "()"), "?")
@@ -109,6 +137,11 @@ func dartChild(n *ts.Node, kind string) *ts.Node {
 		}
 	}
 	return nil
+}
+func dartPrev(n *ts.Node) *ts.Node {
+	for n = n.PrevNamedSibling(); n != nil && n.IsExtra(); n = n.PrevNamedSibling() {
+	}
+	return n
 }
 func dartNext(n *ts.Node) *ts.Node {
 	for n = n.NextNamedSibling(); n != nil && n.IsExtra(); n = n.NextNamedSibling() {
@@ -142,15 +175,16 @@ func (d *dartScanner) annotate(id *ts.Node, s *scope, decl dartDecl) {
 	if decl.typ.name != "" {
 		d.types[span] = s
 		if pr, ok := d.projection(id, decl.typ.name); ok {
-			if d.dart.projections == nil {
-				d.dart.projections = make(map[protocol.Range]dartProjection)
-			}
-			d.dart.projections[span] = pr
+			d.setProjection(id, s, pr)
 		}
 	}
 }
 
 func (d *dartScanner) walk(n *ts.Node, s *scope) {
+	if n != nil && n.Kind() == "documentation_comment" {
+		d.documentation(n, s)
+		return
+	}
 	if n == nil || n.IsMissing() || n.IsExtra() {
 		return
 	}
@@ -182,6 +216,9 @@ func (d *dartScanner) walk(n *ts.Node, s *scope) {
 	case "type_alias", "type_parameter":
 		id := dartChild(n, "type_identifier")
 		d.record(id, s, dartDecl{kind: dartClass})
+		if n.Kind() == "type_alias" && id != nil {
+			d.callbackAlias(n, id, s)
+		}
 		d.children(n, &scope{parent: s}, id)
 		return
 	case "enum_constant":
@@ -190,6 +227,10 @@ func (d *dartScanner) walk(n *ts.Node, s *scope) {
 		d.children(n, s, id)
 		return
 	case "declaration", "method_signature":
+		if op := dartChild(n, "operator_signature"); op != nil {
+			d.operator(n, op, s)
+			return
+		}
 		if sig := dartFunctionNode(n); sig != nil {
 			d.function(n, sig, s)
 			return
@@ -202,15 +243,32 @@ func (d *dartScanner) walk(n *ts.Node, s *scope) {
 		return
 	case "function_expression":
 		nested := &scope{parent: s}
-		d.parameters(n.ChildByFieldName("parameters"), nested)
+		params := d.parameters(n.ChildByFieldName("parameters"), nested)
+		if path := d.callbacks[n.Id()]; path != "" && len(params) == 1 && params[0].typ == "" && !params[0].named && params[0].required {
+			span := params[0].span
+			decl := d.dart.decls[span]
+			decl.typ.name = path
+			d.dart.decls[span] = decl
+			d.types[span] = s
+		}
 		prev := d.result
 		d.result = ""
 		d.walk(n.ChildByFieldName("body"), nested)
 		d.result = prev
 		return
-	case "block", "for_statement", "for_element", "catch_clause":
+	case "catch_clause":
+		// The catch parameters and the block are siblings. Bind them
+		// when entering their own block to avoid leaking into later arms.
+		return
+	case "block":
+		s = &scope{parent: s}
+		d.catchParameters(n, s)
+	case "for_statement", "for_element":
 		s = &scope{parent: s}
 	case "initialized_variable_definition", "for_loop_parts":
+		if n.Kind() == "for_loop_parts" && d.destructure(n, s) {
+			return
+		}
 		if id := n.ChildByFieldName("name"); id != nil {
 			d.variable(n, id, s, d.typePath(n, id), false)
 			return
@@ -245,6 +303,12 @@ func (d *dartScanner) children(n *ts.Node, s *scope, skip *ts.Node) {
 		// A selector is an expression suffix, not a fresh lexical name.
 		switch child.Kind() {
 		case "selector", "conditional_assignable_selector", "unconditional_assignable_selector":
+			if typeArgs := dartChild(child, "type_arguments"); typeArgs != nil {
+				d.walk(typeArgs, s)
+			}
+			if typeArgs := dartChild(dartChild(child, "argument_part"), "type_arguments"); typeArgs != nil {
+				d.walk(typeArgs, s)
+			}
 			if arg := dartArguments(child); arg != nil {
 				d.walk(arg, s)
 			}
@@ -268,6 +332,13 @@ func (d *dartScanner) classDecl(n *ts.Node, s *scope) {
 		id = dartChild(n, "identifier")
 	}
 	if id == nil {
+		// An unnamed extension is visible only inside its own library.
+		// Its body and extended type still contain ordinary references.
+		if n.Kind() == "extension_declaration" {
+			nested := &scope{parent: s}
+			d.docScope(n, nested)
+			d.children(n, nested, nil)
+		}
 		return
 	}
 	parent := ""
@@ -278,6 +349,7 @@ func (d *dartScanner) classDecl(n *ts.Node, s *scope) {
 	old, oldScope := d.class, d.member
 	d.class, d.member = d.text(id), &scope{parent: s}
 	self := binding{span: d.span(id)}
+	d.docScope(n, d.member)
 	d.member.put(dartClassScope, self)
 	d.member.put("this", self)
 	d.member.put("super", self)
@@ -295,32 +367,46 @@ func (d *dartScanner) variable(n, id *ts.Node, s *scope, typ string, static bool
 	if typ == "" {
 		label = "var " + d.text(id)
 		typ = d.infer(value)
+		if typ != "" && n.Kind() != "for_loop_parts" {
+			d.callEvidence(id, value, typ)
+		}
 		if typ != "" && n.Kind() == "for_loop_parts" {
-			typ += ".[]"
+			typ += ".*"
 		}
 	} else if value != nil && n.Kind() != "for_loop_parts" {
 		d.checkScalar(value, typ, "assignment")
 	}
 	d.record(id, s, dartDecl{kind: kind, static: static, typ: binding{name: typ}, label: label})
+	// The loop binding is visible in the body only, not in its iterable.
+	loop := n.Kind() == "for_loop_parts"
+	if loop {
+		s = s.parent
+		if typ != "" {
+			d.types[d.span(id)] = s
+		}
+	}
+	if typ == "" {
+		d.inferProjection(id, value, s, loop)
+	}
 	d.children(n, s, id)
 }
 
 func (d *dartScanner) precedingType(n *ts.Node) string {
-	c := n.PrevNamedSibling()
+	c := dartPrev(n)
 	nullable := ""
 	if c != nil && c.Kind() == "nullable_type" {
 		nullable = "?"
-		c = c.PrevNamedSibling()
+		c = dartPrev(c)
 	}
 	if c != nil && c.Kind() == "type_arguments" {
-		c = c.PrevNamedSibling()
+		c = dartPrev(c)
 	}
 	if c == nil || c.Kind() != "type_identifier" {
 		return ""
 	}
 	name := d.text(c)
 	if dartQualified(c) {
-		name = d.text(c.PrevNamedSibling()) + "." + name
+		name = d.text(dartPrev(c)) + "." + name
 	}
 	return name + nullable
 }
@@ -394,5 +480,42 @@ func (d *dartScanner) directive(n *ts.Node, s *scope) {
 			edge.hide = append(edge.hide, names...)
 		}
 	}
-	d.dart.edges = append(d.dart.edges, edge)
+	d.dart.addEdge(edge)
+}
+
+// An import is not re-exported. Avoid walking an unrelated dependency's
+// private imports and spending resolution steps on an empty export search.
+func (f *dartFile) addEdge(edge dartEdge) {
+	f.reexports = f.reexports || edge.export
+	f.edges = append(f.edges, edge)
+}
+
+// Catch variables also shadow outer variables in untyped handlers. The
+// optional second binding is a stack trace, never the exception type.
+func (d *dartScanner) catchParameters(block *ts.Node, s *scope) {
+	if p := block.Parent(); p == nil || p.Kind() != "try_statement" {
+		return
+	}
+	prev := dartPrev(block)
+	if prev == nil || prev.Kind() != "catch_clause" {
+		return
+	}
+	args := dartChild(prev, "catch_parameters")
+	if args == nil {
+		return
+	}
+	typ := d.precedingType(prev)
+	for i := uint(0); i < args.NamedChildCount(); i++ {
+		id := args.NamedChild(i)
+		if id.Kind() != "identifier" {
+			continue
+		}
+		if d.text(id) != "_" {
+			d.record(id, s, dartDecl{kind: dartVariable, typ: binding{name: typ}})
+			if typ != "" {
+				d.types[d.span(id)] = s.parent
+			}
+		}
+		typ = ""
+	}
 }

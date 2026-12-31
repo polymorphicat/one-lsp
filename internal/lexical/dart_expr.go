@@ -56,6 +56,13 @@ func (d *dartScanner) function(n, sig *ts.Node, s *scope) {
 		d.use(original, s, d.text(original), d.text(original))
 	}
 	decl.params = d.parameters(args, nested)
+	header := n
+	if lambda := n.Parent(); lambda != nil && lambda.Kind() == "lambda_expression" {
+		if local := lambda.Parent(); local != nil && local.Kind() == "local_function_declaration" {
+			header = local
+		}
+	}
+	d.docScope(header, nested)
 	for i := uint(0); i < sig.NamedChildCount(); i++ {
 		child := sig.NamedChild(i)
 		if child.Kind() == "formal_parameter_list" || child.Kind() == "identifier" {
@@ -85,6 +92,7 @@ func (d *dartScanner) function(n, sig *ts.Node, s *scope) {
 	} else {
 		decl.typ.name = d.typePath(sig, id)
 		d.record(id, s, decl)
+		d.resultRule(sig, id, nested)
 	}
 	if sig.Id() != n.Id() {
 		for i := uint(0); i < n.NamedChildCount(); i++ {
@@ -94,12 +102,26 @@ func (d *dartScanner) function(n, sig *ts.Node, s *scope) {
 			}
 		}
 	}
+	d.functionBody(n, nested, decl.typ.name)
+}
+
+// Operators have a parameter list and a body but no identifier to index.
+func (d *dartScanner) operator(n, sig *ts.Node, s *scope) {
+	nested := &scope{parent: s}
+	d.docScope(n, nested)
+	args := dartChild(sig, "formal_parameter_list")
+	d.parameters(args, nested)
+	d.children(sig, nested, args)
+	d.functionBody(n, nested, d.typePath(sig, args))
+}
+
+func (d *dartScanner) functionBody(n *ts.Node, nested *scope, result string) {
 	body := dartNext(n)
 	if body == nil || body.Kind() != "function_body" {
 		return
 	}
 	previous := d.result
-	d.result = decl.typ.name
+	d.result = result
 	if body.Child(0).Kind() == "=>" {
 		d.checkResult(body)
 	}
@@ -137,7 +159,18 @@ func (d *dartScanner) parameters(params *ts.Node, s *scope) []dartParam {
 		if id == nil {
 			continue
 		}
-		typ := d.typePath(arg, id)
+		// The optional explicit type in "Item this.value" or "Item super.value"
+		// lives inside the forwarding parameter rather than next to it.
+		owner := arg
+		if forward != nil {
+			owner = forward
+		} else if field != nil {
+			owner = field
+		}
+		if owner != arg {
+			d.children(owner, s, id)
+		}
+		typ := d.typePath(owner, id)
 		param := dartParam{name: d.text(id), label: d.text(arg), typ: typ, named: params.Child(0).Kind() == "{", span: d.span(id)}
 		param.required = params.Kind() == "formal_parameter_list"
 		if prev := arg.PrevSibling(); prev != nil && prev.Kind() == "required" {
@@ -152,6 +185,9 @@ func (d *dartScanner) parameters(params *ts.Node, s *scope) []dartParam {
 			d.use(id, s.parent, param.name, param.name)
 		} else {
 			d.record(id, s, dartDecl{kind: dartVariable, label: param.label, typ: binding{name: typ}})
+			if fn := dartChild(arg, "function_type"); fn != nil {
+				d.callbackInput(fn, id, s)
+			}
 			d.children(arg, s, id)
 		}
 		out = append(out, param)
@@ -259,68 +295,4 @@ func (d *dartScanner) infer(value *ts.Node) string {
 		return d.infer(value.NamedChild(0))
 	}
 	return ""
-}
-
-// Keep one level of type arguments for statically declared collections and
-// futures. Unknown generics are not presumed to implement indexing or await.
-type dartProjection struct {
-	op   string
-	elem binding
-}
-
-func (d *dartScanner) projection(id *ts.Node, typ string) (dartProjection, bool) {
-	op := "[]"
-	switch typ {
-	case "Map", "List", "Iterable", "Set":
-	case "Future", "FutureOr":
-		op = "~"
-	default:
-		return dartProjection{}, false
-	}
-	parent := id.Parent()
-	var args *ts.Node
-	switch parent.Kind() {
-	case "initialized_identifier", "static_final_declaration":
-		list := parent.Parent()
-		args = list.PrevNamedSibling()
-		if args != nil && args.Kind() == "nullable_type" {
-			args = args.PrevNamedSibling()
-		}
-	default:
-		args = dartChild(parent, "type_arguments")
-		if args != nil && args.StartByte() > id.StartByte() {
-			return dartProjection{}, false
-		}
-	}
-	if args == nil || args.Kind() != "type_arguments" || args.NamedChildCount() == 0 {
-		return dartProjection{}, false
-	}
-	last := args.NamedChild(args.NamedChildCount() - 1)
-	if last.Kind() == "nullable_type" {
-		last = last.PrevNamedSibling()
-	}
-	if last == nil || last.Kind() != "type_identifier" {
-		return dartProjection{}, false
-	}
-	name := d.text(last)
-	if dartQualified(last) {
-		name = d.text(last.PrevNamedSibling()) + "." + name
-	}
-	return dartProjection{op: op, elem: binding{name: name}}, true
-}
-
-func (q *dartLookup) project(n dartNode, op string) dartNode {
-	for n.file != nil && q.steps > 0 {
-		if pr, ok := n.file.dart.projections[n.span]; ok {
-			if pr.op == op {
-				return q.resolve(n.file, pr.elem)
-			}
-			break
-		}
-		if n.decl().kind != dartVariable {
-			break
-		}
-		n = q.resolve(n.file, n.decl().typ)
-	}
-	return dartNode{}
 }

@@ -81,7 +81,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "zig-v3:" // switch branches, tuple values and scoped captures
 		}
 		if id == "dart" {
-			ns = "dart-v2:" // callback parameters have a separate declaration scope
+			ns = "dart-v5:" // callback and collection evidence for generic results
 		}
 		if id == "rust" {
 			ns = "rust-v4:" // grouped module imports and macro field tokens

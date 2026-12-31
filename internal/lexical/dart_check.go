@@ -43,6 +43,9 @@ func (d *dartScanner) call(callee, args *ts.Node, s *scope, root, path string) {
 			d.use(id, s, root, path+dartParameter+item.name)
 			value = dartNext(value)
 		}
+		if arg.Kind() == "argument" && value != nil && value.Kind() == "function_expression" && dartNext(value) == nil {
+			d.bindCallback(value, path, len(check.args))
+		}
 		item.got = dartLiteral(value)
 		if item.got != "" {
 			item.span = d.span(value)

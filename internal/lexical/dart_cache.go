@@ -8,9 +8,18 @@ import (
 
 func (f *dartFile) size() uint64 {
 	n := footprint.Size[dartFile]() + footprint.Entries(f.decls) + footprint.Slice(f.edges) + footprint.Slice(f.checks)
-	n += footprint.Entries(f.projections)
+	n += footprint.Entries(f.projections) + footprint.Entries(f.rules) + footprint.Entries(f.arguments)
+	for _, inputs := range f.arguments {
+		n += footprint.Slice(inputs)
+		for _, in := range inputs {
+			n += uint64(len(in.path.module) + len(in.path.name))
+		}
+	}
 	for _, pr := range f.projections {
-		n += uint64(len(pr.op) + len(pr.elem.module) + len(pr.elem.name))
+		n += uint64(len(pr.layers)+len(pr.elem.module)+len(pr.elem.name)) + footprint.Slice(pr.paths)
+		for _, v := range pr.paths {
+			n += uint64(len(v.module) + len(v.name))
+		}
 	}
 	for _, e := range f.edges {
 		n += uint64(len(e.spec)+len(e.prefix)) + footprint.Strings(e.show) + footprint.Strings(e.hide)
@@ -61,8 +70,30 @@ func (f *dartFile) save(e *indexcache.Encoder, write func(binding)) {
 	e.Count(len(f.projections))
 	for id, pr := range f.projections {
 		e.Range(id)
-		e.Text(pr.op)
+		e.Text(pr.layers)
 		write(pr.elem)
+		e.Bool(pr.record)
+		e.Count(len(pr.paths))
+		for _, v := range pr.paths {
+			write(v)
+		}
+	}
+	e.Count(len(f.rules))
+	for id, r := range f.rules {
+		e.Range(id)
+		e.Int(r.source)
+		e.Int(r.guard)
+		e.Bool(r.future)
+		e.Bool(r.closure)
+	}
+	e.Count(len(f.arguments))
+	for id, inputs := range f.arguments {
+		e.Range(id)
+		e.Count(len(inputs))
+		for _, in := range inputs {
+			e.Int(in.kind)
+			write(in.path)
+		}
 	}
 	e.Count(len(f.checks))
 	for _, c := range f.checks {
@@ -80,7 +111,7 @@ func (f *dartFile) save(e *indexcache.Encoder, write func(binding)) {
 func restoreDart(d *indexcache.Decoder, read func() binding) *dartFile {
 	f := &dartFile{decls: make(map[protocol.Range]dartDecl)}
 	for range d.Count(6) {
-		f.edges = append(f.edges, dartEdge{spec: d.Text(), prefix: d.Text(), export: d.Bool(), limited: d.Bool(), show: d.Strings(), hide: d.Strings()})
+		f.addEdge(dartEdge{spec: d.Text(), prefix: d.Text(), export: d.Bool(), limited: d.Bool(), show: d.Strings(), hide: d.Strings()})
 	}
 	for range d.Count(15) {
 		span := d.Range()
@@ -95,7 +126,27 @@ func restoreDart(d *indexcache.Decoder, read func() binding) *dartFile {
 			f.projections = make(map[protocol.Range]dartProjection)
 		}
 		id := d.Range()
-		f.projections[id] = dartProjection{op: d.Text(), elem: read()}
+		p := dartProjection{layers: d.Text(), elem: read(), record: d.Bool()}
+		for range d.Count(6) {
+			p.paths = append(p.paths, read())
+		}
+		f.projections[id] = p
+	}
+	for range d.Count(8) {
+		if f.rules == nil {
+			f.rules = make(map[protocol.Range]dartRule)
+		}
+		id := d.Range()
+		f.rules[id] = dartRule{source: d.Int(), guard: d.Int(), future: d.Bool(), closure: d.Bool()}
+	}
+	for range d.Count(5) {
+		if f.arguments == nil {
+			f.arguments = make(map[protocol.Range][]dartEvidence)
+		}
+		id := d.Range()
+		for range d.Count(7) {
+			f.arguments[id] = append(f.arguments[id], dartEvidence{kind: d.Int(), path: read()})
+		}
 	}
 	for range d.Count(6) {
 		c := dartCheck{target: d.Range(), assignment: d.Bool()}
