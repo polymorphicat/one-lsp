@@ -182,9 +182,10 @@ func (w *workspace) scan(uri string) {
 
 // Only open buffers keep full text. Watcher events must not overwrite an
 // unsaved edit. Closing a buffer restores the on-disk state, including deletes.
-func (w *workspace) reload(uri string) {
+// Returns the exact disk bytes installed, or nil if unavailable.
+func (w *workspace) reload(uri string) []byte {
 	if _, ok := w.open[uri]; ok {
-		return
+		return nil
 	}
 	path := filePath(uri)
 	if w.tracks(path) && w.inScope(path) {
@@ -192,7 +193,7 @@ func (w *workspace) reload(uri string) {
 		if err == nil {
 			key := fileKey(path, data)
 			if w.seen[uri] == key {
-				return
+				return data
 			}
 			var state protocol.ParseState
 			state, err = w.indexDisk(uri, data, key)
@@ -202,10 +203,10 @@ func (w *workspace) reload(uri string) {
 					// An invalid Go file drops its previous declarations. Reverting
 					// to the last valid bytes must re-install them.
 					delete(w.seen, uri)
-				} else {
-					w.remember(uri, key)
+					return nil
 				}
-				return
+				w.remember(uri, key)
+				return data
 			}
 		}
 		if errors.Is(err, os.ErrNotExist) {
@@ -220,6 +221,7 @@ func (w *workspace) reload(uri string) {
 		w.manifest.forget(path)
 	}
 	w.remove(uri)
+	return nil
 }
 
 func (w *workspace) remove(uri string) {

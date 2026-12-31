@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 )
 
 // Combine additive feature requests without mutating the parsed manifest.
@@ -145,14 +146,41 @@ func matchesMember(rel string, patterns []string) bool {
 	return false
 }
 
-// Project incoming requests onto the edited package without adding the
-// consumers' source trees as dependencies of that package.
-func workspaceFeatures(manifests map[string]manifest, workspace, base string) map[string]bool {
-	defaults := map[string]bool{"default": true}
+// An optional dependency normally contributes an implicit feature of the
+// same name. An explicit dep: edge suppresses the implicit feature.
+func memberFeatures(m manifest, all bool) map[string]bool {
+	requested := map[string]bool{"default": true}
+	if !all {
+		return requested
+	}
+	m.selectTarget(false)
+	for key, value := range m.Dependencies {
+		if specFor(value)["optional"] == true {
+			requested[key] = true
+		}
+	}
+	for _, values := range m.Features {
+		for _, name := range stringsOf(values) {
+			if dep, ok := strings.CutPrefix(name, "dep:"); ok {
+				delete(requested, dep)
+			}
+		}
+	}
+	for key := range m.Features {
+		requested[key] = true
+	}
+	return requested
+}
+
+// Project incoming requests onto every selected member without retaining
+// unrelated source trees. Explicit all-features mode covers all members.
+func workspaceFeatures(manifests map[string]manifest, workspace, base string, all bool) map[string]map[string]bool {
 	root := manifests[workspace]
 	ws := root.Workspace
+	q := newFeatureQueue()
+	q.add(base, memberFeatures(manifests[base], all))
 	if base == "" || len(ws.Members) == 0 {
-		return defaults
+		return q.requested
 	}
 	members := map[string]string{}
 	for dir, m := range manifests {
@@ -165,10 +193,8 @@ func workspaceFeatures(manifests map[string]manifest, workspace, base string) ma
 		}
 	}
 	if members[base] == "" {
-		return defaults
+		return q.requested
 	}
-	q := newFeatureQueue()
-	q.requested[base] = defaults
 	for dir, rel := range members {
 		if dir == base {
 			continue
@@ -177,15 +203,12 @@ func workspaceFeatures(manifests map[string]manifest, workspace, base string) ma
 		if len(ws.DefaultMembers) > 0 {
 			selected = matchesMember(rel, ws.DefaultMembers)
 		}
-		if selected {
-			q.add(dir, map[string]bool{"default": true})
+		if selected || all {
+			q.add(dir, memberFeatures(manifests[dir], all))
 		}
 	}
 	for len(q.pending) > 0 {
 		dir := q.pop()
-		if dir == base {
-			continue
-		}
 		m := manifests[dir]
 		m.selectTarget(false)
 		_, enabled, children := activeFeatures(m, q.requested[dir])
@@ -202,5 +225,44 @@ func workspaceFeatures(manifests map[string]manifest, workspace, base string) ma
 			q.require(dest, spec, extra, children[name])
 		}
 	}
-	return q.requested[base]
+	return q.requested
+}
+
+// A build output can be shared by multiple targets. Override only the
+// selected local crates, without changing dependencies or other clients.
+func (in *cargoInputs) applyWorkspaceCfgs(p *project) {
+	if !in.options.SetTest && len(in.options.Cfgs) == 0 {
+		return
+	}
+	local := map[string]bool{in.paths[in.target]: true}
+	for dir := range in.members {
+		if lib := in.library(dir); lib != "" {
+			local[lib] = true
+		}
+		for _, path := range in.selectedTargets(dir) {
+			local[in.paths[path]] = true
+		}
+	}
+	for i := range p.Crates {
+		k := &p.Crates[i]
+		if !local[k.Root] {
+			continue
+		}
+		cfg := &buildOutput{}
+		if k.Build != nil {
+			*cfg = *k.Build
+			cfg.Cfg = slices.Clone(cfg.Cfg)
+		}
+		for _, item := range in.options.Cfgs {
+			if value, remove := strings.CutPrefix(item, "!"); remove {
+				cfg.Cfg = slices.DeleteFunc(cfg.Cfg, func(s string) bool { return s == value })
+			} else if !slices.Contains(cfg.Cfg, value) {
+				cfg.Cfg = append(cfg.Cfg, value)
+			}
+		}
+		if in.options.SetTest && (k.Kind == "" || k.Root == in.paths[in.target]) {
+			cfg.Cfg = append(cfg.Cfg, "test")
+		}
+		k.Build = cfg
+	}
 }

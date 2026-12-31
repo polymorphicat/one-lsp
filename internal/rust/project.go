@@ -47,7 +47,7 @@ type Engine struct {
 	db          database
 	files       map[string]string
 	sizes       map[string]int
-	original    map[string][sha256.Size]byte
+	versions    map[string][sha256.Size]byte
 	changed     map[string]string
 	reason      string
 	bytes       int
@@ -79,7 +79,7 @@ func (e *Engine) Contains(path string) bool { return e.files[path] != "" }
 // MatchesDisk checks closed source files read directly by the analysis host.
 // Open overlays use Change instead and closing one invalidates the graph.
 func (e *Engine) MatchesDisk(path string, data []byte) bool {
-	digest, tracked := e.original[path]
+	digest, tracked := e.versions[path]
 	return !tracked || digest == sha256.Sum256(data)
 }
 
@@ -87,10 +87,21 @@ func (e *Engine) Change(path, text string) {
 	if !e.db.active() {
 		return
 	}
-	if e.graphInputs[e.files[path]] || !e.Contains(path) || len(text) > 8<<20 || e.bytes-e.sizes[path]+len(text) > maxSourceBytes {
+	if !e.Contains(path) || len(text) > 8<<20 || e.bytes-e.sizes[path]+len(text) > maxSourceBytes {
 		e.Close()
 		return
 	}
+	// Opening an unchanged file must not evict a warm project. This includes
+	// macro entry points and build scripts that normally invalidate the graph.
+	version := sha256.Sum256([]byte(text))
+	if current, ok := e.versions[path]; ok && current == version {
+		return
+	}
+	if e.graphInputs[e.files[path]] {
+		e.Close()
+		return
+	}
+	e.versions[path] = version
 	e.bytes += len(text) - e.sizes[path]
 	e.sizes[path] = len(text)
 	if e.changed == nil {
@@ -154,23 +165,41 @@ func (e *Engine) incomplete(reason string) {
 	}
 }
 
+// Options selects the local Cargo feature and test view for a single session.
+// None of these settings authorize Cargo execution or a network request.
+type Options struct {
+	AllFeatures bool
+	AllTargets  bool
+	SetTest     bool
+	Cfgs        []string
+}
+
 // Load publishes the file list and compiler state only when the native
 // database was created. A failed rebuild must not advertise stale files.
 func (e *Engine) Load(root, target string, paths []string, read func(string) ([]byte, error), sdk string) error {
+	return e.LoadWithOptions(root, target, paths, read, sdk, Options{})
+}
+
+func (e *Engine) LoadWithOptions(root, target string, paths []string, read func(string) ([]byte, error), sdk string, options Options) error {
 	e.Close()
 	if !Available {
 		return errors.New("rust analyzer disabled")
+	}
+	if err := options.Validate(); err != nil {
+		return err
 	}
 	inputs, err := collectInputs(root, target, paths, read)
 	if err != nil {
 		return err
 	}
+	inputs.options = options
 	p, limitation := inputs.resolve()
 	next := Engine{reason: limitation}
 	if err := next.loadSources(&p, inputs, read); err != nil {
 		return err
 	}
 	next.attachBuildOutputs(&p)
+	inputs.applyWorkspaceCfgs(&p)
 	next.compiler = newCompilerProject(&p)
 	if sdk == "" || !p.addSDK(sdk) {
 		next.incomplete("rustStdlibUnavailable")
@@ -190,30 +219,51 @@ func (e *Engine) Load(root, target string, paths []string, read func(string) ([]
 func (e *Engine) loadSources(p *project, inputs *cargoInputs, read func(string) ([]byte, error)) error {
 	e.files = make(map[string]string)
 	e.sizes = make(map[string]int)
-	e.original = make(map[string][sha256.Size]byte)
+	e.versions = make(map[string][sha256.Size]byte)
+	add := func(path string, data []byte) {
+		e.bytes += len(data)
+		e.files[path] = inputs.paths[path]
+		e.sizes[path] = len(data)
+		p.Files = append(p.Files, source{Path: inputs.paths[path], URI: protocol.FileURI(path), Text: string(data)})
+	}
 	for _, path := range slices.Sorted(maps.Keys(inputs.paths)) {
-		if !inputs.selected(path) {
+		if !inputs.selected(path) || inputs.manifests[inputs.owner(path)].registry {
 			continue
 		}
-		data, external := inputs.registry[path]
-		var err error
-		if !external {
-			data, err = read(path)
-		}
+		data, err := read(path)
 		if err != nil || !utf8.Valid(data) {
 			e.incomplete("rustSourceUnavailable")
 			continue
 		}
-		e.bytes += len(data)
-		if e.bytes > maxSourceBytes || len(e.files) >= maxSourceFiles {
+		if e.bytes+len(data) > maxSourceBytes || len(e.files) >= maxSourceFiles {
 			return errors.New("Rust source budget exceeded")
 		}
-		if !external {
-			e.original[path] = sha256.Sum256(data)
+		e.versions[path] = sha256.Sum256(data)
+		add(path, data)
+	}
+	// Workspace input always takes precedence. Either publish a complete,
+	// verified package or leave it out, including edges to its missing root.
+	skipped := map[string]bool{}
+	for _, pkg := range inputs.registry {
+		if !inputs.selectedDirs[pkg.dir] {
+			continue
 		}
-		e.files[path] = inputs.paths[path]
-		e.sizes[path] = len(data)
-		p.Files = append(p.Files, source{Path: inputs.paths[path], URI: protocol.FileURI(path), Text: string(data)})
+		// Leave room for an unsaved edit on a full dependency graph.
+		const editAllowance = 1 << 20
+		if e.bytes+pkg.size > maxSourceBytes-editAllowance || len(e.files)+len(pkg.files) > maxSourceFiles {
+			skipped[inputs.library(pkg.dir)] = true
+			e.incomplete("rustDependenciesUnavailable")
+			continue
+		}
+		for _, path := range slices.Sorted(maps.Keys(pkg.files)) {
+			add(path, pkg.files[path])
+		}
+	}
+	if len(skipped) > 0 {
+		p.Crates = slices.DeleteFunc(p.Crates, func(c crate) bool { return skipped[c.Root] })
+		for _, c := range p.Crates {
+			maps.DeleteFunc(c.Deps, func(_, root string) bool { return skipped[root] })
+		}
 	}
 	return nil
 }
@@ -246,7 +296,6 @@ func (e *Engine) attachBuildOutputs(p *project) {
 			}
 		}
 	}
-
 }
 
 // SDK discovery is only called from ordinary workspace sessions. Reading
@@ -282,7 +331,15 @@ func (p *project) addSDK(root string) bool {
 	var libs []crate
 	var size int64
 	deps := map[string]string{}
-	for _, name := range []string{"core", "alloc", "std"} {
+	names := []string{"core", "alloc", "std"}
+	// Expose proc_macro::TokenStream and its trait implementations as SDK
+	// source. This does not compile or execute any procedural macro.
+	if slices.ContainsFunc(p.Crates, func(k crate) bool { return k.ProcMacro }) {
+		if info, err := os.Stat(filepath.Join(root, "proc_macro", "src", "lib.rs")); err == nil && info.Mode().IsRegular() {
+			names = append(names, "proc_macro")
+		}
+	}
+	for _, name := range names {
 		dir := filepath.Join(root, name, "src")
 		lib := "/sdk/" + name + "/src/lib.rs"
 		found := false

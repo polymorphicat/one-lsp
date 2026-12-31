@@ -63,3 +63,21 @@ func TestTestHarnessBorrow(t *testing.T) {
 		t.Fatal(list, state)
 	}
 }
+
+func TestBorrowDriverWorkspaceDebugAssertions(t *testing.T) {
+	const file = "/src/lib.rs"
+	for _, enabled := range []bool{true, false} {
+		cfg := &buildOutput{}
+		if enabled {
+			cfg.Cfg = []string{"debug_assertions"}
+		}
+		p := newCompilerProject(&project{
+			Files:  []source{{Path: file, Text: `#[cfg(debug_assertions)] pub fn moves(){let s=String::new();drop(s);drop(s);}`}},
+			Crates: []crate{{Name: "demo", Root: file, Edition: "2021", Build: cfg}},
+		})
+		list, state := p.check(file)
+		if state != "rustc" || (enabled && (len(list) != 1 || list[0].Code != "E0382")) || (!enabled && len(list) != 0) {
+			t.Fatalf("debug_assertions=%v: %s %+v", enabled, state, list)
+		}
+	}
+}

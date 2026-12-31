@@ -236,8 +236,7 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 			return r.Locations, true
 		}
 	}
-	embedded := sourceLanguage(path) == "rust" && rust.Available
-	if embedded {
+	if lang == "rust" && rust.Available {
 		if raw, ok := s.rustNavigation(method, uri, p); ok {
 			return raw, true
 		}
@@ -253,13 +252,7 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 		if method == "textDocument/references" {
 			return s.syntax.References(s.ctx, uri, p.Position, p.Context.IncludeDeclaration), true
 		}
-		hits := s.syntax.Definition(uri, p.Position)
-		if len(hits) == 0 && embedded && !s.rust.Contains(path) {
-			if raw, _ := s.rustQuery(uri, method, p); len(raw) != 0 {
-				return raw, true
-			}
-		}
-		return hits, true
+		return s.syntax.Definition(uri, p.Position), true
 	case "textDocument/documentSymbol":
 		if !s.accepts(path) {
 			return []protocol.SymbolInfo{}, true

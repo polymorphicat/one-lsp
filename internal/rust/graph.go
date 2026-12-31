@@ -17,13 +17,16 @@ const (
 // cargoInputs lives for one load. Workspace paths are supplied by the session.
 // Only a verified registry package may contribute additional source bytes.
 type cargoInputs struct {
+	options                       Options
+	members                       map[string]map[string]bool
 	root, target, base, workspace string
 	paths                         map[string]string // local path -> analysis path
 	manifests                     map[string]manifest
 	lock                          lockfile
 	entries                       map[string]cargoTarget
 	selectedDirs                  map[string]bool
-	registry                      map[string][]byte
+	registry                      []registrySources
+	registryFiles                 int
 	cached                        map[string]string
 	budget                        int
 }
@@ -31,7 +34,7 @@ type cargoInputs struct {
 func collectInputs(root, target string, paths []string, read func(string) ([]byte, error)) (*cargoInputs, error) {
 	in := &cargoInputs{
 		root: root, target: target, paths: map[string]string{}, manifests: map[string]manifest{},
-		registry: map[string][]byte{}, cached: map[string]string{}, budget: maxSourceBytes,
+		cached: map[string]string{}, budget: maxSourceBytes,
 	}
 	locks := map[string]lockfile{}
 	for _, path := range paths {
@@ -92,7 +95,7 @@ func (in *cargoInputs) workspaceRoot(locks map[string]lockfile) string {
 }
 
 func (in *cargoInputs) selectedEntry(path string) bool {
-	return path == in.target || path == filepath.Join(in.base, "src/main.rs")
+	return in.options.AllTargets || path == in.target || path == filepath.Join(in.base, "src/main.rs")
 }
 
 func (in *cargoInputs) selected(path string) bool {
@@ -113,6 +116,12 @@ func (in *cargoInputs) library(dir string) string {
 	return in.paths[filepath.Join(dir, path)]
 }
 
+type registrySources struct {
+	dir   string
+	files map[string][]byte
+	size  int
+}
+
 func (in *cargoInputs) registryDir(pin lockedPackage) string {
 	key := pin.Name + "@" + pin.Version
 	if dir, ok := in.cached[key]; ok {
@@ -122,18 +131,20 @@ func (in *cargoInputs) registryDir(pin lockedPackage) string {
 		return ""
 	}
 	dir, m, src := readRegistry(pin, in.budget)
-	if dir == "" || len(src)+len(in.registry) > maxSourceFiles {
+	if dir == "" || len(src)+in.registryFiles > maxSourceFiles {
 		in.cached[key] = ""
 		return ""
 	}
 	in.cached[key] = dir
 	in.manifests[dir] = m
+	before := in.budget
 	for file, data := range src {
 		in.budget -= len(data)
 		rel, _ := filepath.Rel(dir, file)
 		in.paths[file] = "/registry/" + key + "/" + filepath.ToSlash(rel)
-		in.registry[file] = data
 	}
+	in.registryFiles += len(src)
+	in.registry = append(in.registry, registrySources{dir: dir, files: src, size: before - in.budget})
 	return dir
 }
 
@@ -144,6 +155,7 @@ type cargoResolver struct {
 	*cargoInputs
 	queue      featureQueue
 	limitation string
+	includeDev bool
 }
 
 func (r *cargoResolver) incomplete(reason string) {
@@ -154,11 +166,21 @@ func (r *cargoResolver) incomplete(reason string) {
 
 func (in *cargoInputs) resolve() (project, string) {
 	r := cargoResolver{cargoInputs: in, queue: newFeatureQueue()}
-	r.queue.add(in.base, workspaceFeatures(in.manifests, in.workspace, in.base))
+	in.members = workspaceFeatures(in.manifests, in.workspace, in.base, in.options.AllFeatures)
+	r.selectMembers()
+	// Give normal dependencies first access to the bounded registry cache.
+	// Development-only crates must not evict the libraries used in production.
 	crates := map[string][]crate{}
-	for len(r.queue.pending) > 0 {
-		dir := r.queue.pop()
-		crates[dir] = r.packageCrates(dir)
+	r.includeDev = !in.options.AllTargets
+	r.drain(crates)
+	if !r.includeDev {
+		r.includeDev = true
+		for _, dir := range slices.Sorted(maps.Keys(in.members)) {
+			if len(in.selectedTargets(dir)) != 0 {
+				r.queue.add(dir, r.queue.requested[dir])
+			}
+		}
+		r.drain(crates)
 	}
 	in.selectedDirs = make(map[string]bool, len(crates))
 	var p project
@@ -173,6 +195,52 @@ func (in *cargoInputs) resolve() (project, string) {
 	return p, r.limitation
 }
 
+func (r *cargoResolver) selectMembers() {
+	r.queue.add(r.base, maps.Clone(r.members[r.base]))
+	if !r.options.AllFeatures && !r.options.AllTargets {
+		return
+	}
+	for _, dir := range slices.Sorted(maps.Keys(r.members)) {
+		if dir == r.base {
+			continue
+		}
+		hasTarget := r.library(dir) != ""
+		if r.options.AllTargets {
+			for path, target := range r.manifests[dir].targets(dir, r.paths) {
+				if r.owner(path) != dir {
+					continue
+				}
+				r.entries[path] = target
+				hasTarget = true
+			}
+		}
+		if hasTarget {
+			r.queue.add(dir, maps.Clone(r.members[dir]))
+		}
+	}
+}
+
+func (r *cargoResolver) drain(crates map[string][]crate) {
+	for len(r.queue.pending) > 0 {
+		dir := r.queue.pop()
+		crates[dir] = r.packageCrates(dir)
+	}
+}
+
+func (in *cargoInputs) selectedTargets(dir string) []string {
+	if dir != in.base && (!in.options.AllTargets || in.members[dir] == nil) {
+		return nil
+	}
+	var entries []string
+	for path := range in.entries {
+		if in.selectedEntry(path) && in.owner(path) == dir {
+			entries = append(entries, path)
+		}
+	}
+	slices.Sort(entries)
+	return entries
+}
+
 func (r *cargoResolver) packageCrates(dir string) []crate {
 	m := r.manifests[dir]
 	if m.Package.Name == "" {
@@ -183,10 +251,19 @@ func (r *cargoResolver) packageCrates(dir string) []crate {
 	if m.Lib.Macro {
 		r.incomplete("rustProcMacroPartial")
 	}
-	target, hasTarget := r.entries[r.target]
-	dev := dir == r.base && hasTarget && target.kind != "bin"
+	entries := r.selectedTargets(dir)
+	dev := r.includeDev && slices.ContainsFunc(entries, func(path string) bool { return r.entries[path].kind != "bin" })
 	if !m.selectTarget(dev) {
 		r.incomplete("cargoTargetDependencies")
+	}
+	// A dependency can also be an edited workspace member. Give it the
+	// same unified feature set regardless of which document opened first.
+	// "default" is a synthetic seed of workspace selection. Only an
+	// actual dependency edge may opt a dependency into default features.
+	for feature := range r.members[dir] {
+		if feature != "default" {
+			r.queue.requested[dir][feature] = true
+		}
 	}
 	features, optional, children := activeFeatures(m, r.queue.requested[dir])
 	deps := r.links(dir, m, m.Dependencies, optional, children)
@@ -209,14 +286,11 @@ func (r *cargoResolver) packageCrates(dir string) []crate {
 		result = append(result, k)
 		deps[k.Name] = lib
 	}
-	if dir != r.base {
-		return result
-	}
-	for _, path := range slices.Sorted(maps.Keys(r.entries)) {
-		if !r.selectedEntry(path) || r.paths[path] == "" || r.paths[path] == lib {
+	for _, path := range entries {
+		t := r.entries[path]
+		if r.paths[path] == lib || slices.ContainsFunc(t.RequiredFeatures, func(feature string) bool { return !slices.Contains(features, feature) }) {
 			continue
 		}
-		t := r.entries[path]
 		k := template
 		k.Name, k.Kind, k.Root, k.Deps = t.Name, t.kind, r.paths[path], maps.Clone(deps)
 		if t.kind != "bin" {

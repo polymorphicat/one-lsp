@@ -5,6 +5,7 @@ package rust
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -337,4 +338,79 @@ func TestFailedLoadReleasesPartialGraph(t *testing.T) {
 	if err == nil || e.Contains(paths[0]) || e.Status() != nil || len(e.files) != 0 || e.bytes != 0 {
 		t.Fatalf("failed project retained %d files, %d bytes, err=%v", len(e.files), e.bytes, err)
 	}
+}
+
+func TestRustUnchangedOpensAndOverlayReversion(t *testing.T) {
+	root := t.TempDir()
+	target, build := filepath.Join(root, "src/lib.rs"), filepath.Join(root, "build.rs")
+	files := map[string]string{target: "fn run() {}", build: "fn main() {}", filepath.Join(root, "Cargo.toml"): cargo + "'demo'"}
+	paths := []string{target, build, filepath.Join(root, "Cargo.toml")}
+	var e Engine
+	if err := e.Load(root, target, paths, func(p string) ([]byte, error) { return []byte(files[p]), nil }, ""); err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	e.Change(target, files[target])
+	e.Change(build, files[build])
+	if e.Status() == nil || len(e.changed) != 0 {
+		t.Fatal("unchanged open invalidated Rust graph")
+	}
+	e.Change(target, "fn run(){ let _: bool = 7; }")
+	if codes, _ := problems(t, &e, target); !slices.Contains(codes, "E0308") {
+		t.Fatalf("missing type error: %v", codes)
+	}
+	e.Change(target, files[target])
+	if codes, _ := problems(t, &e, target); slices.Contains(codes, "E0308") {
+		t.Fatalf("stale type error: %v", codes)
+	}
+	e.Change(build, "fn main() { let _ = 7; }")
+	if e.Status() != nil {
+		t.Fatal("changed build script retained the previous graph")
+	}
+}
+
+func TestProcMacroSDKUsesTheCorrectExternPrelude(t *testing.T) {
+	root, sdk := t.TempDir(), t.TempDir()
+	for _, name := range []string{"core", "alloc", "std", "proc_macro"} {
+		dir := filepath.Join(sdk, name, "src")
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		var code string
+		if name == "proc_macro" {
+			code = "pub struct TokenStream;"
+		}
+		if err := os.WriteFile(filepath.Join(dir, "lib.rs"), []byte(code), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	app, derive := filepath.Join(root, "src/lib.rs"), filepath.Join(root, "derive/src/lib.rs")
+	const text = "pub fn api(_: proc_macro::TokenStream) {}"
+	files := map[string]string{
+		filepath.Join(root, "Cargo.toml"):        cargo + "'app'\n[dependencies]\nderive={path='derive'}",
+		filepath.Join(root, "derive/Cargo.toml"): cargo + "'derive'\n[lib]\nproc-macro=true",
+		app:                                      text, derive: text,
+	}
+	var paths []string
+	for path := range files {
+		paths = append(paths, path)
+	}
+	var e Engine
+	defer e.Close()
+	if err := e.Load(root, app, paths, func(path string) ([]byte, error) { return []byte(files[path]), nil }, sdk); err != nil {
+		t.Fatal(err)
+	}
+	check := func(path string, want bool) {
+		t.Helper()
+		raw, state := e.Query(path, Request{Method: "textDocument/definition", Position: protocol.Position{Character: uint32(strings.Index(text, "TokenStream"))}})
+		var hits []protocol.Location
+		if err := json.Unmarshal(raw, &hits); err != nil {
+			t.Fatalf("definition (%+v): %v", state, err)
+		}
+		if (!want && len(hits) != 0) || (want && (len(hits) != 1 || hits[0].URI != protocol.FileURI(filepath.Join(sdk, "proc_macro/src/lib.rs")))) {
+			t.Fatalf("unexpected SDK visibility for %s: %s", path, raw)
+		}
+	}
+	check(derive, true)
+	check(app, false)
 }

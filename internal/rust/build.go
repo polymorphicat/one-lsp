@@ -1,6 +1,7 @@
 package rust
 
 import (
+	"errors"
 	"regexp"
 	"strconv"
 	"strings"
@@ -21,6 +22,35 @@ var (
 	buildCfg   = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z_0-9]*(="[a-zA-Z0-9_.+-]*")?$`)
 	buildKey   = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_]*$`)
 )
+
+// Validate rejects target overrides, contradictory flags and unbounded input
+// before any workspace state is allocated. A leading ! removes that exact cfg.
+func (o Options) Validate() error {
+	if len(o.Cfgs) > 64 {
+		return errors.New("cargo.cfgs accepts at most 64 entries")
+	}
+	flags := make(map[string]bool, len(o.Cfgs))
+	for _, raw := range o.Cfgs {
+		value, remove := strings.CutPrefix(raw, "!")
+		if len(raw) > 128 || (value != "debug_assertions" && !allowedBuildCfg(value)) {
+			return errors.New("invalid or reserved cargo.cfgs entry")
+		}
+		if old, ok := flags[value]; ok && old != remove {
+			return errors.New("conflicting cargo.cfgs entries")
+		}
+		flags[value] = remove
+	}
+	return nil
+}
+
+func allowedBuildCfg(value string) bool {
+	name, _, _ := strings.Cut(value, "=")
+	switch name {
+	case "feature", "test", "debug_assertions", "panic", "unix", "windows", "proc_macro":
+		return false
+	}
+	return !strings.HasPrefix(name, "target_") && buildCfg.MatchString(value)
+}
 
 func skipBuildSpace(text string) string {
 	for {
@@ -77,12 +107,7 @@ func literalBuild(text string) *buildOutput {
 		}
 		switch key {
 		case "rustc-cfg":
-			name, _, _ := strings.Cut(value, "=")
-			if !buildCfg.MatchString(value) || strings.HasPrefix(name, "target_") {
-				return nil
-			}
-			switch name {
-			case "feature", "test", "debug_assertions", "panic", "unix", "windows", "proc_macro":
+			if !allowedBuildCfg(value) {
 				return nil
 			}
 			out.Cfg = append(out.Cfg, value)
