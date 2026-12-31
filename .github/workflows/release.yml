@@ -1,0 +1,107 @@
+name: Publish One LSP preview
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref_type == 'tag'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x64, runner: ubuntu-24.04 }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm }
+          - { target: darwin-x64, runner: macos-15-intel }
+          - { target: darwin-arm64, runner: macos-15 }
+          - { target: win32-x64, runner: windows-2025 }
+          - { target: win32-arm64, runner: ubuntu-24.04 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 55
+    env:
+      TARGET: ${{ matrix.target }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify release tag and build
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^const Version = "\(.*\)"/\1/p' internal/server/status.go)
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "v$version" ]]
+          case "$TARGET" in
+            win32-arm64)
+              python3 -m pip install --disable-pip-version-check 'ziglang==0.14.1'
+              GOOS=windows GOARCH=arm64 ONE_LSP_RUST=0 CC='python3 -m ziglang cc -target aarch64-windows-gnu' \
+                GOFLAGS="'-ldflags=-s -w -linkmode=external'" ./scripts/build-server.sh build
+              ;;
+            win32-x64)
+              ONE_LSP_RUST=0 GOFLAGS="'-ldflags=-s -w'" ./scripts/build-server.sh build
+              ;;
+            *)
+              rustup toolchain install stable --profile minimal
+              export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}/registry/src/=registry/ --remap-path-prefix=$GITHUB_WORKSPACE/=./"
+              RUSTUP_TOOLCHAIN=stable ONE_LSP_RUST=1 ./scripts/build-server.sh build
+              ;;
+          esac
+      - name: Test native binary and concurrent sessions
+        if: matrix.target != 'win32-arm64'
+        run: |
+          set -euo pipefail
+          binary=build/one-lsp
+          if [[ "$TARGET" == win32-* ]]; then binary=build/one-lsp.exe; fi
+          test "v$("$binary" --version)" = "$GITHUB_REF_NAME"
+          "$binary" --self-test
+          npm --prefix integration ci --ignore-scripts --no-fund --no-audit
+          LSP_BINARY=$(node -p 'require("path").resolve(process.argv[1])' "$binary") \
+            node --test integration/test/service.test.js
+      - name: Verify architecture and package
+        run: python3 scripts/package-release.py "$TARGET" build packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: packages/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Publish all six targets as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: packages
+        run: |
+          set -euo pipefail
+          sha256sum one-lsp-{darwin,linux,win32}-{arm64,x64}.zip > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --prerelease --generate-notes --title "One LSP $GITHUB_REF_NAME" \
+            one-lsp-*.zip SHA256SUMS

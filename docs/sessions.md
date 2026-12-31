@@ -14,7 +14,7 @@ Use `service ensure` before connecting or reconnecting. An idle service gives th
 
 On Windows, run `& "$env:LOCALAPPDATA\one-lsp\one-lsp.exe" service ensure` in PowerShell. Parse the JSON output and use `workspacePipe` for a trusted workspace or `snapshotPipe` for a read-only revision. Both carry standard LSP framing. Never cache these names across restarts. Each process creates fresh named pipes, allows only the current user's SID and rejects remote connections. The `--socket` flag is Unix-only.
 
-Installing or launching the service does not register a LaunchAgent, systemd unit, Windows service or login task. On macOS, leave `KeepAlive` off if using a LaunchAgent. Repeated restarts or scheduled `service ensure` calls can defeat idle shutdown. Dedicated stdio processes and explicit `--socket` listeners retain their own lifetimes.
+The default installation does not register a service. The optional Client registration commands create a per-user LaunchAgent without RunAtLoad or KeepAlive, a static systemd user unit, or a triggerless Windows scheduled task. Registration does not start a process at login. Client first checks for an existing daemon, then requests a start from the manager when needed. Other local applications can use `service ensure` directly. The same lifetime lock and idle policy apply in both cases. On macOS, leave `KeepAlive` off if using a LaunchAgent. Repeated restarts or scheduled `service ensure` calls can defeat idle shutdown. Dedicated stdio processes and explicit `--socket` listeners retain their own lifetimes.
 
 ## Check an upgrade
 
