@@ -43,6 +43,18 @@ func (q *loadQuery) namedReferences(path string, at protocol.Position) bool {
 			}
 		}
 	}
+	if lang == "php" && q.loaded < len(q.files) {
+		q.withPHPTypes(path, func(load func(string)) {
+			for caller := range q.files {
+				if q.cancelled() {
+					return
+				}
+				if !q.pending(caller) && related(caller) {
+					q.syntax.PHPMethodInputs(caller, name, load)
+				}
+			}
+		})
+	}
 	q.rememberSearch(search)
 	return true
 }

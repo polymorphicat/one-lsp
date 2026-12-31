@@ -201,6 +201,9 @@ func (idx *Index) LiteralCallInputs(path string) (names []string, includes bool)
 			includes = includes || r.target.module == included
 			continue
 		}
+		if f.php != nil && strings.HasPrefix(r.target.name, phpInstance) {
+			continue // PHPMethodInputs follows the typed receiver instead.
+		}
 		seen[lookupName(f.lang, r.target.name)] = true
 		if f.cs != nil {
 			f.csMemberInputs(r, seen)

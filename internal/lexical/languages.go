@@ -239,8 +239,8 @@ func (b *builder) bind(u use) (binding, bool) {
 	if b.dart != nil {
 		return dartBind(u.scope, u.member), true
 	}
-	if u.member == phpProperty {
-		return binding{}, false
+	if b.php != nil {
+		return b.bindPHP(u)
 	}
 	if b.c != nil && u.member != "" {
 		u.name += "." + u.member
@@ -264,9 +264,6 @@ func (b *builder) bind(u use) (binding, bool) {
 				t.name = u.member
 			case t.module == qualified:
 				t.name += "." + u.member
-			case b.php != nil && t.module == "":
-				local, ok := b.php.locals[t.span]
-				return binding{module: qualified, name: phpInstance + local.typ + "." + u.member}, ok
 			case b.cs != nil && t.module == "":
 				if _, ok := b.cs.paths[t.span.End]; ok {
 					site := b.cs.sites[u.span.Start]
@@ -283,7 +280,7 @@ func (b *builder) bind(u use) (binding, bool) {
 	switch b.lang {
 	case "cmake", "c", "cpp":
 		return binding{module: included, name: u.name}, true
-	case "csharp", "php":
+	case "csharp":
 		name := u.name
 		if u.member != "" {
 			name += "." + u.member
@@ -291,11 +288,7 @@ func (b *builder) bind(u use) (binding, bool) {
 		if strings.HasPrefix(name, "$") {
 			return binding{}, false
 		}
-		if b.lang == "php" && len(b.spaces) == 1 && !strings.Contains(name, ".") {
-			// Global functions in other scripts need an explicit include.
-			return binding{module: included, name: name}, true
-		}
-		if b.lang == "csharp" && u.member == "" && !strings.Contains(name, ".") {
+		if u.member == "" && !strings.Contains(name, ".") {
 			// A nested class can call a member of the outer partial type
 			// declared in a different file. Preserve the lexical owner only.
 			if owner, ok := u.scope.lookup(partialOwner); ok {

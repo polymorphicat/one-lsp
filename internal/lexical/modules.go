@@ -251,8 +251,8 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 			if f.cs != nil {
 				return idx.csDefinition(f, r)
 			}
-			if key, ok := strings.CutPrefix(t.name, phpInstance); ok && f.php != nil {
-				return idx.phpInstanceTarget(f, key)
+			if f.php != nil {
+				return idx.phpTarget(f, t.name)
 			}
 			return idx.lookup(f, t.name)
 		}
@@ -317,6 +317,9 @@ func (idx *Index) included(start *file, name string, at protocol.Position) proto
 	var match protocol.Location
 	for dep := range idx.includesAt(start, at) {
 		if t, ok := dep.exports[name]; ok {
+			if dep.php != nil && !dep.php.function(t.span) {
+				continue
+			}
 			if match.URI != "" || t.module != "" {
 				return protocol.Location{}
 			}
@@ -374,19 +377,31 @@ func (f *file) namespaceKeys() iter.Seq[string] {
 			if f.lang == "lua" && !strings.HasPrefix(key, luaGlobal) {
 				continue
 			}
-			if !yield(key) {
+			if !yield(f.namespaceKey(key)) {
 				return
 			}
 		}
 	}
 }
 
+// PHP classes and methods can collide across different casing. Fold the
+// candidate key only. An unverified spelling never authorizes a rename.
+func (f *file) namespaceKey(key string) string {
+	if f.php != nil {
+		return strings.ToLower(key)
+	}
+	return key
+}
+
 func (idx *Index) memberAt(f *file, root, key string, found protocol.Location) (protocol.Location, bool) {
-	for _, dep := range idx.qualified[key] {
+	for _, dep := range idx.qualified[f.namespaceKey(key)] {
 		if dep.lang != f.lang || idx.root(dep.dir) != root {
 			continue
 		}
-		t := dep.exports[key]
+		t, exact := dep.exports[key]
+		if !exact || (f.php != nil && found.URI != "") {
+			return protocol.Location{}, false
+		}
 		loc := protocol.Location{URI: dep.uri, Range: t.span}
 		if t.module != "" || (found.URI != "" && found != loc) {
 			return protocol.Location{}, false

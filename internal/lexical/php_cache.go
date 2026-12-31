@@ -10,7 +10,11 @@ func (p *phpFile) size() uint64 {
 	n := footprint.Size[phpFile]() + footprint.Entries(p.locals) + footprint.Entries(p.signatures) + footprint.Slice([]literalArgument(p.literals))
 	n += footprint.Entries(p.types)
 	for key, t := range p.types {
-		n += uint64(len(key)) + footprint.Size[phpType]() + footprint.Slice(t.members) + footprint.Strings(t.bases)
+		n += uint64(len(key)+len(t.parent)) + footprint.Size[phpType]() + footprint.Slice(t.members) + footprint.Strings(t.bases)
+		n += footprint.Strings(t.interfaces) + footprint.Entries(t.collections)
+		for k, v := range t.collections {
+			n += uint64(len(k) + len(v))
+		}
 		for _, m := range t.members {
 			n += uint64(len(m.name) + len(m.result))
 		}
@@ -33,6 +37,14 @@ func (p *phpFile) save(e *indexcache.Encoder) {
 	for key, t := range p.types {
 		e.Text(key)
 		e.Strings(t.bases)
+		e.Text(t.parent)
+		e.Strings(t.interfaces)
+		e.Bool(t.abstract)
+		e.Count(len(t.collections))
+		for slot, result := range t.collections {
+			e.Text(slot)
+			e.Text(result)
+		}
 		e.Count(len(t.members))
 		for _, m := range t.members {
 			e.Text(m.name)
@@ -55,17 +67,25 @@ func (p *phpFile) save(e *indexcache.Encoder) {
 		m.callSignature.save(e)
 		e.Bool(m.public)
 		e.Bool(m.static)
+		e.Bool(m.method)
 	}
 	p.literals.save(e)
 }
 
 func restorePHP(d *indexcache.Decoder) *phpFile {
 	p := &phpFile{strict: d.Bool()}
-	if count := d.Count(3); count > 0 {
+	if count := d.Count(7); count > 0 {
 		p.types = make(map[string]*phpType, count)
 		for range count {
 			key := d.Text()
-			t := &phpType{bases: d.Strings()}
+			t := &phpType{bases: d.Strings(), parent: d.Text(), interfaces: d.Strings(), abstract: d.Bool()}
+			if slots := d.Count(2); slots > 0 {
+				t.collections = make(map[string]string, slots)
+				for range slots {
+					slot := d.Text()
+					t.collections[slot] = d.Text()
+				}
+			}
 			for range d.Count(6) {
 				t.add(d.Text(), d.Text(), d.Int(), phpAccess{d.Bool(), d.Bool(), d.Bool()})
 			}
@@ -79,11 +99,11 @@ func restorePHP(d *indexcache.Decoder) *phpFile {
 			p.locals[span] = phpLocal{d.Text(), d.Text()}
 		}
 	}
-	if count := d.Count(9); count > 0 {
+	if count := d.Count(10); count > 0 {
 		p.signatures = make(map[protocol.Range]phpSignature, count)
 		for range count {
 			span := d.Range()
-			p.signatures[span] = phpSignature{callSignature: restoreCallSignature(d), public: d.Bool(), static: d.Bool()}
+			p.signatures[span] = phpSignature{callSignature: restoreCallSignature(d), public: d.Bool(), static: d.Bool(), method: d.Bool()}
 		}
 	}
 	p.literals = restoreLiterals(d)

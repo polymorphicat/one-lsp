@@ -54,7 +54,7 @@ func (b *builder) docNames(line []byte, start int, pt ts.Point, offset uint, s *
 				for i < len(line) && (docIdentifier(line[i]) || line[i] >= '0' && line[i] <= '9') {
 					i++
 				}
-				name := namespaceName(string(line[first:i]))
+				name := string(line[first:i])
 				b.uses = append(b.uses, use{protocol.Range{Start: point(first), End: point(i)}, s, name, ""})
 				continue
 			}
