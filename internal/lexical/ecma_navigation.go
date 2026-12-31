@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"path/filepath"
 	"strings"
+
+	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
 // ECMAImportHints returns a superset of the literal relative modules recognized
@@ -94,6 +96,11 @@ func (idx *Index) ECMAReexports(path string) []string {
 		return nil
 	}
 	var deps []string
+	for _, spec := range f.stars {
+		if dep := idx.modulePath(f, spec, idx.knownModule); dep != "" {
+			deps = append(deps, dep)
+		}
+	}
 	for _, b := range f.exports {
 		if b.module == "" {
 			continue
@@ -103,4 +110,124 @@ func (idx *Index) ECMAReexports(path string) []string {
 		}
 	}
 	return deps
+}
+
+// A reverse walk reaches a barrel through just one export. Its other wildcard
+// sources can supply the same name, so check them before accepting a caller.
+func (idx *Index) LoadECMAStars(path string, load func(string)) {
+	f := idx.files[path]
+	if f == nil || len(f.stars) == 0 {
+		return
+	}
+	imported := idx.loadModule(load)
+	seen := map[*file]bool{}
+	remaining := ecmaExportLimit
+	var visit func(*file)
+	visit = func(f *file) {
+		if f == nil || seen[f] {
+			return
+		}
+		seen[f] = true
+		for _, spec := range f.stars {
+			if remaining == 0 {
+				return
+			}
+			remaining--
+			visit(imported(f, spec))
+		}
+	}
+	visit(f)
+}
+
+const ecmaExportLimit = 512
+
+type ecmaExport struct {
+	file *file
+	name string
+}
+
+type ecmaLookup struct {
+	imported func(*file, string) *file
+	seen     map[ecmaExport]bool
+	edges    int
+	conflict bool
+}
+
+// A named binding takes precedence over export *. Subgraphs can converge on
+// the same declaration or include cycles. Neither implies a second binding.
+func (q *ecmaLookup) resolve(f *file, t binding) protocol.Location {
+	for t.module != "" {
+		q.edges++
+		if q.edges > ecmaExportLimit || t.module == ambiguous {
+			q.conflict = true
+			return protocol.Location{}
+		}
+		dep := q.imported(f, t.module)
+		if dep == nil {
+			// An unread wildcard source might contain a competing export.
+			q.conflict = q.seen != nil
+			return protocol.Location{}
+		}
+		if t.name == "" || t.name == "*" {
+			return protocol.Location{URI: dep.uri}
+		}
+		// Error recovery can lose CommonJS export replacement and shadowing.
+		if f.lang == "javascript" && f.partial || dep.lang == "javascript" && dep.partial || q.seen != nil && dep.partial {
+			q.conflict = q.seen != nil
+			return protocol.Location{}
+		}
+		name := t.name
+		if name == jsDefaultImport || name == "default" && f.lang == "typescript" {
+			name = "default"
+			if _, ok := dep.exports[name]; !ok && dep.lang == "javascript" {
+				name = commonDefault
+			}
+		}
+		var found bool
+		t, found = dep.exports[name]
+		if !found {
+			return q.wildcard(dep, name)
+		}
+		f = dep
+	}
+	return protocol.Location{URI: f.uri, Range: t.span}
+}
+
+func (q *ecmaLookup) wildcard(f *file, name string) protocol.Location {
+	var match protocol.Location
+	if name == "default" || name == commonDefault || len(f.stars) == 0 {
+		return match
+	}
+	if q.seen == nil {
+		q.seen = make(map[ecmaExport]bool)
+	}
+	key := ecmaExport{f, name}
+	if q.seen[key] {
+		return match
+	}
+	q.seen[key] = true
+	for _, spec := range f.stars {
+		site := q.resolve(f, binding{module: spec, name: name})
+		if q.conflict || site.URI != "" && match.URI != "" && site != match {
+			q.conflict = true
+			return protocol.Location{}
+		}
+		if site.URI != "" {
+			match = site
+		}
+	}
+	return match
+}
+
+// ConflictingECMAImport distinguishes an unsafe wildcard lookup from a name
+// the lexical index does not model and the compiler may still resolve.
+func (idx *Index) ConflictingECMAImport(uri string, at protocol.Position) bool {
+	f := idx.files[protocol.FilePath(uri)]
+	r, ok := f.refAt(at)
+	if !ok || r.target.module == "" {
+		return false
+	}
+	q := ecmaLookup{imported: idx.imported}
+	q.resolve(f, r.target)
+	return q.conflict
 }

@@ -76,6 +76,7 @@ func (idx *Index) install(uri string, f *file) {
 	f.bytes = footprint.Size[file]() + footprint.Size[string]() + footprint.Size[*file]() + uint64(len(path)+len(uri))
 	f.bytes += footprint.Strings(f.spaces) + footprint.Strings(f.imports) + footprint.Entries(f.exports)
 	f.bytes += footprint.Strings(f.includeDirs)
+	f.bytes += footprint.Strings(f.stars)
 	if f.c != nil {
 		f.bytes += f.c.size()
 	}
@@ -200,6 +201,7 @@ type file struct {
 	bytes          uint64
 	uri, dir, lang string
 	spaces         []string
+	stars          []string // ECMAScript export * specifiers, in source order
 	exports        map[string]binding
 	refs           []ref
 	imports        []string

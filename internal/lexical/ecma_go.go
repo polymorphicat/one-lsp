@@ -92,7 +92,14 @@ func (e *ecmaBuilder) ExportValue(id tsbridge.Token, kind int, name string) {
 	e.outline = append(e.outline, symbol{strings.Clone(id.Text), kind, target.span})
 }
 
-func (e *ecmaBuilder) ClearExports() { clear(e.exports) }
+func (e *ecmaBuilder) ClearExports() {
+	clear(e.exports)
+	e.stars = nil
+}
+
+func (e *ecmaBuilder) ExportAll(spec string) {
+	e.stars = append(e.stars, strings.Clone(spec))
+}
 
 // Distinguish module.exports = value from exports.default = value.
 func ecmaExportName(name string) string {

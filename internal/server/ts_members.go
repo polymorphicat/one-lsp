@@ -44,6 +44,10 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 			if _, overloaded := v.syntax.TSFunction(defs[0]); !overloaded {
 				return empty, false
 			}
+		} else if v.syntax.ConflictingECMAImport(uri, at) {
+			// The compiler can recover a conflicting export * by picking
+			// the first declaration. Its source order does not resolve it.
+			return empty, false
 		}
 	}
 	text := string(v.read(path))

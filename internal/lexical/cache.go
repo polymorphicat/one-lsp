@@ -52,6 +52,9 @@ func (idx *Index) Save(uri string, cache *indexcache.Cache, key indexcache.Key) 
 			f.nativeDirectives.save(e)
 		}
 		e.Strings(f.imports)
+		if f.lang == "typescript" || f.lang == "javascript" {
+			e.Strings(f.stars)
+		}
 		if f.lang == "cmake" {
 			e.Strings(f.includeDirs)
 		}
@@ -107,6 +110,9 @@ func (idx *Index) Restore(uri string, cache *indexcache.Cache, key indexcache.Ke
 			f.nativeDirectives = restoreNativeDirectives(d)
 		}
 		f.imports = d.Strings()
+		if Family(protocol.FilePath(uri)) == "ecma" {
+			f.stars = d.Strings()
+		}
 		if Language(protocol.FilePath(uri)) == "cmake" {
 			f.includeDirs = d.Strings()
 		}

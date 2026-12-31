@@ -87,9 +87,16 @@ func (b *builder) walk(n *ts.Node, s *scope, export string) {
 		return
 	case "export_statement":
 		export = "named"
+		typeOnly := false
 		for i := uint(0); i < n.ChildCount(); i++ {
 			c := n.Child(i)
 			switch c.Kind() {
+			case "type":
+				typeOnly = true
+			case "*":
+				if s == b.top && !typeOnly && module != "" {
+					b.stars = append(b.stars, module)
+				}
 			case "default":
 				export = "default"
 			case "export_clause":

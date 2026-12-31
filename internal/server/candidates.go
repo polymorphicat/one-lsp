@@ -117,6 +117,7 @@ func (q *loadQuery) ecmaReferences(path string, at protocol.Position) {
 			}
 			q.load(caller)
 			if slices.Contains(q.syntax.ECMAReexports(caller), from) {
+				q.syntax.LoadECMAStars(caller, q.load)
 				next = append(next, caller)
 			}
 		}

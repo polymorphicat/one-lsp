@@ -28,6 +28,7 @@ type Bindings interface {
 	ImportedMember(id Token, spec string)
 	Import(id, original Token, spec, name string, up int)
 	Export(id, original Token, spec, name string)
+	ExportAll(spec string)
 }
 
 type walker struct {
@@ -93,7 +94,7 @@ func (w *walker) declare(n *ast.Node, kind int) {
 // var declarations, including require aliases, belong to the enclosing
 // function. let/const, catch variables and parameters keep their own scope.
 func (w *walker) hoist(n *ast.Node) int {
-	if w.js && ast.IsVariableDeclaration(ast.GetRootDeclaration(n)) && !ast.IsBlockOrCatchScoped(n) {
+	if ast.IsVariableDeclaration(ast.GetRootDeclaration(n)) && !ast.IsBlockOrCatchScoped(n) {
 		return w.depth - w.functionDepth
 	}
 	return 0
@@ -106,11 +107,13 @@ func (w *walker) visit(n *ast.Node) bool {
 		w.imports(n.AsImportDeclaration())
 		return false
 	case ast.KindExportDeclaration:
-		w.exports(n.AsExportDeclaration())
+		if w.depth == 0 {
+			w.exports(n.AsExportDeclaration())
+		}
 		return false
 	case ast.KindExportAssignment:
 		x := n.AsExportAssignment()
-		if !x.IsExportEquals && x.Expression.Kind == ast.KindIdentifier {
+		if w.depth == 0 && !x.IsExportEquals && x.Expression.Kind == ast.KindIdentifier {
 			w.Export(Token{Text: "default"}, Token{}, "", w.token(x.Expression).Text)
 		}
 	case ast.KindFunctionDeclaration:
@@ -123,7 +126,7 @@ func (w *walker) visit(n *ast.Node) bool {
 	case ast.KindClassDeclaration:
 		w.declare(n, 5)
 	case ast.KindClassExpression:
-		nested = w.js
+		nested = true
 	case ast.KindVariableDeclaration:
 		if w.js && w.require(n) {
 			return false
@@ -146,7 +149,7 @@ func (w *walker) visit(n *ast.Node) bool {
 		q := n.AsQualifiedName()
 		return w.member(q.Left, q.Right)
 	case ast.KindIdentifier:
-		if w.js && ast.IsJsxTagName(n) && scanner.IsIntrinsicJsxName(n.Text()) {
+		if ast.IsJsxTagName(n) && scanner.IsIntrinsicJsxName(n.Text()) {
 			return false
 		}
 		switch n.Parent.Kind {
@@ -171,7 +174,7 @@ func (w *walker) visit(n *ast.Node) bool {
 		if ast.IsFunctionLike(n) {
 			w.functionDepth = w.depth
 		}
-		if w.js && (ast.IsClassExpression(n) || ast.IsFunctionExpression(n)) {
+		if ast.IsClassExpression(n) || ast.IsFunctionExpression(n) {
 			w.declare(n, 13)
 		}
 	}
@@ -246,6 +249,9 @@ func (w *walker) imports(d *ast.ImportDeclaration) {
 
 func (w *walker) exports(d *ast.ExportDeclaration) {
 	mod := w.module(d.ModuleSpecifier)
+	if d.ExportClause == nil && mod != "" && !d.IsTypeOnly {
+		w.ExportAll(mod)
+	}
 	if d.ExportClause == nil || d.ExportClause.Kind != ast.KindNamedExports {
 		return
 	}
