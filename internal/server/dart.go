@@ -20,9 +20,8 @@ func (q *loadQuery) dartReferences(path string, at protocol.Position) bool {
 	if name == "" {
 		return false
 	}
-	q.loadFiles(q.scanCandidates(q.syntax.RelatedFiles(path), func(_ string, data []byte) bool {
-		return bytes.Contains(data, []byte(name))
-	}))
+	// Keep substrings for interpolation (e.g. "$value") and dollar-prefixed identifiers.
+	q.callerCandidates(symbolScan{scope: target, word: name}, q.syntax.RelatedFiles(path), bytes.Contains)
 	q.syntax.DartCallers(q.ctx, path, name, q.load)
 	return true
 }

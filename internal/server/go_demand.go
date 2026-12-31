@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -103,27 +102,9 @@ func (q *loadQuery) goReferences(path string, at protocol.Position) bool {
 }
 
 func (q *loadQuery) goCandidates(name string) {
-	key := symbolScan{scope: "go", word: name}
-	if q.symbolScans[key] {
-		return
-	}
-	word := []byte(name)
-	folded := bytes.ToLower(word)
-	var scratch []byte
-	candidates := q.scanCandidates(func(path string) bool {
-		return language(path) == "go" && q.symbolHints[path].mayContain(folded)
-	}, func(path string, data []byte) bool {
-		if containsIdentifier(data, word) {
-			return true
-		}
-		if q.needSymbolHint(path) {
-			scratch = foldedSource(scratch[:0], data)
-			q.saveSymbolHint(path, scratch)
-		}
-		return false
-	})
-	q.loadFiles(candidates)
-	q.rememberSymbolScan(key)
+	q.callerCandidates(symbolScan{scope: "go", word: name}, func(p string) bool {
+		return language(p) == "go"
+	}, containsIdentifier)
 }
 
 // Roots may share thousands of dependencies. Check each directory once and

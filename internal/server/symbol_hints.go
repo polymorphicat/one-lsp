@@ -61,7 +61,7 @@ func (q *loadQuery) workspaceSymbols(query string) {
 		return
 	}
 	word := []byte(key.word)
-	if len(word) < 4 || len(word) > 128 || q.peek == nil || len(q.files)-q.loaded < 32 || !plainSymbol(word) {
+	if len(word) == 0 || len(word) > 128 || q.peek == nil || len(q.files)-q.loaded < 32 || !plainSymbol(word) {
 		q.all()
 		return
 	}
@@ -69,7 +69,15 @@ func (q *loadQuery) workspaceSymbols(query string) {
 	var scratch []byte
 	candidates := q.scanCandidates(func(path string) bool {
 		switch sourceLanguage(path) {
-		case "go", "typescript", "javascript", "python":
+		case "dart":
+			// The constructor key Class.new[.suffix] contains an implicit
+			// "new" even if its source only spells Class() or Class.suffix().
+			if strings.Contains("new", key.word) {
+				eager = append(eager, path)
+				return false
+			}
+			fallthrough
+		case "go", "typescript", "javascript", "python", "zig", "lua", "rust":
 			return q.symbolHints[path].mayContain(word)
 		default:
 			eager = append(eager, path)
@@ -141,4 +149,56 @@ func plainSymbol(query []byte) bool {
 		}
 	}
 	return true
+}
+
+// A negative scan only rules out pending sources in the same scope.
+// Recheck aliases, imports and receivers against the live index, including
+// unsaved documents. The match function must admit every possible use.
+func (q *loadQuery) callerCandidates(key symbolScan, related func(string) bool, match func([]byte, []byte) bool) {
+	if q.symbolScans[key] {
+		return
+	}
+	needle := []byte(key.word)
+	folded := bytes.ToLower(needle)
+	var scratch []byte
+	mayMatch := func(p string) bool {
+		return related(p) && q.symbolHints[p].mayContain(folded)
+	}
+	q.loadFiles(q.scanCandidates(mayMatch, func(path string, data []byte) bool {
+		if match(data, needle) {
+			return true
+		}
+		if q.needSymbolHint(path) {
+			scratch = foldedSource(scratch[:0], data)
+			q.saveSymbolHint(path, scratch)
+		}
+		return false
+	}))
+	q.rememberSymbolScan(key)
+}
+
+// Adjacent ASCII identifier characters rule out a distinct Go or Python name.
+// Leave Unicode and malformed boundaries to the parser. Do not discard
+// occurrences in quotes, comments or f-string expressions here.
+func containsIdentifier(src, word []byte) bool {
+	if len(word) == 0 {
+		return true
+	}
+	for start := 0; start < len(src); {
+		i := bytes.Index(src[start:], word)
+		if i < 0 {
+			return false
+		}
+		i += start
+		end := i + len(word)
+		if (i == 0 || !identifierByte(src[i-1])) && (end == len(src) || !identifierByte(src[end])) {
+			return true
+		}
+		start = end
+	}
+	return false
+}
+
+func identifierByte(b byte) bool {
+	return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' || b >= '0' && b <= '9' || b == '_'
 }
