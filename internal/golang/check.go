@@ -237,8 +237,8 @@ func (idx *Index) parsePackage(c *checked, v variant, override string, data []by
 	}
 	return files
 }
-func (idx *Index) config(root string, c *checked) types.Config {
-	cfg := types.Config{Importer: importer{idx, root, c}, FakeImportC: true, IgnoreFuncBodies: len(idx.dirs[c.dir]) == 0, Error: func(error) {}}
+func (idx *Index) config(root, from string, c *checked) types.Config {
+	cfg := types.Config{Importer: importer{idx, root, from, c}, FakeImportC: true, IgnoreFuncBodies: len(idx.dirs[c.dir]) == 0, Error: func(error) {}}
 	if m := idx.mods[idx.module(c.dir)]; m != nil && m.Go != nil {
 		cfg.GoVersion = "go" + m.Go.Version
 	}
@@ -272,9 +272,6 @@ func (u *unit) bindImports(file *ast.File, info *types.Info, locations map[*type
 
 func (idx *Index) load(dir, path, root string, v variant) *checked {
 	key := checkKey(dir, v)
-	if v == externalTest {
-		path += "_test"
-	}
 	if c := idx.packages[key]; c != nil {
 		return c
 	}
@@ -299,7 +296,10 @@ func (idx *Index) load(dir, path, root string, v variant) *checked {
 	} else if local {
 		root = idx.module(dir)
 	}
-	cfg := idx.config(root, c)
+	cfg := idx.config(root, path, c)
+	if v == externalTest {
+		path += "_test"
+	}
 	info := types.Info{Defs: map[*ast.Ident]types.Object{}}
 	if local {
 		info.Uses = map[*ast.Ident]types.Object{}

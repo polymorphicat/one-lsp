@@ -291,7 +291,29 @@ func (idx *Index) resolveWith(root, path string, known func(string) bool) string
 type importer struct {
 	idx  *Index
 	root string
+	from string
 	unit *checked
+}
+
+// The innermost internal directory restricts the import. Modules use
+// package paths even across go.work members and replacements. Toolchain
+// packages instead require the importer to live in the same source tree.
+func (i importer) allowsInternal(path, dir string) bool {
+	if !strings.Contains(path, "internal") {
+		return true
+	}
+	n := strings.LastIndex("/"+path+"/", "/internal/")
+	if n < 0 {
+		return true
+	}
+	parent := strings.TrimSuffix(path[:n], "/")
+	if goroot := i.idx.build.GOROOT; goroot != "" {
+		src := filepath.Join(goroot, "src")
+		if dir == filepath.Join(src, path) {
+			return under(filepath.Join(src, parent), i.unit.dir)
+		}
+	}
+	return parent == "" || hasPrefix(i.from, parent)
 }
 
 func (i importer) Import(path string) (*types.Package, error) {
@@ -306,10 +328,16 @@ func (i importer) Import(path string) (*types.Package, error) {
 	})
 	if dir != "" && (!i.idx.isolated || len(i.idx.dirs[dir]) > 0) {
 		i.unit.deps[dir] = true
+		if !i.allowsInternal(path, dir) {
+			return nil, fmt.Errorf("use of internal package %s not allowed", path)
+		}
 		if len(i.idx.dirs[dir]) == 0 && i.idx.module(dir) == "" {
 			i.idx.external[dir] = imported{path, i.root}
 		}
 		if c := i.idx.load(dir, path, i.root, production); c != nil && c.pkg != nil {
+			if c.pkg.Name() == "main" && dir != i.unit.dir {
+				return nil, fmt.Errorf("import %q is a program, not an importable package", path)
+			}
 			if c.reason != "" || c.errors {
 				i.unit.incomplete("dependencyErrors")
 			}

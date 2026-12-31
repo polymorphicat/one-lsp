@@ -75,8 +75,9 @@ func (idx *Index) CompleteWithImports(uri, text string, p protocol.Position, loa
 	}
 	pos := u.file.Pos(start)
 	info := types.Info{Types: map[ast.Expr]types.TypeAndValue{}, Uses: map[*ast.Ident]types.Object{}, Scopes: map[ast.Node]*types.Scope{}}
-	cfg := idx.config(idx.module(dir), c)
-	pkg, _ := cfg.Check(idx.pkgPath(dir), idx.fset, files, &info)
+	from := idx.pkgPath(dir)
+	cfg := idx.config(idx.module(dir), from, c)
+	pkg, _ := cfg.Check(from, idx.fset, files, &info)
 	if pkg == nil {
 		return items
 	}
