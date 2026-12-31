@@ -128,9 +128,6 @@ func (b *builder) scan(root *ts.Node) {
 		b.py = newPythonFile()
 		b.python(root, b.top)
 	case "c", "cpp":
-		if b.lang == "c" {
-			b.c = &cFile{heads: map[string]cHead{}}
-		}
 		b.native(root, b.top, "")
 		if b.c != nil && len(b.c.untyped) > 1 {
 			slices.Sort(b.c.untyped)
@@ -170,9 +167,12 @@ func (b *builder) define(n *ts.Node, s *scope, kind int, export string) {
 	if n == nil || n.IsMissing() {
 		return
 	}
+	b.defineKey(n, s, kind, b.text(n), export)
+}
+func (b *builder) defineKey(n *ts.Node, s *scope, kind int, key, export string) {
 	name := b.text(n)
 	target := binding{span: b.span(n)}
-	b.declareBinding(s, name, target.span, target)
+	b.declareBinding(s, key, target.span, target)
 	b.reference(n, target)
 	if s == b.top {
 		b.outline = append(b.outline, symbol{name, kind, target.span})
@@ -192,6 +192,9 @@ func (b *builder) define(n *ts.Node, s *scope, kind int, export string) {
 func (b *builder) module(n *ts.Node, spec string) {
 	if spec == "" {
 		return
+	}
+	if b.c != nil {
+		b.c.includeLines = append(b.c.includeLines, uint32(n.StartPosition().Row))
 	}
 	b.file.imports = append(b.file.imports, spec)
 	b.reference(n, binding{module: spec})

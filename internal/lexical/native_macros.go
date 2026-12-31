@@ -164,10 +164,23 @@ func (idx nativeLookup) includes(f *file) []*file {
 }
 
 func (idx nativeLookup) headers(start *file) []*file {
+	return idx.headersThrough(start, len(start.imports))
+}
+func (idx nativeLookup) headersThrough(start *file, count int) []*file {
 	seen := map[*file]bool{start: true}
 	files := []*file{start}
 	for i := 0; i < len(files); i++ {
-		for _, h := range idx.includes(files[i]) {
+		var deps []*file
+		if i == 0 && count < len(start.imports) {
+			for _, spec := range start.imports[:count] {
+				if dep := idx.imported(start, spec); dep != nil {
+					deps = append(deps, dep)
+				}
+			}
+		} else {
+			deps = idx.includes(files[i])
+		}
+		for _, h := range deps {
 			if !seen[h] {
 				files = append(files, h)
 				seen[h] = true
@@ -209,7 +222,7 @@ func (idx nativeLookup) namespaceAt(f *file, line uint32) string {
 	return strings.Join(stack, "")
 }
 
-func (idx nativeLookup) nativeDefinitions(f *file, t binding) []protocol.Location {
+func (idx nativeLookup) nativeDefinitions(f *file, t binding, visible int) []protocol.Location {
 	if t.module == conditionalMacro {
 		return macroAlternatives(f, t.name)
 	}
@@ -217,10 +230,10 @@ func (idx nativeLookup) nativeDefinitions(f *file, t binding) []protocol.Locatio
 		return nil
 	}
 	var out []protocol.Location
-	for _, h := range idx.headers(f)[1:] {
+	for _, h := range idx.headersThrough(f, visible)[1:] {
 		name := t.name
 		for {
-			if found, ok := h.exports[name]; ok {
+			if found, ok := nativeExport(f, h, name); ok {
 				if name == t.name || idx.namespaceAt(h, found.span.Start.Line)+name == t.name {
 					if len(out) > 0 {
 						return nil
@@ -268,7 +281,11 @@ func nativeSpellings(dst *file, span protocol.Range) []string {
 // An unresolved condition may link one use to multiple possible declarations.
 // Reverse lookup keeps the use reachable from each arm without picking a winner.
 func (idx nativeLookup) nativeReferences(f *file, defs []protocol.Location, names []string) func(ref) bool {
-	cached := map[binding]bool{}
+	type key struct {
+		target  binding
+		visible int
+	}
+	cached := map[key]bool{}
 	return func(r ref) bool {
 		t := r.target
 		if t.module == "" {
@@ -282,16 +299,17 @@ func (idx nativeLookup) nativeReferences(f *file, defs []protocol.Location, name
 			if !nativeNameMatches(t.name, name) {
 				continue
 			}
-			if found, ok := cached[t]; ok {
+			id := key{t, f.visibleImports(r.span.Start)}
+			if found, ok := cached[id]; ok {
 				return found
 			}
-			for _, candidate := range idx.nativeDefinitions(f, t) {
+			for _, candidate := range idx.nativeDefinitions(f, t, id.visible) {
 				if slices.Contains(defs, candidate) {
-					cached[t] = true
+					cached[id] = true
 					return true
 				}
 			}
-			cached[t] = false
+			cached[id] = false
 			return false
 		}
 		return false

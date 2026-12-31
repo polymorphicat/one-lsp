@@ -256,16 +256,25 @@ func (idx *Index) scanTreeAt(path string, src []byte, cursor *protocol.Position)
 	if err := p.SetLanguage(lang); err != nil {
 		return nil, err
 	}
-	tree := p.Parse(src, nil)
+	var tree *ts.Tree
+	active := src
+	if Language(path) == "c" {
+		tree, active = parseActiveC(p, src)
+	} else {
+		tree = p.Parse(src, nil)
+	}
 	if tree == nil {
 		return nil, fmt.Errorf("could not parse %s", path)
 	}
 	if filepath.Ext(path) == ".h" {
-		tree = parseHeader(p, tree, src)
+		tree = parseHeader(p, tree, active)
 	}
 	defer tree.Close()
 	f := &file{lang: Language(path), partial: tree.RootNode().HasError(), exports: map[string]binding{}}
-	b := builder{pyCursor: cursor, file: f, top: &scope{}, src: src, guard: idx.guard}
+	b := builder{pyCursor: cursor, file: f, top: &scope{}, src: active, guard: idx.guard}
+	if f.lang == "c" {
+		b.c = &cFile{heads: map[string]cHead{}}
+	}
 	if f.lang == "lua" && cursor != nil {
 		b.luaQuery = &luaCompletion{at: *cursor}
 	}
@@ -314,6 +323,9 @@ func (idx *Index) finish(uri string, b *builder) {
 			}
 		}
 	}
+	if f.c != nil { // C uses were bound in declaration order.
+		b.uses = nil
+	}
 	for _, u := range b.uses {
 		target, ok := b.bind(u)
 		if !ok {
@@ -342,7 +354,18 @@ func (b *builder) span(n *ts.Node) protocol.Range {
 }
 func (b *builder) use(n *ts.Node, s *scope, name, member string) {
 	if n != nil && !n.IsMissing() {
-		b.uses = append(b.uses, use{b.span(n), s, name, member})
+		b.recordUse(use{b.span(n), s, name, member})
+	}
+}
+
+// Keep the scopes for completion. C binds as we walk: a later declaration
+// cannot shadow a use earlier in the block, even within the same statement.
+func (b *builder) recordUse(u use) {
+	b.uses = append(b.uses, u)
+	if b.c != nil {
+		if target, ok := b.bind(u); ok {
+			b.refs = append(b.refs, ref{u.span, target})
+		}
 	}
 }
 func (idx *Index) FileCount() int {
@@ -436,7 +459,7 @@ func (idx *Index) Definition(uri string, at protocol.Position) []protocol.Locati
 	if r, ok := f.refAt(at); ok {
 		if (f.lang == "cpp" || f.lang == "c") && (r.target.module == included || r.target.module == conditionalMacro) {
 			lookup := nativeLookup{Index: idx}
-			if hits := lookup.nativeDefinitions(f, r.target); len(hits) > 0 {
+			if hits := lookup.nativeDefinitions(f, r.target, f.visibleImports(r.span.Start)); len(hits) > 0 {
 				return hits
 			}
 			return []protocol.Location{}

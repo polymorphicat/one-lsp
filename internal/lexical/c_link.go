@@ -13,8 +13,9 @@ import (
 // Store source-local facts only. Whether a prototype belongs to a
 // definition depends on this session's include graph, including overlays.
 type cFile struct {
-	heads   map[string]cHead
-	untyped []string
+	includeLines []uint32
+	heads        map[string]cHead
+	untyped      []string
 }
 
 type cHead struct {
@@ -23,7 +24,7 @@ type cHead struct {
 }
 
 func (c *cFile) size() uint64 {
-	n := footprint.Size[cFile]() + footprint.Entries(c.heads) + footprint.Strings(c.untyped)
+	n := footprint.Size[cFile]() + footprint.Slice(c.includeLines) + footprint.Entries(c.heads) + footprint.Strings(c.untyped)
 	for name, head := range c.heads {
 		n += uint64(len(name) + len(head.types))
 	}
@@ -32,6 +33,10 @@ func (c *cFile) size() uint64 {
 
 func (c *cFile) save(e *indexcache.Encoder) {
 	e.Strings(c.untyped)
+	e.Count(len(c.includeLines))
+	for _, line := range c.includeLines {
+		e.Int(int(line))
+	}
 	e.Count(len(c.heads))
 	for name, head := range c.heads {
 		e.Text(name)
@@ -42,6 +47,9 @@ func (c *cFile) save(e *indexcache.Encoder) {
 
 func restoreC(d *indexcache.Decoder) *cFile {
 	c := &cFile{untyped: d.Strings(), heads: map[string]cHead{}}
+	for range d.Count(1) {
+		c.includeLines = append(c.includeLines, uint32(d.Int()))
+	}
 	for range d.Count(3) {
 		c.heads[d.Text()] = cHead{types: d.Text(), body: d.Bool()}
 	}

@@ -215,7 +215,7 @@ func ecmaPath(name, lang string, known func(string) bool) string {
 
 func (idx *Index) imported(f *file, spec string) *file {
 	switch f.lang {
-	case "typescript", "javascript", "rust", "python", "shellscript", "dart", "lua", "zig":
+	case "typescript", "javascript", "rust", "python", "shellscript", "dart", "lua", "zig", "c", "cpp":
 		return idx.files[idx.modulePath(f, spec, idx.knownModule)]
 	}
 	return idx.files[idx.modulePath(f, spec, func(path string) bool { return idx.files[path] != nil })]
