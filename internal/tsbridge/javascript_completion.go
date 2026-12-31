@@ -19,8 +19,14 @@ type completionHost struct {
 	files map[string]*ast.SourceFile
 }
 
+const completionSources = 24
+
 func javascriptCompletionHost(ctx context.Context, name string, opts compiler.ProgramOptions) completionHost {
-	const maxSources = 24
+	return javascriptNearbyHost(ctx, name, opts, completionSources)
+}
+
+func javascriptNearbyHost(ctx context.Context, name string, opts compiler.ProgramOptions, directLimit int) completionHost {
+	maxSources := completionSources
 	h := completionHost{opts.Host, map[string]*ast.SourceFile{name: nil}}
 	options := opts.Config.CompilerOptions()
 	resolver := module.NewResolver(opts.Host, options, "", "", nil)
@@ -35,6 +41,11 @@ func javascriptCompletionHost(ctx context.Context, name string, opts compiler.Pr
 			continue
 		}
 		h.files[path] = file
+		// Hover and signature queries can reserve more slots for a wide
+		// entry file. A busy transitive dependency cannot raise the limit.
+		if i == 0 {
+			maxSources = max(maxSources, min(directLimit, len(file.Imports())+1))
+		}
 		for _, spec := range file.Imports() {
 			if ctx.Err() != nil {
 				return h

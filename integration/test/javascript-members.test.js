@@ -276,5 +276,10 @@ test('JavaScript retains nearby quick info when a side import exceeds the file b
   assert.equal(await sig(), null);
   await l.close('helper.js');
   assert.match((await sig())?.signatures?.[0].label ?? '', /count: number/);
+  // Both the direct imports and the full graph exceed the completion budget.
+  const wide = Array.from({length:36},(_,i)=>'require("./other'+i+'");').join('');
+  await l.change('main.js', 2, wide+source);
+  assert.match((await hover())?.contents ?? '', /count: number/);
+  assert.match((await sig())?.signatures?.[0].label ?? '', /count: number/);
   await l.stop();
 });
