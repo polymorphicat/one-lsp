@@ -13,14 +13,11 @@ import (
 // stable for the original UTF-16 position map. There is no external CPP.
 func (idx *Index) parseTree(p *ts.Parser, src []byte, lang, path string) (*ts.Tree, []byte) {
 	tree := p.Parse(src, nil)
-	if lang != "c" && lang != "cpp" || tree == nil || !bytes.Contains(src, []byte("#")) {
+	usesConditions := lang == "c" || lang == "cpp"
+	if tree == nil || !usesConditions || !bytes.Contains(src, []byte("#")) {
 		return tree, src
 	}
 	flags := idx.flagsFor(path)
-	usesConditions := lang == "c" || lang == "cpp" && flags != nil && len(flags.macros) > 0
-	if !usesConditions {
-		return tree, src
-	}
 	pp := nativeConditions{src: src, flags: flags}
 	root := tree.RootNode()
 	// The C grammar may recover an unbalanced conditional across two

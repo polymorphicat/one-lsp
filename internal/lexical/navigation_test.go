@@ -150,16 +150,29 @@ func TestRootsAndReplacingNamespace(t *testing.T) {
 }
 
 func TestNativeMacroNamespacesAndAlternatives(t *testing.T) {
-	idx := New("/project")
-	put := func(name, src string) string {
-		uri := protocol.FileURI(filepath.Join("/project", name))
-		if err := idx.Update(uri, []byte(src)); err != nil {
-			t.Fatal(err)
-		}
-		return uri
-	}
-	put("macros.hpp", "#define BEGIN_LIB namespace pkg { inline namespace v2 {\n#define END_LIB } }\n")
-	header := put("lib.hpp", `#include "macros.hpp"
+	for _, tc := range []struct {
+		name  string
+		flags []string
+		line  uint32
+	}{
+		{"unknown", nil, 0},
+		{"defined", []string{"-DENABLED=1"}, 6},
+		{"undefined", []string{"-UENABLED"}, 8},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			idx := New("/project")
+			if err := idx.SetFallbackFlags(tc.flags); err != nil {
+				t.Fatal(err)
+			}
+			put := func(name, src string) string {
+				uri := protocol.FileURI(filepath.Join("/project", name))
+				if err := idx.Update(uri, []byte(src)); err != nil {
+					t.Fatal(err)
+				}
+				return uri
+			}
+			put("macros.hpp", "#define BEGIN_LIB namespace pkg { inline namespace v2 {\n#define END_LIB } }\n")
+			header := put("lib.hpp", `#include "macros.hpp"
 BEGIN_LIB
 namespace detail { template <class T> T get() { return T(); } }
 END_LIB
@@ -170,36 +183,46 @@ namespace detail { template <class T> T outside() { return T(); } }
 #define APPLY(X) two(X)
 #endif
 `)
-	main := put("entry.cpp", `#include "lib.hpp"
+			main := put("entry.cpp", `#include "lib.hpp"
 int use(){return pkg::detail::get<int>();}
 int bad(){return pkg::detail::outside<int>();}
 int branch(){return APPLY(4);}
+int unwrapped(){return detail::get<int>();}
 `)
-	defs := func(line, ch uint32) []protocol.Location {
-		return idx.Definition(main, protocol.Position{Line: line, Character: ch})
-	}
-	if refs := idx.References(t.Context(), main, protocol.Position{Line: 0, Character: 11}, false); len(refs) != 1 || refs[0].URI != main || refs[0].Range.Start.Line != 0 {
-		t.Fatal("include references", refs)
-	}
-	if hits := defs(1, 31); len(hits) != 1 || hits[0].URI != header || hits[0].Range.Start.Line != 2 {
-		t.Fatal(hits)
-	}
-	if hits := defs(2, 31); len(hits) != 0 {
-		t.Fatal(hits)
-	}
-	hits := defs(3, 21)
-	if len(hits) != 2 || hits[0].Range.Start.Line != 6 || hits[1].Range.Start.Line != 8 {
-		t.Fatal(hits)
-	}
-	for _, d := range hits {
-		refs := idx.References(t.Context(), d.URI, d.Range.Start, false)
-		if len(refs) != 1 || refs[0].URI != main || refs[0].Range.Start.Line != 3 {
-			t.Fatal(refs)
-		}
-	}
-	put("macros.hpp", "#define BEGIN_LIB namespace other {\n#define END_LIB }\n")
-	if hits := defs(1, 31); len(hits) != 0 {
-		t.Fatal("stale namespace", hits)
+			defs := func(line, ch uint32) []protocol.Location {
+				return idx.Definition(main, protocol.Position{Line: line, Character: ch})
+			}
+			if refs := idx.References(t.Context(), main, protocol.Position{Line: 0, Character: 11}, false); len(refs) != 1 || refs[0].URI != main || refs[0].Range.Start.Line != 0 {
+				t.Fatal("include references", refs)
+			}
+			if hits := defs(1, 31); len(hits) != 1 || hits[0].URI != header || hits[0].Range.Start.Line != 2 {
+				t.Fatal(hits)
+			}
+			if hits := defs(2, 31); len(hits) != 0 {
+				t.Fatal(hits)
+			}
+			if hits := defs(4, 31); len(hits) != 0 {
+				t.Fatal("namespace prefix missing", hits)
+			}
+			hits := defs(3, 21)
+			if tc.line == 0 {
+				if len(hits) != 0 {
+					t.Fatal("unresolved macro alternatives", hits)
+				}
+			} else if len(hits) != 1 || hits[0].URI != header || hits[0].Range.Start.Line != tc.line {
+				t.Fatal(hits)
+			}
+			for _, d := range hits {
+				refs := idx.References(t.Context(), d.URI, d.Range.Start, false)
+				if len(refs) != 1 || refs[0].URI != main || refs[0].Range.Start.Line != 3 {
+					t.Fatal(refs)
+				}
+			}
+			put("macros.hpp", "#define BEGIN_LIB namespace other {\n#define END_LIB }\n")
+			if hits := defs(1, 31); len(hits) != 0 {
+				t.Fatal("stale namespace", hits)
+			}
+		})
 	}
 }
 

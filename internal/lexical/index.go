@@ -95,9 +95,8 @@ func (idx *Index) install(uri string, f *file) {
 		f.bytes += f.zig.size()
 	}
 	f.bytes += footprint.Slice([]protocol.Diagnostic(f.problems))
-	f.bytes += footprint.Slice(f.nativeEvents)
-	for _, e := range f.nativeEvents {
-		f.bytes += uint64(len(e.name) + len(e.value))
+	if f.nativeDirectives != nil {
+		f.bytes += f.nativeDirectives.size()
 	}
 	f.bytes += footprint.Slice(f.refs) + footprint.Slice(f.outline)
 	for range f.namespaceKeys() {
@@ -188,14 +187,14 @@ type symbol struct {
 	span protocol.Range
 }
 type file struct {
-	zig            *zigFile
-	c              *cFile
-	cs             *csFile
-	py             *pyFile
-	php            *phpFile
-	dart           *dartFile
-	includeDirs    []string
-	nativeEvents   []nativeEvent
+	zig         *zigFile
+	c           *cFile
+	cs          *csFile
+	py          *pyFile
+	php         *phpFile
+	dart        *dartFile
+	includeDirs []string
+	*nativeDirectives
 	problems       syntax.Problems
 	partial        bool
 	bytes          uint64
@@ -218,7 +217,6 @@ type builder struct {
 	guard       *renameGuard
 	cmakeTarget string
 	targetDirs  []string
-	branches    map[string]branch
 	calls       []rustCall
 	generators  map[protocol.Range]int
 	*file
@@ -295,16 +293,12 @@ func (idx *Index) scanTreeAt(path string, src []byte, cursor *protocol.Position)
 		i += n
 	}
 	if f.lang == "cpp" || f.lang == "c" {
+		b.nativeDirectives = &nativeDirectives{}
 		if repaired := b.nativeUses(tree.RootNode()); repaired != nil && p.SetLanguage(lang) == nil {
-			if retry := p.Parse(repaired, nil); retry != nil {
+			if retry := retryNativeTree(p, tree, repaired); retry != nil {
 				defer retry.Close()
-				if headerErrors(retry.RootNode()) <= headerErrors(tree.RootNode()) {
-					tree = retry
-					f.partial = tree.RootNode().HasError()
-				} else {
-					b.uses = nil
-					b.refs = nil
-				}
+				tree = retry
+				f.partial = tree.RootNode().HasError()
 			} else {
 				b.uses = nil
 				b.refs = nil
@@ -331,7 +325,7 @@ func (idx *Index) finish(uri string, b *builder) {
 			}
 		}
 	}
-	if f.c != nil || f.lang == "shellscript" { // Bound in declaration order during the walk.
+	if f.nativeDirectives != nil || f.lang == "shellscript" { // Bound in declaration order during the walk.
 		b.uses = nil
 	}
 	for _, u := range b.uses {
@@ -366,7 +360,7 @@ func (b *builder) use(n *ts.Node, s *scope, name, member string) {
 	}
 }
 
-// Keep the scopes for completion. C binds as we walk: a later declaration
+// Keep the scopes for completion. C and C++ bind as we walk: a later declaration
 // cannot shadow a use earlier in the block, even within the same statement.
 func (b *builder) recordUse(u use) {
 	if b.unknownC {
@@ -375,12 +369,14 @@ func (b *builder) recordUse(u use) {
 			name = u.member
 		} else if _, tag, ok := strings.Cut(name, "."); ok {
 			name = tag
+		} else if i := strings.LastIndex(name, "::"); i >= 0 {
+			name = name[i+2:]
 		}
-		b.c.pending = append(b.c.pending, name)
+		b.pending = append(b.pending, name)
 		return
 	}
 	b.uses = append(b.uses, u)
-	if b.c != nil {
+	if b.nativeDirectives != nil {
 		if target, ok := b.bind(u); ok {
 			b.refs = append(b.refs, ref{u.span, target})
 		}
@@ -462,7 +458,11 @@ func (f *file) refAt(at protocol.Position) (ref, bool) {
 }
 
 func (idx *Index) ScopeAt(path string, at protocol.Position) LookupScope {
-	r, ok := idx.files[path].refAt(at)
+	f := idx.files[path]
+	r, ok := f.refAt(at)
+	if ok && f.cppBody(path, r) {
+		return Imports
+	}
 	if !ok || r.target.module == "" {
 		return Local
 	}
@@ -475,14 +475,14 @@ func (idx *Index) ScopeAt(path string, at protocol.Position) LookupScope {
 func (idx *Index) Definition(uri string, at protocol.Position) []protocol.Location {
 	f := idx.files[protocol.FilePath(uri)]
 	if r, ok := f.refAt(at); ok {
-		if (f.lang == "cpp" || f.lang == "c") && (r.target.module == included || r.target.module == conditionalMacro) {
+		if f.nativeDirectives != nil && r.target.module == included {
 			lookup := nativeLookup{Index: idx}
-			if hits := lookup.nativeDefinitions(f, r.target, f.visibleImports(r.span.Start)); len(hits) > 0 {
+			if hits := lookup.nativeDefinitions(f, f.nativeUse(r)); len(hits) > 0 && f.validCPPCall(r.span.Start, idx.files[protocol.FilePath(hits[0].URI)], hits[0].Range.Start) {
 				return hits
 			}
 			return []protocol.Location{}
 		}
-		if loc := idx.resolve(f, r); loc.URI != "" {
+		if loc := idx.resolve(f, r); loc.URI != "" && (loc.URI != f.uri || f.validCPPCall(r.span.Start, f, loc.Range.Start)) {
 			return []protocol.Location{loc}
 		}
 	}

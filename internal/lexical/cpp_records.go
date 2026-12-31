@@ -32,14 +32,18 @@ type cppRecord struct {
 	ns   string
 }
 
-func (q *cppCompletion) namespace(u *cppUnit, n *ts.Node) string {
+func (u *cppUnit) enclosingNamespace(n *ts.Node) string {
+	return u.enclosingScope(n, false)
+}
+
+func (u *cppUnit) enclosingScope(n *ts.Node, classes bool) string {
 	var ns string
 	for p := n.Parent(); p != nil; p = p.Parent() {
-		if p.Kind() == "namespace_definition" {
+		if p.Kind() == "namespace_definition" || classes && (p.Kind() == "class_specifier" || p.Kind() == "struct_specifier") {
 			ns = u.text(p.ChildByFieldName("name")) + "::" + ns
 		}
 	}
-	return q.namespaceAt(u.file, uint32(n.StartPosition().Row)) + ns
+	return ns
 }
 
 // Use spelling only to shortlist files. A match must be a real declaration
@@ -101,11 +105,11 @@ func (q *cppCompletion) record(name string) cppRecord {
 			if id2 := n.ChildByFieldName("name"); id2 == nil || id2.Id() != id.Id() {
 				continue
 			}
-			ns := q.namespace(u, n)
+			ns := q.namespaceAt(u.file, uint32(n.StartPosition().Row)) + u.enclosingScope(n, true)
 			if ns+leaf != name {
 				continue
 			}
-			if found.node != nil {
+			if found.node != nil || unknownNativeCondition(n, u.src, nil) {
 				return cppRecord{}
 			}
 			found = cppRecord{u, n, ns}
@@ -118,6 +122,13 @@ func (q *cppCompletion) members(typ string, visit func(string, string, string, i
 	q.budget--
 	if typ == "" || len(typ) > 512 || q.budget < 0 {
 		return
+	}
+	typ, constant := strings.CutPrefix(typ, "const ")
+	inherit := func(name string) string {
+		if constant {
+			return "const " + name
+		}
+		return name
 	}
 	name, args, _ := strings.Cut(strings.TrimPrefix(typ, "::"), "<")
 	c := q.record(name)
@@ -154,12 +165,22 @@ func (q *cppCompletion) members(typ string, visit func(string, string, string, i
 			if head, a, ok := strings.Cut(target, "<"); ok && c.ns != "" && cppIdentifier.FindString(a)+">" == a {
 				target = head + "<" + c.ns + a
 			}
-			q.members(target, visit)
+			q.members(inherit(target), visit)
 		}
 		return
 	}
-	c.publicBases(func(base string) { q.members(qualify(base), visit) })
-	c.publicFields(func(name, result string, kind int) { visit(name, typ, qualify(result), kind) })
+	// A declaration hides every same-name base member, even if it is
+	// private, deleted or not callable on this receiver.
+	hidden := c.publicFields(constant, func(id, d, decl *ts.Node, kind int) {
+		visit(u.text(id), typ, qualify(cppDeclaredType(u, decl, d)), kind)
+	})
+	c.publicBases(func(base string) {
+		q.members(inherit(qualify(base)), func(name, owner, result string, kind int) {
+			if hidden[name] == 0 {
+				visit(name, owner, result, kind)
+			}
+		})
+	})
 }
 
 func (c cppRecord) publicBases(visit func(string)) {
@@ -185,17 +206,20 @@ func (c cppRecord) publicBases(visit func(string)) {
 	}
 }
 
-func (c cppRecord) publicFields(visit func(string, string, int)) {
+func (c cppRecord) publicFields(constant bool, visit func(*ts.Node, *ts.Node, *ts.Node, int)) map[string]int {
+	hidden := map[string]int{}
 	u, n := c.u, c.node
 	body := n.ChildByFieldName("body")
 	public := n.Kind() != "class_specifier"
 	for i := uint(0); i < body.NamedChildCount(); i++ {
 		decl := body.NamedChild(i)
-		if decl.Kind() == "access_specifier" {
-			public = u.text(decl) == "public"
+		if decl.Kind() == "preproc_if" || decl.Kind() == "preproc_ifdef" {
+			// An unknown conditional may introduce a non-public access label.
+			public = false
 			continue
 		}
-		if !public {
+		if decl.Kind() == "access_specifier" {
+			public = u.text(decl) == "public"
 			continue
 		}
 		if decl.Kind() == "template_declaration" && decl.NamedChildCount() > 0 {
@@ -213,11 +237,40 @@ func (c cppRecord) publicFields(visit func(string, string, int)) {
 			if id == nil || id.EndByte()-id.StartByte() > 256 || id.Kind() == "operator_name" || u.text(id) == u.text(n.ChildByFieldName("name")) {
 				continue
 			}
+			name := u.text(id)
+			hidden[name]++
+			if !public || cppChildKind(decl, "delete_method_clause") {
+				continue
+			}
 			kind := 5
 			if params != nil {
+				if constant && !u.qualifier(params.Parent(), "const") && !cppChildKind(decl, "storage_class_specifier") {
+					continue
+				}
 				kind = 2
 			}
-			visit(u.text(id), cppDeclaredType(u, decl, d), kind)
+			visit(id, d, decl, kind)
 		}
 	}
+	return hidden
+}
+
+// A bare receiver type in a namespace cannot be assumed to name a
+// similarly spelled record in the global scope.
+func (u *cppUnit) receiverType(decl, d *ts.Node) string {
+	typ := cppDeclaredType(u, decl, d)
+	if t := decl.ChildByFieldName("type"); t != nil && (t.Kind() == "type_identifier" || t.Kind() == "template_type") {
+		scope := u.enclosingNamespace(decl)
+		// A name with no local binding in an unnamed namespace is looked
+		// up in its enclosing namespace. Never export the unnamed scope.
+		if scope == "::" || strings.HasSuffix(scope, "::::") {
+			if r, ok := u.refAt(u.pos(int(t.StartByte()))); ok && r.target.module == included {
+				for scope == "::" || strings.HasSuffix(scope, "::::") {
+					scope = strings.TrimSuffix(scope, "::")
+				}
+			}
+		}
+		typ = scope + typ
+	}
+	return typ
 }

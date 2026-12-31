@@ -76,6 +76,20 @@ namespace other { struct Value { int data_other; }; }
 	check("void f(lib::Value v) { v.da|; }", "data")
 	update(header, strings.Replace(api, "int data()", "int database()", 1))
 	check("void f(lib::Value v) { v.da|; }", "database")
+	update(header, `struct Base {int danger(); int broken();};
+    class Lock : public Base {
+        int danger();
+        public:
+        int broken() = delete;
+        int save();
+        int size() const;
+        int state;
+    };`)
+	check("void f(const Lock& l) { l.|; }", "size", "state")
+	check("void f(Lock& l) { l.|; }", "save", "size", "state")
+	check("void f(const Lock* l) { l->|; }", "size", "state")
+	update(header, "#if UNKNOWN\nstruct Maybe {int visible();};\n#endif\n")
+	check("void f(Maybe& l) { l.vi|; }")
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	if items, _ := idx.CPPComplete(ctx, protocol.FileURI(main), protocol.Position{}, read, &cache); len(items) != 0 {

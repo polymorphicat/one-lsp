@@ -20,14 +20,21 @@ type CPPResult struct {
 	Hover     *protocol.Hover
 }
 
-// Method names in field expressions have no ordinary lexical binding.
-// Declarator-only edits would omit the override and its typed callers.
-func cppMemberDeclaration(src []byte, offset int) bool {
-	isMethod := false
+// Navigation can prove a single member but cannot prove the complete
+// set of field uses, overrides or separate out-of-line definitions.
+func cppMemberDeclaration(src []byte, offset int, knownCField bool) bool {
+	member := false
 	syntax.AtNode(src, Grammar("unit.cpp"), offset, func(id *ts.Node) {
-		isMethod = id.Kind() == "field_identifier" && id.Parent() != nil && id.Parent().Kind() == "function_declarator"
+		if id.Kind() == "field_identifier" && !knownCField {
+			member = true
+			return
+		}
+		name := nativeQualifiedName(id)
+		if name.Parent() != nil && name.Parent().Kind() == "function_declarator" {
+			member = id.Kind() == "field_identifier" || name.Id() != id.Id()
+		}
 	})
-	return isMethod
+	return member
 }
 
 func (idx *Index) CPPMember(path string, at protocol.Position) bool {
@@ -48,9 +55,20 @@ func (idx *Index) cppOverload(f *file, at protocol.Position) bool {
 	}
 	switch r.target.module {
 	case included:
-		for _, h := range (nativeLookup{Index: idx}).headers(f) {
-			if h.exports[r.target.name].module == ambiguous {
-				return true
+		use := f.nativeUse(r)
+		headers := (nativeLookup{Index: idx}).headersThrough(f, use.visible)
+		for key := range use.names() {
+			found := false
+			for _, h := range headers[1:] {
+				if t, ok := h.exports[key]; ok {
+					if t.module == ambiguous {
+						return true
+					}
+					found = true
+				}
+			}
+			if found {
+				break
 			}
 		}
 	case "":
@@ -86,8 +104,20 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 	path := protocol.FilePath(uri)
 	out := CPPResult{Locations: []protocol.Location{}}
 	f := idx.files[path]
-	if !cppSource(path) || f == nil || f.partial {
+	if !cppSource(path) || f == nil {
 		return out, false
+	}
+	if ctx != nil && ctx.Err() != nil {
+		return out, true
+	}
+	if method == "textDocument/definition" || method == "textDocument/declaration" {
+		if r, ok := f.refAt(at); ok && f.cppBody(path, r) {
+			if loc := idx.cppPrototype(ctx, f, r.span.Start, read); loc.URI != "" {
+				out.Locations = append(out.Locations, loc)
+				out.Resolved = true
+			}
+			return out, true
+		}
 	}
 	switch method {
 	case "textDocument/definition", "textDocument/references", "textDocument/implementation", "textDocument/hover":
@@ -95,6 +125,27 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 		return out, false
 	}
 	overloaded := idx.cppOverload(f, at)
+	direct := func(methods bool) (CPPResult, bool) {
+		if overloaded {
+			return out, true
+		}
+		if method != "textDocument/definition" || f.lang != "cpp" || !idx.CPPMember(path, at) {
+			return out, false
+		}
+		if loc := idx.cppDirectMember(ctx, f, at, read, methods); loc.URI != "" {
+			out.Resolved = true
+			out.Locations = append(out.Locations, loc)
+		}
+		return out, true
+	}
+	if f.partial {
+		// Recovery can make a trailing annotation macro look like the
+		// declarator itself. Never report that use as its own definition.
+		if r, ok := f.refAt(at); ok && method == "textDocument/definition" && r.target.module == "" && r.span == r.target.span {
+			return out, true
+		}
+		return direct(true)
+	}
 	switch method {
 	case "textDocument/definition":
 		if !overloaded && !idx.CPPMember(path, at) {
@@ -109,7 +160,7 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 	defer v.close()
 	s := v.scope(f)
 	if v.incomplete {
-		return out, overloaded
+		return direct(true)
 	}
 	fn, span, hover := s.at(at)
 	if method == "textDocument/hover" && hover != "" && (fn == nil || overloaded || fn.owner != "" || fn.parameter != "") {
@@ -117,7 +168,7 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 		return out, true
 	}
 	if fn == nil || !overloaded && fn.owner == "" {
-		return out, overloaded
+		return direct(false)
 	}
 	out.Resolved = true
 	switch method {

@@ -45,8 +45,11 @@ func (idx *Index) RenameSites(ctx context.Context, uri string, at protocol.Posit
 	if err := idx.checkDeclaration(target, def.Range, name); err != nil {
 		return "", protocol.Range{}, nil, err
 	}
-	if cppSource(protocol.FilePath(def.URI)) && cppMemberDeclaration([]byte(text), offset) {
-		return "", protocol.Range{}, nil, fmt.Errorf("cannot verify all C++ method overrides")
+	if cppSource(protocol.FilePath(def.URI)) {
+		cField := target.c != nil && slices.ContainsFunc(target.outline, func(s symbol) bool { return s.kind == 8 && s.span == def.Range })
+		if cppMemberDeclaration([]byte(text), offset, cField) {
+			return "", protocol.Range{}, nil, fmt.Errorf("cannot verify all C++ member uses and overrides")
+		}
 	}
 	if NeedsNamespace(protocol.FilePath(def.URI)) && !safeNamespaceTarget(target, def.Range, text, offset) {
 		var safe bool
@@ -111,7 +114,7 @@ func (idx *Index) checkDeclaration(f *file, span protocol.Range, name string) er
 		if f.lang == "rust" && strings.HasSuffix(key, "!") {
 			key = macroKey + name
 		}
-		if t := f.exports[key]; t.module == ambiguous || t.module == conditionalMacro {
+		if t := f.exports[key]; t.module == ambiguous {
 			return fmt.Errorf("ambiguous declaration of %q", name)
 		}
 		if f.lang == "php" || f.lang == "csharp" {
