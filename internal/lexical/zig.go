@@ -21,6 +21,8 @@ const (
 type zigFile struct {
 	decls    map[string]*zigDecl
 	literals literalArguments
+	// Only calls that can construct a type retain argument paths.
+	typeArgs [][]string
 }
 
 type zigDecl struct {
@@ -28,8 +30,15 @@ type zigDecl struct {
 	kind   int
 	public bool
 	// The type or alias expression, or the result type of a function.
-	value  string
-	params []string
+	value string
+	sig   *zigSignature
+}
+
+type zigSignature struct {
+	params  []string
+	types   []string
+	tuple   []string
+	factory bool
 }
 
 type zigScanner struct {
@@ -214,26 +223,27 @@ func (z *zigScanner) local(id *ts.Node, s zigScope, path string) {
 }
 
 func (z *zigScanner) function(n *ts.Node, s zigScope, decl *zigDecl) {
-	if params := zigChild(n, "parameters"); params != nil {
-		for i := uint(0); i < params.NamedChildCount(); i++ {
-			param := params.NamedChild(i)
-			if param.IsExtra() {
-				continue
-			}
-			typ := param.ChildByFieldName("type")
-			z.local(param.ChildByFieldName("name"), s, zigAppend(z.walk(typ, s, ""), zigInstance))
-			decl.params = append(decl.params, z.text(typ))
-		}
-	}
 	typ := n.ChildByFieldName("type")
 	s.resultType = z.text(typ)
-	s.result = z.walk(typ, s, "")
-	decl.value = zigAppend(s.result, zigInstance)
+	decl.sig = &zigSignature{factory: s.resultType == "type"}
+	z.parameters(zigChild(n, "parameters"), s, decl.sig)
+	if fields := zigTupleFields(typ); len(fields) > 0 {
+		for _, field := range fields {
+			decl.sig.tuple = append(decl.sig.tuple, zigAppend(z.typePath(field, s), zigInstance))
+		}
+		s.result = ""
+	} else {
+		s.result = z.typePath(typ, s)
+		decl.value = zigAppend(s.result, zigInstance)
+	}
 	body := n.ChildByFieldName("body")
-	if s.resultType == "type" {
-		// A common generic factory returns a single anonymous container.
-		// Its member names are static even if field types depend on comptime.
+	if decl.sig.factory {
+		// Follow a single direct return, never guess between comptime branches.
 		if value := zigFactory(body); value != nil {
+			if zigContainerKind(value) == 0 {
+				decl.value = z.typePath(value, s)
+				return
+			}
 			s.owner = zigJoin(z.paths[decl.span], zigCall)
 			decl.value = s.owner
 			z.container(value, s)
@@ -261,9 +271,6 @@ func zigFactory(body *ts.Node) *ts.Node {
 			return nil
 		}
 		result = zigAfter(zigChild(ret, "return"))
-		if zigContainerKind(result) == 0 {
-			return nil
-		}
 	}
 	return result
 }
@@ -277,7 +284,7 @@ func (z *zigScanner) initializer(n *ts.Node, s zigScope, key string) string {
 		z.walk(zigInit(n), s, key)
 		return ""
 	}
-	expected := z.walk(typ, s, "")
+	expected := z.typePath(typ, s)
 	value := zigInit(n)
 	if value != nil && key != "" && zigContainerKind(value) != 0 {
 		child := s.child()
@@ -285,10 +292,10 @@ func (z *zigScanner) initializer(n *ts.Node, s zigScope, key string) string {
 		z.container(value, child)
 		return ""
 	}
-	result := z.walk(value, s, expected)
 	if typ == nil {
-		return result
+		return z.typePath(value, s)
 	}
+	z.walk(value, s, expected)
 	z.checkLiteral(z.text(typ), value, "zig.assignment")
 	return zigAppend(expected, zigInstance)
 }
@@ -310,6 +317,9 @@ func (z *zigScanner) builtin(n *ts.Node, s zigScope) string {
 			return ""
 		}
 		spec := z.text(value.NamedChild(0))
+		if spec == "std" {
+			return zigStd
+		}
 		if !strings.HasSuffix(spec, ".zig") || strings.Contains(spec, zigStep) {
 			return ""
 		}
@@ -332,7 +342,8 @@ func (z *zigScanner) children(n *ts.Node, s zigScope, expected string) {
 			condition = n.NamedChild(0)
 		}
 	}
-	var captured string
+	var captures []string
+	loop := n.Kind() == "for_statement" || n.Kind() == "for_expression"
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		child := n.NamedChild(i)
 		if arrow != nil && child.StartByte() >= arrow.EndByte() {
@@ -342,9 +353,14 @@ func (z *zigScanner) children(n *ts.Node, s zigScope, expected string) {
 			// Capture names are limited to the following branch.
 			branch := s.child()
 			for j := uint(0); j < child.NamedChildCount(); j++ {
-				z.local(child.NamedChild(j), branch, captured)
-				captured = ""
+				var path string
+				if int(j) < len(captures) {
+					path = captures[j]
+				}
+				z.local(child.NamedChild(j), branch, path)
 			}
+			captures = nil
+			loop = false
 			for i+1 < n.NamedChildCount() {
 				i++
 				body := n.NamedChild(i)
@@ -358,7 +374,9 @@ func (z *zigScanner) children(n *ts.Node, s zigScope, expected string) {
 		}
 		path := z.walk(child, s, expected)
 		if condition != nil && child.Id() == condition.Id() {
-			captured = path
+			captures = []string{path}
+		} else if loop && !child.IsExtra() {
+			captures = append(captures, zigAppend(path, zigElement))
 		}
 	}
 }
@@ -381,7 +399,11 @@ func (z *zigScanner) walk(n *ts.Node, s zigScope, expected string) string {
 		return z.builtin(n, s)
 	case "variable_declaration":
 		if id := zigVariable(n); id != nil {
-			z.local(id, s, z.initializer(n, s, ""))
+			if zigChild(n, ",") != nil {
+				z.destructure(n, s)
+			} else {
+				z.local(id, s, z.initializer(n, s, ""))
+			}
 		} else {
 			z.children(n, s, "")
 		}
@@ -415,24 +437,19 @@ func (z *zigScanner) walk(n *ts.Node, s zigScope, expected string) string {
 		}
 		return path
 	case "call_expression":
-		fn := n.ChildByFieldName("function")
-		if fn == nil {
-			return ""
-		}
-		path := z.walk(fn, s, expected)
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if arg := n.NamedChild(i); arg.Id() != fn.Id() {
-				z.walk(arg, s, "")
-			}
-		}
-		z.callLiterals(n, fn)
-		return zigAppend(path, zigCall)
+		return z.call(n, s, expected)
+	case "index_expression":
+		base := z.walk(n.ChildByFieldName("object"), s, "")
+		z.walk(n.ChildByFieldName("index"), s, "")
+		return zigAppend(base, zigElement)
 	case "struct_initializer":
 		path := z.walk(n.NamedChild(0), s, "")
 		z.walk(zigChild(n, "initializer_list"), s, path)
 		return zigAppend(path, zigInstance)
-	case "anonymous_struct_initializer", "initializer_list":
+	case "anonymous_struct_initializer":
 		z.children(n, s, expected)
+	case "initializer_list":
+		z.children(n, s, zigAppend(expected, zigInstance))
 	case "assignment_expression":
 		lhs := z.walk(n.ChildByFieldName("left"), s, expected)
 		z.walk(n.ChildByFieldName("right"), s, lhs)
@@ -441,7 +458,7 @@ func (z *zigScanner) walk(n *ts.Node, s zigScope, expected string) string {
 		return z.walk(n.ChildByFieldName("ok"), s, expected)
 	case "parenthesized_expression", "try_expression", "nullable_type", "dereference_expression", "null_coercion_expression":
 		return z.walk(n.NamedChild(0), s, expected)
-	case "pointer_type", "unary_expression":
+	case "slice_type", "array_type", "pointer_type", "unary_expression":
 		if n.NamedChildCount() > 0 {
 			return z.walk(n.NamedChild(n.NamedChildCount()-1), s, expected)
 		}

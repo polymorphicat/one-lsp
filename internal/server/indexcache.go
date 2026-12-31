@@ -73,7 +73,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "shellscript-v3:" // ShellCheck source hints and declaration bindings
 		}
 		if id == "zig" {
-			ns = "zig-v1:" // source-relative container and result paths
+			ns = "zig-v2:" // receiver types, generic arguments and destructuring
 		}
 		if id == "dart" {
 			ns = "dart-v1:"
