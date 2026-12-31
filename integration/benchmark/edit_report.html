@@ -36,9 +36,9 @@
 @media print{#edits .controls,#edits .plotrow{display:none}#edits table{font-size:11px}#edits td,#edits th{padding:5px}#edits .scroll{overflow:visible}}
 </style>
 <section id="edits">
-<div class="kicker">ONE LSP 0.25.0　/　EDITING BENCHMARK　·　LINUX X64</div>
+<div class="kicker">ONE LSP{{CURRENT_VERSION}}　/　EDITING BENCHMARK　·　LINUX X64</div>
 <h1>真实工程中的智能补全与格式化</h1>
-<p>13 个固定修订的开源项目。按语言单独启动服务，用相同的未保存修改向两端发送 LSP 请求。每端 {{ROUNDS}} 轮，每个补全位置和格式化文件重复请求 {{REPEAT}} 次。旧版 0.24.0 另跑一轮作为功能基线。</p>
+<p>13 个固定修订的开源项目。按语言单独启动服务，用相同的未保存修改向两端发送 LSP 请求。每端 {{ROUNDS}} 轮，每个补全位置和格式化文件重复请求 {{REPEAT}} 次。旧版{{BASE_VERSION}} 另跑一轮作为功能基线。</p>
 <div class="stats">
 <div>智能补全<strong>{{ONEC}} / {{COUNTC}}</strong><small>旧版 {{BASELINEC}}　参照 {{NATIVEC}}</small></div>
 <div>格式化改动<strong>{{ONEF}} / {{COUNTF}}</strong><small>旧版 {{BASELINEF}}　参照 {{NATIVEF}}</small></div>

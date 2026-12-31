@@ -138,10 +138,10 @@ def detail(lang, spec, group, s):
     One LSP 本轮加载文件 / 发现文件为 {loaded}。各轮首响应为 {first_ms("one")} ms / {first_ms("native")} ms，可能还未命中。{extra}</p>
     {table(["阶段", "One LSP　中位 / P95", "参照　中位 / P95"], times)}
     <h3>补全与候选排序</h3><p>§ 表示光标。排名优先使用服务的 sortText，缺少时使用 label，未模拟编辑器的二次排序。</p>
-    {table(["上游行号", "未保存的修改", "目标", "0.24", "当前", "参照"], comp)}
+    {table(["上游行号", "未保存的修改", "目标", "旧版", "当前", "参照"], comp)}
     {prefix_summary(group)}
     <h3>格式化与整文件保护</h3>
-    {table(["上游行号", "空白修改", "0.24", "当前", label2], fmt)}
+    {table(["上游行号", "空白修改", "旧版", "当前", label2], fmt)}
     {table(["服务", "整文件收敛", "幂等", "非空白相同", "BOM 改动", "原文件也改动", "全部请求中位 ms"], controls)}
     <p>整文件收敛表示格式化原文和扰动版本得到完全相同的文本。幂等表示再次格式化结果不变。原文件改动也可能来自代码风格差异。</p>
     <details><summary>完整输入与候选断言</summary><pre>{escape(json.dumps(spec, indent=2, ensure_ascii=False))}</pre></details>
@@ -188,6 +188,7 @@ def stress_table(raw, groups, extended=False):
         source = groups[lang]["one"][0]
         if (lang in entries or row["side"] != "one" or not strict_one(row, spec)
                 or row["revision"] != source["revision"] or row["sources"] != source["sources"]
+                or row.get("serverVersion") != source.get("serverVersion")
                 or not samples or samples[-1]["iteration"] < 8 or samples[-1]["iteration"] % 4
                 or [x["iteration"] for x in samples] != [1, *range(4, samples[-1]["iteration"] + 1, 4)]
                 or len({(x["files"], x["index"]) for x in samples}) != 1):
@@ -209,6 +210,16 @@ def stress_table(raw, groups, extended=False):
     <p>独立启动 One LSP，每次更改未保存内容、检查智能补全，随后扰动格式化位置并还原文件。比较首轮与末轮，单位为 MiB。每四轮另采一次样，所有采样中恢复相同内容后的文件数量和索引估算大小都相同。折线纵轴从零到该行最高采样值，悬停可读数。</p>
     {table(["语言", "加载文件", "索引估算", "首末 RSS", "各轮 RSS", "最近一次 GC 后 Go 活跃堆", "期间 GC 次数"], [entries[k] for k in LABELS if k in entries])}
     <p>索引估算不含所有堆、编译器及原生分配。RSS 包含分配器保留页，Go 活跃堆读数随 GC 时机变化。短期稳定不能排除长期泄漏。<a href="data:application/x-ndjson;base64,{raw64}" download="{name}.jsonl">下载各轮记录</a></p></details>"""
+
+
+def release_label(groups, side):
+    # Archived measurements predate serverVersion. Keep their labels neutral.
+    versions = {row.get("serverVersion") for group in groups.values() for row in group[side]}
+    if versions == {None}:
+        return ""
+    if len(versions) != 1 or None in versions:
+        raise ValueError(f"inconsistent One LSP versions for {side}")
+    return " " + escape(versions.pop())
 
 
 def render(raw, rounds, previous=None, stress=None, extended=None):
@@ -246,6 +257,8 @@ def render(raw, rounds, previous=None, stress=None, extended=None):
     raw64 = base64.b64encode(raw.read_bytes()).decode()
     template = (HERE / "edit_report.html").read_text()
     replacements = {
+        "CURRENT_VERSION": release_label(groups, "one"),
+        "BASE_VERSION": release_label(groups, "baseline"),
         "ROUNDS": str(rounds), "DATA": json.dumps(chart, ensure_ascii=False).replace("<", "\\u003c"),
         "REPEAT": str(repeats.pop()), "RAW": raw64,
         "MEMORY": stress_table(stress, groups) + stress_table(extended, groups, extended=True),

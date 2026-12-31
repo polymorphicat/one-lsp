@@ -81,4 +81,6 @@ python3 -B integration/benchmark/edit_report.py "$work/paired.jsonl" "$work/edit
   --stress "$work/memory/project-edits.jsonl" --extended "$work/extended/project-edits.jsonl"
 ```
 
+报告从 LSP 初始化响应读取两版 One LSP 的版本号。同一组受测服务若出现多个版本，或压力测试与对照组的版本不同，报告会停止生成。早期数据没有版本号，重新生成时会留空。
+
 可用 --previous 传入先前的 0.24 功能对照 HTML，生成一份同时保留历史样例、导航数据和内存记录的离线文件。生成器拒绝缺失轮次、重复样本、服务错误及输入摘要不一致的结果。

@@ -95,6 +95,16 @@ class EditProtocolTest(unittest.TestCase):
         row["typing"][0]["steps"][1]["hit"] = False
         self.assertFalse(strict_one(row, spec))
 
+    def test_edit_report_uses_server_versions(self):
+        from edit_report import release_label
+        groups = {"cpp": {"one": [{"serverVersion": "0.28.0"}], "baseline": [{}]}}
+        self.assertEqual(release_label(groups, "one"), " 0.28.0")
+        self.assertEqual(release_label(groups, "baseline"), "")
+        for extra in [{}, {"serverVersion": "0.27.3"}]:
+            groups["groovy"] = {"one": [extra]}
+            with self.assertRaisesRegex(ValueError, "inconsistent"):
+                release_label(groups, "one")
+
     def test_published_editing_matrix(self):
         from edit_report import render
         folder = HERE / "results" / "editing-linux-x64"
@@ -110,3 +120,6 @@ class EditProtocolTest(unittest.TestCase):
         self.assertIn('id="edit-memory"', report)
         self.assertIn('id="navigation-history"', report)
         self.assertNotIn("{{DATA}}", report)
+        self.assertNotIn("{{CURRENT_VERSION}}", report)
+        self.assertNotIn("{{BASE_VERSION}}", report)
+        self.assertNotIn("ONE LSP 0.25.0", report)

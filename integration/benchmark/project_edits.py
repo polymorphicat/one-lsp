@@ -400,6 +400,9 @@ def run(args, lang, spec, trial, side, stream):
         try:
             info = initialize(c, lang, "native" if native else "one", "onDemand", editing=True)
             row["initMs"] = elapsed(c.start)
+            # Store only the release number, never the process ID or local paths.
+            if not native:
+                row["serverVersion"] = info["serverInfo"]["version"]
             caps = info["capabilities"]
             w = Workspace(c, lang)
             for path in spec.get("open", []) if not auxiliary else []:
