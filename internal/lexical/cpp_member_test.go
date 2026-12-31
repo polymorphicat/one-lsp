@@ -41,6 +41,8 @@ func TestCPPRecoveringMember(t *testing.T) {
 		{"pointer const mismatch", "struct Item {int* get();};", "int *run(const Item &it) {return it.^get();}"},
 		{"instance argument", "struct Item {int @get(int);};", "int run(Item &it) {return it.^get(2);}"},
 		{"instance arity mismatch", "struct Item {int get(int);};", "int run(Item &it) {return it.^get(2,3);}"},
+		{"parent type", "namespace lib {struct Item{int @get() const;};}", "namespace lib::inner {int run(Item it){return it.^get();}}"},
+		{"hidden parent type", "namespace lib {struct Item{int get() const;}; namespace inner {struct Item{};}}", "namespace lib::inner {int run(Item it){return it.^get();}}"},
 		{"inherited", "struct Base{int @get() const;}; struct Item:public Base{};", "int run(Item it){return it.^get();}"},
 		{"private base", "struct Base{int get() const;}; class Item:Base{};", "int run(Item it){return it.^get();}"},
 		{"hidden base", "struct Base{int get() const;}; class Item:public Base{int get(int);};", "int run(Item it){return it.^get();}"},

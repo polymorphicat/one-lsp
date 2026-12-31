@@ -19,6 +19,7 @@ type cppCompletion struct {
 	ctx         context.Context
 	units       []*cppUnit
 	annotations map[string]bool
+	hints       *cppProjection
 	budget      int
 }
 
@@ -174,7 +175,10 @@ func (q *cppCompletion) parse(u *cppUnit) *ts.Node {
 			return nil
 		}
 		src := u.src
-		if len(q.annotations) > 0 {
+		u.pos = syntax.Positions(u.src)
+		if q.hints != nil {
+			src = q.hints.project(u)
+		} else if len(q.annotations) > 0 {
 			src = q.mask(u.src)
 		}
 		tree, active := q.parseTree(p, src, "cpp")
@@ -190,7 +194,6 @@ func (q *cppCompletion) parse(u *cppUnit) *ts.Node {
 				}
 			}
 		}
-		u.pos = syntax.Positions(u.src)
 	}
 	return u.tree.RootNode()
 }
@@ -252,41 +255,48 @@ func (q *cppCompletion) close() {
 	}
 }
 
-func (q *cppCompletion) receiverVariable(u *cppUnit, n *ts.Node, infer bool) string {
+func (u *cppUnit) receiverDeclaration(n *ts.Node) (*ts.Node, *ts.Node) {
 	r, ok := u.refAt(u.pos(int(n.StartByte())))
 	if !ok || r.target.module != "" {
-		return ""
+		return nil, nil
 	}
 	off, ok := protocol.Offset(string(u.src), r.target.span.Start)
 	if !ok || off >= int(n.StartByte()) {
-		return ""
+		return nil, nil
 	}
 	id := u.tree.RootNode().NamedDescendantForByteRange(uint(off), uint(off+1))
 	if id == nil || u.text(id) != u.text(n) {
-		return ""
+		return nil, nil
 	}
 	for d := id; d.Parent() != nil; d = d.Parent() {
 		switch parent := d.Parent(); parent.Kind() {
 		case "declaration", "parameter_declaration":
-			t := u.receiverType(parent, d)
-			if t == "auto" {
-				if !infer {
-					return ""
-				}
-				t = q.receiver(u, d.ChildByFieldName("value"))
-			}
-			if u.qualifier(parent, "volatile") {
-				return ""
-			}
-			if t != "" && u.qualifier(parent, "const") && !strings.HasPrefix(t, "const ") {
-				t = "const " + t
-			}
-			return t
+			return parent, d
 		case "pointer_declarator", "init_declarator", "reference_declarator":
 		default:
-			return ""
+			return nil, nil
 		}
 	}
+	return nil, nil
+}
 
-	return ""
+func (q *cppCompletion) receiverVariable(u *cppUnit, n *ts.Node, infer bool) string {
+	parent, d := u.receiverDeclaration(n)
+	if parent == nil {
+		return ""
+	}
+	t := u.receiverType(parent, d)
+	if t == "auto" {
+		if !infer {
+			return ""
+		}
+		t = q.receiver(u, d.ChildByFieldName("value"))
+	}
+	if u.qualifier(parent, "volatile") {
+		return ""
+	}
+	if t != "" && u.qualifier(parent, "const") && !strings.HasPrefix(t, "const ") {
+		t = "const " + t
+	}
+	return t
 }
