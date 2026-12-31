@@ -100,6 +100,7 @@ func (idx *Index) dropCheck(key string) {
 }
 
 func (idx *Index) invalidate(dir string, testsOnly bool) {
+	idx.reverse = dependentsGraph{}
 	idx.callers = nil
 	if len(idx.packages) == 0 {
 		return

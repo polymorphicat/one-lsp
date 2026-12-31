@@ -18,7 +18,7 @@ func under(dir, path string) bool {
 	return err == nil && filepath.IsLocal(rel)
 }
 func hasPrefix(path, base string) bool {
-	return base != "" && (path == base || strings.HasPrefix(path, base+"/"))
+	return base != "" && strings.HasPrefix(path, base) && (len(path) == len(base) || path[len(base)] == '/')
 }
 func relative(dir, path string) string {
 	if filepath.IsAbs(path) {
@@ -48,25 +48,10 @@ func (idx *Index) pkgPath(dir string) string {
 	return name
 }
 func (idx *Index) work(root string) (string, *modfile.WorkFile) {
-	var best string
-	if idx.options.GoWork == "off" {
-		return "", nil
+	if plan := idx.modulePlan(root); plan != nil {
+		return plan.dir, plan.file
 	}
-	for dir, w := range idx.works {
-		if path := idx.options.GoWork; path != "" && path != "auto" && filepath.Clean(path) != filepath.Join(dir, "go.work") {
-			continue
-		}
-		if len(dir) <= len(best) {
-			continue
-		}
-		for _, u := range w.Use {
-			if relative(dir, u.Path) == root {
-				best = dir
-				break
-			}
-		}
-	}
-	return best, idx.works[best]
+	return "", nil
 }
 
 // Missing go.work members may supply a different requirement or replace.
@@ -167,7 +152,12 @@ func (idx *Index) resolveWith(root, path string, known func(string) bool) string
 	if m == nil {
 		return ""
 	}
-	work, w := idx.work(root)
+	plan := idx.modulePlan(root)
+	var work string
+	var w *modfile.WorkFile
+	if plan != nil {
+		work, w = plan.dir, plan.file
+	}
 	// A directory prefix alone is not a package. Collect distinct providers
 	// before accepting one, including workspace members and local replacements.
 	var found string
@@ -195,14 +185,14 @@ func (idx *Index) resolveWith(root, path string, known func(string) bool) string
 	}
 	member(root)
 	if w != nil {
-		for _, u := range w.Use {
-			member(relative(work, u.Path))
+		for _, base := range plan.members {
+			member(base)
 		}
 	}
 	if ambiguous {
 		return ""
 	}
-	if idx.workspaceProblem(work, w) != "" {
+	if plan != nil && plan.missing || plan == nil && idx.workspaceProblem("", nil) != "" {
 		return found
 	}
 	vendor := root
@@ -233,12 +223,14 @@ func (idx *Index) resolveWith(root, path string, known func(string) bool) string
 			}
 		}
 	}
-	if w != nil {
-		for _, u := range w.Use {
-			consider(idx.mods[relative(work, u.Path)])
-		}
-	} else {
+	if plan == nil {
 		consider(m)
+	} else if plan.versions != nil {
+		want = plan.requirement(path)
+	} else {
+		for _, base := range plan.members {
+			consider(idx.mods[base])
+		}
 	}
 	replace := func(dir string, list []*modfile.Replace) bool {
 		var best *modfile.Replace
@@ -269,8 +261,7 @@ func (idx *Index) resolveWith(root, path string, known func(string) bool) string
 	replaced := w != nil && replace(work, w.Replace)
 	if !replaced {
 		if w != nil {
-			for _, u := range w.Use {
-				base := relative(work, u.Path)
+			for _, base := range plan.members {
 				if dep := idx.mods[base]; dep != nil && replace(base, dep.Replace) {
 					replaced = true
 				}

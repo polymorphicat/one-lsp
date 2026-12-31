@@ -30,6 +30,8 @@ const maxFile = 8 << 20
 
 type imported struct{ path, root string }
 type Index struct {
+	plans                     workspacePlans
+	reverse                   dependentsGraph
 	callers                   *functionCallers
 	std                       map[string]string
 	broken                    map[string][]protocol.Diagnostic
@@ -140,6 +142,8 @@ func newIndex(ctx build.Context, cache string) *Index {
 	}
 }
 func (idx *Index) reset() {
+	idx.plans = workspacePlans{}
+	idx.reverse = dependentsGraph{}
 	idx.callers = nil
 	idx.external = map[string]imported{}
 	idx.packages = map[string]*checked{}
@@ -166,7 +170,7 @@ func (idx *Index) Config(path string, data []byte) {
 		}
 	} else if filepath.Base(path) == "go.work" {
 		delete(idx.works, dir)
-		if f, err := modfile.ParseWork(path, data, nil); err == nil && f != nil {
+		if f, err := modfile.ParseWork(path, data, nil); data != nil && err == nil && f != nil {
 			idx.works[dir] = f
 		} else if data != nil {
 			idx.invalidConfig[path] = true
