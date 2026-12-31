@@ -82,6 +82,10 @@ func (idx *Index) CompleteWithImports(uri, text string, p protocol.Position, loa
 		return items
 	}
 	site := completionContext(files, u.file, idx.fset, pos, &info)
+	// Inside comments and literals the marker never becomes an identifier.
+	if !site.identifier {
+		return items
+	}
 	var replace protocol.Range
 	if site.selector != nil {
 		// Replace the entire selector identifier, even with a cursor in its
@@ -162,11 +166,12 @@ func (idx *Index) CompleteWithImports(uri, text string, p protocol.Position, loa
 }
 
 type completionSite struct {
-	file     *ast.File
-	selector *ast.SelectorExpr
-	call     *ast.CallExpr
-	literal  *ast.CompositeLit
-	expected types.Type
+	identifier bool
+	file       *ast.File
+	selector   *ast.SelectorExpr
+	call       *ast.CallExpr
+	literal    *ast.CompositeLit
+	expected   types.Type
 }
 
 func completionContext(files []*ast.File, target *token.File, fset *token.FileSet, pos token.Pos, info *types.Info) completionSite {
@@ -182,6 +187,8 @@ func completionContext(files []*ast.File, target *token.File, fset *token.FileSe
 				return false
 			}
 			switch n := n.(type) {
+			case *ast.Ident:
+				site.identifier = n.Pos() == pos
 			case *ast.SelectorExpr:
 				if n.Sel.Pos() == pos {
 					site.selector = n
