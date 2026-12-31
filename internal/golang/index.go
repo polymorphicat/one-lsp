@@ -435,9 +435,14 @@ func outline(uri string, file *ast.File, tf *token.File, c corrections) []protoc
 func (idx *Index) Symbols(uri, query string) []protocol.SymbolInfo {
 	out := []protocol.SymbolInfo{}
 	query = strings.ToLower(query)
+	qualified := strings.Contains(query, ".")
 	collect := func(src *source) {
 		for _, d := range src.outline {
-			if query == "" || strings.Contains(strings.ToLower(d.Detail+"."+d.Name), query) {
+			hit := protocol.ContainsSymbol(d.Name, query) || protocol.ContainsSymbol(d.Detail, query)
+			if !hit && qualified {
+				hit = protocol.ContainsSymbol(d.Detail+"."+d.Name, query)
+			}
+			if hit {
 				out = append(out, protocol.SymbolInfo{Name: d.Name, Kind: d.Kind, Container: d.Detail, Location: protocol.Location{URI: d.URI, Range: d.Selection}})
 			}
 		}

@@ -413,3 +413,34 @@ test('a newly added re-export reaches previously skipped importers without reope
   assert.deepEqual(await refs(), original);
   await s.stop();
 });
+
+test('workspace searches keep pending hints separate from disk changes and unsaved versions', async t => {
+  const files = { 'lib/main.go':'package lib\nfunc SearchNeedle() {}\n' };
+  for (let i = 0; i < 72; i++) files['src/file'+i+'.ts'] = 'export const item'+i+' = 1;\n';
+  const {send,notify,uri,write,status,stop} = await setup(t, files);
+  const find = async query => (await send('workspace/symbol',{query})).map(x => x.location.uri).sort();
+  const name = 'src/file1.ts';
+  const old = uri('lib/main.go'), added = uri(name);
+  const watch = type => notify('workspace/didChangeWatchedFiles',{changes:[{uri:added,type}]});
+  const text = 'export function SearchNeedle() {}\n';
+  assert.deepEqual(await find('searchneedle'),[old]);
+  const partial = await status();
+  assert.equal(partial.coverage,'partial');
+  assert.equal(partial.loaded,1);
+  assert(partial.indexMemory.symbolHintBytes > 0);
+  write(name,text);
+  await watch(2);
+  assert.deepEqual(await find('SearchNeedle'),[old,added].sort());
+  await notify('textDocument/didOpen',{textDocument:{uri:added,version:1,text:'export function OtherName() {}\n'}});
+  await watch(2);
+  assert.deepEqual(await find('SEARCHNEEDLE'),[old]);
+  assert.deepEqual(await find('othername'),[added]);
+  await notify('textDocument/didClose',{textDocument:{uri:added}});
+  assert.deepEqual(await find('searchneedle'),[old,added].sort());
+  assert.deepEqual(await find('othername'),[]);
+  assert.deepEqual(await find('lib.SearchNeedle'),[old]);
+  const all = await status();
+  assert.equal(all.coverage,'complete');
+  assert.equal(all.indexMemory.symbolHintBytes ?? 0,0);
+  await stop();
+});

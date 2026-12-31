@@ -23,6 +23,8 @@ func serverInfo() map[string]any {
 }
 
 type indexMemory struct {
+	SymbolHintBytes uint64 `json:"symbolHintBytes,omitempty"`
+
 	Go         footprint.Usage `json:"go"`
 	TypeScript footprint.Usage `json:"typescript"`
 	JavaScript footprint.Usage `json:"javascript"`
@@ -82,6 +84,9 @@ func (w *workspace) stats() serverStatus {
 		info.MemoryKind, info.MemoryBytes = "goHeap", samples[0].Value.Uint64()
 	}
 	mem := &info.IndexMemory
+	if w.manifest != nil {
+		mem.SymbolHintBytes = uint64(len(w.manifest.symbolHints) * len(symbolHint{}) * 8)
+	}
 	mem.Go = w.goIndex.Usage()
 	mem.Scala = w.index.ScalaUsage()
 	mem.Build = w.index.BuildUsage()

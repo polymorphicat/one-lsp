@@ -79,7 +79,7 @@ func (idx *Index) pyCallable(loc protocol.Location) pySignature {
 func (f *file) appendPythonMembers(out []protocol.SymbolInfo, query string) []protocol.SymbolInfo {
 	for _, class := range f.py.classes {
 		for _, member := range class.members {
-			if query != "" && !strings.Contains(strings.ToLower(member.name), query) {
+			if !protocol.ContainsSymbol(member.name, query) {
 				continue
 			}
 			kind := 8 // SymbolKind.Field

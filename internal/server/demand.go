@@ -37,6 +37,8 @@ type manifest struct {
 	loaded, failed int
 	prepared       map[string]bool
 	lastSearch     *callerSearch
+	symbolHints    map[string]*symbolHint
+	symbolScans    map[string]bool
 	lastC          lexical.NativeCompletionCache
 	lastTS         *tsCompletion
 	tsEditor       *tsEditor
@@ -73,6 +75,8 @@ func (m *manifest) discover(path string) {
 	if m == nil || language(path) == "" {
 		return
 	}
+	m.dropSymbolHint(path)
+	m.symbolScans = nil
 	// A watcher can change a still-unparsed file without changing its state.
 	m.lastSearch = nil
 	if m.known(path) {
@@ -100,10 +104,12 @@ func (m *manifest) mark(path string, state protocol.ParseState) {
 	if m == nil || language(path) == "" {
 		return
 	}
+	m.dropSymbolHint(path)
 	if !m.known(path) {
 		m.discover(path)
 	} else if state == "" || state == protocol.Failed {
 		m.lastSearch = nil
+		m.symbolScans = nil
 	} else if m.lastSearch != nil {
 		// The pending set only shrank. Re-evaluate live bindings on the
 		// next query, retaining hints for files still untouched on disk.
@@ -162,14 +168,15 @@ func (m *manifest) forget(path string) {
 type loadQuery struct {
 	work workDone
 	*manifest
-	goIndex  *golang.Index
-	jvm      *jvm.Index
-	syntax   *lexical.Index
-	ctx      context.Context
-	peek     func(string) ([]byte, error)
-	read     func(string)
-	progress func(string, int, int)
-	started  bool
+	goIndex     *golang.Index
+	jvm         *jvm.Index
+	syntax      *lexical.Index
+	ctx         context.Context
+	peek        func(string) ([]byte, error)
+	read        func(string)
+	progress    func(string, int, int)
+	started     bool
+	symbolQuery string
 }
 
 func (q *loadQuery) cancelled() bool { return q.ctx != nil && q.ctx.Err() != nil }
@@ -538,7 +545,7 @@ func (w *workspace) prepare(q *loadQuery, method, uri, itemURI string, at protoc
 			q.load(path)
 		}
 	case "workspace/symbol":
-		q.all()
+		q.workspaceSymbols(q.symbolQuery)
 	case "oneLsp/rpc", "oneLsp/previewRPCBindings", "oneLsp/rpcTarget":
 		w.prepareRPC(q)
 	case "textDocument/references", "textDocument/implementation", "callHierarchy/incomingCalls":

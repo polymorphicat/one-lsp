@@ -381,7 +381,7 @@ func (idx *Index) Symbols(uri, query string) []protocol.SymbolInfo {
 	add := func(f *file) {
 		start := len(out)
 		for _, sym := range f.outline {
-			if query == "" || strings.Contains(strings.ToLower(sym.name), query) {
+			if protocol.ContainsSymbol(sym.name, query) {
 				out = append(out, protocol.SymbolInfo{Name: sym.name, Kind: sym.kind,
 					Location: protocol.Location{URI: f.uri, Range: sym.span}})
 			}
