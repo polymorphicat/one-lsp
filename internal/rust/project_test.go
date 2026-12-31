@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
@@ -413,4 +414,136 @@ func TestProcMacroSDKUsesTheCorrectExternPrelude(t *testing.T) {
 	}
 	check(derive, true)
 	check(app, false)
+}
+
+func TestSDKVendorVisibleOnlyThroughPublicSDK(t *testing.T) {
+	sdk, root := sdkFixture(t), t.TempDir()
+	main, manifest := filepath.Join(root, "src/lib.rs"), filepath.Join(root, "Cargo.toml")
+	lines := []string{"pub fn via_sdk() { std::lookup(); }", "pub fn direct() { table::index::lookup(); }"}
+	files := map[string]string{main: strings.Join(lines, "\n"), manifest: cargo + "'app'"}
+	var e Engine
+	defer e.Close()
+	if err := e.Load(root, main, []string{main, manifest}, func(p string) ([]byte, error) { return []byte(files[p]), nil }, sdk); err != nil {
+		t.Fatal(err)
+	}
+	for i, line := range lines {
+		pos := protocol.Position{Line: uint32(i), Character: uint32(strings.Index(line, "lookup"))}
+		raw, check := e.Query(main, Request{Method: "textDocument/definition", Position: pos})
+		var hits []protocol.Location
+		if err := json.Unmarshal(raw, &hits); err != nil {
+			t.Fatalf("%s: %v (%+v)", line, err, check)
+		}
+		if i == 0 {
+			want := protocol.FileURI(filepath.Join(sdk, sdkPrivateDir, "src/index.rs"))
+			if len(hits) != 1 || hits[0].URI != want {
+				t.Errorf("public re-export: want %s, got %s", want, raw)
+			}
+		} else if len(hits) != 0 {
+			t.Errorf("private dependency visible from workspace: %s", raw)
+		}
+	}
+}
+
+// HashMap accepts a borrowed key Q, with K: Borrow<Q>. Inferring the
+// conversion through that bound requires the SDK's private backing table.
+func TestBorrowedKeyConversionResolvesAcrossModules(t *testing.T) {
+	sdk := SDK()
+	if _, err := os.Stat(filepath.Join(sdk, "vendor")); err != nil {
+		t.Skip("rust-src with vendored dependencies unavailable")
+	}
+	root := t.TempDir()
+	lib, key, manifest := filepath.Join(root, "src/lib.rs"), filepath.Join(root, "src/key.rs"), filepath.Join(root, "Cargo.toml")
+	lines := []string{
+		"mod key;",
+		"pub fn check(map: std::collections::HashMap<key::Key, u8>, n: u32) {",
+		"    let _: key::Key = n.into();",
+		"    map.contains_key(&n.into());",
+		"    let _ = n.into();",
+		"}",
+	}
+	files := map[string]string{
+		manifest: cargo + "'app'",
+		lib:      strings.Join(lines, "\n"),
+		key: `#[derive(PartialEq, Eq, Hash)] pub struct Key(u32);
+impl From<u32> for Key { fn from(n: u32) -> Self { Self(n) } }`,
+	}
+	var e Engine
+	defer e.Close()
+	if err := e.Load(root, lib, []string{lib, key, manifest}, func(p string) ([]byte, error) { return []byte(files[p]), nil }, sdk); err != nil {
+		t.Fatal(err)
+	}
+	query := func(line int, method string) []protocol.Location {
+		t.Helper()
+		pos := protocol.Position{Line: uint32(line), Character: uint32(strings.Index(lines[line], "into"))}
+		raw, state := e.Query(lib, Request{Method: "textDocument/" + method, Position: pos})
+		var hits []protocol.Location
+		if err := json.Unmarshal(raw, &hits); err != nil {
+			t.Fatalf("%s: %v (%+v)", method, err, state)
+		}
+		return hits
+	}
+	if defs := query(3, "definition"); len(defs) != 1 || defs[0].URI != protocol.FileURI(key) || defs[0].Range.Start.Line != 1 {
+		t.Fatalf("borrowed key conversion: %v", defs)
+	}
+	var local []uint32
+	for _, hit := range query(2, "references") {
+		if hit.URI == protocol.FileURI(lib) {
+			local = append(local, hit.Range.Start.Line)
+		}
+	}
+	if !slices.Equal(local, []uint32{2, 3}) {
+		t.Fatalf("typed and borrowed conversions only: %v", local)
+	}
+}
+
+func TestRustSuspendedGraphRequiresUnchangedWorkspace(t *testing.T) {
+	root := t.TempDir()
+	lib := filepath.Join(root, "src/lib.rs")
+	model := filepath.Join(root, "src/model.rs")
+	manifest := filepath.Join(root, "Cargo.toml")
+	lock := filepath.Join(root, "Cargo.lock")
+	files := map[string]string{lib: "mod model;", model: "pub struct Value;", manifest: cargo + "'app'", lock: "version = 4"}
+	read := func(path string) ([]byte, error) { return []byte(files[path]), nil }
+	var e Engine
+	defer e.Close()
+	load := func() {
+		t.Helper()
+		if err := e.Load(root, lib, []string{lib, model, manifest, lock}, read, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	load()
+	active := e.db.ptr
+	if !e.Suspend(lib, []byte(files[lib]), time.Minute) || e.Status() != nil || e.Contains(lib) {
+		t.Fatal("closed graph still active")
+	}
+	e.Resume(model, read)
+	if e.db.ptr != active || !e.Contains(model) || e.PendingClose() != nil {
+		t.Fatal("unchanged graph not reused")
+	}
+	if e.Suspend(lib, []byte("different"), time.Minute) {
+		t.Fatal("kept a changed buffer")
+	}
+	for _, path := range []string{model, manifest, lock} {
+		load()
+		if !e.Suspend(lib, []byte(files[lib]), time.Minute) {
+			t.Fatal("cannot suspend clean graph")
+		}
+		files[path] += " "
+		e.Resume(lib, read)
+		if e.db.active() || e.PendingClose() != nil {
+			t.Fatalf("stale graph after change to %s", path)
+		}
+	}
+	load()
+	if !e.Suspend(lib, []byte(files[lib]), time.Minute) {
+		t.Fatal("cannot suspend clean graph")
+	}
+	expired := make(chan time.Time)
+	close(expired)
+	e.pendingClose = expired
+	e.Resume(lib, read)
+	if e.db.active() {
+		t.Fatal("expired graph retained")
+	}
 }

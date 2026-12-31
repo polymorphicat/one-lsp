@@ -1,4 +1,4 @@
-//! Exact trait dispatch for methods with an unconstrained destination type.
+//! Validate method dispatch and trait calls with an unconstrained destination type.
 use ra_ap_hir::{AsAssocItem, AssocItem, AssocItemContainer, GenericDef, Semantics};
 use ra_ap_ide::{FilePosition, FileRange, NavigationTarget, RootDatabase};
 use ra_ap_syntax::{
@@ -58,6 +58,25 @@ pub(super) fn blanket_trait_method(
         file_id: site.file_id.file_id(db),
         range: site.range,
     })
+}
+
+// rust-analyzer can suggest a same-named field when a method is unavailable.
+// Rust requires parentheses to call a callable field: (value.field)().
+// Preserve real field uses, including a macro input expanded in both roles.
+pub(super) fn field_as_method(sema: &Semantics<'_, RootDatabase>, pos: FilePosition) -> bool {
+    let source = sema.parse_guess_edition(pos.file_id);
+    let mut method = false;
+    for name in sema.find_namelike_at_offset_with_descend(source.syntax(), pos.offset) {
+        let Some(name) = name.as_name_ref() else {
+            return false;
+        };
+        let call = name.syntax().parent().and_then(ast::MethodCallExpr::cast);
+        if call.and_then(|c| c.name_ref()).as_ref() != Some(name) {
+            return false;
+        }
+        method = true;
+    }
+    method
 }
 
 #[derive(PartialEq)]

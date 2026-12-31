@@ -13,6 +13,9 @@ import (
 // searches. Snapshot reads have a separate entry point and reader.
 func (s *session) query(req request, p params) (any, *rpcError) {
 	uri := p.Document.URI
+	if s.rust.PendingClose() != nil && strings.HasSuffix(uri, ".rs") {
+		defer s.finishClosedRustQuery(filePath(uri))
+	}
 	if req.Method == "textDocument/completion" && p.Context.TriggerKind == 2 && !s.validCompletionTrigger(uri, p.Position, p.Context.TriggerCharacter) {
 		return []protocol.Completion{}, nil
 	}

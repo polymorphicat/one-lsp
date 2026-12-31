@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -42,15 +43,17 @@ type project struct {
 	Crates []crate  `json:"crates"`
 }
 type Engine struct {
-	graphInputs map[string]bool
-	compiler    *compilerProject
-	db          database
-	files       map[string]string
-	sizes       map[string]int
-	versions    map[string][sha256.Size]byte
-	changed     map[string]string
-	reason      string
-	bytes       int
+	graphInputs   map[string]bool
+	pendingClose  <-chan time.Time
+	missingInputs bool
+	compiler      *compilerProject
+	db            database
+	files         map[string]string
+	sizes         map[string]int
+	versions      map[string][sha256.Size]byte
+	changed       map[string]string
+	reason        string
+	bytes         int
 }
 type Status struct {
 	BorrowCheck string `json:"borrowCheck,omitempty"`
@@ -61,7 +64,7 @@ type Status struct {
 }
 
 func (e *Engine) Status() *Status {
-	if !e.db.active() {
+	if !e.db.active() || e.pendingClose != nil {
 		return nil
 	}
 	status := &Status{Engine: "rust-analyzer", Files: len(e.files), SourceBytes: e.bytes, Limitation: e.reason, BorrowCheck: "unavailable"}
@@ -74,10 +77,49 @@ func (e *Engine) Status() *Status {
 	return status
 }
 func (e *Engine) Close()                    { e.db.close(); *e = Engine{} }
-func (e *Engine) Contains(path string) bool { return e.files[path] != "" }
+func (e *Engine) Contains(path string) bool { return e.pendingClose == nil && e.files[path] != "" }
+
+// Some clients open and close an unchanged document for every navigation.
+// Detach the database for a short handoff between buffers. The session loop
+// owns both expiry and reactivation, so it cannot close a live native query.
+func (e *Engine) Suspend(path string, data []byte, grace time.Duration) bool {
+	if e.missingInputs || !e.Contains(path) || len(e.changed) != 0 || !e.MatchesDisk(path, data) {
+		return false
+	}
+	e.pendingClose = time.After(grace)
+	return true
+}
+
+func (e *Engine) PendingClose() <-chan time.Time { return e.pendingClose }
+
+// Resume only if all workspace inputs, including manifests and lockfiles,
+// still match the graph. A file watcher may not be installed by this client.
+func (e *Engine) Resume(path string, read func(string) ([]byte, error)) {
+	if e.pendingClose == nil {
+		return
+	}
+	select {
+	case <-e.pendingClose:
+		e.Close()
+		return
+	default:
+	}
+	e.pendingClose = nil
+	if !e.Contains(path) {
+		e.Close()
+		return
+	}
+	for name, version := range e.versions {
+		data, err := read(name)
+		if err != nil || version != sha256.Sum256(data) {
+			e.Close()
+			return
+		}
+	}
+}
 
 // MatchesDisk checks closed source files read directly by the analysis host.
-// Open overlays use Change instead and closing one invalidates the graph.
+// Open overlays use Change instead.
 func (e *Engine) MatchesDisk(path string, data []byte) bool {
 	digest, tracked := e.versions[path]
 	return !tracked || digest == sha256.Sum256(data)
@@ -188,14 +230,24 @@ func (e *Engine) LoadWithOptions(root, target string, paths []string, read func(
 	if err := options.Validate(); err != nil {
 		return err
 	}
-	inputs, err := collectInputs(root, target, paths, read)
+	next := Engine{versions: map[string][sha256.Size]byte{}}
+	track := func(path string) ([]byte, error) {
+		data, err := read(path)
+		if err != nil {
+			next.missingInputs = true
+		} else {
+			next.versions[path] = sha256.Sum256(data)
+		}
+		return data, err
+	}
+	inputs, err := collectInputs(root, target, paths, track)
 	if err != nil {
 		return err
 	}
 	inputs.options = options
 	p, limitation := inputs.resolve()
-	next := Engine{reason: limitation}
-	if err := next.loadSources(&p, inputs, read); err != nil {
+	next.reason = limitation
+	if err := next.loadSources(&p, inputs, track); err != nil {
 		return err
 	}
 	next.attachBuildOutputs(&p)
@@ -219,7 +271,6 @@ func (e *Engine) LoadWithOptions(root, target string, paths []string, read func(
 func (e *Engine) loadSources(p *project, inputs *cargoInputs, read func(string) ([]byte, error)) error {
 	e.files = make(map[string]string)
 	e.sizes = make(map[string]int)
-	e.versions = make(map[string][sha256.Size]byte)
 	add := func(path string, data []byte) {
 		e.bytes += len(data)
 		e.files[path] = inputs.paths[path]
@@ -238,7 +289,6 @@ func (e *Engine) loadSources(p *project, inputs *cargoInputs, read func(string) 
 		if e.bytes+len(data) > maxSourceBytes || len(e.files) >= maxSourceFiles {
 			return errors.New("Rust source budget exceeded")
 		}
-		e.versions[path] = sha256.Sum256(data)
 		add(path, data)
 	}
 	// Workspace input always takes precedence. Either publish a complete,
@@ -355,7 +405,7 @@ func (p *project) addSDK(root string) bool {
 				return err
 			}
 			size += info.Size()
-			if size > 48<<20 || len(files) >= 5000 {
+			if size > maxSDKBytes || len(files) >= maxSDKFiles {
 				return errors.New("SDK too large")
 			}
 			rel, _ := filepath.Rel(root, path)
@@ -377,6 +427,7 @@ func (p *project) addSDK(root string) bool {
 	}
 	p.Files = append(p.Files, files...)
 	p.Crates = append(p.Crates, libs...)
+	p.addSDKVendors(root, libs, maxSDKFiles-len(files), maxSDKBytes-size)
 	return true
 }
 
