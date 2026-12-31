@@ -281,7 +281,13 @@ func (c cppRecord) accepts(d, decl *ts.Node, a cppAccess) bool {
 			}
 		}
 	}
-	if params.NamedChildCount() != a.args.NamedChildCount() {
+	return c.u.compatibleArguments(params, a.args)
+}
+
+// Reject inherently incompatible literal arguments even when there is
+// only one declaration. Other conversions require overload resolution.
+func (u *cppUnit) compatibleArguments(params, args *ts.Node) bool {
+	if params == nil || args == nil || params.NamedChildCount() != args.NamedChildCount() {
 		return false
 	}
 	for i := uint(0); i < params.NamedChildCount(); i++ {
@@ -289,9 +295,9 @@ func (c cppRecord) accepts(d, decl *ts.Node, a cppAccess) bool {
 		if (p.Kind() != "parameter_declaration" && p.Kind() != "optional_parameter_declaration") || p.IsExtra() {
 			return false
 		}
-		switch a.args.NamedChild(i).Kind() {
+		switch args.NamedChild(i).Kind() {
 		case "string_literal", "raw_string_literal", "concatenated_string", "null":
-			if numericType(c.u.text(p.ChildByFieldName("type"))) && !cppChildKind(p, "pointer_declarator") && !cppChildKind(p, "abstract_pointer_declarator") {
+			if numericType(u.text(p.ChildByFieldName("type"))) && !cppChildKind(p, "pointer_declarator") && !cppChildKind(p, "abstract_pointer_declarator") {
 				return false
 			}
 		}

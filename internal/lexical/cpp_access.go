@@ -218,20 +218,27 @@ func (c cppRecord) conditionalMember(name string) bool {
 			case "comment":
 				continue
 			case "field_declaration", "declaration", "function_definition":
-				for k := uint(0); k < child.ChildCount(); k++ {
-					if child.FieldNameForChild(uint32(k)) != "declarator" {
-						continue
-					}
-					id, _ := declarator(child.Child(k))
-					if id != nil && c.u.text(id) == name {
-						return true
-					}
+				if c.declares(child, name) {
+					return true
 				}
 			default:
 				if strings.Contains(c.u.text(child), name) {
 					return true
 				}
 			}
+		}
+	}
+	return false
+}
+
+func (c cppRecord) declares(decl *ts.Node, name string) bool {
+	for i := uint(0); i < decl.ChildCount(); i++ {
+		if decl.FieldNameForChild(uint32(i)) != "declarator" {
+			continue
+		}
+		id, _ := declarator(decl.Child(i))
+		if id != nil && c.u.text(id) == name {
+			return true
 		}
 	}
 	return false
@@ -328,7 +335,7 @@ func (q *cppMemberLookup) localCallResult(n *ts.Node, depth int) string {
 		for decl != nil && (decl.Kind() == "pointer_declarator" || decl.Kind() == "reference_declarator") {
 			decl = decl.Parent()
 		}
-		if decl == nil || decl.Kind() != "function_definition" || decl.Parent().Kind() == "template_declaration" || d.HasError() {
+		if decl == nil || decl.Kind() != "function_definition" || decl.Parent() == nil || decl.Parent().Kind() == "template_declaration" || d.HasError() {
 			return ""
 		}
 		params := d.ChildByFieldName("parameters")

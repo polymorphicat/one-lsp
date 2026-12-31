@@ -6,11 +6,13 @@ func TestCPPRepeatedDeclarations(t *testing.T) {
 	const inc = "#include \"api.hpp\"\n"
 	for _, tc := range []struct{ name, header, body string }{
 		{"declared inline", "int open(int n); inline int @open(int x){return x;}", "int use(){return ^open(1);}"},
+		{"incompatible repeated call", "int open(int n);inline int open(int x){return x;}", `int use(){return ^open("x");}`},
 		{"wrong arity", "int open(int n);inline int open(int x){return x;}", "int use(){return ^open(1,2);}"},
 		{"duplicate definitions", "inline int open(int n){return n;} inline int open(int x){return x;}", "int use(){return ^open(1);}"},
 		{"ambiguous prototype", "int open(double); inline int open(int x){return x;}", "int use(){return ^open(missing);}"},
 		{"uncertain body", "int open(int);\n#if OPTION\ninline int open(int n){return n;}\n#endif\n", "int use(){return ^open(1);}"},
 		{"class forward", "struct View;struct @View{View(int n);};", "void f(){auto v=^View(1);}"},
+		{"incompatible constructor", "struct View;struct View{View(int n);};", `void f(){auto v=^View("x");}`},
 		{"wrong class arity", "struct View;struct View{View(int n);};", "void f(){auto v=^View(1,2);}"},
 		{"private constructor", "class View;class View{View(int n);};", "void f(){auto v=^View(1);}"},
 		{"deleted constructor", "struct View;struct View{View(int n)=delete;};", "void f(){auto v=^View(1);}"},

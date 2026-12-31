@@ -158,7 +158,7 @@ func (q *cppMemberLookup) matchHeader(u *cppUnit, key string, call cppCall, args
 			if _, ok := fn.match(call); !ok {
 				continue
 			}
-		} else if len(fn.types) != len(call.args) {
+		} else if len(fn.types) != len(call.args) || !u.compatibleArguments(parent.ChildByFieldName("parameters"), args) {
 			return protocol.Location{}
 		}
 		if fn.result == "friend" {
@@ -273,7 +273,7 @@ func (c cppRecord) constructible(call cppCall, args *ts.Node) bool {
 		if !public || params.HasError() || cppChildKind(decl, "delete_method_clause") {
 			return false
 		}
-		if params.NamedChildCount() == args.NamedChildCount() {
+		if c.u.compatibleArguments(params, args) {
 			matched = true
 		}
 	}
@@ -300,6 +300,9 @@ func (idx *Index) cppAcceptCall(ctx context.Context, f *file, r ref, loc protoco
 		return true
 	}
 	h := idx.files[protocol.FilePath(loc.URI)]
+	if h == nil {
+		return false
+	}
 	for _, s := range h.outline {
 		if s.span != loc.Range {
 			continue
@@ -320,7 +323,10 @@ func (idx *Index) cppAcceptCall(ctx context.Context, f *file, r ref, loc protoco
 // so it has no exported binding. Check that it does not contradict the
 // namespace function before trusting that otherwise unique export.
 func (idx *Index) conflictingFriend(ctx context.Context, u *cppUnit, s symbol) bool {
-	if len(u.src) > 4<<20 || !bytes.Contains(u.src, []byte("friend")) {
+	if len(u.src) == 0 || len(u.src) > 4<<20 {
+		return true
+	}
+	if !bytes.Contains(u.src, []byte("friend")) {
 		return false
 	}
 	name := s.name
@@ -353,7 +359,7 @@ func (idx *Index) conflictingFriend(ctx context.Context, u *cppUnit, s symbol) b
 				return true
 			}
 		}
-		tok := u.tree.RootNode().NamedDescendantForByteRange(uint(off-6), uint(off))
+		tok := u.tree.RootNode().NamedDescendantForByteRange(uint(off-len("friend")), uint(off))
 		if tok == nil || tok.Kind() != "type_identifier" || u.text(tok) != "friend" {
 			continue
 		}
