@@ -1,6 +1,7 @@
 """Locked source identities and launch settings shared by the editor-free benchmarks."""
 import json
 import os
+import shutil
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -14,6 +15,16 @@ def _json(path):
 def _profiles():
     large = _json(LEGACY / "large_cases.json")
     native = _json(LEGACY / "native.json")
+    config = HERE / "accuracy" / "config"
+    # Disabling build-on-save alone still permits a Zig project build runner.
+    # ZLS resolves the compiler from PATH. Keep only the stdlib visible to it.
+    zls = shutil.which("zls")
+    native.update({
+        "zig": ["env", "PATH=/dev/null", str(Path(zls).resolve()) if zls else "zls",
+                "--config-path", str(config / "zls.json")],
+        "lua": ["lua-language-server", "--configpath=" + str(config / "luals.json")],
+        "dart": ["dart", "--suppress-analytics", "language-server", "--protocol=lsp"],
+    })
     anchors = {
         key: {name: large[key][name] for name in
               ("caller", "callLine", "target", "defLine", "symbol", "original", "mutant")}
@@ -25,7 +36,27 @@ def _profiles():
         "target": "django/utils/encoding.py", "defLine": 107,
         "original": "iri_to_uri(redirect_to)", "mutant": "iri_to_uri('changed')",
     }
+    anchors["zig"] = {
+        "symbol": "tokenToRange", "caller": "src/features/goto.zig", "callLine": 81,
+        "target": "src/offsets.zig", "defLine": 467,
+        "original": "tokenToRange(&token_handle", "mutant": "tokenToRange(null, &token_handle",
+    }
+    anchors["lua"] = {
+        "symbol": "new", "caller": "kong/plugins/jwt/handler.lua", "callLine": 174,
+        "target": "kong/plugins/jwt/jwt_parser.lua", "defLine": 367,
+        "original": "new(token)", "mutant": "new(token, false)",
+    }
+    anchors["dart"] = {
+        "symbol": "validateAndNormalizeHostedUrl",
+        "caller": "lib/src/authentication/credential.dart", "callLine": 65,
+        "target": "lib/src/source/hosted.dart", "defLine": 61,
+        "original": "validateAndNormalizeHostedUrl(json['url'] as String)",
+        "mutant": "validateAndNormalizeHostedUrl(42)",
+    }
     settings = {
+        "zig": (".zig", ("src",), ["zls", "--version"]),
+        "lua": (".lua", ("kong",), ["lua-language-server", "--version"]),
+        "dart": (".dart", ("lib",), ["dart", "--version"]),
         "go": (".go", ("pkg", "cmd", "staging/src/k8s.io", "plugin"), ["gopls", "version"]),
         "ts": (".ts", ("src/vs",), ["typescript-language-server", "--version"]),
         "py": (".py", ("django",), ["pyright", "--version"]),
@@ -34,8 +65,6 @@ def _profiles():
     }
     result = {}
     for key, project in _json(HERE / "projects.lock.json").items():
-        if key not in settings:
-            continue
         extension, scopes, version = settings[key]
         result[key] = {
             **project, **anchors[key], "extension": extension, "scopes": scopes,
@@ -54,6 +83,16 @@ def select(keys=None):
 
 def native_options(key):
     """Return a new LSP initializationOptions object for each native process."""
+    if key == "zig":
+        options = {"enable_build_on_save": False}
+        zig = shutil.which("zig")
+        if zig:
+            directory = Path(zig).resolve().parent
+            for lib in (directory / "lib", directory.parent / "lib/zig"):
+                if (lib / "std/std.zig").is_file():
+                    options["zig_lib_path"] = str(lib)
+                    break
+        return options
     if key != "rs":
         return {}
     cargo = {"allFeatures": True, "buildScripts": {"enable": False}}

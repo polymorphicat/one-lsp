@@ -4,6 +4,7 @@ from hashlib import sha256
 from heapq import nsmallest
 from pathlib import Path
 import argparse
+import json
 import re
 import signal
 import subprocess
@@ -72,6 +73,20 @@ def rejected(reply, path, seen):
     return None
 
 
+def audit(root, key, plan):
+    """Verify selected calls really occur in the claimed seeded prefix, in order."""
+    selected = [(q["path"], q["line"], q["character"], q["symbol"]) for q in plan["queries"]]
+    tested = len(selected) + sum(plan["rejected"].values())
+    if tested > plan["limit"] or len(selected) != plan["requested"]:
+        raise ValueError("sample size exceeds the recorded budget or is incomplete")
+    ranked = nsmallest(tested, candidates(root, key, plan["seed"]))
+    ranks = {sample[1:]: rank for rank, sample in enumerate(ranked, 1)}
+    found = [ranks.get(item, 0) for item in selected]
+    if not found or min(found) < 1 or found != sorted(set(found)) or found[-1] != tested:
+        raise ValueError("query order or recorded rejection count does not match the seeded prefix")
+    return tested
+
+
 def build(args):
     key = args.project
     root = (args.sources / key).resolve()
@@ -112,9 +127,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", choices=PROJECTS)
     parser.add_argument("--sources", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--out", type=Path, help="generate a fresh native sample")
+    action.add_argument("--audit", type=Path, help="verify the seeded ordering of an existing plan")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--count", type=int, default=100)
     parser.add_argument("--limit", type=int, default=5000)
     parser.add_argument("--timeout", type=float, default=60)
-    build(parser.parse_args())
+    args = parser.parse_args()
+    if args.audit:
+        plan = json.loads(args.audit.read_text(encoding="utf-8"))
+        total = audit((args.sources / args.project).resolve(), args.project, plan)
+        print(f"{args.project}: verified caller order in the first {total} candidates")
+    else:
+        build(args)

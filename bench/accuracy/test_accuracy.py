@@ -1,10 +1,11 @@
 """Offline checks. No project checkout, editor, toolchain, or language server is used."""
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
 
-from plan import candidates, generated_or_constrained, rejected
+from plan import audit, candidates, generated_or_constrained, rejected
 from probes import Probe, PROJECTS, normalized, point
 from run import validate
 from score import metric, summarize
@@ -74,6 +75,14 @@ class Sampling(unittest.TestCase):
         native_options("rs")["cargo"]["allFeatures"] = False
         self.assertTrue(native_options("rs")["cargo"]["allFeatures"])
 
+    def test_new_profiles_disable_build_and_third_party_setup(self):
+        command = PROJECTS["zig"]["native"]
+        self.assertEqual(command[:2], ["env", "PATH=/dev/null"])
+        self.assertFalse(native_options("zig")["enable_build_on_save"])
+        self.assertFalse(json.loads(Path(command[-1]).read_text())["enable_build_on_save"])
+        config = Path(PROJECTS["lua"]["native"][-1].removeprefix("--configpath="))
+        self.assertEqual(json.loads(config.read_text())["workspace.checkThirdParty"], "Disable")
+        self.assertIn("--suppress-analytics", PROJECTS["dart"]["native"])
 
     def test_seeded_candidates_follow_lexical_rules_and_utf16_offsets(self):
         with TemporaryDirectory() as tmp:
@@ -85,6 +94,21 @@ class Sampling(unittest.TestCase):
             self.assertNotEqual(first, sorted(candidates(root, "py", 10)))
             self.assertEqual(sorted(x[1:] for x in first),
                              [("django/a.py", 2, 5, "go"), ("django/a.py", 3, 0, "abc")])
+
+    def test_seed_audit_detects_reordered_and_out_of_sample_calls(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "django").mkdir()
+            (root / "django/a.py").write_text("first()\nsecond()\nthird()", encoding="utf-8")
+            ordered = [dict(zip(("path", "line", "character", "symbol"), candidate[1:]))
+                       for candidate in sorted(candidates(root, "py", 21))]
+            plan = {"queries": [ordered[0], ordered[2]], "seed": 21, "rejected": {"external": 1},
+                    "requested": 2, "limit": 3}
+            self.assertEqual(audit(root, "py", plan), 3)
+            with self.assertRaises(ValueError):
+                audit(root, "py", dict(plan, queries=list(reversed(plan["queries"]))))
+            with self.assertRaises(ValueError):
+                audit(root, "py", dict(plan, rejected={}))
 
     def test_go_skips_generated_and_target_specific_sources(self):
         def skipped(file, text="package example"):
