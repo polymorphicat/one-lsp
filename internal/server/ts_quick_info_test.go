@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/polymorphicat/one-lsp/internal/protocol"
 	"github.com/polymorphicat/one-lsp/internal/syntax"
 )
 
