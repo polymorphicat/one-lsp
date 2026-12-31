@@ -144,3 +144,28 @@ test('C rename ignores an unrelated static helper but rejects co-visible copies'
   assert.equal((await rename()).documentChanges.length, 2);
   await l.stop();
 });
+
+test('C waits for build conditions before navigating and renaming through a wrapper', async t => {
+  const files = {
+    'api.h': 'int pick(int value);\n',
+    'wrapper.h': '#ifdef ACTIVE\n#include "api.h"\n#endif\n',
+    'use.c': '#include "wrapper.h"\nint result(void) { return pick(3); }\n',
+  };
+  const l = await fixture(t, files, {languages: ['c'], indexMode: 'onDemand'});
+  await l.open('use.c');
+  await l.open('api.h');
+  const at = files['use.c'].split('\n')[1].indexOf('pick');
+  const hits = async () => (await l.query('definition', 'use.c', 1, at)).map(hit => hit.uri);
+  const rename = () => l.query('rename', 'api.h', 0, 4, {newName: 'choose'});
+  assert.deepEqual(await hits(), []);
+  await assert.rejects(rename());
+  await l.open('wrapper.h');
+  await l.change('wrapper.h', 2, '#define ACTIVE\n' + files['wrapper.h']);
+  assert.deepEqual(await hits(), [l.uri('api.h')]);
+  assert.equal((await rename()).documentChanges.length, 2);
+  await l.change('wrapper.h', 3, '#undef ACTIVE\n' + files['wrapper.h']);
+  assert.deepEqual(await hits(), []);
+  await l.close('wrapper.h');
+  assert.deepEqual(await hits(), []);
+  await l.stop();
+});

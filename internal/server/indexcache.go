@@ -85,7 +85,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "native-v4:" + id + ":" // include bodies of overloaded operators
 		}
 		if id == "c" {
-			ns = "native-v9:c:" // C declaration order, tag namespaces and active branches
+			ns = "native-v10:c:" // C declaration order, tag namespaces and active branches
 		}
 		if id == "python" {
 			ns = "python-v5:" // class members, receiver paths and package re-exports
