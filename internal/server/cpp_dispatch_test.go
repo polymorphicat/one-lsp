@@ -15,6 +15,7 @@ func TestColdCPPTypedRequests(t *testing.T) {
 		{"completion", "main.cpp", "cost()", "lib.hpp", "cost"},
 		{"definition", "main.cpp", "cost()", "lib.hpp", "cost() const ="},
 		{"definition", "main.cpp", "emit(value)", "lib.hpp", "emit(double"},
+		{"definition", "wrapper.cpp", "push<int>(v,d)", "push.hpp", "push(T v"},
 		{"implementation", "lib.hpp", "cost() const =", "derived.hpp", "cost() const override"},
 		{"references", "lib.hpp", "emit(int", "main.cpp", "WRAP(3)"},
 	} {
@@ -22,6 +23,8 @@ func TestColdCPPTypedRequests(t *testing.T) {
 			root := t.TempDir()
 			path := func(file string) string { return filepath.Join(root, file) }
 			files := map[string]string{
+				path("push.hpp"):    "template<class T>int push(T v,double n){return v;}template<class T>int push(double n,T v){return v;}",
+				path("wrapper.cpp"): "#include \"push.hpp\"\nint push(int v,double d){return push<int>(v,d);} int push(double d,int v){return push<int>(d,v);}",
 				path("lib.hpp"):     "struct Engine { virtual int cost() const = 0; };\nint emit(int i){return i;} int emit(double d){return 0;}\n#define WRAP(x) emit(x)\n",
 				path("derived.hpp"): "#include \"lib.hpp\"\nstruct Motor : Engine { int cost() const override { return 2; } };",
 				path("main.cpp"):    "#include \"lib.hpp\"\nint run(Engine &e){auto value=3.5; return e.cost()+emit(value)+WRAP(3);}",

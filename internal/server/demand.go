@@ -282,7 +282,7 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 		}
 		switch q.syntax.ScopeAt(path, at) {
 		case lexical.Local:
-			if q.syntax.CPPMember(path, at) {
+			if q.syntax.CPPNeedsImports(path, at) {
 				q.imports(path)
 			}
 			return

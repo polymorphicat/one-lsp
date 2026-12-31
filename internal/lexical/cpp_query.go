@@ -46,6 +46,25 @@ func (idx *Index) CPPMember(path string, at protocol.Position) bool {
 	return f != nil && !ok
 }
 
+// A wrapper may have a local overload with the same name as a template
+// explicitly called from a header. Load the candidate declarations before
+// the first query, including when the lexical name already binds locally.
+func (idx *Index) CPPNeedsImports(path string, at protocol.Position) bool {
+	if idx.CPPMember(path, at) {
+		return true
+	}
+	f := idx.files[path]
+	if f == nil || f.lang != "cpp" {
+		return false
+	}
+	r, ok := f.refAt(at)
+	if !ok || r.target.module != "" || r.span == r.target.span {
+		return false
+	}
+	a, call := f.arity(r.span.Start)
+	return call && a.template && idx.cppOverload(f, at)
+}
+
 // A bare name with several declarations needs the exact argument types.
 // Ordinary single-declaration jumps stay on the existing index.
 func (idx *Index) cppOverload(f *file, at protocol.Position) bool {
