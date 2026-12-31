@@ -5,6 +5,8 @@ import "testing"
 func TestCPPPrototypeDeclarators(t *testing.T) {
 	const include = "#include \"api.hpp\"\n"
 	for _, tc := range []struct{ name, header, body string }{
+		{"qualified outer result", "namespace wire{struct Code{}; struct Reader{Code @get();};}", "wire::Code wire::Reader::^get(){return {};}"},
+		{"other qualified result", "namespace wire{struct Code{}; struct Reader{Code get();};} namespace other{struct Code{};}", "other::Code wire::Reader::^get(){return {};}"},
 		{"nested return", "struct Clock { struct Tick {}; Tick @read(int n); };", "Clock::Tick Clock::^read(int n){return Tick{};}"},
 		{"unrelated return", "struct Time {}; struct Clock {struct Time {}; Time read();};", "Time Clock::^read(){return Time{};}"},
 		{"wrong nested return", "struct Clock { struct Tick {}; struct Other {}; Tick read(); };", "Clock::Other Clock::^read(){return Other{};}"},

@@ -134,6 +134,12 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 	}
 	direct := func() (CPPResult, bool) {
 		if overloaded {
+			if method == "textDocument/definition" {
+				r, _ := f.refAt(at)
+				if loc := idx.cppRedeclaration(ctx, f, r, read); loc.URI != "" {
+					return CPPResult{Resolved: true, Locations: []protocol.Location{loc}}, true
+				}
+			}
 			return out, true
 		}
 		if method != "textDocument/definition" || f.lang != "cpp" || !idx.CPPMember(path, at) {
@@ -209,6 +215,9 @@ func (idx *Index) cppIncludedCall(ctx context.Context, f *file, r ref, at protoc
 	knownClass := qualified && idx.cppClassQualifier(f, r)
 	if !knownClass {
 		if hit := idx.Definition(f.uri, at); len(hit) > 0 {
+			if !idx.cppAcceptCall(ctx, f, r, hit[0], read) {
+				return CPPResult{Locations: []protocol.Location{}}, true
+			}
 			return CPPResult{Resolved: true, Locations: hit}, true
 		}
 	}

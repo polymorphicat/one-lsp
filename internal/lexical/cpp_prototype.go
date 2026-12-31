@@ -264,7 +264,51 @@ func (q *cppCompletion) prototypeKey(u *cppUnit, id *ts.Node, body bool) string 
 	if key == "" {
 		return ""
 	}
+	// Qualifying the result before the function name is common when a
+	// method is defined outside the namespace owning the returned class.
+	name, tail, _ := strings.Cut(key, "\x00")
+	result, args, _ := strings.Cut(tail, "\x00")
+	if macroIdentifier(result) {
+		decl := nativeQualifiedName(id).Parent().Parent()
+		if decl != nil {
+			t := decl.ChildByFieldName("type")
+			if t != nil && u.text(t) == result {
+				if qualified := q.recordBinding(u, t); qualified != "" {
+					key = name + "\x00" + qualified + "\x00" + args
+				}
+			}
+		}
+	}
 	return q.namespaceAt(u.file, uint32(id.StartPosition().Row)) + key
+}
+
+func (q *cppCompletion) recordBinding(u *cppUnit, t *ts.Node) string {
+	if t == nil || t.Kind() != "type_identifier" {
+		return ""
+	}
+	r, ok := u.refAt(u.span(t).Start)
+	if !ok {
+		return ""
+	}
+	target, span := u.file, r.target.span
+	switch r.target.module {
+	case "":
+	case included:
+		loc := q.nativeDefinitions(u.file, u.nativeUse(r))
+		if len(loc) != 1 {
+			return ""
+		}
+		target, span = q.files[protocol.FilePath(loc[0].URI)], loc[0].Range
+	default:
+		return ""
+	}
+	name := u.text(t)
+	for _, sym := range target.outline {
+		if sym.kind == 5 && sym.span == span && (sym.name == name || strings.HasSuffix(sym.name, "::"+name)) {
+			return sym.name
+		}
+	}
+	return ""
 }
 
 func (q *cppCompletion) headerMatches(u *cppUnit, word []byte, key string, match *protocol.Location) bool {
@@ -293,7 +337,11 @@ func (q *cppCompletion) matchingSignature(u *cppUnit, word []byte, key string, b
 		at := start + i
 		start = at + len(word)
 		id := root.NamedDescendantForByteRange(uint(at), uint(start))
-		if id == nil || id.StartByte() != uint(at) || id.EndByte() != uint(start) || q.prototypeKey(u, id, body) != key {
+		if id == nil || id.StartByte() != uint(at) || id.EndByte() != uint(start) {
+			continue
+		}
+		got := q.prototypeKey(u, id, body)
+		if got != key && (body || !q.qualifiedReturn(u, id, got, key)) {
 			continue
 		}
 		if match.URI != "" {
@@ -345,4 +393,42 @@ func (idx *Index) cppPrototype(ctx context.Context, f *file, at protocol.Positio
 		return match
 	}
 	return protocol.Location{}
+}
+
+// A recovering header may not have exported a class behind an inline
+// namespace marker. Check the actual record in its definite include
+// graph when the only discrepancy is a fully qualified return type.
+func (q *cppCompletion) qualifiedReturn(u *cppUnit, id *ts.Node, got, want string) bool {
+	if got == "" || q.hints == nil || !u.partial {
+		return false
+	}
+	g, rest, _ := strings.Cut(got, "\x00")
+	w, expected, _ := strings.Cut(want, "\x00")
+	if g != w {
+		return false
+	}
+	name, params, _ := strings.Cut(rest, "\x00")
+	qualified, signature, _ := strings.Cut(expected, "\x00")
+	if !macroIdentifier(name) || params != signature || !strings.HasSuffix(qualified, "::"+name) {
+		return false
+	}
+	use := nativeUse{name: name, scope: u.enclosingNamespace(id), visible: u.visibleImports(u.span(id).Start)}
+	lookup := cppMemberLookup{cppCompletion: cppCompletion{nativeLookup: q.nativeLookup, ctx: q.ctx, budget: 64, hints: q.hints}, headers: q.headersThrough(u.file, use.visible), visible: use.visible, loaded: map[*file]bool{}}
+	lookup.units = []*cppUnit{{file: u.file, src: u.src}}
+	defer lookup.close()
+	if !lookup.collectRecords(name) {
+		return false
+	}
+	for candidate := range use.names() {
+		rec := lookup.record(candidate)
+		if rec.node != nil {
+			return candidate == qualified && rec.node.Kind() != "alias_declaration" && q.definiteHeader(u.file, rec.u.file, use.visible, lookup.headers)
+		}
+		for _, h := range lookup.headers {
+			if _, exists := h.exports[candidate]; exists {
+				return false
+			}
+		}
+	}
+	return false
 }
