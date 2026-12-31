@@ -126,3 +126,67 @@ test('CommonJS static methods and constructor properties tolerate Closure type c
   assert.deepEqual(await query(2,'label'),[]);
   await l.stop();
 });
+
+test('Closure JSDoc callback inference reports the invalid return and preserves valid code', async t => {
+  const helper = [
+    '// @ts-check',
+    '/**',
+    ' * @template T, K',
+    ' * @typedef {function(T): K} Key',
+    ' */',
+    '/**',
+    ' * @param {Key<number, string>} callback',
+    ' * @returns {string}',
+    ' */',
+    'exports.render = callback => callback(3);',
+    '/** @typedef {function(): number} Numeric */',
+  ].join('\n');
+  const caller = '// @ts-check\nconst api = require("./helper");\napi.render(n=>String(n));\napi.render(n=>n * 3);';
+  const l=await fixture(t, {'helper.js':helper, 'main.js':caller}, options);
+  await l.open('helper.js');
+  await l.open('main.js');
+  assert.deepEqual((await l.diag('helper.js')).items, []);
+  const result=(await l.diag('main.js')).items;
+  assert.equal(result.length, 1);
+  assert.equal(result[0].code,'TS2322');
+  assert.deepEqual(result[0].range.start,{line:3,character:14});
+  await l.change('main.js',2,caller.replace('n * 3','String(n * 3)'));
+  assert.deepEqual((await l.diag('main.js')).items,[]);
+  await l.change('helper.js',2,helper+'\nconst broken = ;');
+  assert.ok((await l.diag('helper.js')).items.some(d=>d.range.start.line===11));
+  assert.equal(l.read('helper.js'), helper);
+  await l.stop();
+});
+
+test('JSDoc imports a class assigned after a CommonJS default class', async t => {
+  const data = 'class Store { open() {} }\nclass Item { valid() { return true; } }\nmodule.exports = Store;\nmodule.exports.Item = Item;';
+  const main = [
+    '// @ts-check',
+    '/** @typedef {import("./data").Item} Item */',
+    '/**',
+    ' * @typedef {object} Hooks',
+    ' * @property {function(Item): boolean} accept',
+    ' */',
+    '/** @type {Hooks} */',
+    'const hooks = { accept: item => item.valid() };',
+    'const Store = require("./data");',
+    'new Store().open();',
+  ].join('\n');
+  const l=await fixture(t, {'data.js':data,'main.js':main,'other.js':data}, options);
+  await l.open('main.js');
+  const go=(line,name)=>l.query('definition','main.js',line,main.split('\n')[line].indexOf(name));
+  const item=()=>go(7,'valid');
+  assert.deepEqual((await l.diag('main.js')).items, []);
+  assert.deepEqual((await item())[0].range.start,{line:1,character:13});
+  assert.deepEqual((await go(9,'open'))[0].range.start,{line:0,character:14});
+  await l.open('data.js');
+  await l.change('data.js',2,'/** @typedef {object} Options */\n'+data);
+  assert.deepEqual((await item())[0].range.start,{line:2,character:13});
+  assert.deepEqual((await l.diag('main.js')).items, []);
+  await l.change('data.js',3,data.replace('module.exports.Item', 'module.exports.Other'));
+  assert.deepEqual(await item(),[]);
+  assert.ok((await l.diag('main.js')).items.some(d=>d.code==='TS2694'));
+  await l.close('data.js');
+  assert.equal((await item())[0].uri,l.uri('data.js'));
+  await l.stop();
+});

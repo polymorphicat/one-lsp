@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	"github.com/microsoft/typescript-go/internal/ast"
-	"github.com/microsoft/typescript-go/internal/astnav"
 	"github.com/microsoft/typescript-go/internal/core"
 	"github.com/microsoft/typescript-go/internal/format"
 	"github.com/microsoft/typescript-go/internal/ls/lsutil"
@@ -71,8 +70,7 @@ func soundSyntax(file *ast.SourceFile) bool {
 			return false
 		}
 		for _, issue := range issues {
-			token := astnav.GetTokenAtPosition(file, issue.Pos())
-			if ast.FindAncestor(token, (*ast.Node).IsJSDoc) == nil {
+			if !jsdocIssue(file, issue) {
 				return false
 			}
 		}

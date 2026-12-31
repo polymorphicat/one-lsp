@@ -146,7 +146,7 @@ var libraries sync.Map // ast.SourceFileParseOptions -> weak.Pointer[ast.SourceF
 
 func (h libraryHost) GetSourceFile(opts ast.SourceFileParseOptions) *ast.SourceFile {
 	if !bundled.Embedded || !bundled.IsBundled(opts.FileName) {
-		return h.CompilerHost.GetSourceFile(opts)
+		return javascriptSource(h.CompilerHost.GetSourceFile(opts))
 	}
 	if cached, ok := libraries.Load(opts); ok {
 		if file := cached.(weak.Pointer[ast.SourceFile]).Value(); file != nil {
