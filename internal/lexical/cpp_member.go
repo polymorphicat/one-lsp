@@ -3,19 +3,53 @@ package lexical
 import (
 	"bytes"
 	"context"
-	"slices"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
-// A recovering translation unit can still contain an intact, explicitly
-// typed receiver. Resolve only a unique public field or zero-argument
-// method, never an overload, inferred object or implicit conversion.
-// These results do not authorize rename.
-func (idx *Index) cppDirectMember(ctx context.Context, f *file, at protocol.Position, read func(string) []byte, methods bool) protocol.Location {
-	q := cppCompletion{nativeLookup: nativeLookup{Index: idx, edges: map[*file][]*file{}}, ctx: ctx, budget: 64}
+// An intact expression in a recovering translation unit can still name an
+// unambiguous member. Use only visible records, never a global name search.
+// A navigation result here cannot establish the complete set of edits.
+type cppMemberLookup struct {
+	cppCompletion
+	headers   []*file
+	visible   int
+	loaded    map[*file]bool
+	site      *ts.Node
+	enclosing *cppEnclosing
+}
+
+type cppAccess struct {
+	name             string
+	args, explicit   *ts.Node
+	constant, static bool
+}
+
+func (idx *Index) cppClassQualifier(f *file, r ref) bool {
+	use := f.nativeUse(r)
+	last := strings.LastIndex(use.name, "::")
+	if last <= 0 {
+		return false
+	}
+	use.name = use.name[:last]
+	headers := (nativeLookup{Index: idx}).headersThrough(f, use.visible)
+	for name := range use.names() {
+		for _, h := range headers {
+			if _, ok := h.exports[name]; ok {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (idx *Index) cppDirectMember(ctx context.Context, f *file, at protocol.Position, read func(string) []byte) protocol.Location {
+	q := cppMemberLookup{
+		cppCompletion: cppCompletion{nativeLookup: nativeLookup{Index: idx, edges: map[*file][]*file{}}, ctx: ctx, budget: 64},
+		visible:       f.visibleImports(at), loaded: map[*file]bool{},
+	}
 	defer q.close()
 	u := &cppUnit{file: f, src: read(protocol.FilePath(f.uri))}
 	q.units = append(q.units, u)
@@ -26,93 +60,248 @@ func (idx *Index) cppDirectMember(ctx context.Context, f *file, at protocol.Posi
 	if !ok || off >= len(u.src) {
 		return protocol.Location{}
 	}
+	q.hints = q.projection(u, q.visible, read)
+	q.headers = q.hints.files
 	root := q.parse(u)
 	if root == nil {
 		return protocol.Location{}
 	}
 	id := root.NamedDescendantForByteRange(uint(off), uint(off+1))
-	if id == nil || id.Kind() != "field_identifier" || id.Parent() == nil || id.Parent().Kind() != "field_expression" || unknownNativeCondition(id, u.src, nil) {
+	if id == nil || id.Parent() == nil || unknownNativeCondition(id, u.src, nil) {
 		return protocol.Location{}
 	}
-	field := id.Parent()
-	parent := field.Parent()
-	called := parent != nil && parent.Kind() == "call_expression"
-	if called {
-		fn, args := parent.ChildByFieldName("function"), parent.ChildByFieldName("arguments")
-		if fn == nil || fn.Id() != field.Id() || !methods || args == nil || args.NamedChildCount() != 0 || args.HasError() {
-			return protocol.Location{}
-		}
-	}
-	receiver := field.ChildByFieldName("argument")
-	if receiver == nil || receiver.Kind() != "identifier" || field.HasError() {
+	q.site = id
+	access, typ := q.accessAt(u, id)
+	if typ == "" || len(typ) > 512 {
 		return protocol.Location{}
 	}
-	typ := cppReceiver(q.receiverVariable(u, receiver, false), u.text(field.ChildByFieldName("operator")))
-	typ, constant := strings.CutPrefix(typ, "const ")
 	record, _, _ := strings.Cut(strings.TrimPrefix(typ, "::"), "<")
-	if record == "" || len(typ) > 512 {
-		return protocol.Location{}
-	}
-	visible := f.visibleImports(at)
-	headers := q.headersThrough(f, visible)
-	if !q.collectRecords(headers[1:], record, u.text(id), read) {
-		return protocol.Location{}
-	}
-	c := q.record(record)
-	if c.node == nil || c.node.Kind() == "alias_declaration" || c.u.file == f && c.node.StartByte() >= uint(off) {
-		return protocol.Location{}
-	}
-	if !q.definiteHeader(f, c.u.file, visible, headers) {
-		return protocol.Location{}
-	}
-	return c.directMember(u.text(id), constant, called)
+	return q.memberLocation(q.resolveAccess(record, access, uint(off)))
 }
 
-func (q *cppCompletion) collectRecords(headers []*file, record, name string, read func(string) []byte) bool {
+func (q *cppMemberLookup) accessAt(u *cppUnit, id *ts.Node) (cppAccess, string) {
+	a := cppAccess{name: u.text(id)}
+	expr := id.Parent()
+	if expr.Kind() == "template_method" || expr.Kind() == "template_function" {
+		a.explicit = expr.ChildByFieldName("arguments")
+		if a.explicit == nil || a.explicit.HasError() || expr.Parent() == nil {
+			return a, ""
+		}
+		expr = expr.Parent()
+	}
+	var typ string
+	switch expr.Kind() {
+	case "field_expression":
+		receiver := expr.ChildByFieldName("argument")
+		if receiver == nil || id.Kind() != "field_identifier" || expr.HasError() {
+			return a, ""
+		}
+		typ = cppReceiver(q.objectType(u, receiver, 0), u.text(expr.ChildByFieldName("operator")))
+		typ, a.constant = strings.CutPrefix(typ, "const ")
+	case "call_expression":
+		fn := expr.ChildByFieldName("function")
+		if fn == nil || fn.Id() != id.Id() || id.Kind() != "identifier" {
+			return a, ""
+		}
+		r, ok := u.refAt(u.span(id).Start)
+		if !ok || r.target.module != included {
+			return a, ""
+		}
+		env := q.enclosingMethod()
+		typ, a.constant, a.static = env.name, env.constant, env.static
+		expr = id
+	case "qualified_identifier":
+		expr = nativeQualifiedName(expr)
+		if expr.HasError() || id.Kind() != "identifier" || expr.StartByte() >= id.StartByte() {
+			return a, ""
+		}
+		owner, ok := strings.CutSuffix(string(u.src[expr.StartByte():id.StartByte()]), "::")
+		if !ok || owner == "" {
+			return a, ""
+		}
+		// An initializer or discarded recovery node can look qualified
+		// while having no indexed name binding at all.
+		r, ok := u.refAt(u.span(id).Start)
+		if !ok || r.target.module != included || r.target.name != owner+"::"+a.name {
+			return a, ""
+		}
+		typ = owner
+		if !strings.HasPrefix(owner, "::") {
+			scope := u.enclosingNamespace(id)
+			for scope == "::" || strings.HasSuffix(scope, "::::") {
+				if _, shadow := u.exports[scope+owner]; shadow {
+					return a, ""
+				}
+				scope = strings.TrimSuffix(scope, "::")
+			}
+			typ = scope + owner
+		}
+		a.static = true
+	default:
+		return a, ""
+	}
+	if parent := expr.Parent(); parent != nil && parent.Kind() == "call_expression" {
+		fn := parent.ChildByFieldName("function")
+		a.args = parent.ChildByFieldName("arguments")
+		if fn == nil || fn.Id() != expr.Id() || a.args == nil || a.args.HasError() || a.args.NamedChildCount() > 64 {
+			return a, ""
+		}
+	} else if a.static || a.explicit != nil {
+		return a, ""
+	}
+	return a, typ
+}
+
+// A bare parameter type can be declared in an enclosing namespace. Use
+// the lexical type binding to prove that scope, without removing qualifiers
+// from explicitly qualified types or searching by leaf name.
+func (q *cppMemberLookup) boundRecordName(u *cppUnit, id *ts.Node, typ string) string {
+	decl, _ := u.receiverDeclaration(id)
+	if decl == nil {
+		return typ
+	}
+	t := decl.ChildByFieldName("type")
+	if t == nil || t.Kind() != "type_identifier" {
+		return typ
+	}
+	r, ok := u.refAt(u.span(t).Start)
+	if !ok || r.target.module != included {
+		return typ
+	}
+	loc := q.nativeDefinitions(u.file, u.nativeUse(r))
+	if len(loc) != 1 {
+		return typ
+	}
+	target := q.files[protocol.FilePath(loc[0].URI)]
+	for _, sym := range target.outline {
+		if sym.kind == 5 && sym.span == loc[0].Range && (sym.name == r.target.name || strings.HasSuffix(sym.name, "::"+r.target.name)) {
+			suffix := typ[len(strings.TrimRight(typ, "*")):]
+			if strings.HasPrefix(typ, "const ") {
+				return "const " + sym.name + suffix
+			}
+			return sym.name + suffix
+		}
+	}
+	return typ
+}
+
+func (q *cppMemberLookup) visibleRecord(record string, off uint) cppRecord {
+	if record == "" || len(record) > 512 || !q.collectRecords(record) {
+		return cppRecord{}
+	}
+	c := q.record(record)
+	f := q.units[0].file
+	if c.node == nil || c.node.Kind() == "alias_declaration" || c.u.file == f && c.node.StartByte() >= off {
+		return cppRecord{}
+	}
+	if !q.definiteHeader(f, c.u.file, q.visible, q.headers) {
+		return cppRecord{}
+	}
+	return c
+}
+
+func (q *cppMemberLookup) resolveAccess(record string, a cppAccess, off uint) cppMember {
+	for range 8 {
+		c := q.visibleRecord(record, off)
+		if c.node == nil {
+			return cppMember{}
+		}
+		if hit, shadow := q.chooseMember(c, a); shadow {
+			return hit
+		}
+		record = c.singleBase()
+		if record == "" {
+			break
+		}
+	}
+	return cppMember{}
+}
+
+// A using-declaration or a second base can introduce an overload not in
+// the direct record. Resolve inheritance only through one public edge.
+func (c cppRecord) singleBase() string {
+	body := c.node.ChildByFieldName("body")
+	if body == nil || cppChildKind(body, "using_declaration") || cppChildKind(body, "preproc_if") || cppChildKind(body, "preproc_ifdef") {
+		return ""
+	}
+	for i := uint(0); i < c.node.NamedChildCount(); i++ {
+		base := c.node.NamedChild(i)
+		if base.Kind() != "base_class_clause" || cppChildKind(base, ",") {
+			continue
+		}
+		owner := ""
+		c.publicBases(func(name string) {
+			if macroIdentifier(name) {
+				owner = c.ns + name
+			}
+		})
+		return owner
+	}
+	return ""
+}
+
+func (q *cppMemberLookup) collectRecords(record string) bool {
 	if i := strings.LastIndex(record, "::"); i >= 0 {
 		record = record[i+2:]
 	}
 	leaf := []byte(record)
-	size := len(q.units[0].src)
-	for _, h := range headers {
+	for _, h := range q.headers[1:] {
 		if q.ctx != nil && q.ctx.Err() != nil {
 			return false
 		}
-		data := read(protocol.FilePath(h.uri))
-		size += len(data)
-		if data == nil || size > 4<<20 {
+		data := q.hints.source(h)
+		if data == nil {
 			return false
 		}
-		if !bytes.Contains(data, leaf) {
+		if q.loaded[h] || !bytes.Contains(data, leaf) {
 			continue
 		}
 		if len(q.units) >= 96 {
 			return false
 		}
-		if _, unknown := slices.BinarySearch(h.pending, name); unknown {
-			return false
-		}
+		q.loaded[h] = true
 		q.units = append(q.units, &cppUnit{file: h, src: data})
 	}
 	return true
 }
 
-func (c cppRecord) directMember(name string, constant, called bool) protocol.Location {
-	var match protocol.Location
-	all := c.publicFields(constant, func(id, d, decl *ts.Node, kind int) {
-		if c.u.text(id) != name || (kind == 2) != called || decl.HasError() {
-			return
+func (c cppRecord) accepts(d, decl *ts.Node, a cppAccess) bool {
+	_, params := declarator(d)
+	if params == nil || params.HasError() || cppChildKind(params.Parent(), "ref_qualifier") || cppChildKind(params.Parent(), "requires_clause") {
+		return false
+	}
+	if a.static && !c.u.storageClass(decl, "static") {
+		return false
+	}
+	if a.explicit != nil {
+		tpl := decl.Parent()
+		if tpl == nil || tpl.Kind() != "template_declaration" {
+			return false
 		}
-		if called {
-			params := d.ChildByFieldName("parameters")
-			if params == nil || params.NamedChildCount() != 0 || cppChildKind(d, "ref_qualifier") || cppChildKind(d, "requires_clause") || decl.Parent().Kind() == "template_declaration" {
-				return
+		types := tpl.ChildByFieldName("parameters")
+		if types == nil || types.NamedChildCount() != a.explicit.NamedChildCount() || cppChildKind(tpl, "requires_clause") {
+			return false
+		}
+		for i := uint(0); i < types.NamedChildCount(); i++ {
+			if (types.NamedChild(i).Kind() == "type_parameter_declaration") != (a.explicit.NamedChild(i).Kind() == "type_descriptor") {
+				return false
 			}
 		}
-		match = protocol.Location{URI: c.u.uri, Range: c.u.span(id)}
-	})
-	if all[name] != 1 {
-		return protocol.Location{}
 	}
-	return match
+	if params.NamedChildCount() != a.args.NamedChildCount() {
+		return false
+	}
+	for i := uint(0); i < params.NamedChildCount(); i++ {
+		p := params.NamedChild(i)
+		if p.Kind() != "parameter_declaration" || p.IsExtra() {
+			return false
+		}
+		switch a.args.NamedChild(i).Kind() {
+		case "string_literal", "raw_string_literal", "concatenated_string", "null":
+			if numericType(c.u.text(p.ChildByFieldName("type"))) && !cppChildKind(p, "pointer_declarator") && !cppChildKind(p, "abstract_pointer_declarator") {
+				return false
+			}
+		}
+	}
+	return true
 }

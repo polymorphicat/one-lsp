@@ -70,11 +70,21 @@ func (q *cppCompletion) record(name string) cppRecord {
 			}
 			start := from + i
 			from = start + len(key)
-			if start > 0 && !strings.ContainsRune(" \t\r\n", rune(u.src[start-1])) {
+			if start > 0 && !strings.ContainsRune(" \t\r\n", rune(u.src[start-1])) && !bytes.HasSuffix(u.src[:start], []byte("::")) {
 				continue
 			}
 			tail := bytes.TrimLeft(u.src[from:], " \t\r\n")
-			if len(tail) == 0 || !strings.ContainsRune("{:=", rune(tail[0])) || bytes.HasPrefix(tail, []byte("::")) {
+			if bytes.HasPrefix(tail, []byte("final")) {
+				tail = bytes.TrimLeft(tail[len("final"):], " \t\r\n")
+			}
+			specialized := bytes.HasPrefix(tail, []byte("<"))
+			if specialized {
+				head := bytes.TrimSpace(u.src[:start])
+				if !bytes.HasSuffix(head, []byte("class")) && !bytes.HasSuffix(head, []byte("struct")) {
+					continue
+				}
+			}
+			if len(tail) == 0 || !strings.ContainsRune("{:=<", rune(tail[0])) || bytes.HasPrefix(tail, []byte("::")) {
 				continue
 			}
 			remaining--
@@ -89,6 +99,14 @@ func (q *cppCompletion) record(name string) cppRecord {
 			if id == nil || id.Kind() != "type_identifier" || u.text(id) != leaf {
 				continue
 			}
+			if specialized && id.Parent() != nil && id.Parent().Kind() == "template_type" {
+				decl := id.Parent().Parent()
+				if decl != nil && decl.ChildByFieldName("body") != nil && u.enclosingScope(decl, true)+leaf == name {
+					return cppRecord{}
+				}
+				continue
+			}
+			id = nativeQualifiedName(id)
 			n := id.Parent()
 			if n == nil {
 				continue
@@ -106,7 +124,7 @@ func (q *cppCompletion) record(name string) cppRecord {
 				continue
 			}
 			ns := q.namespaceAt(u.file, uint32(n.StartPosition().Row)) + u.enclosingScope(n, true)
-			if ns+leaf != name {
+			if ns+u.text(id) != name {
 				continue
 			}
 			if found.node != nil || unknownNativeCondition(n, u.src, nil) {
@@ -207,6 +225,10 @@ func (c cppRecord) publicBases(visit func(string)) {
 }
 
 func (c cppRecord) publicFields(constant bool, visit func(*ts.Node, *ts.Node, *ts.Node, int)) map[string]int {
+	return c.fields(constant, false, visit)
+}
+
+func (c cppRecord) fields(constant, private bool, visit func(*ts.Node, *ts.Node, *ts.Node, int)) map[string]int {
 	hidden := map[string]int{}
 	u, n := c.u, c.node
 	body := n.ChildByFieldName("body")
@@ -239,7 +261,7 @@ func (c cppRecord) publicFields(constant bool, visit func(*ts.Node, *ts.Node, *t
 			}
 			name := u.text(id)
 			hidden[name]++
-			if !public || cppChildKind(decl, "delete_method_clause") {
+			if !public && !private || cppChildKind(decl, "delete_method_clause") {
 				continue
 			}
 			kind := 5

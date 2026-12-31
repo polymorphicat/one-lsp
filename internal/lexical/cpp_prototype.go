@@ -40,6 +40,12 @@ func (u *cppUnit) prototype(id *ts.Node, body bool) string {
 		return ""
 	}
 	decl := d.Parent()
+	for decl.Kind() == "pointer_declarator" || decl.Kind() == "reference_declarator" {
+		decl = decl.Parent()
+		if decl == nil {
+			return ""
+		}
+	}
 	switch decl.Kind() {
 	case "function_definition", "declaration", "field_declaration":
 	default:
@@ -48,14 +54,18 @@ func (u *cppUnit) prototype(id *ts.Node, body bool) string {
 	if (decl.Kind() == "function_definition") != body || unknownNativeCondition(decl, u.src, nil) || d.EndByte()-decl.StartByte() > 4096 {
 		return ""
 	}
-	if decl.ChildByFieldName("type") == nil || cppChildKind(d, "trailing_return_type") || cppChildKind(d, "requires_clause") {
+	if cppChildKind(d, "trailing_return_type") || cppChildKind(d, "requires_clause") {
 		return ""
 	}
 	key := u.prototypeName(decl, name)
 	if key == "" {
 		return ""
 	}
-	parts := []string{key, u.text(decl.ChildByFieldName("type"))}
+	result := u.prototypeResult(decl, d, key)
+	if result == "" {
+		return ""
+	}
+	parts := []string{key, result}
 	args := d.ChildByFieldName("parameters")
 	if args == nil || args.NamedChildCount() > 128 || cppChildKind(args, "...") {
 		return ""
@@ -65,7 +75,7 @@ func (u *cppUnit) prototype(id *ts.Node, body bool) string {
 		if p.IsExtra() {
 			continue
 		}
-		typ := nativeParameterType(u.src, p)
+		typ := u.prototypeParameter(p)
 		if typ == "" {
 			return ""
 		}
@@ -79,6 +89,102 @@ func (u *cppUnit) prototype(id *ts.Node, body bool) string {
 		}
 	}
 	return strings.Join(parts, "\x00")
+}
+
+// Before the qualified function name, an out-of-line definition looks up
+// a return type outside the class. In its declaration a nested type takes
+// precedence over a same-spelled namespace type.
+func (u *cppUnit) prototypeResult(decl, d *ts.Node, key string) string {
+	typ := u.text(decl.ChildByFieldName("type"))
+	if typ == "" {
+		parts := strings.Split(key, "::")
+		if n := len(parts); n > 1 && parts[n-1] == parts[n-2] && len(parts[n-1]) > 0 {
+			return "<constructor>"
+		}
+		return ""
+	}
+	if decl.Kind() == "function_definition" && macroIdentifier(typ) {
+		typ = u.localResultAlias(decl, typ)
+	}
+	if body := decl.Parent(); body != nil && body.Kind() == "field_declaration_list" && macroIdentifier(typ) {
+		for j := uint(0); j < body.NamedChildCount(); j++ {
+			n := body.NamedChild(j)
+			if n.Kind() == "field_declaration" {
+				n = n.ChildByFieldName("type")
+			}
+			if n == nil {
+				continue
+			}
+			switch n.Kind() {
+			case "class_specifier", "struct_specifier", "enum_specifier", "alias_declaration":
+				if u.text(n.ChildByFieldName("name")) == typ {
+					typ = u.text(body.Parent().ChildByFieldName("name")) + "::" + typ
+				}
+			}
+		}
+	}
+	for _, qual := range []string{"const", "volatile"} {
+		if u.qualifier(decl, qual) {
+			typ = qual + " " + typ
+		}
+	}
+	if top := decl.ChildByFieldName("declarator"); top != nil && top.StartByte() < d.StartByte() {
+		if top.EndByte() < d.EndByte() {
+			return ""
+		}
+		typ += strings.Join(strings.Fields(string(u.src[top.StartByte():d.StartByte()])), " ")
+	}
+	return typ
+}
+
+// Match a simple local using-alias in the same declaration list. The
+// target must itself be a qualified type, without pointer adjustments.
+func (u *cppUnit) localResultAlias(decl *ts.Node, typ string) string {
+	for p := decl.PrevNamedSibling(); p != nil; p = p.PrevNamedSibling() {
+		if p.Kind() != "alias_declaration" || u.text(p.ChildByFieldName("name")) != typ {
+			continue
+		}
+		desc := p.ChildByFieldName("type")
+		if desc == nil || desc.HasError() || desc.NamedChildCount() != 1 || desc.NamedChild(0).Kind() != "qualified_identifier" {
+			break
+		}
+		return u.text(desc)
+	}
+	return typ
+}
+
+// Keep declarator structure when removing the parameter name. An unnamed
+// pointer and its named counterpart have the same type. Array dimensions,
+// qualifiers and pointer depth must agree on both sides.
+func (u *cppUnit) prototypeParameter(p *ts.Node) string {
+	if p.Kind() != "parameter_declaration" && p.Kind() != "optional_parameter_declaration" {
+		return ""
+	}
+	d := p.ChildByFieldName("declarator")
+	if d == nil {
+		return nativeParameterType(u.src, p)
+	}
+	start, end := d.StartByte(), d.EndByte()
+	prefix := strings.Join(strings.Fields(string(u.src[p.StartByte():start])), " ")
+	for d != nil {
+		switch d.Kind() {
+		case "pointer_declarator", "reference_declarator", "array_declarator":
+			if d.Kind() == "reference_declarator" {
+				d = d.NamedChild(0)
+			} else {
+				d = d.ChildByFieldName("declarator")
+			}
+		case "identifier":
+			suffix := string(u.src[d.EndByte():end])
+			before := string(u.src[start:d.StartByte()])
+			return prefix + strings.Join(strings.Fields(before+suffix), " ")
+		case "abstract_pointer_declarator", "abstract_reference_declarator", "abstract_array_declarator":
+			return prefix + strings.Join(strings.Fields(string(u.src[start:end])), " ")
+		default:
+			return ""
+		}
+	}
+	return ""
 }
 
 func (u *cppUnit) prototypeName(decl, name *ts.Node) string {
@@ -98,10 +204,59 @@ func (u *cppUnit) prototypeName(decl, name *ts.Node) string {
 			return ""
 		}
 	}
-	if !member && cppChildKind(decl, "storage_class_specifier") {
+	if !member && u.storageClass(decl, "static") {
 		return ""
 	}
 	return key
+}
+
+func (u *cppUnit) storageClass(decl *ts.Node, name string) bool {
+	for i := uint(0); i < decl.NamedChildCount(); i++ {
+		n := decl.NamedChild(i)
+		if n.Kind() == "storage_class_specifier" && u.text(n) == name {
+			return true
+		}
+	}
+	return false
+}
+
+// A member can be declared in-class and defined inline later in the same
+// header. Prefer the body only when the entire declarator matches.
+func (q *cppCompletion) memberBody(u *cppUnit, id *ts.Node, decl protocol.Location) protocol.Location {
+	name := u.src[id.StartByte():id.EndByte()]
+	key := q.prototypeKey(u, id, false)
+	if key == "" || !bytes.Contains(u.src, append([]byte("::"), name...)) {
+		return decl
+	}
+	var loc protocol.Location
+	if !q.matchingSignature(u, name, key, true, &loc) {
+		return protocol.Location{}
+	}
+	if loc.URI != "" {
+		return loc
+	}
+	return decl
+}
+
+func (v *cppView) definitionLocation(fn *cppFunction) protocol.Location {
+	if fn.owner == "" {
+		return fn.loc
+	}
+	f := v.files[protocol.FilePath(fn.loc.URI)]
+	u := v.units[f]
+	if u == nil || !bytes.Contains(u.src, []byte("::"+fn.name)) {
+		return fn.loc
+	}
+	off, ok := protocol.Offset(string(u.src), fn.loc.Range.Start)
+	if !ok || off >= len(u.src) {
+		return protocol.Location{}
+	}
+	id := u.tree.RootNode().NamedDescendantForByteRange(uint(off), uint(off+1))
+	if id == nil || u.text(id) != fn.name {
+		return protocol.Location{}
+	}
+	q := cppCompletion{nativeLookup: v.nativeLookup, ctx: v.ctx, budget: 4096}
+	return q.memberBody(u, id, fn.loc)
 }
 
 func (q *cppCompletion) prototypeKey(u *cppUnit, id *ts.Node, body bool) string {
@@ -121,6 +276,11 @@ func (q *cppCompletion) headerMatches(u *cppUnit, word []byte, key string, match
 		return false
 	}
 	defer u.tree.Close()
+	return q.matchingSignature(u, word, key, false, match)
+}
+
+func (q *cppCompletion) matchingSignature(u *cppUnit, word []byte, key string, body bool, match *protocol.Location) bool {
+	root := u.tree.RootNode()
 	for start := 0; start < len(u.src); {
 		i := bytes.Index(u.src[start:], word)
 		if i < 0 {
@@ -133,7 +293,7 @@ func (q *cppCompletion) headerMatches(u *cppUnit, word []byte, key string, match
 		at := start + i
 		start = at + len(word)
 		id := root.NamedDescendantForByteRange(uint(at), uint(start))
-		if id == nil || id.StartByte() != uint(at) || id.EndByte() != uint(start) || q.prototypeKey(u, id, false) != key {
+		if id == nil || id.StartByte() != uint(at) || id.EndByte() != uint(start) || q.prototypeKey(u, id, body) != key {
 			continue
 		}
 		if match.URI != "" {
@@ -147,14 +307,16 @@ func (q *cppCompletion) headerMatches(u *cppUnit, word []byte, key string, match
 func (idx *Index) cppPrototype(ctx context.Context, f *file, at protocol.Position, read func(string) []byte) protocol.Location {
 	q := cppCompletion{nativeLookup: nativeLookup{Index: idx}, ctx: ctx, budget: 4096}
 	u := cppUnit{file: f, src: read(protocol.FilePath(f.uri))}
-	remaining := 4<<20 - len(u.src)
-	if remaining <= 0 {
+	if len(u.src) > 4<<20 {
 		return protocol.Location{}
 	}
 	off, ok := protocol.Offset(string(u.src), at)
 	if !ok || off >= len(u.src) {
 		return protocol.Location{}
 	}
+	visible := f.visibleImports(at)
+	q.hints = q.projection(&u, visible, read)
+	headers := q.hints.files
 	root := q.parse(&u)
 	if root == nil {
 		return protocol.Location{}
@@ -169,16 +331,13 @@ func (idx *Index) cppPrototype(ctx context.Context, f *file, at protocol.Positio
 	if len(name) == 0 {
 		return protocol.Location{}
 	}
-	visible := f.visibleImports(at)
-	headers := q.headersThrough(f, visible)
 	var match protocol.Location
 	for _, h := range headers[1:] {
 		if ctx != nil && ctx.Err() != nil {
 			return protocol.Location{}
 		}
-		data := read(protocol.FilePath(h.uri))
-		remaining -= len(data)
-		if data == nil || remaining < 0 || !q.headerMatches(&cppUnit{file: h, src: data}, name, key, &match) {
+		data := q.hints.source(h)
+		if data == nil || !q.headerMatches(&cppUnit{file: h, src: data}, name, key, &match) {
 			return protocol.Location{}
 		}
 	}

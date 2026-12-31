@@ -1,0 +1,167 @@
+package lexical
+
+import (
+	"bytes"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+)
+
+// A header may put a visibility attribute between "class" and its name,
+// or surround declarations with an optional inline namespace. Preserve
+// spelling offsets and inspect only definitions from the visible include
+// graph. These projections never select a preprocessor branch.
+type cppProjection struct {
+	nativeLookup
+	files     []*file
+	read      func(string) []byte
+	remaining int
+	sources   map[*file][]byte
+	checked   map[string]cppMarker
+}
+type cppMarker struct {
+	owner *file
+	line  uint32
+}
+
+var cppClassAttr = regexp.MustCompile(`\b(?:class|struct)[ \t]+([A-Za-z_]\w*)[ \t]+(?:([A-Za-z_]\w*)[ \t]+)?[A-Za-z_]\w*[ \t]*(?:final[ \t]*)?[{:]`)
+var cppBenignMacro = regexp.MustCompile(`^(?:\[\[[a-zA-Z_]\w*(?:::[a-zA-Z_]\w*)*\]\]|__attribute__\s*\(\([a-zA-Z_]\w*\)\)|inline\s+namespace\s+[a-zA-Z_]\w*\s*\{|\})?$`)
+
+func (q *cppCompletion) projection(u *cppUnit, visible int, read func(string) []byte) *cppProjection {
+	return &cppProjection{
+		nativeLookup: q.nativeLookup, files: q.headersThrough(u.file, visible),
+		read: read, remaining: 4<<20 - len(u.src),
+		sources: map[*file][]byte{u.file: u.src}, checked: map[string]cppMarker{},
+	}
+}
+
+// Charge each file to the request once, including the definitions used
+// to repair a declaration. The raw bytes are never put in the index.
+func (p *cppProjection) source(h *file) []byte {
+	if src, ok := p.sources[h]; ok {
+		return src
+	}
+	if p.remaining < 0 {
+		return nil
+	}
+	src := p.read(protocol.FilePath(h.uri))
+	p.remaining -= len(src)
+	if p.remaining < 0 {
+		return nil
+	}
+	p.sources[h] = src
+	return src
+}
+
+func (p *cppProjection) project(u *cppUnit) []byte {
+	if !u.partial && !cppClassAttr.Match(u.src) {
+		return u.src
+	}
+	var out []byte
+	mask := func(begin, end int, line uint32) {
+		name := string(u.src[begin:end])
+		marker, known := p.checked[name]
+		if !known {
+			marker = p.marker(name)
+			p.checked[name] = marker
+		}
+		if marker.owner == nil {
+			return
+		}
+		if marker.owner == u.file {
+			if marker.line >= line {
+				return
+			}
+		} else {
+			imports := u.visibleImports(protocol.Position{Line: line})
+			if !slices.Contains(p.walkHeaders(u.file, imports, true), marker.owner) {
+				return
+			}
+		}
+		if out == nil {
+			out = bytes.Clone(u.src)
+		}
+		for i := begin; i < end; i++ {
+			out[i] = ' '
+		}
+	}
+	for _, e := range u.nativeEvents {
+		if e.value != "" || e.line < 0 {
+			continue
+		}
+		pos := protocol.Position{Line: uint32(e.line)}
+		off, ok := protocol.Offset(string(u.src), pos)
+		if !ok {
+			continue
+		}
+		line, _, _ := bytes.Cut(u.src[off:], []byte{'\n'})
+		m := singleIdentifier.FindSubmatchIndex(line)
+		if m != nil && string(line[m[2]:m[3]]) == e.name {
+			mask(off+m[2], off+m[3], pos.Line)
+		}
+	}
+	for _, m := range cppClassAttr.FindAllSubmatchIndex(u.src, 128) {
+		line := u.pos(m[2]).Line
+		mask(m[2], m[3], line)
+		if m[4] >= 0 {
+			mask(m[4], m[5], line)
+		}
+	}
+	if out == nil {
+		return u.src
+	}
+	return out
+}
+
+func (p *cppProjection) marker(name string) cppMarker {
+	if name == "final" || len(name) > 256 {
+		return cppMarker{}
+	}
+	var m cppMarker
+	for _, h := range p.files {
+		if _, ok := h.exports[name]; !ok {
+			continue
+		}
+		if m.owner != nil {
+			return cppMarker{}
+		}
+		m.owner = h
+	}
+	if m.owner == nil {
+		return cppMarker{}
+	}
+	src := p.source(m.owner)
+	if len(src) == 0 {
+		return cppMarker{}
+	}
+	count := 0
+	for _, s := range m.owner.outline {
+		if s.name != name {
+			continue
+		}
+		if s.kind != 14 || count > 8 {
+			return cppMarker{}
+		}
+		off, ok := protocol.Offset(string(src), s.span.Start)
+		if !ok || !bytes.HasPrefix(src[off:], []byte(name)) {
+			return cppMarker{}
+		}
+		rest := src[off+len(name):]
+		raw, next, _ := bytes.Cut(rest, []byte{'\n'})
+		if bytes.Equal(bytes.TrimSpace(raw), []byte{'\\'}) {
+			raw, _, _ = bytes.Cut(next, []byte{'\n'})
+		}
+		value, _, _ := strings.Cut(string(raw), "//")
+		if !cppBenignMacro.MatchString(strings.TrimSpace(value)) {
+			return cppMarker{}
+		}
+		m.line = max(m.line, s.span.Start.Line)
+		count++
+	}
+	if count == 0 || count == 1 && m.owner.exports[name].module != "" {
+		return cppMarker{}
+	}
+	return m
+}
