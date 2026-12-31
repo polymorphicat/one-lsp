@@ -1,26 +1,19 @@
 # 可选语言导航与回归测试
 
-Core 和服务端 0.24 支持 13 种语言，全部可在 One Code 独立安装，KTS 归入 Kotlin。所有启用的语言共用一个 One LSP 服务。
+One LSP 的一个扩展覆盖 13 种语言，KTS 归入 Kotlin。所有启用的语言共用一个服务。
 
 ## 在 VS Code 中启用
 
-在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh --with-server` 安装 Client 和 Server。已有服务时运行 `./install.sh --client-only`。13 种语言默认启用，可通过用户设置 `one-lsp.bundledLanguages` 调整。修改后在受信任工作区重载窗口。
-
-以下是模块化客户端的兼容选项。已有服务时可运行 `./install.sh --all` 安装独立语言包，或指定语言，如 `./install.sh kotlin java scala`。
-
-模块化客户端还可以通过用户设置启用部分没有安装独立语言包的语言。在 VS Code 的用户设置 JSON 中保留需要的语言，执行 **Developer: Reload Window**，在受信任的工作区打开相应文件。
+在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh` 即可安装一个含服务端的扩展。也可以运行 `./install.sh kotlin java scala`，将这三种语言作为初始选择。修改 VS Code 用户设置 `one-lsp.bundledLanguages` 可调整选择，重载窗口后生效。静态语法和代码片段始终可用。
 
 ```json
 {
-  "one-lsp.typescriptNavigation": true,
-  "one-lsp.navigationLanguages": [
-    "javascript", "python", "c", "cpp", "rust", "csharp", "php", "shellscript", "scala"
-  ],
+  "one-lsp.bundledLanguages": ["go", "java", "kotlin", "typescript", "javascript"],
   "one-lsp.indexMode": "onDemand"
 }
 ```
 
-两个导航选项默认关闭，项目内的设置不能代替用户授权。Core 沿用 VS Code 的语言模式。按 F12 转到定义，Shift+F12 查引用，使用文档符号或工作区符号查找声明。点击 One LSP 状态栏查看服务版本、当前文件解析状态、已加载文件数、分语言索引估算和进程 RSS。其他扩展也可能返回结果，单独验收时可临时停用相应的导航提供者并保留语法支持。
+按 F12 转到定义，Shift+F12 查引用，使用文档符号或工作区符号查找声明。点击 One LSP 状态栏查看服务版本、当前文件解析状态、已加载文件数、分语言索引估算和进程 RSS。其他扩展也可能返回结果，单独验收时可临时停用相应的导航提供者并保留语法支持。
 
 普通 LSP 客户端可在 `initialize` 的 `initializationOptions.languages` 数组里直接传下表的 ID 和 `go`、`java`、`kotlin`。省略数组时使用原有的 Go、Java、Kotlin 范围。空数组关闭所有语言。只读快照由服务端按文件扩展名识别，调用方需提供对应修订的源文件。界面和文件导入范围由宿主决定。
 

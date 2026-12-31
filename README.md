@@ -4,7 +4,7 @@
 
 One LSP is a local language server for mixed-language projects. Open a Go caller, follow a configured HTTP route to a Kotlin handler, then jump to the Go implementation of its gRPC dependency. The [example](examples/rpc) works without starting any of those services.
 
-**Developer preview on `dev` · Client 0.27.4 · Server 0.27.3 · Windows, macOS and Linux**
+**Developer preview on `dev` · Extension 0.27.5 · Server 0.27.3 · Windows, macOS and Linux**
 One process can serve several trusted VS Code windows and isolated, read-only review sessions. Saved files can share index data. Unsaved edits belong to the client that sent them. The server runs its language engines in process.
 
 ## Benchmarks
@@ -35,16 +35,16 @@ Medians can hide slow requests. In a separate 100-edit TypeScript typing test, O
 
 ## Try the cross-language example
 
-Install [One LSP Client](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) and open a supported file in a trusted workspace. It reuses a local installation or asks to download a verified [server ZIP](https://github.com/polymorphicat/one-lsp/releases/tag/v0.27.3). For offline use, install the matching optional Server VSIX or extract the ZIP and set `one-lsp.serverPath` to the absolute path of the executable.
+Install the [One LSP extension](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) for your VS Code host. A single VSIX includes all 13 languages and the matching server. Open a supported file in a trusted workspace. The extension reuses an existing installation or verifies and installs the bundled executable locally. Set `one-lsp.serverPath` to select a different absolute path.
 
-Windows, Linux and macOS have x64 and arm64 builds. The default program is `%LOCALAPPDATA%\one-lsp\one-lsp.exe` on Windows and `~/.local/share/one-lsp/one-lsp` on Unix. Installation is per user, without a system service or login task. Removing either extension keeps the shared executable and cache.
+Windows, Linux and macOS support x64 and arm64. The shared executable lives at `%LOCALAPPDATA%\one-lsp\one-lsp.exe` on Windows or `~/.local/share/one-lsp/one-lsp` on Unix. It starts on demand. Even with optional per-user registration, signing in does not launch the server. Use **One LSP: Uninstall Server** before removing the extension if you want to remove the default executable and registration. Removing the extension alone preserves your server and cache.
 
-To build the client from source on macOS or Linux, use Git, Node.js 22+, npm, unzip and VS Code 1.82+ with the `code` command. Add Go 1.26+ and a C compiler for the optional offline Server extension (`--with-server`).
+To build from source on macOS or Linux, use Git, Go 1.26+, a C compiler, Node.js 22+, npm, unzip and VS Code 1.82+ with the `code` command. If the server is already installed, `./install.sh --client-only` skips the native build.
 
 ```sh
 git clone --branch dev https://github.com/polymorphicat/one-code.git
 cd one-code
-./install.sh --client-only
+./install.sh
 code vendor/one-lsp/examples/rpc
 ```
 
@@ -86,7 +86,7 @@ A local build with Cargo and rustc 1.98+ can embed rust-analyzer libraries. Inst
 
 ## Updates and data
 
-- Run `git pull --ff-only` and `./install.sh --server-only` in One Code to update just the shared service. For a Server extension update, run **One LSP Server: Install or Update** and confirm before replacing an existing executable. Reload windows after client updates. Compare `--version` with `service status` to check the installed binary and live daemon. [Version and session behavior](docs/sessions.md).
+- Run `git pull --ff-only` and `./install.sh --server-only` in One Code to update just the shared service. To use the version in the updated extension, run **One LSP: Update Server** and confirm before replacing an existing executable. Reload windows after client updates. Compare `--version` with `service status` to check the installed binary and live daemon. [Version and session behavior](docs/sessions.md).
 - `service stop` stops the shared process. Active clients can reconnect and restart it. Closing a client releases its references. The shared daemon exits 30 seconds after the last workspace or snapshot disconnects. Clients can start it again with `service ensure`.
 - Review [trust, downloads and local data](SECURITY.md) before opening a project. Automatic JVM source lookup can send allowlisted dependency coordinates to Maven Central or Google Maven. Disable it with `one-lsp.autoDownloadSources`.
 

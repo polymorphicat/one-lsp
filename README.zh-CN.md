@@ -2,7 +2,7 @@
 
 [English](README.md) · [性能实测](#性能实测) · [0.25 补全与格式化实测](docs/editing-performance.md) · [0.24 功能对照](docs/language-features.md) · [授权与致谢](THIRD_PARTY.md) · [试用准备](docs/public-preview.md)
 
-**`dev` 开发预览版 · Client 0.27.4 · Server 0.27.3** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
+**`dev` 开发预览版 · 扩展 0.27.5 · Server 0.27.3** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
 
 One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 Go、Java、Kotlin 和 [10 种可选导航语言](docs/navigation.md)，共 13 种。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
 
@@ -36,21 +36,19 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 G
 
 ## 安装
 
-**VS Code 用户只需安装 [One LSP Client](https://github.com/polymorphicat/one-code/tree/dev)**。首次打开受信任工作区里的受支持文件时，客户端会优先复用本机程序。如果没有，会询问是否从 [GitHub Releases](https://github.com/polymorphicat/one-lsp/releases/tag/v0.27.3) 下载并校验对应平台的 ZIP。用户设置 `one-lsp.serverDownload` 支持 `ask`、`automatic` 和 `never`。
+**VS Code 只需安装一个 [One LSP 扩展](https://github.com/polymorphicat/one-code/tree/dev)**。默认的 VSIX 包含 13 种语言及对应平台的服务端。首次在受信任的工作区打开支持的文件时，扩展会优先复用本机程序。未找到时，从扩展中校验并安装，无需联网。旧的独立 Server 扩展和 One Code 语言包可以卸载。
 
-Windows、macOS、Linux 均提供 x64 和 arm64 包。Windows 默认位置为 `%LOCALAPPDATA%\one-lsp\one-lsp.exe`。离线时可解压对应的 ZIP 后指定绝对路径，或安装可选的 Server 扩展。以下源码安装命令适用于 macOS 和 Linux。
+Windows、macOS 和 Linux 均支持 x64 和 arm64。Windows 默认使用 `%LOCALAPPDATA%\one-lsp\one-lsp.exe`，macOS 和 Linux 使用 `~/.local/share/one-lsp/one-lsp`。可以通过 **One LSP: 关联已安装的服务端** 选择其他位置。默认按需启动。可选的用户级注册不会在登录时启动进程。
 
-| 需要的组件 | 在 One Code 运行 |
+| macOS 或 Linux 下的源码安装方式 | 在 One Code 运行 |
 | --- | --- |
-| 只装含 13 种语言的 [One LSP Client](https://github.com/polymorphicat/one-code/tree/dev/vscode-client) | `./install.sh --client-only` |
-| 同时安装 Client 和 [One LSP Server](https://github.com/polymorphicat/one-code/tree/dev/vscode-server) | `./install.sh --with-server` |
-| 只安装可选的 Server 扩展 | `./install.sh --server-vsix` |
+| 一个扩展，内含全部语言和匹配的服务端 | `./install.sh` |
+| 使用已有服务端，跳过本机构建 | `./install.sh --client-only` |
+| 仅安装或更新共享程序，不安装扩展 | `./install.sh --server-only` |
 
-Client 的扩展 ID 是 `polymorphicat.one-lsp`。首次切换发布者时，请先停用或卸载旧扩展。已安装的独立服务可以保留。macOS 和 Linux 默认连接 `~/.local/share/one-lsp/one-lsp`，也可以在 VS Code 用户设置中将 `one-lsp.serverPath` 设为其他安装位置的绝对路径。用 `one-lsp.bundledLanguages` 选择启用的语言，修改后重载窗口。已有独立语言包时，可停用以免出现重复片段。
+扩展 ID 是 `polymorphicat.one-lsp`。要替换默认程序，请执行 **One LSP: 更新服务端** 并确认。若要同时取消注册并删除默认程序，先执行 **One LSP: 卸载服务端** 再卸载扩展。单独卸载扩展会保留共享程序和缓存。外部程序由原安装渠道管理。
 
-Server 在受信任的工作区首次激活时补齐缺失的程序。若已有默认程序或指定了外部路径，自动安装会跳过。要更新默认程序，请执行 **One LSP Server: 安装或更新** 并确认。卸载扩展保留共享服务和缓存。外部安装的版本由原渠道更新。
-
-两个 VS Code 扩展及独立语言包均由 One Code 构建。本仓库的 `./install.sh` 只安装独立服务。构建客户端需要 Node.js 22+、npm 和 unzip。构建 Server 扩展还需要 Go 1.26+ 和 C 编译器。
+从源码构建扩展需要 Git、Node.js 22+、npm 和 unzip。编译服务端还需要 Go 1.26+ 和 C 编译器。
 
 **只需要服务端** 时，在本仓库根目录运行以下命令。需要 Go 1.26+ 和 C 编译器。macOS 可安装 Xcode Command Line Tools。首次编译会下载 Go 依赖。
 
@@ -71,7 +69,7 @@ rustup component add rust-src
 ONE_LSP_RUST=1 ./install.sh --server-only
 ```
 
-13 语言客户端默认启用 Rust。模块化客户端可安装 One Code Rust 扩展或将 `rust` 加到下方的 `one-lsp.navigationLanguages`。对自定义工具链，将 `RUST_SRC_PATH` 设为标准库的 `library` 绝对路径并传给服务进程。普通工作区首次请求语义功能时才加载分析库。VS Code 状态栏详情会显示引擎、项目源文件数和进程内 Rust 堆用量。快照、`ONE_LSP_RUST=0` 和直接 `go build` 使用轻量检查。详见[单进程 Rust 分析](docs/diagnostics.md#rust-语义分析)及[13 种语言的原生服务对照](docs/native-benchmark.md)。
+默认启用 Rust。对自定义工具链，将 `RUST_SRC_PATH` 设为标准库的 `library` 绝对路径并传给服务进程。普通工作区首次请求语义功能时才加载分析库。VS Code 状态栏详情会显示引擎、项目源文件数和进程内 Rust 堆用量。快照、`ONE_LSP_RUST=0` 和直接 `go build` 使用轻量检查。详见[单进程 Rust 分析](docs/diagnostics.md#rust-语义分析)及[13 种语言的原生服务对照](docs/native-benchmark.md)。
 
 0.22 可选接入同一进程中的 rustc 借用检查器，构建方法见[借用检查](docs/diagnostics.md#借用检查)。这个构建依赖固定版本的本机工具链。默认安装继续使用静态链接的 rust-analyzer。
 
@@ -85,7 +83,7 @@ ONE_LSP_RUST=1 ./install.sh --server-only
 
 `./scripts/build-server.sh <输出目录>` 生成可执行文件 `one-lsp` 和 `THIRD_PARTY_NOTICES.txt`。客户端可在自己的临时目录调用此入口。构建脚本不访问任何编辑器仓库，交叉编译由调用方设置目标平台和 C 工具链。
 
-在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `npm run vsix -- --with-server` 构建两个 VSIX，运行 `npm test` 检查激活和状态栏。选择语言由普通会话的 `initializationOptions.languages` 控制，可用 ID 见[语言列表](docs/navigation.md)。省略该选项时保持原有 Go、Java 和 Kotlin 范围。空数组不索引任何语言。只读快照按文件后缀识别这 13 种语言。
+在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `npm run vsix` 构建单个 VSIX，运行 `npm test` 检查激活和状态栏。选择语言由普通会话的 `initializationOptions.languages` 控制，可用 ID 见[语言列表](docs/navigation.md)。省略该选项时保持原有 Go、Java 和 Kotlin 范围。空数组不索引任何语言。只读快照按文件后缀识别这 13 种语言。
 
 ## 补全与格式化
 
@@ -101,21 +99,21 @@ ONE_LSP_RUST=1 ./install.sh --server-only
 
 ## 可选的语言导航
 
-安装 One Code 对应语言扩展后可直接使用，也可保留原来的 VS Code 用户设置。两处启用的语言会合并。要停用某种语言，请检查这两处并执行 **Developer: Reload Window**。在受信任的工作区按 F12 跳转、Shift+F12 查引用，点击状态栏查看索引和内存。详见[文件类型、解析范围和自动化测试](docs/navigation.md)。
+默认启用 13 种语言。若只需要其中几种，在 VS Code 用户设置中配置 `one-lsp.bundledLanguages` 并执行 **Developer: Reload Window**。在受信任的工作区按 F12 跳转、Shift+F12 查引用，点击状态栏查看索引和内存。详见[文件类型、解析范围和自动化测试](docs/navigation.md)。
 
 ```json
 {
-  "one-lsp.navigationLanguages": ["javascript", "python", "c", "cpp", "rust", "csharp", "php", "shellscript", "scala"]
+  "one-lsp.bundledLanguages": ["go", "java", "kotlin", "typescript", "javascript"]
 }
 ```
 
 ### Scala 与构建项目
 
-启用 `scala` 后可打开 `.scala` 和 `.sbt`。在混合工程里同时启用涉及的 Java、Kotlin 语言扩展。显式导入的类型优先按文件名定位，再校验包和符号。启用 JVM 语言时可查 Maven POM 和 Gradle Groovy 中的静态链接，启用 C 或 C++ 时可查 CMake。详见[构建项目回归与已知限制](docs/build-navigation.md)。
+启用 `scala` 后可打开 `.scala` 和 `.sbt`。在混合工程里同时启用涉及的 Java、Kotlin 语言。显式导入的类型优先按文件名定位，再校验包和符号。启用 JVM 语言时可查 Maven POM 和 Gradle Groovy 中的静态链接，启用 C 或 C++ 时可查 CMake。详见[构建项目回归与已知限制](docs/build-navigation.md)。
 
 ### TypeScript 和 TSX
 
-从 Core 和服务端 0.17 起，在 VS Code **用户设置** 中加入 `"one-lsp.typescriptNavigation": true`，执行 **Developer: Reload Window** 后打开受信任工程中的 `.ts`、`.tsx`、`.mts` 或 `.cts` 文件。启用 TypeScript 扩展时可以省略该设置。沿用 VS Code 内置的 TypeScript 语法。启用后，VS Code 内置语言服务也可能提供结果。想单独验证时，可在当前工作区临时禁用 **TypeScript and JavaScript Language Features** 并保留 **TypeScript Language Basics**。
+启用 `typescript` 后打开受信任工程中的 `.ts`、`.tsx`、`.mts` 或 `.cts` 文件。VS Code 内置的 TypeScript 语法高亮可继续使用。内置语言服务也可能提供结果。想单独验证时，可在当前工作区临时禁用 **TypeScript and JavaScript Language Features** 并保留 **TypeScript Language Basics**。
 
 - 在相对导入路径上按 F12 打开文件。在声明名、导入别名、具名重导出或使用处按 F12 转到定义。Shift+F12 查引用，文件与工作区符号搜索支持顶层声明。
 - `onDemand` 下，定义查询沿相对导入链加载，引用查询补齐同根已启用的 TypeScript 和 JavaScript 文件。已保存的扫描结果可以跨窗口共享并写入 SQLite，未保存编辑只在当前会话生效。点击状态栏查看 TypeScript 文件数和索引估算。
@@ -137,7 +135,7 @@ git pull --ff-only
 "$HOME/.local/share/one-lsp/one-lsp" service status
 ```
 
-安装器先运行双修订自检，再原子替换程序。运行中的服务会重启，未启动的服务留待首次访问。VS Code 断线后自动连接，重新发送工作区、未保存文档并恢复文件监听。进行中的导航可能需要重新触发。只读客户端可在原超时内重试一次查询。更新扩展自身或安装语言包时仍用完整安装。
+安装器先运行双修订自检，再原子替换程序。运行中的服务会重启，未启动的服务留待首次访问。VS Code 断线后自动连接，重新发送工作区、未保存文档并恢复文件监听。进行中的导航可能需要重新触发。只读客户端可在原超时内重试一次查询。更新扩展本身时，在 One Code 运行 `./install.sh`。
 
 | 命令 | 作用 |
 | --- | --- |
@@ -154,7 +152,7 @@ git pull --ff-only
 
 ## 复用磁盘索引
 
-Core 0.16 默认按需加载。底栏显示加载策略和已处理的源码数，点击可查看索引覆盖及当前文件的解析状态。切换到 `"one-lsp.indexMode": "preload"` 并重载窗口可恢复启动时预加载。查引用时会按符号筛选可能的调用方，返回结果后底栏仍可能显示部分加载。查询工作区符号会补齐工作区索引。升级到这一版需更新 Core 和服务端。
+默认按需加载。底栏显示加载策略和已处理的源码数，点击可查看索引覆盖及当前文件的解析状态。切换到 `"one-lsp.indexMode": "preload"` 并重载窗口可恢复启动时预加载。查引用时会按符号筛选可能的调用方，返回结果后底栏仍可能显示部分加载。查询工作区符号会补齐工作区索引。
 
 普通工作区默认启用 SQLite 缓存。重新加载窗口后，点击底栏 **One LSP** 查看源码和 JAR 的命中率、重建数、恢复时间及共享缓存的磁盘占用。切换 Git 分支后会按文件内容复用可用版本。若怀疑编辑器遗漏文件事件，执行 **One LSP: Rescan Workspace** 核对项目。
 

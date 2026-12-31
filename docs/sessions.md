@@ -24,7 +24,7 @@ lsp="$HOME/.local/share/one-lsp/one-lsp"
 "$lsp" service status
 ```
 
-The first command reads the installed binary. The second reports the running service, including the PID, version and session counts when running. Older binaries may lack `--version`. One Code pins the server by commit. The Client extension can use an existing executable at an absolute path set in `one-lsp.serverPath`. The Server extension only fills a missing default installation automatically. Its confirmed update command or `./install.sh --server-only` publishes the new binary and upgrades a running service under a lock, keeping the previous executable for startup rollback. Shared VS Code clients reconnect and resynchronize documents. Reinstall Core and reload windows when the client protocol or UI changes.
+The first command reads the installed binary. The second reports the running service, including the PID, version and session counts when running. Older binaries may lack `--version`. One Code pins the server by commit. The Client extension can use an existing executable at an absolute path set in `one-lsp.serverPath`. The single One LSP VSIX verifies and installs its bundled program only when needed. An explicit **One LSP: Update Server** or `./install.sh --server-only` replaces the default executable. A running server upgrades under a lock, keeping the previous executable for rollback. Shared clients reconnect after a restart. Reload the window after updating the extension itself.
 
 For incompatible server builds, launch an explicit binary with `--stdio`, or use an isolated private socket and a separate `ONE_LSP_INDEX_CACHE`. Running an older checkout's installer can replace the shared version. A VS Code profile alone does not change the per-user daemon path.
 

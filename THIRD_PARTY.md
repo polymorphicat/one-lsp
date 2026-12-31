@@ -4,7 +4,7 @@
 
 ## What a build contains
 
-The server build generates `THIRD_PARTY_NOTICES.txt` beside the executable. [One Code](https://github.com/polymorphicat/one-code/tree/dev) packages it in the Server VSIX and maintains the [client and language asset notices](https://github.com/polymorphicat/one-code/blob/dev/THIRD_PARTY.md). Installation places the matching notice in `~/.local/share/one-lsp/`. Keep the file when redistributing the binary, together with the applicable license texts and notices. Exact versions depend on the target and build flags.
+The server build generates `THIRD_PARTY_NOTICES.txt` beside the executable. [One Code](https://github.com/polymorphicat/one-code/tree/dev) packages it in the One LSP VSIX beside the bundled executable and maintains the [client and language asset notices](https://github.com/polymorphicat/one-code/blob/dev/THIRD_PARTY.md). Installation places the matching notice in `~/.local/share/one-lsp/`. Keep the file when redistributing the binary, together with the applicable license texts and notices. Exact versions depend on the target and build flags.
 
 | Area | Upstream work |
 | --- | --- |

@@ -8,7 +8,7 @@
 PASS  Snapshot V1 a.ts (0,16)  V2 a.ts (1,16)  UTF-16  references
 ```
 
-同时使用 VS Code 时，可从 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行一次 `./install.sh --with-server` 安装两个扩展。后续执行 `./install.sh --server-only` 仅更新全局服务。
+同时使用 VS Code 时，可从 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh` 安装单个扩展。后续执行 `./install.sh --server-only` 仅更新全局服务。
 
 0.20 起，固定 Git 清单的宿主可协商 `referenceCoverageVersion: 1`，通过 `oneLsp/referencesWithCoverage` 取得与同次查询绑定的覆盖信息。单文档诊断使用标准 `textDocument/diagnostic`。详见[结果解释和只读边界](diagnostics.md)。界面展示需宿主接入。
 
@@ -33,8 +33,8 @@ server="$HOME/.local/share/one-lsp/one-lsp"
 | 安装途径 | 默认发现入口 |
 |---|---|
 | One LSP 的 `./install.sh` 或两个仓库的 `./install.sh --server-only` | 有 |
-| One LSP Server 扩展 | 首次打开可信工作区时安装缺失的默认程序。已指定外部路径时跳过 |
-| 仅安装 One LSP Client 或独立语言包 | 沿用已有程序。其他应用需要自己配置非默认路径 |
+| One LSP 扩展 | 首次在可信工作区打开支持的文件时复用本机服务端，缺少时安装内置程序 |
+| `./install.sh --client-only` | 沿用已有程序。其他应用需要自己配置非默认路径 |
 | `go build` 或自选目录 | 使用自定义可执行文件的绝对路径调用 `--snapshot-command`，显式配置结果 |
 
 执行以下命令可取得独立快照服务的启动参数。
