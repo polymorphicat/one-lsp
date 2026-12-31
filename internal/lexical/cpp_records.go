@@ -228,6 +228,25 @@ func (c cppRecord) publicFields(constant bool, visit func(*ts.Node, *ts.Node, *t
 	return c.fields(constant, false, visit)
 }
 
+func plainConditionalFields(group *ts.Node) bool {
+	if group.HasError() || group.ChildByFieldName("alternative") != nil {
+		return false
+	}
+	condition := group.ChildByFieldName("name")
+	if condition == nil {
+		condition = group.ChildByFieldName("condition")
+	}
+	if condition == nil {
+		return false
+	}
+	for n := condition.NextNamedSibling(); n != nil; n = n.NextNamedSibling() {
+		if n.Kind() != "field_declaration" && n.Kind() != "comment" {
+			return false
+		}
+	}
+	return true
+}
+
 func (c cppRecord) fields(constant, private bool, visit func(*ts.Node, *ts.Node, *ts.Node, int)) map[string]int {
 	hidden := map[string]int{}
 	u, n := c.u, c.node
@@ -236,8 +255,9 @@ func (c cppRecord) fields(constant, private bool, visit func(*ts.Node, *ts.Node,
 	for i := uint(0); i < body.NamedChildCount(); i++ {
 		decl := body.NamedChild(i)
 		if decl.Kind() == "preproc_if" || decl.Kind() == "preproc_ifdef" {
-			// An unknown conditional may introduce a non-public access label.
-			public = false
+			// An unresolved group can change access for subsequent
+			// members. Plain field declarations alone leave it unchanged.
+			public = public && plainConditionalFields(decl)
 			continue
 		}
 		if decl.Kind() == "access_specifier" {

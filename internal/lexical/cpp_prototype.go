@@ -354,24 +354,23 @@ func (q *cppCompletion) matchingSignature(u *cppUnit, word []byte, key string, b
 
 func (idx *Index) cppPrototype(ctx context.Context, f *file, at protocol.Position, read func(string) []byte) protocol.Location {
 	q := cppCompletion{nativeLookup: nativeLookup{Index: idx}, ctx: ctx, budget: 4096}
-	u := cppUnit{file: f, src: read(protocol.FilePath(f.uri))}
-	if len(u.src) > 4<<20 {
+	u, off := idx.cppSiteUnit(f, at, read)
+	if u == nil {
 		return protocol.Location{}
 	}
-	off, ok := protocol.Offset(string(u.src), at)
-	if !ok || off >= len(u.src) {
-		return protocol.Location{}
-	}
-	visible := f.visibleImports(at)
-	q.hints = q.projection(&u, visible, read)
-	headers := q.hints.files
-	root := q.parse(&u)
+	visible := u.visibleImports(at)
+	q.hints = q.projection(u, visible, read)
+	root := q.parse(u)
 	if root == nil {
 		return protocol.Location{}
 	}
 	defer u.tree.Close()
 	id := root.NamedDescendantForByteRange(uint(off), uint(off+1))
-	key := q.prototypeKey(&u, id, true)
+	return q.headerPrototype(u, id, visible)
+}
+
+func (q *cppCompletion) headerPrototype(u *cppUnit, id *ts.Node, visible int) protocol.Location {
+	key := q.prototypeKey(u, id, true)
 	if key == "" {
 		return protocol.Location{}
 	}
@@ -380,8 +379,10 @@ func (idx *Index) cppPrototype(ctx context.Context, f *file, at protocol.Positio
 		return protocol.Location{}
 	}
 	var match protocol.Location
+	headers := q.hints.files
+	q.budget = 4096
 	for _, h := range headers[1:] {
-		if ctx != nil && ctx.Err() != nil {
+		if q.ctx != nil && q.ctx.Err() != nil {
 			return protocol.Location{}
 		}
 		data := q.hints.source(h)
@@ -389,7 +390,7 @@ func (idx *Index) cppPrototype(ctx context.Context, f *file, at protocol.Positio
 			return protocol.Location{}
 		}
 	}
-	if match.URI != "" && q.definiteHeader(f, idx.files[protocol.FilePath(match.URI)], visible, headers) {
+	if match.URI != "" && q.definiteHeader(u.file, q.files[protocol.FilePath(match.URI)], visible, headers) {
 		return match
 	}
 	return protocol.Location{}
