@@ -1,0 +1,221 @@
+"""Offline checks for trace construction, scoring, stdio and memory statistics."""
+import asyncio
+from pathlib import Path
+import sys
+import tempfile
+from time import monotonic
+from types import SimpleNamespace
+import unittest
+
+from workload import DECLARATIONS, Trace, changes, classify, ordered_files
+from metrics import Memory, counts, percentiles
+from transport import Reply, Server, environment
+
+
+CALL = {"path": "use.py", "line": 2, "character": 7, "symbol": "jump",
+        "definition": {"path": "target.py", "line": 1, "character": 4}}
+
+
+def location(item):
+    start = {key: item[key] for key in ("line", "character")}
+    return {"uri": "file:///root/" + item["path"], "range": {"start": start, "end": start}}
+
+
+class TraceTests(unittest.TestCase):
+    def test_open_both_sides_without_duplicates(self):
+        same_target = {**CALL, "path": "more.py"}
+        self.assertEqual(list(ordered_files([CALL, same_target, CALL])),
+                         ["use.py", "target.py", "more.py"])
+
+    def test_incremental_and_full_sync_produce_the_same_buffer(self):
+        for key in DECLARATIONS:
+            original = "-- 🌿\nreturn M\n" if key == "lua" else "🙂\n"
+            text = original
+            for number in range(1, 51):
+                name, patch = changes(key, original, number, True)
+                start = patch["range"]["start"]["line"]
+                end = patch["range"]["end"]["line"]
+                lines = text.splitlines(keepends=True)
+                text = "".join(lines[:start]) + patch["text"] + "".join(lines[end:])
+                _, full = changes(key, original, number, False)
+                self.assertEqual(text, full["text"])
+                self.assertEqual(text.count(name), 1)
+                if key == "lua":
+                    self.assertTrue(text.endswith("return M\n"))
+
+    def status(self, method, result, error=None):
+        return classify(Path("/root"), method, CALL, Reply(0, 1, result, error))["status"]
+
+    def test_first_definition_must_match_exact_file_and_position(self):
+        target = CALL["definition"]
+        loc = location(target)
+        self.assertEqual(self.status("definition", loc), "valid")
+        self.assertEqual(self.status("definition", [{
+            "targetUri": loc["uri"], "targetSelectionRange": loc["range"],
+        }]), "valid")
+        for wrong in (CALL, dict(target, character=0), dict(target, path="other.py")):
+            self.assertEqual(self.status("definition", [location(wrong)]), "miss")
+        self.assertEqual(self.status("definition", None), "empty")
+        self.assertEqual(self.status("definition", None, -32601), "error")
+        self.assertEqual(self.status("definition", [], "timeout"), "timeout")
+
+    def test_reference_must_include_known_use(self):
+        self.assertEqual(self.status("references", [location(CALL["definition"])]), "miss")
+        self.assertEqual(self.status("references", [location(CALL)]), "valid")
+
+    def test_symbol_queries_check_scope_and_current_marker(self):
+        item = {"name": "jump", "location": location(CALL)}
+        self.assertEqual(self.status("documentSymbol", [item]), "valid")
+        self.assertEqual(self.status("workspaceSymbol", [item]), "miss")
+        self.assertEqual(self.status("workspaceSymbol", [{
+            "name": "Type.jump()", "location": location(CALL["definition"]),
+        }]), "valid")
+        self.assertEqual(self.status("edit", [item]), "valid")
+        self.assertEqual(self.status("edit", [dict(item, name="old")]), "miss")
+        self.assertEqual(self.status("edit", []), "empty")
+
+    def test_percentiles_include_empty_results_and_keep_failures_visible(self):
+        result = counts([{"status": status, "ms": ms} for status, ms in (
+            ("valid", 8), ("miss", 3), ("empty", 1), ("error", 4), ("timeout", 100))])
+        self.assertEqual(result["p50Ms"], 3)
+        self.assertEqual(result["validLatency"]["p50Ms"], 8)
+        self.assertEqual([result[k] for k in ("n", "responses", "errors", "timeouts")],
+                         [5, 3, 1, 1])
+        self.assertIsNone(counts([{"status":"empty", "ms":2}])["validLatency"]["p50Ms"])
+        self.assertEqual(percentiles(range(1, 101)), {"p50Ms":50,"p95Ms":95,"p99Ms":99})
+
+    def test_steady_window_excludes_partial_process_trees_and_peak(self):
+        sampler = Memory(0)
+        sampler.thread = type("Stopped", (), {"join": lambda self: None})()
+        sampler.parents = [object(), object()]
+        sampler.samples = [
+            {"atMs": at, "rssMiB": rss, "roots": roots, "processes": roots + 1}
+            for at, rss, roots in ((1, 100, 2), (2, 80, 2), (3, 50, 2), (4, 1, 1), (5, 99, 2))
+        ]
+        stats = sampler.finish(0.002, 0.005)
+        self.assertEqual(stats["peakRssMiB"], 100)
+        self.assertEqual(stats["steadyRssMiB"], 65)
+        self.assertEqual(stats["steadySamples"], 2)
+
+    def test_only_the_matching_pair_shares_application_state(self):
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            cold = environment(root / "one")
+            probe = Path(cold["ONE_LSP_INDEX_CACHE"]) / "sentinel"
+            probe.write_text("cold")
+            self.assertTrue(probe.exists())
+            self.assertEqual(cold["HOME"], environment(root / "one")["HOME"])
+            self.assertEqual(list(Path(environment(root / "native")["ONE_LSP_INDEX_CACHE"]).iterdir()), [])
+
+
+# A real child replies in reverse order, requests folders and ignores one ID.
+ECHO = r"""
+import json,sys
+def send(message):
+    data = json.dumps(dict(message,jsonrpc="2.0")).encode()
+    sys.stdout.buffer.write(b"Content-Length: %d\r\n\r\n" % len(data) + data)
+    sys.stdout.buffer.flush()
+while True:
+    header=sys.stdin.buffer.readline()
+    if not header: break
+    sys.stdin.buffer.readline()
+    msg=json.loads(sys.stdin.buffer.read(int(header.split(b":")[1])))
+    method=msg.get("method")
+    if method=="initialize":
+        init=msg["id"]
+        send({"id":init,"method":"workspace/workspaceFolders"})
+    if method is None:
+        assert len(msg["result"])==2
+        send({"id":init,"result":{"capabilities":{"textDocumentSync":{"change":2}}}})
+    if method=="wait": pending=msg["id"]
+    if method=="ready":
+        send({"id":msg["id"],"result":2})
+        send({"id":pending,"result":1})
+    if method=="hang": continue
+    if method=="$/cancelRequest":
+        send({"id":msg["params"]["id"],"result":"late"})
+    if method=="shutdown": send({"id":msg["id"],"result":None})
+    if method=="exit": break
+"""
+
+
+class ProtocolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_concurrent_reads_cancellation_and_bidirectional_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            client = await Server.launch([sys.executable, "-c", ECHO],
+                                         {"go":root, "py":root}, root / "state")
+            try:
+                ack = await client.initialize({"go":{"language":"go"}, "py":{"language":"python"}}, True, 4)
+                self.assertIsNone(ack.error)
+                self.assertEqual(client.sync, "incremental")
+                self.assertEqual((await client.request("hang", {}, .02)).error, "timeout")
+                first, second = await asyncio.gather(client.request("wait", {}, 3),
+                                                      client.request("ready", {}, 3))
+                self.assertEqual((first.result, second.result), (1, 2))
+                self.assertLessEqual(second.end, first.end)
+                self.assertFalse(client.pending)
+            finally:
+                await client.close()
+            self.assertIsNotNone(client.process.returncode)
+
+
+    async def test_mixed_load_round_robins_and_requires_visible_edits(self):
+        class Observer:
+            sync = "incremental"
+
+            def __init__(self):
+                self.docs = []
+                self.calls = []
+                self.edits = []
+                self.busy = self.peak = 0
+
+            def send(self, method, params):
+                if method == "textDocument/didOpen":
+                    self.docs.append(params["textDocument"]["uri"])
+                if method == "textDocument/didChange":
+                    change, = params["contentChanges"]
+                    self.edits.append(change["text"])
+
+            async def request(self, method, params, limit):
+                self.calls.append((method, params))
+                self.busy += 1
+                self.peak = max(self.peak, self.busy)
+                await asyncio.sleep(0)
+                self.busy -= 1
+                result = []
+                if method == "textDocument/documentSymbol":
+                    name = self.edits[-1].split()[1].split("(")[0]
+                    result = [{"name":name,"range":{},"selectionRange":{}}]
+                return Reply(monotonic(), monotonic(), result)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            keys = ("go", "py")
+            clients = {key: Observer() for key in keys}
+            files = [(key, item) for i in range(10) for key in keys
+                     for item in ["use.py" if i == 0 else "target.py" if i == 1 else f"other{i}"]]
+            for key, path in files:
+                (root / key).mkdir(exist_ok=True)
+                (root / key / path).write_text("original\n")
+            plan = {"inputs":clients, "queries":{k:[CALL] for k in keys}, "files":files}
+            args = SimpleNamespace(sources=root, edits=50, requests=100, concurrency=8,
+                                   timeout=1, edit_timeout=1)
+            trace = Trace(args, plan, clients, monotonic())
+            await trace.run()
+            self.assertEqual(len(trace.events), 450)
+            for client in clients.values():
+                self.assertEqual(len(set(client.docs)), 10)
+                self.assertEqual(len(set(client.edits)), 25)
+                self.assertEqual(client.peak, 4)
+                for method, part in [("definition", "use.py"), ("references", "target.py")]:
+                    positions = [p for m, p in client.calls if m == "textDocument/" + method]
+                    self.assertEqual(len(positions), 50)
+                    self.assertTrue(all(p["textDocument"]["uri"].endswith("/" + part) for p in positions))
+            self.assertTrue(all((root / k / path).read_text() == "original\n" for k, path in files))
+            self.assertEqual(sum(e["status"] == "valid" and e["method"] == "edit"
+                                 for e in trace.events), 50)
+
+
+if __name__ == "__main__":
+    unittest.main()
