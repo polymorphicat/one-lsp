@@ -44,6 +44,15 @@ func (f *file) encode(e *indexcache.Encoder) {
 		e.Range(site.span)
 		e.Range(site.name)
 		e.Bool(site.star)
+		if f.scala {
+			e.Bool(site.qualifier)
+			e.Bool(site.scoped != nil)
+			if site.scoped != nil {
+				e.Text(site.scoped.owner)
+				e.Text(site.scoped.local)
+				e.Range(site.scoped.span)
+			}
+		}
 	}
 	e.Notes(f.notes)
 	e.Count(len(f.scriptRefs))
@@ -101,6 +110,7 @@ func (f *file) encode(e *indexcache.Encoder) {
 				e.Text(pat.constructor)
 				e.Int(pat.index)
 				e.Int(pat.count)
+				e.Bool(pat.callback)
 			}
 		}
 		e.Strings(s.bases)
@@ -116,9 +126,9 @@ func (f *file) encode(e *indexcache.Encoder) {
 			}
 		}
 		e.Strings(s.params)
-		if !f.scala && s.callable() {
+		if s.callable() {
 			e.Int(int(s.resultInput))
-			if !f.kotlin {
+			if !f.kotlin && !f.scala {
 				e.Int(int(s.resultParam))
 			} else {
 				e.Count(len(s.formals))
@@ -169,7 +179,7 @@ func (f *file) encode(e *indexcache.Encoder) {
 			for _, a := range r.arguments {
 				ref(a.ref)
 				e.Text(a.literal)
-				if f.kotlin {
+				if f.kotlin || f.scala {
 					e.Text(a.name)
 				}
 			}
@@ -195,6 +205,12 @@ func (f *file) decode(d *indexcache.Decoder) {
 	f.importSites = make([]importSite, d.Count(10))
 	for i := range f.importSites {
 		f.importSites[i] = importSite{path: d.Text(), span: d.Range(), name: d.Range(), star: d.Bool()}
+		if f.scala {
+			f.importSites[i].qualifier = d.Bool()
+			if d.Bool() {
+				f.importSites[i].scoped = &scalaImportScope{owner: d.Text(), local: d.Text(), span: d.Range()}
+			}
+		}
 	}
 	f.notes = d.Notes()
 	f.scriptRefs = make([]scriptRef, d.Count(6))
@@ -245,7 +261,7 @@ func (f *file) decode(d *indexcache.Decoder) {
 		}
 		s.init = ref(nr)
 		if f.scala && s.local && s.kind == variable && d.Bool() {
-			pat := scalaPattern{constructor: d.Text(), index: d.Int(), count: d.Int()}
+			pat := scalaPattern{constructor: d.Text(), index: d.Int(), count: d.Int(), callback: d.Bool()}
 			if pat.index < 0 || pat.count < 0 || pat.index >= max(1, pat.count) {
 				d.Reject()
 				return
@@ -290,14 +306,14 @@ func (f *file) decode(d *indexcache.Decoder) {
 			}
 		}
 		s.params = d.Strings()
-		if !f.scala && s.callable() {
+		if s.callable() {
 			input := d.Int()
 			if input < 0 || input > len(s.params) || input > 128 {
 				d.Reject()
 				return
 			}
 			s.resultInput = uint16(input)
-			if !f.kotlin {
+			if !f.kotlin && !f.scala {
 				slot := d.Int()
 				if slot < 0 || slot > 128 {
 					d.Reject()
@@ -311,7 +327,7 @@ func (f *file) decode(d *indexcache.Decoder) {
 					return
 				}
 				for range n {
-					s.formals = append(s.formals, kotlinFormal{name: d.Text(), optional: d.Bool()})
+					s.formals = append(s.formals, namedFormal{name: d.Text(), optional: d.Bool()})
 				}
 			}
 		}
@@ -361,7 +377,7 @@ func (f *file) decode(d *indexcache.Decoder) {
 			r.arguments = make([]argument, d.Count(2))
 			for j := range r.arguments {
 				r.arguments[j] = argument{ref: ref(nr), literal: d.Text()}
-				if f.kotlin {
+				if f.kotlin || f.scala {
 					r.arguments[j].name = d.Text()
 				}
 			}

@@ -63,7 +63,7 @@ type symbol struct {
 	descriptor                                       string
 	resultParam                                      uint16 // 1-based class type parameter returned by a member
 	resultInput                                      uint16 // 1-based source parameter for an unambiguous generic identity
-	formals                                          []kotlinFormal
+	formals                                          []namedFormal
 	spring                                           *springInfo
 	file                                             *file
 	name, owner, signature, typ                      string
@@ -101,7 +101,7 @@ type argument struct {
 	name    string
 }
 
-type kotlinFormal struct {
+type namedFormal struct {
 	name     string
 	optional bool
 }

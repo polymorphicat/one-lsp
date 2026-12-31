@@ -50,6 +50,16 @@ func (idx *Index) implicitOwner(f *file, r *reference) string {
 }
 
 func (idx *Index) resolve(f *file, r *reference, depth int) []*symbol {
+	targets := idx.resolveCandidates(f, r, depth)
+	// A tied Scala overload set is useful to type checking. It cannot
+	// identify a declaration for navigation, references, or renaming.
+	if f.scala && len(targets) > 1 {
+		return nil
+	}
+	return targets
+}
+
+func (idx *Index) resolveCandidates(f *file, r *reference, depth int) []*symbol {
 	if r == nil || depth > maxDepth {
 		return nil
 	}
@@ -94,9 +104,22 @@ func (idx *Index) resolve(f *file, r *reference, depth int) []*symbol {
 		if s := f.local(r.name, r.span.Start); s != nil {
 			return []*symbol{s}
 		}
+		if f.scala {
+			if site, found := f.scalaImportAt(r); found {
+				if site == nil {
+					return nil
+				}
+				return idx.scalaImported(f, site, r, depth)
+			}
+		}
 	}
 	if r.qualified || owner != f.pkg {
-		direct := idx.member(f, owner, r.name, r.arity(), map[string]bool{})
+		var direct []*symbol
+		if f.scala {
+			direct = idx.scalaLookup(f, r, owner, static)
+		} else {
+			direct = idx.member(f, owner, r.name, r.arity(), map[string]bool{})
+		}
 		if static {
 			direct = slices.DeleteFunc(direct, (*symbol).needsInstance)
 		}
@@ -190,7 +213,7 @@ func (s *symbol) order(args []argument) (parameterOrder, bool) {
 	for i, a := range args {
 		j := i
 		if a.name != "" {
-			j = slices.IndexFunc(s.formals, func(p kotlinFormal) bool { return p.name == a.name })
+			j = slices.IndexFunc(s.formals, func(p namedFormal) bool { return p.name == a.name })
 		}
 		if j < 0 || seen[j] {
 			return nil, false
@@ -212,15 +235,29 @@ func (idx *Index) selectTargets(f *file, r *reference, candidates []*symbol, dep
 		if !visible(f, s) {
 			return true
 		}
+		if f.scala && r.scalaTerm && r.arity() > 0 && s.file.scala && s.isType() && len(s.params) > 0 &&
+			r.arity() > len(s.params) && !strings.HasSuffix(s.params[len(s.params)-1], "*") {
+			// A case class extractor's generic field names must not outrank
+			// a same-named factory taking a different number of arguments.
+			return true
+		}
+		if f.scala && s.file.scala && r.name != "" && !r.scalaTerm && (!s.isType() || s.static) {
+			return true
+		}
 		// A single loaded declaration is not evidence that the overload
-		// set is complete. Reject only incompatible Kotlin literal families.
-		if f.kotlin && s.file.kotlin && len(r.arguments) <= len(s.params) {
+		// set is complete. Reject only incompatible literal families.
+		if (f.kotlin && s.file.kotlin || f.scala && s.file.scala && s.callable()) && len(r.arguments) <= len(s.params) {
 			order, ok := s.order(r.arguments)
 			if !ok {
 				return true
 			}
 			for i, a := range r.arguments {
 				actual, formal := literalFamily(a.literal), literalFamily(simpleType(s.params[order.at(i)]))
+				if f.scala && actual == "" && formal != "" && a.ref != nil && !a.ref.qualified && a.ref.arity() < 0 {
+					if local := f.local(a.ref.name, a.ref.span.Start); local != nil {
+						actual = literalFamily(local.typ)
+					}
+				}
 				if actual != "" && formal != "" && actual != formal {
 					return true
 				}
@@ -246,6 +283,12 @@ func (idx *Index) selectTargets(f *file, r *reference, candidates []*symbol, dep
 		rank := sourceRank(f, s)
 		// A Scala class and its companion share the same JVM path.
 		if s.file.scala && s.isType() && s.static == r.scalaTerm {
+			rank++
+		}
+		if f.scala && r.scalaTerm && r.arity() >= 0 && s.callable() {
+			rank += 3
+		}
+		if f.scala && s.isType() && !strings.HasPrefix(s.signature, "type ") {
 			rank++
 		}
 		if r.arity() < 0 && (s.isType() || s.kind == field) {
