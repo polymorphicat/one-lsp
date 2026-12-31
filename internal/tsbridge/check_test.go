@@ -210,3 +210,48 @@ func TestLargeDeclarationSetKeepsImportGraph(t *testing.T) {
 		t.Fatalf("explicitly referenced declaration lost: %v", got)
 	}
 }
+
+func TestLargeSDKHonorsOnlyExplicitAmbientFilesInActiveProject(t *testing.T) {
+	const main, config, sdk = "/p/main.ts", "/p/tsconfig.json", "/p/types/api.d.ts"
+	const src = `import type { Document } from "api";
+declare const doc: Document;
+doc.lineAt(2)`
+	const api = `declare module "api" { export interface Document { lineAt(n: number): string; } }`
+	for _, tc := range []struct {
+		config string
+		want   bool
+	}{
+		{`{"include":["./*.ts","./types/api.d.ts"]}`, true},
+		{`{"files":["./main.ts","./types/api.d.ts"]}`, true},
+		{`{"include":["*.ts","types/api.d.ts"],"exclude":["types/**"]}`, false},
+		{`{"include":["types/api.d.ts"]}`, false},
+		{`{"include":["*.ts","types/*.d.ts"]}`, false},
+	} {
+		t.Run(tc.config, func(t *testing.T) {
+			data := map[string]string{main: src, config: tc.config, sdk: api}
+			for i := 0; i < maxAmbientFiles; i++ {
+				data[fmt.Sprintf("/p/types/unrelated-%d.d.ts", i)] = "declare const ignored: number;"
+			}
+			files := NewFileSet(data)
+			check := func(want bool) {
+				t.Helper()
+				q := MemberQuery{Method: "textDocument/definition", At: Position{Line: 2, Character: 4}, Offset: strings.Index(src, "lineAt")}
+				r, ok := Members(t.Context(), []string{main}, config, files, func(name string) (string, bool) {
+					if name != main && name != sdk && name != config {
+						t.Errorf("unrelated declaration read: %s", name)
+					}
+					body, found := data[name]
+					return body, found
+				}, q)
+				if ok != want || want && (len(r.Sites) != 1 || r.Sites[0].Path != sdk || r.Sites[0].Range.Start.Character != uint32(strings.Index(api, "lineAt"))) {
+					t.Errorf("ok %t, sites %v, want declaration %t", ok, r.Sites, want)
+				}
+			}
+			check(tc.want)
+			data[sdk] = ""
+			check(false)
+			data[sdk] = api
+			check(tc.want)
+		})
+	}
+}

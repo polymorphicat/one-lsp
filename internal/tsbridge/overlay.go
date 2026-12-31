@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/microsoft/typescript-go/internal/collections"
+	"github.com/microsoft/typescript-go/internal/tsoptions"
 	"github.com/microsoft/typescript-go/internal/tspath"
 	"github.com/microsoft/typescript-go/internal/vfs"
 	"github.com/microsoft/typescript-go/internal/vfs/vfstest"
@@ -48,17 +50,48 @@ const maxAmbientFiles = 32
 
 // Only the compiler can apply the project's files/include/exclude rules.
 // A declaration must belong to the same configured project as the caller.
-func (f *FileSet) declarationRoots(active string, selected []string) []string {
+func (f *FileSet) declarationRoots(active string, project *tsoptions.ParsedCommandLine) []string {
+	selected := project.FileNames()
 	if !slices.Contains(selected, active) {
 		return nil
 	}
+	var explicit map[string]bool
+	if !f.ambient {
+		explicit = explicitDeclarations(project)
+	}
 	var roots []string
 	for _, name := range selected {
-		if name != active && f.Contains(name) && tspath.IsDeclarationFileName(name) {
+		if name != active && f.Contains(name) && tspath.IsDeclarationFileName(name) && (f.ambient || explicit[name]) {
 			roots = append(roots, name)
+			if len(roots) > maxAmbientFiles {
+				return nil
+			}
 		}
 	}
 	return roots
+}
+
+// In a large SDK only admit declarations named literally in files/include.
+// The caller intersects these hints with the compiler's actual project so
+// neither exclusions nor the config base directory can be bypassed.
+func explicitDeclarations(project *tsoptions.ParsedCommandLine) map[string]bool {
+	names := map[string]bool{}
+	for _, name := range project.LiteralFileNames() {
+		if tspath.IsDeclarationFileName(name) {
+			names[name] = true
+		}
+	}
+	if raw, ok := project.Raw.(*collections.OrderedMap[string, any]); ok {
+		specs, _ := raw.GetOrZero("include").([]any)
+		dir := tspath.GetDirectoryPath(project.CompilerOptions().ConfigFilePath)
+		for _, spec := range specs {
+			name, ok := spec.(string)
+			if ok && !strings.ContainsAny(name, "*?") && tspath.IsDeclarationFileName(name) {
+				names[tspath.GetNormalizedAbsolutePath(name, dir)] = true
+			}
+		}
+	}
+	return names
 }
 
 type overlay struct {
