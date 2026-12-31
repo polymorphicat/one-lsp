@@ -8,7 +8,13 @@ import (
 
 func (f *dartFile) size() uint64 {
 	n := footprint.Size[dartFile]() + footprint.Entries(f.decls) + footprint.Slice(f.edges) + footprint.Slice(f.checks)
-	n += footprint.Entries(f.projections)
+	n += footprint.Entries(f.projections) + footprint.Entries(f.rules) + footprint.Entries(f.arguments)
+	for _, inputs := range f.arguments {
+		n += footprint.Slice(inputs)
+		for _, in := range inputs {
+			n += uint64(len(in.path.module) + len(in.path.name))
+		}
+	}
 	for _, pr := range f.projections {
 		n += uint64(len(pr.layers)+len(pr.elem.module)+len(pr.elem.name)) + footprint.Slice(pr.paths)
 		for _, v := range pr.paths {
@@ -72,6 +78,23 @@ func (f *dartFile) save(e *indexcache.Encoder, write func(binding)) {
 			write(v)
 		}
 	}
+	e.Count(len(f.rules))
+	for id, r := range f.rules {
+		e.Range(id)
+		e.Int(r.source)
+		e.Int(r.guard)
+		e.Bool(r.future)
+		e.Bool(r.closure)
+	}
+	e.Count(len(f.arguments))
+	for id, inputs := range f.arguments {
+		e.Range(id)
+		e.Count(len(inputs))
+		for _, in := range inputs {
+			e.Int(in.kind)
+			write(in.path)
+		}
+	}
 	e.Count(len(f.checks))
 	for _, c := range f.checks {
 		e.Range(c.target)
@@ -108,6 +131,22 @@ func restoreDart(d *indexcache.Decoder, read func() binding) *dartFile {
 			p.paths = append(p.paths, read())
 		}
 		f.projections[id] = p
+	}
+	for range d.Count(8) {
+		if f.rules == nil {
+			f.rules = make(map[protocol.Range]dartRule)
+		}
+		id := d.Range()
+		f.rules[id] = dartRule{source: d.Int(), guard: d.Int(), future: d.Bool(), closure: d.Bool()}
+	}
+	for range d.Count(5) {
+		if f.arguments == nil {
+			f.arguments = make(map[protocol.Range][]dartEvidence)
+		}
+		id := d.Range()
+		for range d.Count(7) {
+			f.arguments[id] = append(f.arguments[id], dartEvidence{kind: d.Int(), path: read()})
+		}
 	}
 	for range d.Count(6) {
 		c := dartCheck{target: d.Range(), assignment: d.Bool()}

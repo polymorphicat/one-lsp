@@ -92,6 +92,7 @@ func (d *dartScanner) function(n, sig *ts.Node, s *scope) {
 	} else {
 		decl.typ.name = d.typePath(sig, id)
 		d.record(id, s, decl)
+		d.resultRule(sig, id, nested)
 	}
 	if sig.Id() != n.Id() {
 		for i := uint(0); i < n.NamedChildCount(); i++ {

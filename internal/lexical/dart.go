@@ -16,6 +16,8 @@ type dartFile struct {
 	decls       map[protocol.Range]dartDecl
 	checks      []dartCheck
 	projections map[protocol.Range]dartProjection
+	rules       map[protocol.Range]dartRule
+	arguments   map[protocol.Range][]dartEvidence
 }
 
 type dartEdge struct {
@@ -77,6 +79,11 @@ func (b *builder) scanDart(root *ts.Node) {
 		decl := d.dart.decls[span]
 		if decl.typ.name != "" {
 			decl.typ = dartBind(s, decl.typ.name)
+		}
+		for i, input := range d.dart.arguments[span] {
+			if input.path.name != "" {
+				d.dart.arguments[span][i].path = dartBind(s, input.path.name)
+			}
 		}
 		if pr, ok := d.dart.projections[span]; ok {
 			if pr.shadowed(s) {
@@ -360,6 +367,9 @@ func (d *dartScanner) variable(n, id *ts.Node, s *scope, typ string, static bool
 	if typ == "" {
 		label = "var " + d.text(id)
 		typ = d.infer(value)
+		if typ != "" && n.Kind() != "for_loop_parts" {
+			d.callEvidence(id, value, typ)
+		}
 		if typ != "" && n.Kind() == "for_loop_parts" {
 			typ += ".*"
 		}

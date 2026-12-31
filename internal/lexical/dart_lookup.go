@@ -252,6 +252,11 @@ func (q *dartLookup) class(n dartNode) dartNode {
 			key, _, _ := strings.Cut(decl.key, ".")
 			return dartExport(n.file, key)
 		}
+		if inputs := n.file.dart.arguments[n.span]; len(inputs) > 0 {
+			if result, applied := q.genericResult(n, inputs); applied {
+				return result
+			}
+		}
 		if p, ok := n.file.dart.projections[n.span]; ok && p.layers == "" {
 			return q.projectionValue(n.file, p, "")
 		}
@@ -272,6 +277,11 @@ func (q *dartLookup) class(n dartNode) dartNode {
 func (q *dartLookup) member(receiver dartNode, name string, static bool, from *file) dartNode {
 	owner := q.class(receiver)
 	for owner.file != nil && q.steps > 0 {
+		// Type parameters and local aliases can share a name with a top-level
+		// class. Only the class owning an export may resolve through its member key.
+		if dartExport(owner.file, owner.decl().key) != owner {
+			return dartNode{}
+		}
 		if owner.file.uri != from.uri && strings.HasPrefix(name, "_") {
 			return dartNode{}
 		}
