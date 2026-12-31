@@ -117,19 +117,56 @@ func (v *typeView) nearbyTSRoots(in *tsInput, name, text string, offset int) []s
 	slices.Sort(adjacent)
 	// Keep one eighth of the file budget for compiler-discovered dependencies.
 	// A text match only selects a source. The checker confirms each binding.
-	for _, other := range append(opened, adjacent...) {
-		if in.ctx.Err() != nil {
-			return nil
-		}
-		if in.limited || len(in.loaded) >= tsFileLimit*7/8 {
-			break
-		}
-		if !v.sameTSProject(in, other) {
-			continue
-		}
-		if src, ok := in.read(other); ok && containsSpelling(src, word, strings.Index) {
-			roots = append(roots, other)
+	add := func(paths []string) {
+		for _, other := range paths {
+			if in.ctx.Err() != nil || in.limited || len(in.loaded) >= tsFileLimit*7/8 {
+				return
+			}
+			if !v.sameTSProject(in, other) {
+				continue
+			}
+			if src, ok := in.read(other); ok && containsSpelling(src, word, strings.Index) {
+				roots = append(roots, other)
+			}
 		}
 	}
+	add(opened)
+	v.preferTSCallerImports(in, dir, roots[1:])
+	add(adjacent)
+	if in.ctx.Err() != nil {
+		return nil
+	}
 	return roots
+}
+
+// Reserve direct imports of active callers before a depth-first traversal
+// can exhaust the budget. A subclass may inherit the requested member from
+// a sibling, so visit imports from the declaration's directory first.
+func (v *typeView) preferTSCallerImports(in *tsInput, dir string, callers []string) {
+	canRead := func() bool {
+		return in.ctx.Err() == nil && !in.limited && len(in.loaded) < tsImportHintLimit
+	}
+	var later []string
+	for _, caller := range callers {
+		if !canRead() {
+			return
+		}
+		for _, dep := range v.syntax.Dependencies(filepath.FromSlash(caller), v.manifest.known) {
+			name := filepath.ToSlash(dep)
+			if path.Dir(name) == dir {
+				in.read(name)
+				if !canRead() {
+					return
+				}
+			} else if len(later) < tsImportHintLimit {
+				later = append(later, name)
+			}
+		}
+	}
+	for _, name := range later {
+		if !canRead() {
+			return
+		}
+		in.read(name)
+	}
 }

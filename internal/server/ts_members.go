@@ -48,14 +48,19 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	}
 	text := string(v.read(path))
 	offset, ok := protocol.Offset(text, at)
-	if !ok || !possibleMember(text, offset, q.Method == "textDocument/completion") {
+	if !ok {
+		return empty, false
+	}
+	left := strings.TrimRightFunc(text[:offset], tsIdentifierPart)
+	previous := strings.TrimRightFunc(left, unicode.IsSpace)
+	access := strings.HasSuffix(previous, ".")
+	if !access && !possibleMember(previous, text[offset:], q.Method == "textDocument/completion") {
 		return empty, false
 	}
 	q.Offset = offset
 	if q.Method == "textDocument/completion" {
-		left := strings.TrimRightFunc(text[:offset], tsIdentifierPart)
 		q.Prefix = text[len(left):offset]
-		q.Contextual = !strings.HasSuffix(strings.TrimRightFunc(left, unicode.IsSpace), ".")
+		q.Contextual = !access
 	}
 	name := filepath.ToSlash(path)
 	if q.Method == "textDocument/completion" {
@@ -68,7 +73,9 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		return empty, false
 	}
 	navigation := q.Method == "textDocument/definition" || q.Method == "textDocument/references"
-	if navigation && len(v.manifest.files) >= tsFileLimit {
+	// From a declaration the needed receiver types belong to its callers.
+	// Don't spend their budget on the declaration's outbound imports.
+	if navigation && (q.Method == "textDocument/definition" || access) && len(v.manifest.files) >= tsFileLimit {
 		v.preferTSImports(path, in, text[:offset])
 	}
 	roots := []string{name}
@@ -109,11 +116,7 @@ func tsIdentifierPart(r rune) bool {
 	return r == '_' || r == '$' || unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r)
 }
 
-func possibleMember(text string, offset int, completion bool) bool {
-	left := strings.TrimRightFunc(strings.TrimRightFunc(text[:offset], tsIdentifierPart), unicode.IsSpace)
-	if strings.HasSuffix(left, ".") {
-		return true
-	}
+func possibleMember(left, rest string, completion bool) bool {
 	if completion {
 		// The compiler distinguishes object literals, binding patterns and
 		// import clauses from ordinary code blocks and argument lists.
@@ -121,7 +124,7 @@ func possibleMember(text string, offset int, completion bool) bool {
 	}
 	// Include generic methods and fields with an initializer, type or
 	// definite assignment assertion. The checker decides the node kind.
-	right := strings.TrimLeftFunc(strings.TrimLeftFunc(text[offset:], tsIdentifierPart), unicode.IsSpace)
+	right := strings.TrimLeftFunc(strings.TrimLeftFunc(rest, tsIdentifierPart), unicode.IsSpace)
 	return len(right) > 0 && strings.ContainsRune(":(?<=!", rune(right[0]))
 }
 
@@ -149,18 +152,19 @@ func (s *session) tsMemberQuery(method, uri string, p params) (any, bool) {
 	return tsSites(r), true
 }
 
+const tsImportHintLimit = tsFileLimit * 3 / 4
+
 // Read the closest edges first, before a deep side import can exhaust the
 // compiler budget. Only the compiler resolves names. A matching import hint
 // merely reserves a slot for an input from the same workspace revision.
 func (v *typeView) preferTSImports(path string, in *tsInput, before string) {
-	const limit = tsFileLimit * 3 / 4
 	fields := tsRecentProperties(before)
 	// Follow imports of modules that mention nearby property names first.
 	// Ignore a term common to many dependencies. Limit speculative reads to
 	// leave room for tsconfig, ambient declarations, and module resolution.
 	queue := v.syntax.Dependencies(path, v.manifest.known)
 	var deferred []string
-	for len(queue) > 0 && len(in.loaded) < limit {
+	for len(queue) > 0 && len(in.loaded) < tsImportHintLimit {
 		type mention struct {
 			files   int
 			imports []string
@@ -171,7 +175,7 @@ func (v *typeView) preferTSImports(path string, in *tsInput, before string) {
 			if _, seen := in.loaded[name]; seen {
 				continue
 			}
-			if in.ctx.Err() != nil || len(in.loaded) >= limit {
+			if in.ctx.Err() != nil || len(in.loaded) >= tsImportHintLimit {
 				return
 			}
 			src, ok := in.read(name)
