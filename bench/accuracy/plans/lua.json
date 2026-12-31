@@ -1,0 +1,1117 @@
+{
+  "repo": "Kong/kong",
+  "revision": "b8299857f4e3db3ab29cdcc7859b435909de43a1",
+  "language": "lua",
+  "seed": 20261231,
+  "requested": 100,
+  "limit": 5000,
+  "rejected": {
+    "unresolved": 1038,
+    "sameFile": 877,
+    "external": 863,
+    "ambiguous": 515,
+    "duplicate": 67
+  },
+  "queries": [
+    {
+      "path": "kong/init.lua",
+      "line": 1855,
+      "character": 17,
+      "symbol": "apply_ref",
+      "definition": {
+        "path": "kong/resty/ctx.lua",
+        "line": 76,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/udp-log/handler.lua",
+      "line": 58,
+      "character": 47,
+      "symbol": "encode",
+      "definition": {
+        "path": "kong/tools/cjson.lua",
+        "line": 12,
+        "character": 3
+      }
+    },
+    {
+      "path": "kong/plugins/acme/handler.lua",
+      "line": 224,
+      "character": 32,
+      "symbol": "get_path",
+      "definition": {
+        "path": "kong/pdk/request.lua",
+        "line": 414,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/plugins/statsd/log.lua",
+      "line": 134,
+      "character": 14,
+      "symbol": "get_workspace_name",
+      "definition": {
+        "path": "kong/workspaces/init.lua",
+        "line": 36,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/runloop/certificate.lua",
+      "line": 287,
+      "character": 9,
+      "symbol": "add",
+      "definition": {
+        "path": "kong/resty/mlcache/init.lua",
+        "line": 1002,
+        "character": 17
+      }
+    },
+    {
+      "path": "kong/api/routes/config.lua",
+      "line": 142,
+      "character": 23,
+      "symbol": "declarative_config_flattened",
+      "definition": {
+        "path": "kong/db/errors.lua",
+        "line": 1152,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/runloop/wasm.lua",
+      "line": 494,
+      "character": 18,
+      "symbol": "uuid",
+      "definition": {
+        "path": "kong/tools/uuid.lua",
+        "line": 15,
+        "character": 3
+      }
+    },
+    {
+      "path": "kong/init.lua",
+      "line": 999,
+      "character": 15,
+      "symbol": "init_worker",
+      "definition": {
+        "path": "kong/clustering/rpc/manager.lua",
+        "line": 449,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/grpc-web/deco.lua",
+      "line": 64,
+      "character": 22,
+      "symbol": "each_method",
+      "definition": {
+        "path": "kong/tools/grpc.lua",
+        "line": 131,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/proxy-cache/handler.lua",
+      "line": 254,
+      "character": 64,
+      "symbol": "get_query",
+      "definition": {
+        "path": "kong/pdk/request.lua",
+        "line": 551,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/db/dao/init.lua",
+      "line": 1544,
+      "character": 23,
+      "symbol": "get_workspace_id",
+      "definition": {
+        "path": "kong/workspaces/init.lua",
+        "line": 46,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/db/iteration.lua",
+      "line": 28,
+      "character": 21,
+      "symbol": "get_page_size",
+      "definition": {
+        "path": "kong/db/strategies/connector.lua",
+        "line": 26,
+        "character": 19
+      }
+    },
+    {
+      "path": "kong/plugins/prometheus/exporter.lua",
+      "line": 174,
+      "character": 48,
+      "symbol": "gauge",
+      "definition": {
+        "path": "kong/plugins/prometheus/prometheus.lua",
+        "line": 900,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/runloop/plugin_servers/plugin.lua",
+      "line": 113,
+      "character": 61,
+      "symbol": "get_headers",
+      "definition": {
+        "path": "kong/pdk/response.lua",
+        "line": 296,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/plugins/standard-webhooks/internal.lua",
+      "line": 27,
+      "character": 25,
+      "symbol": "error",
+      "definition": {
+        "path": "kong/pdk/response.lua",
+        "line": 1097,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/plugins/loggly/schema.lua",
+      "line": 15,
+      "character": 28,
+      "symbol": "host",
+      "definition": {
+        "path": "kong/db/schema/typedefs.lua",
+        "line": 261,
+        "character": 9
+      }
+    },
+    {
+      "path": "kong/llm/drivers/mistral.lua",
+      "line": 150,
+      "character": 30,
+      "symbol": "get_request_model_table_inuse",
+      "definition": {
+        "path": "kong/llm/plugin/ctx.lua",
+        "line": 179,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/llm/drivers/mistral.lua",
+      "line": 36,
+      "character": 25,
+      "symbol": "from_format",
+      "definition": {
+        "path": "kong/llm/drivers/openai.lua",
+        "line": 68,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/api/api_helpers.lua",
+      "line": 472,
+      "character": 17,
+      "symbol": "run_hook",
+      "definition": {
+        "path": "kong/hooks.lua",
+        "line": 79,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/prometheus/exporter.lua",
+      "line": 125,
+      "character": 39,
+      "symbol": "histogram",
+      "definition": {
+        "path": "kong/plugins/prometheus/prometheus.lua",
+        "line": 906,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/plugins/datadog/handler.lua",
+      "line": 109,
+      "character": 10,
+      "symbol": "get_plugin_params",
+      "definition": {
+        "path": "kong/tools/queue.lua",
+        "line": 447,
+        "character": 15
+      }
+    },
+    {
+      "path": "kong/plugins/oauth2/access.lua",
+      "line": 429,
+      "character": 44,
+      "symbol": "get_header",
+      "definition": {
+        "path": "kong/pdk/request.lua",
+        "line": 621,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/plugins/ai-request-transformer/handler.lua",
+      "line": 16,
+      "character": 9,
+      "symbol": "enable",
+      "definition": {
+        "path": "kong/llm/plugin/base.lua",
+        "line": 198,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/db/schema/entity.lua",
+      "line": 18,
+      "character": 21,
+      "symbol": "each_field",
+      "definition": {
+        "path": "kong/db/schema/init.lua",
+        "line": 2244,
+        "character": 16
+      }
+    },
+    {
+      "path": "kong/timing/init.lua",
+      "line": 272,
+      "character": 15,
+      "symbol": "hook",
+      "definition": {
+        "path": "kong/dynamic_hook/init.lua",
+        "line": 208,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/llm/drivers/gemini.lua",
+      "line": 618,
+      "character": 20,
+      "symbol": "clear_header",
+      "definition": {
+        "path": "kong/pdk/response.lua",
+        "line": 483,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/llm/plugin/shared-filters/parse-sse-chunk.lua",
+      "line": 60,
+      "character": 19,
+      "symbol": "has_namespace",
+      "definition": {
+        "path": "kong/llm/plugin/ctx.lua",
+        "line": 116,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/llm/plugin/shared-filters/serialize-analytics.lua",
+      "line": 76,
+      "character": 34,
+      "symbol": "metrics_get",
+      "definition": {
+        "path": "kong/llm/plugin/observability.lua",
+        "line": 62,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/db/schema/typedefs.lua",
+      "line": 44,
+      "character": 14,
+      "symbol": "is_valid_ip",
+      "definition": {
+        "path": "kong/tools/ip.lua",
+        "line": 77,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/request-termination/handler.lua",
+      "line": 47,
+      "character": 28,
+      "symbol": "get_port",
+      "definition": {
+        "path": "kong/pdk/request.lua",
+        "line": 133,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/runloop/handler.lua",
+      "line": 644,
+      "character": 7,
+      "symbol": "attach",
+      "definition": {
+        "path": "kong/runloop/wasm.lua",
+        "line": 996,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/ai-response-transformer/handler.lua",
+      "line": 19,
+      "character": 16,
+      "symbol": "as_kong_plugin",
+      "definition": {
+        "path": "kong/llm/plugin/base.lua",
+        "line": 222,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/ai-prompt-template/handler.lua",
+      "line": 6,
+      "character": 32,
+      "symbol": "define",
+      "definition": {
+        "path": "kong/llm/plugin/base.lua",
+        "line": 153,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/clustering/rpc/manager.lua",
+      "line": 524,
+      "character": 6,
+      "symbol": "start",
+      "definition": {
+        "path": "kong/clustering/rpc/socket.lua",
+        "line": 92,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/init.lua",
+      "line": 1988,
+      "character": 18,
+      "symbol": "handle_websocket",
+      "definition": {
+        "path": "kong/clustering/rpc/manager.lua",
+        "line": 377,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/dns/client.lua",
+      "line": 257,
+      "character": 10,
+      "symbol": "purge",
+      "definition": {
+        "path": "kong/resty/mlcache/init.lua",
+        "line": 1423,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/db/schema/entity.lua",
+      "line": 29,
+      "character": 16,
+      "symbol": "new_subschema",
+      "definition": {
+        "path": "kong/db/schema/init.lua",
+        "line": 2604,
+        "character": 16
+      }
+    },
+    {
+      "path": "kong/llm/plugin/shared-filters/normalize-sse-chunk.lua",
+      "line": 116,
+      "character": 23,
+      "symbol": "metrics_set",
+      "definition": {
+        "path": "kong/llm/plugin/observability.lua",
+        "line": 36,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/init.lua",
+      "line": 1110,
+      "character": 19,
+      "symbol": "stash_ref",
+      "definition": {
+        "path": "kong/resty/ctx.lua",
+        "line": 49,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/pdk/log.lua",
+      "line": 923,
+      "character": 35,
+      "symbol": "get_start_time",
+      "definition": {
+        "path": "kong/pdk/request.lua",
+        "line": 913,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/plugins/ai-prompt-decorator/filters/decorate-prompt.lua",
+      "line": 65,
+      "character": 51,
+      "symbol": "get_request_body_table_inuse",
+      "definition": {
+        "path": "kong/llm/plugin/ctx.lua",
+        "line": 165,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/db/schema/others/declarative_config.lua",
+      "line": 697,
+      "character": 37,
+      "symbol": "cycle_aware_deep_copy",
+      "definition": {
+        "path": "kong/tools/table.lua",
+        "line": 229,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/cmd/config.lua",
+      "line": 53,
+      "character": 6,
+      "symbol": "enable",
+      "definition": {
+        "path": "kong/cmd/utils/log.lua",
+        "line": 43,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/oauth2/daos.lua",
+      "line": 54,
+      "character": 35,
+      "symbol": "hash",
+      "definition": {
+        "path": "kong/plugins/oauth2/secret.lua",
+        "line": 304,
+        "character": 15
+      }
+    },
+    {
+      "path": "kong/db/schema/typedefs.lua",
+      "line": 593,
+      "character": 27,
+      "symbol": "define",
+      "definition": {
+        "path": "kong/db/schema/init.lua",
+        "line": 2648,
+        "character": 16
+      }
+    },
+    {
+      "path": "kong/runloop/balancer/init.lua",
+      "line": 235,
+      "character": 12,
+      "symbol": "init",
+      "definition": {
+        "path": "kong/runloop/balancer/upstreams.lua",
+        "line": 34,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/llm/plugin/shared-filters/parse-request.lua",
+      "line": 92,
+      "character": 28,
+      "symbol": "immutable_table",
+      "definition": {
+        "path": "kong/llm/plugin/ctx.lua",
+        "line": 122,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/llm/plugin/shared-filters/normalize-sse-chunk.lua",
+      "line": 199,
+      "character": 19,
+      "symbol": "get_source",
+      "definition": {
+        "path": "kong/pdk/response.lua",
+        "line": 346,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/db/init.lua",
+      "line": 352,
+      "character": 23,
+      "symbol": "with_worker_mutex",
+      "definition": {
+        "path": "kong/concurrency.lua",
+        "line": 17,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/conf_loader/parse.lua",
+      "line": 251,
+      "character": 46,
+      "symbol": "get_system_trusted_certs_filepath",
+      "definition": {
+        "path": "kong/tools/system.lua",
+        "line": 44,
+        "character": 14
+      }
+    },
+    {
+      "path": "kong/runloop/wasm.lua",
+      "line": 879,
+      "character": 13,
+      "symbol": "add_namespace_handlers",
+      "definition": {
+        "path": "kong/runloop/wasm/properties.lua",
+        "line": 72,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/init.lua",
+      "line": 903,
+      "character": 14,
+      "symbol": "init_worker",
+      "definition": {
+        "path": "kong/timing/init.lua",
+        "line": 220,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/hmac-auth/access.lua",
+      "line": 169,
+      "character": 47,
+      "symbol": "get_path_with_query",
+      "definition": {
+        "path": "kong/pdk/request.lua",
+        "line": 456,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/db/schema/others/declarative_config.lua",
+      "line": 805,
+      "character": 30,
+      "symbol": "cycle_aware_deep_merge",
+      "definition": {
+        "path": "kong/tools/table.lua",
+        "line": 280,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/zipkin/handler.lua",
+      "line": 176,
+      "character": 39,
+      "symbol": "parse",
+      "definition": {
+        "path": "kong/plugins/zipkin/request_tags.lua",
+        "line": 42,
+        "character": 22
+      }
+    },
+    {
+      "path": "kong/runloop/plugin_servers/rpc/pb_rpc.lua",
+      "line": 225,
+      "character": 16,
+      "symbol": "set_namespaced_log",
+      "definition": {
+        "path": "kong/global.lua",
+        "line": 131,
+        "character": 19
+      }
+    },
+    {
+      "path": "kong/runloop/balancer/init.lua",
+      "line": 236,
+      "character": 12,
+      "symbol": "init",
+      "definition": {
+        "path": "kong/runloop/balancer/balancers.lua",
+        "line": 52,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/plugins/zipkin/handler.lua",
+      "line": 154,
+      "character": 29,
+      "symbol": "get_http_version",
+      "definition": {
+        "path": "kong/pdk/request.lua",
+        "line": 364,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/llm/drivers/shared.lua",
+      "line": 748,
+      "character": 142,
+      "symbol": "get_raw_body",
+      "definition": {
+        "path": "kong/pdk/request.lua",
+        "line": 713,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/plugins/proxy-cache/handler.lua",
+      "line": 55,
+      "character": 18,
+      "symbol": "set_header",
+      "definition": {
+        "path": "kong/pdk/response.lua",
+        "line": 419,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/llm/drivers/llama2.lua",
+      "line": 185,
+      "character": 28,
+      "symbol": "merge_config_defaults",
+      "definition": {
+        "path": "kong/llm/drivers/shared.lua",
+        "line": 214,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/runloop/plugins_iterator.lua",
+      "line": 387,
+      "character": 17,
+      "symbol": "update",
+      "definition": {
+        "path": "kong/pdk/vault.lua",
+        "line": 1665,
+        "character": 18
+      }
+    },
+    {
+      "path": "kong/plugins/opentelemetry/traces.lua",
+      "line": 163,
+      "character": 26,
+      "symbol": "enqueue",
+      "definition": {
+        "path": "kong/tools/queue.lua",
+        "line": 597,
+        "character": 15
+      }
+    },
+    {
+      "path": "kong/runloop/balancer/targets.lua",
+      "line": 197,
+      "character": 38,
+      "symbol": "create_balancer",
+      "definition": {
+        "path": "kong/runloop/balancer/balancers.lua",
+        "line": 180,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/globalpatches.lua",
+      "line": 639,
+      "character": 29,
+      "symbol": "init",
+      "definition": {
+        "path": "kong/deprecation.lua",
+        "line": 45,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/plugins/bot-detection/handler.lua",
+      "line": 29,
+      "character": 34,
+      "symbol": "get_headers",
+      "definition": {
+        "path": "kong/pdk/request.lua",
+        "line": 663,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/llm/plugin/shared-filters/normalize-request.lua",
+      "line": 18,
+      "character": 53,
+      "symbol": "get_global_accessors",
+      "definition": {
+        "path": "kong/llm/plugin/ctx.lua",
+        "line": 85,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/grpc-web/handler.lua",
+      "line": 92,
+      "character": 14,
+      "symbol": "downstream",
+      "definition": {
+        "path": "kong/plugins/grpc-web/deco.lua",
+        "line": 138,
+        "character": 14
+      }
+    },
+    {
+      "path": "kong/runloop/balancer/healthcheckers.lua",
+      "line": 420,
+      "character": 39,
+      "symbol": "get_all_upstreams",
+      "definition": {
+        "path": "kong/runloop/balancer/upstreams.lua",
+        "line": 120,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/timing/hooks/socket.lua",
+      "line": 133,
+      "character": 15,
+      "symbol": "hook_function",
+      "definition": {
+        "path": "kong/dynamic_hook/init.lua",
+        "line": 178,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/llm/drivers/llama2.lua",
+      "line": 182,
+      "character": 25,
+      "symbol": "to_format",
+      "definition": {
+        "path": "kong/llm/drivers/openai.lua",
+        "line": 91,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/tcp-log/schema.lua",
+      "line": 15,
+      "character": 44,
+      "symbol": "lua_code",
+      "definition": {
+        "path": "kong/db/schema/typedefs.lua",
+        "line": 899,
+        "character": 9
+      }
+    },
+    {
+      "path": "kong/db/schema/others/declarative_config.lua",
+      "line": 924,
+      "character": 40,
+      "symbol": "load_entities",
+      "definition": {
+        "path": "kong/db/schema/plugin_loader.lua",
+        "line": 62,
+        "character": 23
+      }
+    },
+    {
+      "path": "kong/init.lua",
+      "line": 304,
+      "character": 16,
+      "symbol": "reset_log",
+      "definition": {
+        "path": "kong/global.lua",
+        "line": 150,
+        "character": 19
+      }
+    },
+    {
+      "path": "kong/cmd/restart.lua",
+      "line": 10,
+      "character": 6,
+      "symbol": "disable",
+      "definition": {
+        "path": "kong/cmd/utils/log.lua",
+        "line": 36,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/runloop/wasm.lua",
+      "line": 777,
+      "character": 13,
+      "symbol": "add_getter",
+      "definition": {
+        "path": "kong/runloop/wasm/properties.lua",
+        "line": 56,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/timing/init.lua",
+      "line": 111,
+      "character": 6,
+      "symbol": "set_context_prop",
+      "definition": {
+        "path": "kong/timing/context.lua",
+        "line": 54,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/db/schema/init.lua",
+      "line": 1152,
+      "character": 18,
+      "symbol": "get_schema",
+      "definition": {
+        "path": "kong/db/schema/json.lua",
+        "line": 168,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/db/migrations/state.lua",
+      "line": 118,
+      "character": 29,
+      "symbol": "schema_violation",
+      "definition": {
+        "path": "kong/db/errors.lua",
+        "line": 215,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/error_handlers.lua",
+      "line": 75,
+      "character": 29,
+      "symbol": "get_error_template",
+      "definition": {
+        "path": "kong/tools/http.lua",
+        "line": 517,
+        "character": 14
+      }
+    },
+    {
+      "path": "kong/llm/plugin/shared-filters/normalize-sse-chunk.lua",
+      "line": 119,
+      "character": 23,
+      "symbol": "metrics_add",
+      "definition": {
+        "path": "kong/llm/plugin/observability.lua",
+        "line": 48,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/proxy-cache/handler.lua",
+      "line": 112,
+      "character": 33,
+      "symbol": "get_status",
+      "definition": {
+        "path": "kong/pdk/response.lua",
+        "line": 201,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/conf_loader/listeners.lua",
+      "line": 118,
+      "character": 20,
+      "symbol": "normalize_ip",
+      "definition": {
+        "path": "kong/tools/ip.lua",
+        "line": 264,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/init.lua",
+      "line": 879,
+      "character": 15,
+      "symbol": "invalidate_local",
+      "definition": {
+        "path": "kong/cache/init.lua",
+        "line": 234,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/llm/plugin/shared-filters/normalize-request.lua",
+      "line": 123,
+      "character": 34,
+      "symbol": "get_namespaced_ctx",
+      "definition": {
+        "path": "kong/llm/plugin/ctx.lua",
+        "line": 43,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/ai-prompt-template/handler.lua",
+      "line": 8,
+      "character": 25,
+      "symbol": "register_filter",
+      "definition": {
+        "path": "kong/llm/plugin/base.lua",
+        "line": 163,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/acl/api.lua",
+      "line": 15,
+      "character": 18,
+      "symbol": "is_valid_uuid",
+      "definition": {
+        "path": "kong/tools/uuid.lua",
+        "line": 18,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/status/init.lua",
+      "line": 29,
+      "character": 12,
+      "symbol": "attach_routes",
+      "definition": {
+        "path": "kong/api/api_helpers.lua",
+        "line": 437,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/runloop/handler.lua",
+      "line": 1482,
+      "character": 24,
+      "symbol": "runloop_before_header_filter",
+      "definition": {
+        "path": "kong/observability/tracing/instrumentation.lua",
+        "line": 327,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/runloop/balancer/balancers.lua",
+      "line": 69,
+      "character": 35,
+      "symbol": "get_upstream_by_id",
+      "definition": {
+        "path": "kong/runloop/balancer/upstreams.lua",
+        "line": 74,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/runloop/balancer/healthcheckers.lua",
+      "line": 312,
+      "character": 29,
+      "symbol": "get_balancer_by_id",
+      "definition": {
+        "path": "kong/runloop/balancer/balancers.lua",
+        "line": 58,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/plugins/zipkin/handler.lua",
+      "line": 165,
+      "character": 19,
+      "symbol": "set_tag",
+      "definition": {
+        "path": "kong/plugins/zipkin/span.lua",
+        "line": 92,
+        "character": 22
+      }
+    },
+    {
+      "path": "kong/resty/mlcache/init.lua",
+      "line": 285,
+      "character": 27,
+      "symbol": "broadcast",
+      "definition": {
+        "path": "kong/resty/mlcache/ipc.lua",
+        "line": 91,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/runloop/balancer/latency.lua",
+      "line": 214,
+      "character": 31,
+      "symbol": "getAddressPeer",
+      "definition": {
+        "path": "kong/runloop/balancer/balancers.lua",
+        "line": 559,
+        "character": 21
+      }
+    },
+    {
+      "path": "kong/llm/drivers/llama2.lua",
+      "line": 228,
+      "character": 36,
+      "symbol": "http_request",
+      "definition": {
+        "path": "kong/llm/drivers/shared.lua",
+        "line": 896,
+        "character": 12
+      }
+    },
+    {
+      "path": "kong/plugins/prometheus/exporter.lua",
+      "line": 159,
+      "character": 37,
+      "symbol": "counter",
+      "definition": {
+        "path": "kong/plugins/prometheus/prometheus.lua",
+        "line": 894,
+        "character": 20
+      }
+    },
+    {
+      "path": "kong/db/declarative/init.lua",
+      "line": 36,
+      "character": 41,
+      "symbol": "load",
+      "definition": {
+        "path": "kong/db/schema/others/declarative_config.lua",
+        "line": 907,
+        "character": 27
+      }
+    },
+    {
+      "path": "kong/plugins/oauth2/access.lua",
+      "line": 572,
+      "character": 38,
+      "symbol": "needs_rehash",
+      "definition": {
+        "path": "kong/plugins/oauth2/secret.lua",
+        "line": 348,
+        "character": 15
+      }
+    },
+    {
+      "path": "kong/reports.lua",
+      "line": 93,
+      "character": 57,
+      "symbol": "get_hostname",
+      "definition": {
+        "path": "kong/pdk/node.lua",
+        "line": 250,
+        "character": 17
+      }
+    },
+    {
+      "path": "kong/runloop/balancer/healthcheckers.lua",
+      "line": 431,
+      "character": 14,
+      "symbol": "set_balancer",
+      "definition": {
+        "path": "kong/runloop/balancer/balancers.lua",
+        "line": 62,
+        "character": 21
+      }
+    }
+  ]
+}
