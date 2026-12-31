@@ -23,7 +23,7 @@ type cargoInputs struct {
 	paths                         map[string]string // local path -> analysis path
 	manifests                     map[string]manifest
 	lock                          lockfile
-	entries                       map[string]cargoTarget
+	entries                       map[string]map[string]cargoTarget
 	selectedDirs                  map[string]bool
 	registry                      []registrySources
 	registryFiles                 int
@@ -66,7 +66,21 @@ func collectInputs(root, target string, paths []string, read func(string) ([]byt
 	in.base = in.owner(target)
 	in.workspace = in.workspaceRoot(locks)
 	in.lock = locks[in.workspace]
-	in.entries = in.manifests[in.base].targets(in.base, in.paths)
+	// A dependency may contribute its library without contributing any of
+	// its binaries or tests. Track those roots too, so a later query in a
+	// different target loads its own Cargo graph instead of a detached file.
+	packages := map[string]map[string]string{}
+	for path, virtual := range in.paths {
+		dir := in.owner(path)
+		if packages[dir] == nil {
+			packages[dir] = map[string]string{}
+		}
+		packages[dir][path] = virtual
+	}
+	in.entries = make(map[string]map[string]cargoTarget, len(packages))
+	for dir, sources := range packages {
+		in.entries[dir] = in.manifests[dir].targets(dir, sources)
+	}
 	return in, nil
 }
 
@@ -94,15 +108,19 @@ func (in *cargoInputs) workspaceRoot(locks map[string]lockfile) string {
 	return in.base
 }
 
-func (in *cargoInputs) selectedEntry(path string) bool {
-	return in.options.AllTargets || path == in.target || path == filepath.Join(in.base, "src/main.rs")
+func (in *cargoInputs) selectedEntry(dir, path string) bool {
+	if in.options.AllTargets && in.members[dir] != nil {
+		return true
+	}
+	return dir == in.base && (path == in.target || path == filepath.Join(dir, "src/main.rs"))
 }
 
 func (in *cargoInputs) selected(path string) bool {
-	if !in.selectedDirs[in.owner(path)] {
+	dir := in.owner(path)
+	if !in.selectedDirs[dir] {
 		return false
 	}
-	if _, isEntry := in.entries[path]; isEntry && !in.selectedEntry(path) {
+	if _, isEntry := in.entries[dir][path]; isEntry && !in.selectedEntry(dir, path) && in.paths[path] != in.library(dir) {
 		return false
 	}
 	return in.base != "" || filepath.Dir(path) == filepath.Dir(in.target)
@@ -204,17 +222,7 @@ func (r *cargoResolver) selectMembers() {
 		if dir == r.base {
 			continue
 		}
-		hasTarget := r.library(dir) != ""
-		if r.options.AllTargets {
-			for path, target := range r.manifests[dir].targets(dir, r.paths) {
-				if r.owner(path) != dir {
-					continue
-				}
-				r.entries[path] = target
-				hasTarget = true
-			}
-		}
-		if hasTarget {
+		if r.library(dir) != "" || len(r.selectedTargets(dir)) > 0 {
 			r.queue.add(dir, maps.Clone(r.members[dir]))
 		}
 	}
@@ -228,12 +236,9 @@ func (r *cargoResolver) drain(crates map[string][]crate) {
 }
 
 func (in *cargoInputs) selectedTargets(dir string) []string {
-	if dir != in.base && (!in.options.AllTargets || in.members[dir] == nil) {
-		return nil
-	}
 	var entries []string
-	for path := range in.entries {
-		if in.selectedEntry(path) && in.owner(path) == dir {
+	for path := range in.entries[dir] {
+		if in.selectedEntry(dir, path) {
 			entries = append(entries, path)
 		}
 	}
@@ -252,7 +257,7 @@ func (r *cargoResolver) packageCrates(dir string) []crate {
 		r.incomplete("rustProcMacroPartial")
 	}
 	entries := r.selectedTargets(dir)
-	dev := r.includeDev && slices.ContainsFunc(entries, func(path string) bool { return r.entries[path].kind != "bin" })
+	dev := r.includeDev && slices.ContainsFunc(entries, func(path string) bool { return r.entries[dir][path].kind != "bin" })
 	if !m.selectTarget(dev) {
 		r.incomplete("cargoTargetDependencies")
 	}
@@ -287,7 +292,7 @@ func (r *cargoResolver) packageCrates(dir string) []crate {
 		deps[k.Name] = lib
 	}
 	for _, path := range entries {
-		t := r.entries[path]
+		t := r.entries[dir][path]
 		if r.paths[path] == lib || slices.ContainsFunc(t.RequiredFeatures, func(feature string) bool { return !slices.Contains(features, feature) }) {
 			continue
 		}

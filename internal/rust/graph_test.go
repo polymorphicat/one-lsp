@@ -214,3 +214,35 @@ func TestCargoCfgOverridesAreBoundedAndScoped(t *testing.T) {
 		}
 	}
 }
+
+func TestCargoDependencyFilesExcludeInactiveTargets(t *testing.T) {
+	root := t.TempDir()
+	files := map[string]string{
+		"Cargo.toml":       "[workspace]\nmembers=['app','model']",
+		"app/Cargo.toml":   "[package]\nname='app'\n[dependencies]\nmodel={path='../model'}",
+		"app/src/lib.rs":   "",
+		"model/Cargo.toml": "[package]\nname='model'\n[dependencies]\nbackend={path='../backend'}\n[[example]]\nname='custom'\npath='tools/preview.rs'",
+		"model/src/lib.rs": "", "model/src/part.rs": "", "model/src/main.rs": "",
+		"model/src/bin/view/main.rs": "", "model/tests/check.rs": "", "model/tools/preview.rs": "",
+		"backend/Cargo.toml": "[package]\nname='backend'",
+		"backend/src/lib.rs": "", "backend/tests/check.rs": "",
+	}
+	for _, opts := range []Options{{}, {AllFeatures: true}, {AllTargets: true}, {AllFeatures: true, AllTargets: true}} {
+		p := featureGraph(t, root, files, "app/src/lib.rs", opts)
+		roots := map[string]bool{}
+		for _, k := range p.Crates {
+			roots[k.Root] = true
+		}
+		for _, f := range p.Files {
+			if f.Path == "/src/model/src/part.rs" {
+				continue
+			}
+			if !roots[f.Path] {
+				t.Errorf("%+v: inactive Cargo entry %s cached as an active source", opts, f.Path)
+			}
+		}
+		if !slices.ContainsFunc(p.Files, func(f source) bool { return f.Path == "/src/model/src/part.rs" }) {
+			t.Error("lost a library module")
+		}
+	}
+}

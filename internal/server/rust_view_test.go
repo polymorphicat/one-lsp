@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -100,5 +101,73 @@ func TestInvalidRustCfgDoesNotInitializeSession(t *testing.T) {
 	init.Options.Cargo.Cfgs = []string{"mode"}
 	if _, failure := s.initialize(init); failure != nil {
 		t.Fatalf("cannot retry valid initialization: %+v", failure)
+	}
+}
+
+// A file in a dependency can become the next target without a didOpen or
+// didClose notification in between. Its dev dependencies belong to that target.
+func TestRustNavigationSwitchesToDependencyTarget(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("RUST_SRC_PATH", filepath.Join(root, "missing-sdk"))
+	files := map[string]string{
+		"app/Cargo.toml":       "[package]\nname='app'\nedition='2021'\n[dependencies]\nmodel={path='../model'}",
+		"model/Cargo.toml":     "[package]\nname='model'\nedition='2021'\n[dev-dependencies]\ntools={path='../tools'}",
+		"tools/Cargo.toml":     "[package]\nname='tools'\nedition='2021'",
+		"model/src/lib.rs":     "pub fn value() {}",
+		"tools/src/lib.rs":     "pub fn value() {}",
+		"app/src/lib.rs":       "pub fn run() { model::value(); }",
+		"model/tests/check.rs": "pub fn run() { tools::value(); }",
+		"model/src/main.rs":    "fn main() { tools::value(); }",
+	}
+	for name, text := range files {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := &session{workspace: *memoryWorkspace(&Pool{})}
+	defer s.close()
+	var init params
+	init.RootURI = fileURI(root)
+	init.Options.Languages = []string{"rust"}
+	init.Options.DisableCache = true
+	if _, failure := s.initialize(init); failure != nil {
+		t.Fatal(failure)
+	}
+	query := func(path, method string) []protocol.Location {
+		t.Helper()
+		pos := protocol.Position{Character: uint32(strings.Index(files[path], "value"))}
+		raw, state := s.rustQuery(fileURI(filepath.Join(root, path)), "textDocument/"+method, params{Position: pos})
+		var hits []protocol.Location
+		if err := json.Unmarshal(raw, &hits); err != nil {
+			t.Fatalf("%s %s: %v (%+v)", method, path, err, state)
+		}
+		return hits
+	}
+	for _, tc := range []struct{ from, want string }{
+		{"app/src/lib.rs", "model/src/lib.rs"},
+		{"model/tests/check.rs", "tools/src/lib.rs"},
+		{"model/src/main.rs", ""},
+		{"app/src/lib.rs", "model/src/lib.rs"},
+		{"model/tests/check.rs", "tools/src/lib.rs"},
+	} {
+		hits := query(tc.from, "definition")
+		if tc.want == "" {
+			if len(hits) != 0 {
+				t.Errorf("dev dependency leaked into %s: %v", tc.from, hits)
+			}
+			continue
+		}
+		if len(hits) != 1 || hits[0].URI != fileURI(filepath.Join(root, tc.want)) {
+			t.Errorf("from %s want %q, got %v", tc.from, tc.want, hits)
+			continue
+		}
+		refs := query(tc.want, "references")
+		if len(refs) != 1 || refs[0].URI != fileURI(filepath.Join(root, tc.from)) {
+			t.Errorf("references from %s want only %q, got %v", tc.want, tc.from, refs)
+		}
 	}
 }
