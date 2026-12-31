@@ -113,7 +113,7 @@ func (idx *Index) methodImplementation(base, candidate *symbol) bool {
 // Mixed-language hierarchies can also introduce generated overloads.
 // Allow independent renames only where we can trace all inherited calls.
 func (idx *Index) independentJavaOverload(a, b *symbol) bool {
-	return a.javaMethod() && b.javaMethod() && idx.separateMethods(a, b)
+	return !a.file.groovy && !b.file.groovy && a.javaMethod() && b.javaMethod() && idx.separateMethods(a, b)
 }
 
 // A subclass may add an overload without overriding its inherited siblings.

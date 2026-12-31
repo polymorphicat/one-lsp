@@ -48,7 +48,9 @@ func (w *workspace) openCache() {
 func fileKey(path string, data []byte) indexcache.Key {
 	ns := "kotlin-v7:" // source type parameters for call diagnostics
 	id := sourceLanguage(path)
-	if id == "maven" || id == "gradle" {
+	if id == "groovy" || id == "gradle" {
+		ns = "groovy-v1:"
+	} else if id == "maven" {
 		ns = "build-v1:"
 	} else if protocol.GradleScript(path) {
 		ns = "gradle-kts-v7:"

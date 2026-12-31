@@ -53,6 +53,13 @@ func Format(src []byte, grammar *ts.Language, language string, opts FormatOption
 			if n.IsNamed() && !opaqueForFormatting(kind) && !cMacroCall(n, kind, src, macros) &&
 				!(language == "shellscript" && shellOpaque(kind)) {
 				switch language {
+				case "groovy", "gradle":
+					if kind == "closure" {
+						layout.braced(n, replace, nil)
+					}
+					if kind == "local_variable_declaration" || kind == "formal_parameter" {
+						operatorSpacing(n, "variable_declarator", gap)
+					}
 				case "dart":
 					dartSpacing(n, kind, gap)
 				case "php":

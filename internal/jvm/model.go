@@ -51,6 +51,7 @@ type file struct {
 	beans                       []*symbol
 	uri, pkg, facade, sourceSet string
 	kotlin, scala, partial      bool
+	groovy                      bool
 	kotlinCompletion            bool // only set on the transient completion parse
 	kotlinSteps                 uint8
 	imports                     map[string]string
@@ -71,6 +72,7 @@ type symbol struct {
 	kind                                             int
 	selection, scope, extent                         Range
 	local, mutable, private, jvmField, static, final bool
+	scriptLocal                                      bool // Groovy run() local, visible to closures in the script
 	init                                             *reference
 	bases                                            []string
 	params                                           []string
@@ -85,16 +87,19 @@ func (s *symbol) isType() bool       { return s.kind == class || s.kind == iface
 func (s *symbol) path() string       { return join(s.owner, s.name) }
 
 type reference struct {
-	name, owner string
-	span        Range
-	receiver    *reference
-	decl        *symbol
-	arguments   []argument // nil for a non-call
-	implicit    string     // receiver type inside a Kotlin extension
-	placeholder bool       // field projection from a Scala placeholder argument
-	scalaTerm   bool       // Scala term identifiers prefer a companion object over the type.
-	qualified   bool       // preserve explicit receivers even when expression analysis fails
-	label       bool       // named argument: receiver is the callee, not the supplied value
+	name, owner   string
+	span          Range
+	receiver      *reference
+	decl          *symbol
+	arguments     []argument // nil for a non-call
+	implicit      string     // receiver type inside a Kotlin extension
+	placeholder   bool       // field projection from a Scala placeholder argument
+	scalaTerm     bool       // Scala term identifiers prefer a companion object over the type.
+	qualified     bool       // preserve explicit receivers even when expression analysis fails
+	groovyKind    groovyReferenceKind
+	groovyClosure bool
+	groovyStatic  bool
+	label         bool // named argument: receiver is the callee, not the supplied value
 }
 
 type argument struct {

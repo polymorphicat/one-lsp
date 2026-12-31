@@ -82,7 +82,15 @@ func (idx *Index) ReferenceName(uri string, at Position) string {
 		return ""
 	}
 	s := targets[0]
-	if s.file.archive != "" || s.file.gradle || s.local || s.extension != "" || s.link != nil {
+	if s.file.archive != "" || s.file.gradle || s.file.build != "" || s.local || s.extension != "" || s.link != nil {
+		return ""
+	}
+	if s.file.groovy {
+		// An alias still spells its class or method in an import. A
+		// property can also be used without spelling its accessor.
+		if s.isType() && s.owner == s.file.pkg || s.kind == method && s.static && !(s.maxArgs == 0 && prefixed(s.name, "get")) {
+			return s.name
+		}
 		return ""
 	}
 	if s.file.scala {

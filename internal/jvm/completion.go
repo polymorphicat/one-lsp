@@ -37,7 +37,7 @@ func (idx *Index) Complete(uri, text string, p Position) []Completion {
 	if !r.qualified {
 		list.unqualified(temp, r, p)
 	} else {
-		if f.gradle {
+		if f.gradle || f.build == "gradle" {
 			if items := idx.catalogCompletions(temp, p, prefix); len(items) > 0 {
 				return items
 			}
@@ -100,7 +100,7 @@ func (c *completionList) members(owner string, static bool) {
 			group = c.idx.sourceGroup(f, owner, name)
 		}
 		for _, s := range group {
-			if (!static || c.staticMember(s)) && accepts(s, name, -1, f.kotlin) {
+			if (!static || c.staticMember(s)) && accepts(s, name, -1, f) {
 				c.add(name, s)
 			}
 		}
@@ -154,7 +154,7 @@ func (c *completionList) extensions(owner string) {
 func (c *completionList) unqualified(temp *file, r *reference, p Position) {
 	for i := len(temp.symbols) - 1; i >= 0; i-- {
 		s := temp.symbols[i]
-		if s.local && s.scope.Contains(p) && compare(s.selection.Start, p) <= 0 {
+		if s.local && s.scope.Contains(p) && compare(s.selection.Start, p) <= 0 && (!s.scriptLocal || temp.insideScript(p)) {
 			c.add(s.name, s)
 		}
 	}
@@ -162,7 +162,7 @@ func (c *completionList) unqualified(temp *file, r *reference, p Position) {
 	if temp.scala {
 		c.scalaQualified(owner, c.idx.scalaInsideObject(temp, owner, r.span.Start))
 	} else {
-		c.members(owner, false)
+		c.members(owner, r.groovyStatic)
 	}
 	c.members(c.from.pkg, false)
 	c.imports(c.staticMember)

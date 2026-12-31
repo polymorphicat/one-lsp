@@ -12,7 +12,7 @@ import (
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
-// BuildLanguage selects configuration files that only carry script links.
+// BuildLanguage selects Maven and Groovy Gradle configuration files.
 // Gradle Kotlin DSL and sbt are also ordinary Kotlin and Scala sources.
 func BuildLanguage(path string) string {
 	switch {
@@ -73,72 +73,74 @@ func (b *builder) pom() {
 	}
 }
 
-// Only recognize literal Gradle paths. Consume comments and quoted strings
-// as single tokens, so a pasted example cannot create a navigation edge.
-var groovyTokens = regexp.MustCompile(`(?s)/\*.*?(?:\*/|$)|//[^\n]*|""".*?(?:"""|$)|'''.*?(?:'''|$)|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|[[:alnum:]_$]+|[^\s]`)
-
-func (b *builder) groovy() {
-	var tokens [5]string
-	var project *scriptRef
-	var inIncludes bool
-	// Keep at most five preceding tokens, even in generated build scripts.
-	for offset := 0; offset < len(b.src); {
-		pair := groovyTokens.FindIndex(b.src[offset:])
-		if pair == nil {
-			break
+// Resolve only literal paths and task names in recognized Gradle calls.
+// A quoted example, another object's project() or an interpolated name
+// cannot establish a build edge.
+func (b *builder) groovyGradleCall(n, fn, args *node, start uint) {
+	callee := b.text(fn)
+	var kind string
+	switch callee {
+	case "include", "project":
+		kind = "module"
+		if callee == "project" && b.field(n, "closure") != nil {
+			kind = "projectDecl"
 		}
-		raw := string(b.src[offset+pair[0] : offset+pair[1]])
-		offset += pair[1]
-		if strings.HasPrefix(raw, "//") || strings.HasPrefix(raw, "/*") {
+	case "includeBuild":
+		kind = "build"
+	case "apply":
+		kind = "apply"
+	case "tasks.register", "tasks.create":
+		kind = "taskDecl"
+	case "tasks.named", "dependsOn":
+		kind = "task"
+	default:
+		return
+	}
+	receiver, _, _ := strings.Cut(callee, ".")
+	if b.scriptShadow(receiver, b.span(fn).Start) {
+		return
+	}
+	for i, count := start, args.NamedChildCount(); i < count; i++ {
+		arg := args.NamedChild(i)
+		if arg.IsExtra() {
 			continue
 		}
-		if project != nil {
-			if raw == "{" && tokens[4] == ")" {
-				project.kind = "projectDecl"
+		if callee == "apply" {
+			if b.kind(arg) != "named_argument" || b.text(b.field(arg, "key")) != "from" {
+				continue
 			}
-			if raw != ")" {
-				project = nil
+			arg = b.field(arg, "value")
+			if arg != nil && b.kind(arg) == "method_invocation" && b.text(b.field(arg, "function")) == "file" {
+				list := b.field(arg, "arguments")
+				if list == nil || list.NamedChildCount() != 1 {
+					continue
+				}
+				arg = list.NamedChild(0)
 			}
+		} else if callee == "project" && b.kind(arg) == "named_argument" {
+			if b.text(b.field(arg, "key")) != "path" {
+				continue
+			}
+			arg = b.field(arg, "value")
 		}
-		if raw != "," && tokens[4] != "," {
-			inIncludes = false
-		}
-		if len(raw) > 2 && (raw[0] == '\'' || raw[0] == '"') {
+		if arg != nil && b.kind(arg) == "string_literal" {
+			raw := b.text(arg)
+			if len(raw) < 3 || raw[0] != '\'' && raw[0] != '"' || raw[len(raw)-1] != raw[0] {
+				continue
+			}
 			name := raw[1 : len(raw)-1]
-			kind := ""
-			switch {
-			case tokens[3] == "project" && tokens[4] == "(":
-				kind = "module"
-			case tokens[4] == "include" || tokens[3] == "include" && tokens[4] == "(" || inIncludes && tokens[4] == ",":
-				inIncludes = true
-				kind = "module"
-			case tokens[4] == "includeBuild" || tokens[3] == "includeBuild" && tokens[4] == "(":
-				kind = "build"
-			case tokens[2] == "apply" && tokens[3] == "from" && tokens[4] == ":" ||
-				tokens == [5]string{"apply", "from", ":", "file", "("}:
-				kind = "apply"
-				if raw[0] == '"' && (strings.HasPrefix(name, "$rootDir/") || strings.HasPrefix(name, "${rootDir}/")) {
-					kind = "rootApply"
-					_, name, _ = strings.Cut(name, "/")
-				}
-			case tokens[1] == "tasks" && tokens[2] == "." && tokens[4] == "(":
-				switch tokens[3] {
-				case "register", "create":
-					kind = "taskDecl"
-				case "named":
-					kind = "task"
-				}
+			if kind == "apply" && raw[0] == '"' && (strings.HasPrefix(name, "$rootDir/") || strings.HasPrefix(name, "${rootDir}/")) {
+				kind = "rootApply"
+				_, name, _ = strings.Cut(name, "/")
 			}
-			if kind != "" && name != "" && !strings.ContainsAny(name, "$\\\n\"'") {
-				span := b.scriptSpan(offset-1-len(name), offset-1)
-				b.scriptRefs = append(b.scriptRefs, scriptRef{kind, name, span})
-				if kind == "module" && tokens[3] == "project" {
-					project = &b.scriptRefs[len(b.scriptRefs)-1]
-				}
+			if name != "" && !strings.ContainsAny(name, "$\\\n\"'") {
+				end := int(arg.EndByte()) - 1
+				b.scriptRefs = append(b.scriptRefs, scriptRef{kind, name, b.scriptSpan(end-len(name), end)})
 			}
 		}
-		copy(tokens[:], tokens[1:])
-		tokens[4] = raw
+		if callee != "include" && callee != "dependsOn" {
+			return
+		}
 	}
 }
 
@@ -195,24 +197,29 @@ func (idx *Index) buildTarget(f *file, r scriptRef) scriptTarget {
 	// Some multi-project builds configure every subproject in the root.
 	if r.kind == "module" || r.kind == "projectDecl" {
 		if build := idx.files[protocol.FileURI(filepath.Join(root, "build.gradle"))]; build != nil {
+			var hit scriptTarget
 			for _, decl := range build.scriptRefs {
 				if decl.kind == "projectDecl" && strings.TrimPrefix(decl.name, ":") == strings.TrimPrefix(r.name, ":") {
-					return scriptTarget{Location{URI: build.uri, Range: decl.span}, "Gradle project " + r.name}
+					if hit.loc.URI != "" {
+						return scriptTarget{}
+					}
+					hit = scriptTarget{Location{URI: build.uri, Range: decl.span}, "Gradle project " + r.name}
 				}
 			}
+			return hit
 		}
 	}
 	return scriptTarget{}
 }
 
 // NeedsSources keeps script links, comments, declarations and local bindings
-// out of the JVM-wide fallback. Gradle Kotlin files can still import classes.
+// out of the JVM-wide fallback. Both Gradle dialects can import classes.
 func (idx *Index) NeedsSources(uri string, at Position) bool {
 	f := idx.files[uri]
-	if f == nil || f.build != "" || strings.HasSuffix(uri, ".sbt") {
+	if f == nil || f.build == "maven" || strings.HasSuffix(uri, ".sbt") {
 		return false
 	}
-	if f.gradle {
+	if f.gradle || f.build == "gradle" {
 		for _, r := range f.scriptRefs {
 			if r.span.Contains(at) {
 				return false
@@ -223,5 +230,23 @@ func (idx *Index) NeedsSources(uri string, at Position) bool {
 		return true
 	}
 	r := f.at(at)
-	return r != nil && r.decl == nil && (r.qualified || f.local(r.name, at) == nil)
+	if r == nil || r.decl != nil {
+		return false
+	}
+	if f.groovy {
+		// No amount of additional source loading will establish the runtime
+		// delegate of a DSL closure or the type of an untyped parameter.
+		if r.groovyKind == groovyDynamic || r.qualified && r.receiver == nil {
+			return false
+		}
+		if !r.qualified && r.arity() >= 0 && (r.owner == f.pkg || r.groovyClosure) && f.imports[r.name] == "" && len(f.stars) == 0 {
+			return false
+		}
+		if recv := r.receiver; recv != nil && !recv.qualified && recv.arity() < 0 && recv.groovyKind == groovyValue {
+			if s := f.local(recv.name, recv.span.Start); s != nil && s.typ == "" && s.init == nil {
+				return false
+			}
+		}
+	}
+	return r.qualified || r.groovyKind == groovyType || f.local(r.name, at) == nil
 }

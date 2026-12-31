@@ -120,7 +120,7 @@ func Call(src []byte, grammar *ts.Language, p protocol.Position) (protocol.Posit
 						}
 					}
 					return
-				case "dot_index_expression", "method_index_expression", "member_expression", "member_access_expression", "field_expression", "qualified_identifier", "navigation_expression", "attribute":
+				case "field_access", "safe_navigation_expression", "safe_chain_dot_expression", "dot_index_expression", "method_index_expression", "member_expression", "member_access_expression", "field_expression", "qualified_identifier", "navigation_expression", "attribute":
 					if id.NamedChildCount() == 0 {
 						return
 					}

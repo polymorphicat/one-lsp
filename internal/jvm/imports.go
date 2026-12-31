@@ -102,7 +102,11 @@ func (idx *Index) importTargets(f *file, site *importSite) []*symbol {
 	}
 	if !site.star {
 		// In particular, an imported extension has no receiver at this site.
-		return idx.selectTargets(f, &reference{scalaTerm: site.qualifier}, idx.lookup(f, target, -1), 0)
+		targets := idx.selectTargets(f, &reference{scalaTerm: site.qualifier}, idx.lookup(f, target, -1), 0)
+		if f.groovy && len(targets) > 1 {
+			return nil
+		}
+		return targets
 	}
 	// Star imports have no single declaration. Offer the distinct declarations
 	// actually used from this package, without expanding a whole classpath.

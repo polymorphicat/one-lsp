@@ -15,6 +15,7 @@ import (
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 	"github.com/polymorphicat/one-lsp/internal/rpc"
 
+	groovy "github.com/dekobon/tree-sitter-groovy/bindings/go"
 	kotlin "github.com/tree-sitter-grammars/tree-sitter-kotlin/bindings/go"
 	ts "github.com/tree-sitter/go-tree-sitter"
 	java "github.com/tree-sitter/tree-sitter-java/bindings/go"
@@ -44,7 +45,11 @@ func newSourceFile(uri string) (*file, error) {
 		return nil, err
 	}
 	ext := path.Ext(u.Path)
-	f := &file{uri: uri, build: BuildLanguage(u.Path), gradle: protocol.GradleScript(uri), kotlin: ext == ".kt" || ext == ".kts", scala: ext == ".scala" || ext == ".sbt", imports: make(map[string]string)}
+	f := &file{
+		uri: uri, build: BuildLanguage(u.Path), gradle: protocol.GradleScript(uri),
+		kotlin: ext == ".kt" || ext == ".kts", scala: ext == ".scala" || ext == ".sbt",
+		groovy: GroovySource(u.Path), imports: make(map[string]string),
+	}
 	for _, part := range strings.Split(u.Path, "/") {
 		if strings.HasSuffix(part, "Main") || strings.HasSuffix(part, "Test") {
 			f.sourceSet = strings.TrimSuffix(strings.TrimSuffix(part, "Main"), "Test")
@@ -57,6 +62,9 @@ func newSourceFile(uri string) (*file, error) {
 }
 
 func Grammar(uri string) *ts.Language {
+	if GroovySource(uri) {
+		return ts.NewLanguage(groovy.Language())
+	}
 	switch path.Ext(uri) {
 	case ".java":
 		return ts.NewLanguage(java.Language())
@@ -81,12 +89,8 @@ func parseSource(uri string, src []byte, completion bool) (*file, error) {
 	b := sourceBuilder(f, src)
 	b.declarations = map[uint]*symbol{}
 	b.identifiers = map[uint]*reference{}
-	switch f.build {
-	case "maven":
+	if f.build == "maven" {
 		b.pom()
-		return f, nil
-	case "gradle":
-		b.groovy()
 		return f, nil
 	}
 	p := ts.NewParser()
@@ -121,6 +125,10 @@ func parseSource(uri string, src []byte, completion bool) (*file, error) {
 	f.partial = root.HasError()
 	if f.partial {
 		f.problems = syntax.Collect(root, b.span)
+	}
+	if f.groovy {
+		b.groovyFile(root)
+		return f, nil
 	}
 	if f.scala {
 		b.scalaFile(root)
@@ -242,7 +250,7 @@ func (b *builder) declare(n, id *node, owner string, kind int, scope *node) *sym
 			mods = prev
 		}
 	}
-	if !b.scala {
+	if !b.scala && !b.groovy {
 		b.springDeclaration(s, n, mods)
 		b.springParameter(s, n, scope)
 	}
@@ -347,7 +355,7 @@ func (b *builder) annotatedAlias(n *node) {
 
 func (b *builder) bases(n *node, s *symbol) {
 	switch b.kind(n) {
-	case "user_type", "type_identifier", "scoped_type_identifier", "generic_type":
+	case "user_type", "type_identifier", "qualified_type", "scoped_type_identifier", "generic_type":
 		s.bases = append(s.bases, typeName(b.text(n)))
 		if !b.kotlin && b.kind(n) == "generic_type" {
 			b.baseArguments(s, child(n, "type_arguments"))
@@ -652,7 +660,17 @@ func (b *builder) expression(n *node) *reference {
 			}
 			return nil
 		case "method_invocation":
-			n = b.field(n, "name")
+			if b.groovy {
+				n = b.field(n, "function")
+			} else {
+				n = b.field(n, "name")
+			}
+		case "safe_navigation_expression", "safe_chain_dot_expression":
+			n = b.field(n, "property")
+		case "command_chain":
+			n = b.field(n, "receiver")
+		case "direct_field_access_expression", "safe_direct_field_access_expression":
+			n = b.field(n, "field")
 		case "field_expression", "field_access":
 			n = b.field(n, "field")
 		case "binary_expression":
@@ -663,7 +681,7 @@ func (b *builder) expression(n *node) *reference {
 			n = b.field(n, "left")
 		case "object_creation_expression":
 			n = b.field(n, "type")
-		case "stable_identifier", "stable_type_identifier", "navigation_expression", "scoped_type_identifier", "scoped_identifier", "user_type":
+		case "qualified_type", "stable_identifier", "stable_type_identifier", "navigation_expression", "scoped_type_identifier", "scoped_identifier", "user_type":
 			if n.NamedChildCount() == 0 {
 				return nil
 			}
@@ -824,7 +842,9 @@ func (b *builder) callArgument(arg *node) argument {
 			a.literal = "Int"
 		}
 	case "object_creation_expression":
-		a.literal = typeName(b.text(b.field(arg, "type")))
+		if !b.groovy {
+			a.literal = typeName(b.text(b.field(arg, "type")))
+		}
 	}
 	return a
 }

@@ -148,6 +148,8 @@ func (idx *Index) Hover(uri string, p Position) *Hover {
 		lang := "java"
 		if s.file.kotlin {
 			lang = "kotlin"
+		} else if s.file.groovy {
+			lang = "groovy"
 		} else if s.file.scala {
 			lang = "scala"
 		}
@@ -178,7 +180,7 @@ func (idx *Index) Symbols(uri, query string) []SymbolInfo {
 					}
 				}
 			}
-			if !s.local && (query == "" || strings.Contains(strings.ToLower(s.path()), query)) {
+			if (!s.local || s.scriptLocal) && (query == "" || strings.Contains(strings.ToLower(s.path()), query)) {
 				out = append(out, SymbolInfo{Name: s.name, Kind: s.kind, Location: s.location(), Container: s.owner})
 			}
 		}
