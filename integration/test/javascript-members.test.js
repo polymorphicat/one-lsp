@@ -89,3 +89,40 @@ test('JSX edits preserve tags and reject unknown or ambiguous members', async t 
   }
   await l.stop();
 });
+
+test('CommonJS static methods and constructor properties tolerate Closure type comments', async t => {
+  const lib = [
+    '/** @typedef {function(number): string} Render */',
+    'class Price {',
+    '  static label(n) { return String(n); }',
+    '  calculate(n) { return n * 2; }',
+    '}',
+    'Price.Footer = class Footer {};',
+    'module.exports = Price;',
+  ].join('\n');
+  const code = [
+    "const Price = require('./price');",
+    "const { label } = require('./price');",
+    'const a = Price.label(4);',
+    'const b = label(5);',
+    'const c = new Price.Footer();',
+    'const d = new Price().calculate(1);',
+    'const e = Price.calculate(1);',
+    'const f = new Price().label(1);',
+  ].join('\n');
+  const l=await fixture(t,{'price.js':lib,'caller.js':code},options);
+  await l.open('caller.js');
+  const query = (i, word) => l.query('definition','caller.js',i,code.split('\n')[i].indexOf(word));
+  for (const [line,name,target,at] of [[2,'label',2,9],[3,'label',2,9],[4,'Footer',5,6],[5,'calculate',3,2]]) {
+    const hit = await query(line,name);
+    assert.equal(hit.length,1,name);
+    assert.equal(hit[0].uri,l.uri('price.js'));
+    assert.deepEqual(hit[0].range.start,{line:target,character:at});
+  }
+  assert.deepEqual(await query(6,'calculate'),[]);
+  assert.deepEqual(await query(7,'label'),[]);
+  await l.open('price.js');
+  await l.change('price.js',2,lib+'\nconst broken = ;');
+  assert.deepEqual(await query(2,'label'),[]);
+  await l.stop();
+});

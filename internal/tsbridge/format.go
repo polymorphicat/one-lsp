@@ -37,18 +37,8 @@ func Format(name, text string, tabSize int, insertSpaces bool) (edits []FormatEd
 		}
 	}()
 	file := parseBuffer(name, text)
-	// Closure-style JSDoc can trigger parser diagnostics in valid JS.
-	// Require a sound code tree and tolerate errors only inside that comment.
-	for _, issues := range [][]*ast.Diagnostic{file.Diagnostics(), file.JSDiagnostics()} {
-		if len(issues) > 128 {
-			return nil, false
-		}
-		for _, issue := range issues {
-			token := astnav.GetTokenAtPosition(file, issue.Pos())
-			if ast.FindAncestor(token, (*ast.Node).IsJSDoc) == nil {
-				return nil, false
-			}
-		}
+	if !soundSyntax(file) {
+		return nil, false
 	}
 	opts := lsutil.GetDefaultFormatCodeSettings()
 	opts.TabSize, opts.IndentSize = tabSize, tabSize
@@ -71,4 +61,21 @@ func Format(name, text string, tabSize int, insertSpaces bool) (edits []FormatEd
 		last = end
 	}
 	return edits, true
+}
+
+func soundSyntax(file *ast.SourceFile) bool {
+	// Closure-style JSDoc can trigger parser diagnostics in valid JS.
+	// Require a sound code tree and tolerate errors only inside that comment.
+	for _, issues := range [][]*ast.Diagnostic{file.Diagnostics(), file.JSDiagnostics()} {
+		if len(issues) > 128 {
+			return false
+		}
+		for _, issue := range issues {
+			token := astnav.GetTokenAtPosition(file, issue.Pos())
+			if ast.FindAncestor(token, (*ast.Node).IsJSDoc) == nil {
+				return false
+			}
+		}
+	}
+	return true
 }

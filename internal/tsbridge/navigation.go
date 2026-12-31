@@ -49,7 +49,7 @@ func VisitBindings(path, src string, out Bindings) (ok bool) {
 	}()
 	kind := core.GetScriptKindFromFileName(path)
 	f := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: path}, src, kind)
-	if len(f.Diagnostics()) != 0 || len(f.JSDiagnostics()) != 0 {
+	if !soundSyntax(f) {
 		return false
 	}
 	w := walker{Bindings: out, src: src, js: kind == core.ScriptKindJS || kind == core.ScriptKindJSX}
