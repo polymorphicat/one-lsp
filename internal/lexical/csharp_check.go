@@ -5,23 +5,7 @@ import (
 	"fmt"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
-	ts "github.com/tree-sitter/go-tree-sitter"
 )
-
-// Overload and extension method resolution are outside this check.
-func (b *builder) csArguments(n *ts.Node) {
-	fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
-	if fn == nil || args == nil || n.HasError() || args.NamedChildCount() > maxCallArgs {
-		return
-	}
-	if fn.Kind() == "member_access_expression" {
-		fn = fn.ChildByFieldName("name")
-	}
-	if fn == nil || fn.Kind() != "identifier" {
-		return
-	}
-	b.cs.literals = b.literalArguments(fn, args, b.cs.literals)
-}
 
 func (idx *Index) CSharpTypeProblems(ctx context.Context, uri string) []protocol.Diagnostic {
 	f := idx.files[protocol.FilePath(uri)]
@@ -50,7 +34,7 @@ func (idx *Index) CSharpTypeProblems(ctx context.Context, uri string) []protocol
 			continue
 		}
 		for i, arg := range call {
-			if arg.kind == "" {
+			if arg.kind == "" || arg.kind[0] == 0 {
 				continue
 			}
 			expected := m.parameters[slots[i]]

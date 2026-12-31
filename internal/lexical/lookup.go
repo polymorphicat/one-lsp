@@ -36,7 +36,10 @@ func (idx *Index) LookupName(path string, at protocol.Position) string {
 
 func lookupName(lang, name string) string {
 	switch lang {
-	case "php", "csharp", "c", "lua":
+	case "csharp":
+		leaf, _, _ := strings.Cut(name[strings.LastIndexByte(name, '.')+1:], "`")
+		return leaf
+	case "php", "c", "lua":
 		return name[strings.LastIndexByte(name, '.')+1:]
 	case "shellscript":
 		return strings.TrimPrefix(name, "$")

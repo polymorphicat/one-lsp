@@ -53,10 +53,10 @@ func (f *file) csReceiver(text string, at protocol.Position) (csPath, bool) {
 
 func (p csPath) hint() string {
 	if p.typ == p.scope && len(p.steps) > 0 {
-		return strings.TrimSuffix(p.steps[0], "()")
+		return p.steps[0].name
 	}
-	if p.static && len(p.steps) > 0 && !strings.HasSuffix(p.steps[0], "()") {
-		return p.typ + "." + p.steps[0]
+	if p.static && len(p.steps) > 0 && !p.steps[0].call {
+		return p.typ + "." + p.steps[0].name
 	}
 	return p.typ
 }
@@ -77,23 +77,24 @@ func (idx *Index) CSharpCompletionResult(path, text string, at protocol.Position
 }
 
 func (idx *Index) csFollow(f *file, p csPath) (string, bool, string) {
+	return idx.csFollowPath(f, p, false)
+}
+
+func (idx *Index) csFollowPath(f *file, p csPath, navigation bool) (string, bool, string) {
+	origin := f
 	typ, scope := p.typ, p.scope
 	static := p.static
 	for i := 0; ; i++ {
 		name := strings.TrimSuffix(typ, "?")
-		var owner string
-		if scope != "" {
-			owner, _ = idx.csOwner(f, scope+"."+name)
-		}
-		if owner == "" {
-			owner, _ = idx.csOwner(f, name)
-		}
+		info, instance := idx.csReceiverType(f, scope, name, !static)
+		owner := info.key
+		static = !instance
 		if i == len(p.steps) {
 			return owner, static, name
 		}
-		step, call := strings.CutSuffix(p.steps[i], "()")
+		step, call := p.steps[i].name, p.steps[i].call
 		if static && !call {
-			if nested, _ := idx.csOwner(f, name+"."+step); nested != "" || owner == "" {
+			if nested := idx.csFindOwner(f, scope, name+"."+step); nested.key != "" || owner == "" {
 				typ = name + "." + step
 				continue
 			}
@@ -101,37 +102,57 @@ func (idx *Index) csFollow(f *file, p csPath) (string, bool, string) {
 		local := i == 0 && p.typ == p.scope
 		if local {
 			owner = scope
+			for depth := 0; depth < 64 && len(idx.qualified[owner+"."+step]) == 0; depth++ {
+				last := strings.LastIndexByte(owner, '.')
+				if last < 0 || owner[:last]+"." == f.cs.namespace {
+					break
+				}
+				owner = owner[:last]
+			}
 		}
 		if owner == "" {
 			return "", false, name
 		}
-		var result string
-		var source *file
-		for _, dep := range idx.qualified[owner] {
-			if dep.cs == nil || idx.root(dep.dir) != idx.root(f.dir) {
-				continue
+		access := csInstanceAccess
+		if static {
+			access = csStaticAccess
+		}
+		if local {
+			access = csImplicitAccess
+		}
+		at := p.steps[i].at
+		site := origin.cs.sites[at]
+		args := origin.cs.callArguments(at, site)
+		if !navigation && call {
+			// Completion only uses unambiguous factory declarations.
+			if _, unique := idx.memberAt(f, idx.root(f.dir), owner+"."+step, protocol.Location{}); !unique {
+				return "", false, ""
 			}
-			if call {
-				for _, m := range dep.cs.methods {
-					if m.owner == owner && m.name == step && (local || m.public && m.static == static) {
-						if source != nil {
-							return "", false, ""
-						}
-						source, result = dep, m.result
-					}
-				}
-			} else {
-				for _, v := range dep.cs.values {
-					if v.owner == owner && v.name == step && v.static == static && (local || v.public) {
-						if source != nil {
-							return "", false, ""
-						}
-						source, result = dep, v.typ
-					}
+		}
+		loc, _ := idx.csMemberTarget(f, owner, step, access, site, args)
+		source := idx.files[protocol.FilePath(loc.URI)]
+		if source == nil || source.cs == nil {
+			return "", false, ""
+		}
+		var result string
+		if call {
+			method := source.csMethodAt(loc.Range)
+			if method == nil || !site.call {
+				return "", false, ""
+			}
+			if _, valid := site.matches(method, args, false); !valid {
+				return "", false, ""
+			}
+			result = method.result
+		} else {
+			for _, v := range source.cs.values {
+				if v.owner == owner && v.name == step {
+					result = v.typ
+					break
 				}
 			}
 		}
-		if source == nil || result == "" {
+		if result == "" {
 			return "", false, ""
 		}
 		f, scope, typ, static = source, owner, result, false
@@ -186,7 +207,8 @@ func (idx *Index) completeCSharp(uri, text string, at protocol.Position) ([]prot
 		if !extension || !strings.HasPrefix(name, prefix) || items.seen[name] {
 			continue
 		}
-		loc := idx.csResolve(f, owner+"."+name)
+		info, _ := idx.csDeclared(idx.root(f.dir), owner)
+		loc := idx.csExtensionTarget(f, info, name, csSite{}, nil)
 		if m := idx.files[protocol.FilePath(loc.URI)].csMethodAt(loc.Range); m != nil && m.extension {
 			add(*m, true)
 		}

@@ -52,16 +52,7 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 		b.namespaced(n.ChildByFieldName("body"), s, prefix)
 		return
 	case "using_directive":
-		if n.NamedChildCount() == 0 {
-			return
-		}
-		path := n.NamedChild(n.NamedChildCount() - 1)
-		space := b.text(path)
-		if alias := n.ChildByFieldName("name"); alias != nil {
-			b.alias(s, alias, path, binding{module: qualified, name: space})
-		} else {
-			b.spaces = append(b.spaces, space+".")
-		}
+		b.csUsing(n, s)
 		return
 	case "namespace_use_clause":
 		path := n.NamedChild(0)
@@ -86,28 +77,55 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 	case "class_declaration", "struct_declaration", "interface_declaration", "record_declaration", "enum_declaration", "trait_declaration":
 		id := n.ChildByFieldName("name")
 		name := prefix + b.text(id)
+		if b.cs != nil {
+			name = csDeclaredName(n, name)
+		}
 		b.define(id, s, 5, name)
 		if b.cs != nil && id != nil {
 			b.csDeclareType(n, s, name)
 		}
-		s.put(b.text(id), binding{module: qualified, name: name})
+		if b.cs == nil || name == prefix+b.text(id) {
+			s.put(b.text(id), binding{module: qualified, name: name})
+		}
 		body := &scope{parent: s}
+		if b.cs != nil {
+			b.csTypeParameters(n, body)
+		}
 		if b.php != nil && id != nil {
 			b.phpDeclareType(n, body, name, prefix)
 		}
 		for i, count := uint(0), n.NamedChildCount(); i < count; i++ {
 			c := n.NamedChild(i)
 			switch c.Kind() {
+			case "attribute_list":
+				if b.cs != nil {
+					b.csAttributes(c, body, prefix)
+				}
 			case "modifier":
 				if b.lang == "csharp" && b.text(c) == "partial" {
 					body.put(partialOwner, binding{name: name})
 				}
 			case "base_clause", "class_interface_clause", "base_list":
-				b.namespaced(c, s, prefix)
+				if b.cs != nil {
+					b.namespaced(c, body, prefix)
+				} else {
+					b.namespaced(c, s, prefix)
+				}
 			}
 		}
 		b.namespaced(n.ChildByFieldName("body"), body, name+".")
 		return
+	case "enum_member_declaration":
+		if b.cs != nil {
+			id := n.ChildByFieldName("name")
+			if id != nil {
+				b.define(id, s, 22, prefix+b.text(id))
+				owner := strings.TrimSuffix(prefix, ".")
+				b.cs.values = append(b.cs.values, csValue{owner: owner, name: b.text(id), typ: owner, kind: 20, static: true, public: true})
+			}
+			b.namespaced(n.ChildByFieldName("value"), s, prefix)
+			return
+		}
 	case "function_definition", "method_declaration", "constructor_declaration", "property_declaration":
 		id := n.ChildByFieldName("name")
 		name := prefix + b.text(id)
@@ -118,14 +136,11 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 		if n.Kind() == "property_declaration" {
 			kind = 7
 		}
-		b.define(id, s, kind, name)
-		if b.cs != nil && id != nil && n.Kind() == "method_declaration" {
-			b.csDeclareMethod(n, id, prefix, s)
-		} else if b.cs != nil && id != nil && n.Kind() == "property_declaration" {
-			b.csDeclareValue(n, id, n.ChildByFieldName("type"), prefix, s, 10)
-		}
 		inner := &scope{parent: s}
-		if b.lang == "php" {
+		if b.cs != nil {
+			b.csDeclaration(n, id, s, inner, prefix, kind)
+		} else {
+			b.define(id, s, kind, name)
 			if n.Kind() == "property_declaration" {
 				b.phpProperties(n, s, prefix)
 			} else {
@@ -133,8 +148,6 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 			}
 			b.namespaced(n.ChildByFieldName("type"), inner, prefix)
 			b.namespaced(n.ChildByFieldName("return_type"), inner, prefix)
-		} else {
-			b.namespaced(n.ChildByFieldName("returns"), inner, prefix)
 		}
 		b.namespaced(n.ChildByFieldName("parameters"), inner, prefix)
 		b.namespaced(n.ChildByFieldName("body"), inner, prefix)
@@ -148,7 +161,7 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 		b.phpArguments(n, n.ChildByFieldName("function"))
 	case "invocation_expression":
 		if b.cs != nil {
-			b.csArguments(n)
+			b.csArguments(n, s, prefix)
 		}
 	case "member_binding_expression":
 		if b.cs != nil {
@@ -180,11 +193,49 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 		}
 		b.namespaced(n.ChildByFieldName("arguments"), s, prefix)
 		return
-	case "parameter", "simple_parameter", "property_promotion_parameter", "variable_declarator":
+	case "argument":
+		if b.cs != nil {
+			label := n.ChildByFieldName("name")
+			for i := uint(0); i < n.NamedChildCount(); i++ {
+				c := n.NamedChild(i)
+				if label == nil || label.Id() != c.Id() {
+					b.namespaced(c, s, prefix)
+				}
+			}
+			return
+		}
+	case "implicit_parameter":
+		if b.cs != nil {
+			b.define(n, s, 13, "")
+			return
+		}
+	case "local_function_statement":
+		if b.cs != nil {
+			if n.HasError() {
+				return
+			}
+			b.define(n.ChildByFieldName("name"), s, 12, "")
+			inner := &scope{parent: s}
+			b.namespaced(n.ChildByFieldName("type"), inner, prefix)
+			b.namespaced(n.ChildByFieldName("parameters"), inner, prefix)
+			b.namespaced(n.ChildByFieldName("body"), inner, prefix)
+			return
+		}
+	case "foreach_statement":
+		if b.cs != nil {
+			b.csForeach(n, s, prefix)
+			return
+		}
+	case "lambda_expression", "anonymous_method_expression", "switch_expression_arm", "indexer_declaration", "operator_declaration", "conversion_operator_declaration", "for_statement", "catch_clause":
+		if b.cs != nil {
+			s = &scope{parent: s}
+		}
+	case "declaration_expression", "declaration_pattern", "catch_declaration", "parameter", "simple_parameter", "property_promotion_parameter", "variable_declarator":
 		name := n.ChildByFieldName("name")
-		b.define(name, s, 13, "")
 		if b.cs != nil && name != nil {
-			b.csLocal(n, name, s, prefix)
+			s = b.csVariable(n, name, s, prefix)
+		} else {
+			b.define(name, s, 13, "")
 		}
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			c := n.NamedChild(i)
@@ -195,6 +246,14 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 		return
 	case "assignment_expression":
 		left := n.ChildByFieldName("left")
+		if b.cs != nil && left != nil && left.Kind() == "identifier" && n.Parent().Kind() == "initializer_expression" {
+			creation := n.Parent().Parent()
+			if creation != nil && creation.Kind() == "object_creation_expression" {
+				b.csMember(creation, left, s, prefix)
+			}
+			b.namespaced(n.ChildByFieldName("right"), s, prefix)
+			return
+		}
 		if left != nil && left.Kind() == "variable_name" {
 			if _, ok := s.lookup(b.text(left)); !ok {
 				b.define(left, s, 13, "")
@@ -207,7 +266,16 @@ func (b *builder) namespaced(n *ts.Node, s *scope, prefix string) {
 			b.namespaced(n.ChildByFieldName("right"), s, prefix)
 			return
 		}
+	case "generic_name":
+		if b.cs != nil && (csIsType(n) || n.Parent().Kind() == "member_access_expression") {
+			b.csTypeReference(n, s, prefix)
+			return
+		}
 	case "identifier", "name", "variable_name", "qualified_name":
+		if b.cs != nil && (n.Kind() == "qualified_name" || csIsType(n)) {
+			b.csTypeReference(n, s, prefix)
+			return
+		}
 		b.use(n, s, namespaceName(b.text(n)), "")
 		return
 	case "block":
