@@ -3,6 +3,7 @@ package lexical
 import (
 	"bytes"
 	"context"
+	"slices"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -48,18 +49,15 @@ func (idx *Index) cppClassQualifier(f *file, r ref) bool {
 func (idx *Index) cppDirectMember(ctx context.Context, f *file, at protocol.Position, read func(string) []byte) protocol.Location {
 	q := cppMemberLookup{
 		cppCompletion: cppCompletion{nativeLookup: nativeLookup{Index: idx, edges: map[*file][]*file{}}, ctx: ctx, budget: 64},
-		visible:       f.visibleImports(at), loaded: map[*file]bool{},
+		loaded:        map[*file]bool{},
 	}
 	defer q.close()
-	u := &cppUnit{file: f, src: read(protocol.FilePath(f.uri))}
+	u, off := idx.cppSiteUnit(f, at, read)
+	if u == nil {
+		return protocol.Location{}
+	}
 	q.units = append(q.units, u)
-	if len(u.src) > 4<<20 {
-		return protocol.Location{}
-	}
-	off, ok := protocol.Offset(string(u.src), at)
-	if !ok || off >= len(u.src) {
-		return protocol.Location{}
-	}
+	q.visible = u.visibleImports(at)
 	q.hints = q.projection(u, q.visible, read)
 	q.headers = q.hints.files
 	root := q.parse(u)
@@ -70,13 +68,66 @@ func (idx *Index) cppDirectMember(ctx context.Context, f *file, at protocol.Posi
 	if id == nil || id.Parent() == nil || unknownNativeCondition(id, u.src, nil) {
 		return protocol.Location{}
 	}
+	// The persisted file has no reference for the name of a definition
+	// inside a previously undecidable group. Reuse the same full signature
+	// check as the ordinary implementation-to-declaration path.
+	if u.file != f && id.Kind() == "identifier" {
+		if loc := q.headerPrototype(u, id, q.visible); loc.URI != "" {
+			return loc
+		}
+	}
 	q.site = id
+	if id.Kind() == "field_identifier" && id.Parent().Kind() == "field_initializer" {
+		return q.initializedField(u, id)
+	}
 	access, typ := q.accessAt(u, id)
 	if typ == "" || len(typ) > 512 {
 		return protocol.Location{}
 	}
 	record, _, _ := strings.Cut(strings.TrimPrefix(typ, "::"), "<")
 	return q.memberLocation(q.resolveAccess(record, access, uint(off)))
+}
+
+// The left-hand name in C::C(int x) : x(x) names a direct, nonstatic
+// member of C. The argument may instead be a local parameter. Require an
+// exact constructor declaration in the same header as the record.
+func (q *cppMemberLookup) initializedField(u *cppUnit, id *ts.Node) protocol.Location {
+	init := id.Parent()
+	list := init.Parent()
+	if init.HasError() || init.NamedChild(0) == nil || init.NamedChild(0).Id() != id.Id() ||
+		list == nil || list.Kind() != "field_initializer_list" || list.Parent() == nil {
+		return protocol.Location{}
+	}
+	fn := list.Parent()
+	if fn.Kind() != "function_definition" || fn.ChildByFieldName("type") != nil {
+		return protocol.Location{}
+	}
+	ctor, params := declarator(fn.ChildByFieldName("declarator"))
+	if ctor == nil || params == nil {
+		return protocol.Location{}
+	}
+	owner, ok := strings.CutSuffix(u.text(nativeQualifiedName(ctor)), "::"+u.text(ctor))
+	if !ok || !strings.HasSuffix("::"+owner, "::"+u.text(ctor)) {
+		return protocol.Location{}
+	}
+	c := q.visibleRecord(u.enclosingNamespace(fn)+owner, id.StartByte())
+	if c.node == nil || q.headerPrototype(u, ctor, q.visible).URI != c.u.uri {
+		return protocol.Location{}
+	}
+	name := u.text(id)
+	if _, pending := slices.BinarySearch(c.u.pending, name); pending {
+		return protocol.Location{}
+	}
+	var loc protocol.Location
+	counts := c.fields(false, true, func(n, d, decl *ts.Node, kind int) {
+		if kind == 5 && c.u.text(n) == name && !decl.HasError() && !c.u.storageClass(decl, "static") {
+			loc = protocol.Location{URI: c.u.uri, Range: c.u.span(n)}
+		}
+	})
+	if counts[name] != 1 {
+		return protocol.Location{}
+	}
+	return loc
 }
 
 func (q *cppMemberLookup) accessAt(u *cppUnit, id *ts.Node) (cppAccess, string) {
