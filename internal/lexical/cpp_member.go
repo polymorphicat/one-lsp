@@ -161,28 +161,21 @@ func (q *cppMemberLookup) boundRecordName(u *cppUnit, id *ts.Node, typ string) s
 		return typ
 	}
 	t := decl.ChildByFieldName("type")
-	if t == nil || t.Kind() != "type_identifier" {
+	if t == nil {
 		return typ
 	}
-	r, ok := u.refAt(u.span(t).Start)
-	if !ok || r.target.module != included {
+	if r, ok := u.refAt(u.span(t).Start); !ok || r.target.module != included {
 		return typ
 	}
-	loc := q.nativeDefinitions(u.file, u.nativeUse(r))
-	if len(loc) != 1 {
+	name := q.recordBinding(u, t)
+	if name == "" {
 		return typ
 	}
-	target := q.files[protocol.FilePath(loc[0].URI)]
-	for _, sym := range target.outline {
-		if sym.kind == 5 && sym.span == loc[0].Range && (sym.name == r.target.name || strings.HasSuffix(sym.name, "::"+r.target.name)) {
-			suffix := typ[len(strings.TrimRight(typ, "*")):]
-			if strings.HasPrefix(typ, "const ") {
-				return "const " + sym.name + suffix
-			}
-			return sym.name + suffix
-		}
+	suffix := typ[len(strings.TrimRight(typ, "*")):]
+	if strings.HasPrefix(typ, "const ") {
+		return "const " + name + suffix
 	}
-	return typ
+	return name + suffix
 }
 
 func (q *cppMemberLookup) visibleRecord(record string, off uint) cppRecord {
@@ -293,7 +286,7 @@ func (c cppRecord) accepts(d, decl *ts.Node, a cppAccess) bool {
 	}
 	for i := uint(0); i < params.NamedChildCount(); i++ {
 		p := params.NamedChild(i)
-		if p.Kind() != "parameter_declaration" || p.IsExtra() {
+		if (p.Kind() != "parameter_declaration" && p.Kind() != "optional_parameter_declaration") || p.IsExtra() {
 			return false
 		}
 		switch a.args.NamedChild(i).Kind() {

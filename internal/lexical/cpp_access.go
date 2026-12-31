@@ -130,7 +130,7 @@ func (q *cppMemberLookup) memberLocation(m cppMember) protocol.Location {
 // A private or deleted overload can win overload resolution, and an
 // unknown conversion cannot disambiguate two viable overloads.
 func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess) (cppMember, bool) {
-	if _, unknown := slices.BinarySearch(c.u.pending, a.name); unknown {
+	if c.conditionalMember(a.name) {
 		return cppMember{}, true
 	}
 	var viable []cppMember
@@ -139,24 +139,30 @@ func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess) (cppMember, boo
 		if c.u.text(id) != a.name || (kind == 2) != (a.args != nil) || decl.HasError() {
 			return
 		}
-		if kind == 2 && !c.accepts(d, decl, a) {
+		if kind == 2 {
 			_, params := declarator(d)
-			if params != nil && !params.HasError() && !cppChildKind(params, "...") && !cppChildKind(params, "variadic_parameter_declaration") && !cppChildKind(params, "optional_parameter_declaration") && params.NamedChildCount() != a.args.NamedChildCount() {
-				seen++
+			if params == nil || params.HasError() {
+				return
 			}
-			return
+			if a.constant && !c.u.qualifier(params.Parent(), "const") && !c.u.storageClass(decl, "static") || excludedArity(params, a.args) {
+				seen++
+				return
+			}
+			if !c.accepts(d, decl, a) {
+				return
+			}
 		}
 		seen++
 		viable = append(viable, cppMember{c, id, d, decl, kind})
 	}
-	total := c.publicFields(a.constant, gather)[a.name]
+	total := c.publicFields(false, gather)[a.name]
 	if total == 0 {
 		return cppMember{}, false
 	}
 	if seen != total && c.admits(q.enclosingMethod().name) {
 		seen = 0
 		viable = nil
-		c.fields(a.constant, true, gather)
+		c.fields(false, true, gather)
 	}
 	if seen != total || len(viable) == 0 || len(viable) > 16 {
 		return cppMember{}, true
@@ -168,26 +174,88 @@ func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess) (cppMember, boo
 	if a.args == nil {
 		return cppMember{}, true
 	}
+	best, tie := 2, false
 	for _, m := range viable {
-		if !q.exactArguments(m, a.args) {
+		_, params := declarator(m.d)
+		if !q.exactArguments(c.u, params, a.args, 0) {
 			continue
 		}
-		if hit.id != nil {
-			return cppMember{}, true
+		rank := 0
+		if c.u.qualifier(params.Parent(), "const") {
+			rank++
 		}
-		hit = m
+		switch {
+		case rank < best:
+			best, hit, tie = rank, m, false
+		case rank == best:
+			tie = true
+		}
+	}
+	if tie {
+		return cppMember{}, true
 	}
 	return hit, true
 }
 
-func (q *cppMemberLookup) exactArguments(m cppMember, args *ts.Node) bool {
-	_, params := declarator(m.d)
+func (c cppRecord) conditionalMember(name string) bool {
+	if _, unknown := slices.BinarySearch(c.u.pending, name); !unknown {
+		return false
+	}
+	body := c.node.ChildByFieldName("body")
+	for i := uint(0); i < body.NamedChildCount(); i++ {
+		n := body.NamedChild(i)
+		if n.Kind() != "preproc_if" && n.Kind() != "preproc_ifdef" {
+			continue
+		}
+		if n.HasError() {
+			return true
+		}
+		// A type use in a data member (e.g. Node *next) does not declare
+		// another Node constructor.
+		for j := uint(0); j < n.NamedChildCount(); j++ {
+			child := n.NamedChild(j)
+			switch child.Kind() {
+			case "comment":
+				continue
+			case "field_declaration", "declaration", "function_definition":
+				for k := uint(0); k < child.ChildCount(); k++ {
+					if child.FieldNameForChild(uint32(k)) != "declarator" {
+						continue
+					}
+					id, _ := declarator(child.Child(k))
+					if id != nil && c.u.text(id) == name {
+						return true
+					}
+				}
+			default:
+				if strings.Contains(c.u.text(child), name) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+func excludedArity(params, args *ts.Node) bool {
+	if params.NamedChildCount() == args.NamedChildCount() {
+		return false
+	}
+	for _, kind := range []string{"...", "variadic_parameter_declaration", "optional_parameter_declaration", "comment"} {
+		if cppChildKind(params, kind) {
+			return false
+		}
+	}
+	return true
+}
+
+func (q *cppMemberLookup) exactArguments(u *cppUnit, params, args *ts.Node, depth int) bool {
 	if params == nil || params.NamedChildCount() != args.NamedChildCount() {
 		return false
 	}
 	for j := uint(0); j < args.NamedChildCount(); j++ {
-		expected := m.owner.u.prototypeParameter(params.NamedChild(j))
-		actual := q.argumentType(args.NamedChild(j), 0)
+		expected := u.prototypeParameter(params.NamedChild(j))
+		actual := q.argumentType(args.NamedChild(j), depth)
 		if actual == "" || actual != expected {
 			return false
 		}
@@ -208,6 +276,8 @@ func (q *cppMemberLookup) argumentType(n *ts.Node, depth int) string {
 		if decl != nil && !u.qualifier(decl, "volatile") {
 			return cppDeclaredType(u, decl, d)
 		}
+	case "call_expression":
+		return q.localCallResult(n, depth+1)
 	case "binary_expression":
 		op := u.text(n.ChildByFieldName("operator"))
 		if op != "+" && op != "-" && op != "*" {
@@ -219,4 +289,56 @@ func (q *cppMemberLookup) argumentType(n *ts.Node, depth int) string {
 		}
 	}
 	return ""
+}
+
+// A helper in this source file may provide an argument to an overload.
+// Require one preceding definition in the current or its unnamed namespace
+// and an exact match for every argument. Do not infer from a result name.
+func (q *cppMemberLookup) localCallResult(n *ts.Node, depth int) string {
+	u := q.units[0]
+	fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
+	if fn == nil || fn.Kind() != "identifier" || args == nil || args.HasError() || args.NamedChildCount() > 16 {
+		return ""
+	}
+	name, ns := u.text(fn), u.enclosingNamespace(n)
+	for _, h := range q.headers[1:] {
+		if _, ok := h.exports[ns+name]; ok {
+			return ""
+		}
+	}
+	var result string
+	for _, sym := range u.outline {
+		if sym.name != ns+name && sym.name != ns+"::"+name {
+			continue
+		}
+		q.budget--
+		if sym.kind != 12 || q.budget < 0 {
+			return ""
+		}
+		off, ok := protocol.Offset(string(u.src), sym.span.Start)
+		if !ok || off >= int(n.StartByte()) {
+			continue
+		}
+		id := u.tree.RootNode().NamedDescendantForByteRange(uint(off), uint(off+1))
+		if id == nil || id.Parent() == nil || id.Parent().Kind() != "function_declarator" || unknownNativeCondition(id, u.src, nil) {
+			return ""
+		}
+		d := id.Parent()
+		decl := d.Parent()
+		for decl != nil && (decl.Kind() == "pointer_declarator" || decl.Kind() == "reference_declarator") {
+			decl = decl.Parent()
+		}
+		if decl == nil || decl.Kind() != "function_definition" || decl.Parent().Kind() == "template_declaration" || d.HasError() {
+			return ""
+		}
+		params := d.ChildByFieldName("parameters")
+		if !q.exactArguments(u, params, args, depth) {
+			continue
+		}
+		if result != "" {
+			return ""
+		}
+		result = cppDeclaredType(u, decl, decl.ChildByFieldName("declarator"))
+	}
+	return result
 }
