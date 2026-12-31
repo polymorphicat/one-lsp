@@ -10,10 +10,20 @@ import (
 // These symbols are transient. They disambiguate a real module operation
 // from a local function, variable or parameter with the same spelling.
 type commonJSFacts struct {
-	writes         map[*ast.Symbol]bool
+	writes         map[jsWrite]bool
 	detached       bool
 	dynamic        bool
 	reboundRequire bool
+}
+
+// An empty name represents a reassigned binding or a write of unknown scope.
+type jsWrite struct {
+	symbol *ast.Symbol
+	member string
+}
+
+func (w *commonJSFacts) changed(s *ast.Symbol, member string) bool {
+	return w.writes[jsWrite{symbol: s}] || member != "" && w.writes[jsWrite{s, member}]
 }
 
 func localSymbol(id *ast.Node) *ast.Symbol {
@@ -47,23 +57,25 @@ func (w *commonJSFacts) inspectCommonJS(file *ast.SourceFile) {
 		} else if obj != nil && ast.IsPropertyAccessExpression(obj) && obj.Name().Text() == "prototype" {
 			obj = obj.Expression()
 		}
-		w.markWrite(obj)
+		if obj != nil {
+			w.markWrite(obj, mutationKey(n))
+		}
 		return n.ForEachChild(visit)
 	}
 	file.ForEachChild(visit)
 }
 
 // A write through const alias = api can invalidate a property on api.
-func (w *commonJSFacts) markWrite(obj *ast.Node) {
+func (w *commonJSFacts) markWrite(obj *ast.Node, key string) {
 	for obj != nil && ast.IsIdentifier(obj) {
 		sym := localSymbol(obj)
-		if sym == nil || w.writes[sym] {
+		if sym == nil || w.changed(sym, key) {
 			return
 		}
 		if w.writes == nil {
-			w.writes = map[*ast.Symbol]bool{}
+			w.writes = map[jsWrite]bool{}
 		}
-		w.writes[sym] = true
+		w.writes[jsWrite{sym, key}] = true
 		obj = constInitializer(sym)
 	}
 }
@@ -81,11 +93,11 @@ func constInitializer(s *ast.Symbol) *ast.Node {
 
 // Preserve a local alias's own declaration. Only an access via that alias
 // follows the verified CommonJS import to a property in another module.
-func (w *walker) requireAlias(n *ast.Node) string {
+func (w *walker) requireAlias(n *ast.Node, member string) string {
 	for depth := 0; depth < 32 && !w.reboundRequire; depth++ {
 		sym := localSymbol(n)
 		init := constInitializer(sym)
-		if init == nil || w.writes[sym] {
+		if init == nil || w.changed(sym, member) {
 			break
 		}
 		if ast.IsIdentifier(init) {
@@ -124,6 +136,27 @@ func mutatedObject(n *ast.Node) *ast.Node {
 	return nil
 }
 
+// A known assignment to x.id cannot replace x.addGroup. Computed keys,
+// wholesale prototype replacement and bulk operations remain ambiguous.
+func mutationKey(n *ast.Node) string {
+	switch {
+	case ast.IsCallExpression(n):
+		method := n.Expression().Name().Text()
+		if method == "assign" || method == "defineProperties" || len(n.Arguments()) < 2 {
+			return ""
+		}
+		key := ast.SkipParentheses(n.Arguments()[1])
+		if ast.IsStringLiteralLike(key) && key.Text() != "prototype" {
+			return key.Text()
+		}
+	case ast.IsAccessExpression(n):
+		if key := ast.GetElementOrPropertyAccessName(n); key != nil && key.Text() != "prototype" {
+			return key.Text()
+		}
+	}
+	return ""
+}
+
 func commonJSObject(n *ast.Node) bool {
 	return ast.IsIdentifier(n) && n.Text() == "exports" && localSymbol(n) == nil ||
 		ast.IsModuleExportsAccessExpression(n) && localSymbol(n.Expression()) == nil
@@ -160,7 +193,7 @@ func (w *walker) require(n *ast.Node) bool {
 	}
 	switch n.Name().Kind {
 	case ast.KindIdentifier:
-		if w.writes[localSymbol(n.Name())] {
+		if w.changed(localSymbol(n.Name()), "") {
 			return false
 		}
 		w.Import(w.token(n.Name()), Token{}, mod, "", w.hoist(n))
@@ -168,7 +201,7 @@ func (w *walker) require(n *ast.Node) bool {
 		for _, part := range n.Name().AsBindingPattern().Elements.Nodes {
 			p := part.AsBindingElement()
 			if p.DotDotDotToken != nil || p.Initializer != nil || !ast.IsIdentifier(part.Name()) ||
-				(p.PropertyName != nil && !ast.IsIdentifier(p.PropertyName)) || w.writes[localSymbol(part.Name())] {
+				(p.PropertyName != nil && !ast.IsIdentifier(p.PropertyName)) || w.changed(localSymbol(part.Name()), "") {
 				// Rest objects and fallback expressions do not alias a
 				// specific exported name. Preserve their own local scopes.
 				w.visit(part)

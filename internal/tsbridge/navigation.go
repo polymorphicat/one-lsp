@@ -191,7 +191,10 @@ func (w *walker) member(left, right *ast.Node) bool {
 	obj, prop := w.token(left), w.token(right)
 	w.Use(obj, obj.Text, "")
 	if w.js {
-		if mod := w.requireAlias(left); mod != "" {
+		if w.changed(localSymbol(left), prop.Text) {
+			return false
+		}
+		if mod := w.requireAlias(left, prop.Text); mod != "" {
 			w.ImportedMember(prop, mod)
 			return false
 		}

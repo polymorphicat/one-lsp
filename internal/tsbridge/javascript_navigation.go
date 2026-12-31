@@ -38,7 +38,7 @@ func (files javascriptBindings) memberName(c *checker.Checker, n *ast.Node) *ast
 		if t.Flags()&checker.TypeFlagsAnyOrUnknown != 0 || c.GetPropertyOfType(c.GetNonNullableType(t), n.Text()) == nil {
 			return nil
 		}
-		if files.invalidRequire(receiver) {
+		if files.invalidRequire(receiver, n.Text()) {
 			return nil
 		}
 	}
@@ -53,14 +53,14 @@ func (files javascriptBindings) memberName(c *checker.Checker, n *ast.Node) *ast
 
 // The checker recognizes the spelling require even when it is a parameter.
 // Follow the receiver, including new C() and local aliases, to its declaration.
-func (files javascriptBindings) invalidRequire(n *ast.Node) bool {
+func (files javascriptBindings) invalidRequire(n *ast.Node, member string) bool {
 	var chain [32]*ast.Symbol
 	for i := range chain {
 		n = ast.SkipParentheses(n)
 		switch {
 		case ast.IsRequireCall(n, false):
 			return !ast.IsRequireCall(n, true) || localSymbol(n.Expression()) != nil ||
-				files.changedRequire(ast.GetSourceFileOfNode(n), chain[:i])
+				files.changedRequire(ast.GetSourceFileOfNode(n), chain[:i], member)
 		case ast.IsNewExpression(n), ast.IsAccessExpression(n), ast.IsCallExpression(n):
 			n = n.Expression()
 		case ast.IsIdentifier(n):
@@ -86,14 +86,14 @@ func (files javascriptBindings) invalidRequire(n *ast.Node) bool {
 }
 
 // Share the write scan among references in one request, never across edits.
-func (files javascriptBindings) changedRequire(file *ast.SourceFile, chain []*ast.Symbol) bool {
+func (files javascriptBindings) changedRequire(file *ast.SourceFile, chain []*ast.Symbol, member string) bool {
 	facts, ok := files[file]
 	if !ok {
 		facts.inspectCommonJS(file)
 		files[file] = facts
 	}
 	for _, s := range chain {
-		if facts.writes[s] {
+		if facts.changed(s, member) {
 			return true
 		}
 	}
@@ -125,29 +125,15 @@ func overwritesMethod(n, obj, decl *ast.Node) bool {
 	if !local && !(ast.IsStatic(decl) && commonJSObject(obj)) {
 		return false
 	}
-	// Object.defineProperty can name a different method on the same
-	// prototype. Unknown keys and bulk writes remain ambiguous.
-	var key *ast.Node
-	if ast.IsCallExpression(n) {
-		method := n.Expression().Name().Text()
-		if method == "assign" || method == "defineProperties" || len(n.Arguments()) < 2 {
-			return true
-		}
-		key = ast.SkipParentheses(n.Arguments()[1])
-		if !ast.IsStringLiteralLike(key) {
-			return true
-		}
-	} else {
-		key = ast.GetElementOrPropertyAccessName(n)
-	}
-	return key == nil || key.Text() == decl.Name().Text()
+	key := mutationKey(n)
+	return key == "" || key == decl.Name().Text()
 }
 
 // A destructured CommonJS name can refer to a static class method. The
 // definition must be the selected method, not the local import or its module.
 func (files javascriptBindings) destructuredStaticMethod(c *checker.Checker, n, d *ast.Node) *ast.Node {
 	if !ast.IsCallExpression(n.Parent) || n.Parent.Expression() != n || !ast.IsBindingElement(d) ||
-		!ast.IsVariableDeclarationInitializedToRequire(d) || files.invalidRequire(n) {
+		!ast.IsVariableDeclarationInitializedToRequire(d) || files.invalidRequire(n, n.Text()) {
 		return nil
 	}
 	sig := c.GetResolvedSignature(n.Parent)

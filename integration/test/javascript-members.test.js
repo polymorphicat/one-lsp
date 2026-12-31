@@ -283,3 +283,32 @@ test('JavaScript retains nearby quick info when a side import exceeds the file b
   assert.match((await sig())?.signatures?.[0].label ?? '', /count: number/);
   await l.stop();
 });
+
+test('JavaScript distinguishes unrelated writes from replacement of inherited methods', async t => {
+  const base='class Base { attach(group) {return group;} } module.exports = Base;';
+  const child='const Base=require("./base"); class Child extends Base {} module.exports=Child;';
+  const init='const Child=require("./child"); const part=new Child();';
+  const call='part.attach(42);';
+  const l=await fixture(t, {'base.js':base,'child.js':child,'main.js':init+call}, options);
+  await l.open('main.js');
+  let version=1;
+  for (const [edit,present] of [
+    ['part.id=42;part.runtime=null;',true],
+    ['part.attach=undefined;',false],
+    ['part[prop]=null;',false],
+    ['Object.defineProperty(part,"label",{value:3});',true],
+    ['Object.defineProperty(part,"attach",{value:null});',false],
+    ['Object.assign(part,other);',false],
+    ['part.id=42;',true],
+  ]) {
+    const text=init+edit+call;
+    await l.change('main.js',++version,text);
+    const hits=await l.query('definition','main.js',0,text.lastIndexOf('attach'));
+    assert.equal(hits.length, Number(present), edit);
+    if (present) {
+      assert.equal(hits[0].uri,l.uri('base.js'));
+      assert.deepEqual(hits[0].range.start,{line:0,character:base.indexOf('attach')});
+    }
+  }
+  await l.stop();
+});

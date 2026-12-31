@@ -51,6 +51,8 @@ func TestJavaScriptImportIdentity(t *testing.T) {
 		{"unrelated assignment", "const a={};a.scale=1; exports.@scale=n=>n*2;", direct},
 		{"rebound require", helper, "require=custom;" + direct},
 		{"const alias", "exports.@scale=n=>n*2;", "const api=require('./helper');const a=api;const b=a;b.@scale(7)"},
+		{"independent mutation", "exports.@scale=n=>n*2;", "const api=require('./helper');api.label='sample';api.@scale(7)"},
+		{"independent alias mutation", "exports.@scale=n=>n*2;", "const api=require('./helper');const a=api;delete api.label;a.@scale(7)"},
 		{"alias owner mutation", helper, "const api=require('./helper');const a=api;delete a.scale;api.@scale(7)"},
 		{"alias mutation", helper, "const api=require('./helper');const a=api;delete api.scale;a.@scale(7)"},
 		{"intrinsic tag", "export function link(){}", "import {link} from './helper'; const el = <@link/>;"},
