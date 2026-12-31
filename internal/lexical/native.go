@@ -52,6 +52,8 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 		p := n.ChildByFieldName("path")
 		if p != nil && (p.Kind() == "string_literal" || p.Kind() == "system_lib_string") {
 			b.module(p, strings.Trim(b.text(p), "\""))
+		} else if b.c != nil {
+			b.c.opaqueInclude = true
 		}
 		return
 	case "preproc_call":

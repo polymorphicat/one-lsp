@@ -101,3 +101,39 @@ int read(struct Pair value) { return pick("ok") + value.o; }`
 		t.Errorf("completion: %v, %v", got, handled)
 	}
 }
+
+// A same-named internal function in a different translation unit does
+// not prevent rename. Reject it once an includer can see both definitions.
+func TestCStaticHeaderRenameIsolation(t *testing.T) {
+	const root = "file:///src/"
+	const header = "static inline int scale(int n) { return n * 2; }"
+	const use = "#include \"helper.h\"\nint result(void) { return scale(7); }"
+	files := map[string]string{"a/helper.h": header, "b/helper.h": header, "a/caller.c": use, "b/caller.c": use}
+	idx := New("/src")
+	read := func(uri string) (string, error) { return files[strings.TrimPrefix(uri, root)], nil }
+	update := func(name, body string) {
+		files[name] = body
+		if err := idx.Update(root+name, []byte(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, text := range files {
+		update(name, text)
+	}
+	for _, from := range []string{"a/caller.c", "a/helper.h", "b/caller.c", "b/helper.h"} {
+		content := files[from]
+		_, _, edits, err := idx.RenameSites(t.Context(), root+from, renamePosition(content[:strings.Index(content, "scale")]), "adjust", read)
+		if err != nil || len(edits) != 2 || edits[0].URI != root+from[:2]+"caller.c" || edits[1].URI != root+from[:2]+"helper.h" {
+			t.Errorf("rename from %s: %v, %v", from, edits, err)
+		}
+	}
+	update("wrapper.h", "#include \"a/helper.h\"\n")
+	for _, body := range []string{"#include \"wrapper.h\"\n#include \"b/helper.h\"\n", "#define SELECTED \"b/helper.h\"\n#include SELECTED\n#include \"wrapper.h\"\n",
+		"#include \"missing.h\"\n#include \"wrapper.h\"\n"} {
+		update("both.c", body)
+		_, _, edits, err := idx.RenameSites(t.Context(), root+"a/helper.h", renamePosition(header[:strings.Index(header, "scale")]), "adjust", read)
+		if err == nil || len(edits) != 0 {
+			t.Fatalf("unsafe rename with %s: %v", body, edits)
+		}
+	}
+}

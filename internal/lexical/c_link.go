@@ -13,14 +13,15 @@ import (
 // Store source-local facts only. Whether a prototype belongs to a
 // definition depends on this session's include graph, including overlays.
 type cFile struct {
-	includeLines []uint32
-	heads        map[string]cHead
-	untyped      []string
+	opaqueInclude bool
+	includeLines  []uint32
+	heads         map[string]cHead
+	untyped       []string
 }
 
 type cHead struct {
-	types string
-	body  bool
+	types          string
+	body, internal bool
 }
 
 func (c *cFile) size() uint64 {
@@ -33,6 +34,7 @@ func (c *cFile) size() uint64 {
 
 func (c *cFile) save(e *indexcache.Encoder) {
 	e.Strings(c.untyped)
+	e.Bool(c.opaqueInclude)
 	e.Count(len(c.includeLines))
 	for _, line := range c.includeLines {
 		e.Int(int(line))
@@ -42,16 +44,17 @@ func (c *cFile) save(e *indexcache.Encoder) {
 		e.Text(name)
 		e.Text(head.types)
 		e.Bool(head.body)
+		e.Bool(head.internal)
 	}
 }
 
 func restoreC(d *indexcache.Decoder) *cFile {
-	c := &cFile{untyped: d.Strings(), heads: map[string]cHead{}}
+	c := &cFile{untyped: d.Strings(), opaqueInclude: d.Bool(), heads: map[string]cHead{}}
 	for range d.Count(1) {
 		c.includeLines = append(c.includeLines, uint32(d.Int()))
 	}
-	for range d.Count(3) {
-		c.heads[d.Text()] = cHead{types: d.Text(), body: d.Bool()}
+	for range d.Count(4) {
+		c.heads[d.Text()] = cHead{types: d.Text(), body: d.Bool(), internal: d.Bool()}
 	}
 	return c
 }
@@ -67,7 +70,15 @@ func (b *builder) cFunction(n, d, id, params *ts.Node) {
 		params.NamedChildCount() > 128 || int(params.EndByte()-n.StartByte()) > 4096 {
 		return
 	}
-	if prefix := strings.TrimSpace(string(b.src[n.StartByte():t.StartByte()])); prefix != "" && prefix != "extern" {
+	prefix := strings.Join(strings.Fields(string(b.src[n.StartByte():t.StartByte()])), " ")
+	switch prefix {
+	case "static", "static inline", "inline static":
+		if n.Kind() == "function_definition" {
+			b.c.heads[b.text(id)] = cHead{body: true, internal: true}
+		}
+		return
+	case "", "extern":
+	default:
 		return
 	}
 	types := []string{b.text(t)}
@@ -98,7 +109,7 @@ func (b *builder) cFunction(n, d, id, params *ts.Node) {
 func cFunctionAt(f *file, span protocol.Range) (string, cHead) {
 	if f != nil && f.c != nil && !f.partial {
 		for name, head := range f.c.heads {
-			if exp := f.exports[name]; exp.module == "" && exp.span == span {
+			if exp := f.exports[name]; !head.internal && exp.module == "" && exp.span == span {
 				return name, head
 			}
 		}
@@ -174,4 +185,57 @@ func (idx *Index) cReferenceGroup(ctx context.Context, defs []protocol.Location)
 		return append(defs, match)
 	}
 	return defs
+}
+
+// Internal linkage is translation-unit local. An unrelated header with
+// the same helper is harmless only when no includer can see both. Reverse
+// reachability marks every includer once, then walk their dependencies
+// once to catch transitive collisions with either the old or new name.
+func (idx *Index) isolatedCFunction(ctx context.Context, target *file, old, next string) bool {
+	related := idx.RelatedFiles(protocol.FilePath(target.uri))
+	edges := nativeLookup{Index: idx, edges: map[*file][]*file{}}
+	parents := map[*file][]*file{}
+	for name, f := range idx.files {
+		if !related(name) {
+			continue
+		}
+		if ctx.Err() != nil || f.partial || f.c == nil || f.c.opaqueInclude {
+			return false
+		}
+		deps := edges.includes(f)
+		if len(deps) != len(f.imports) {
+			return false
+		}
+		for _, dep := range deps {
+			parents[dep] = append(parents[dep], f)
+		}
+	}
+	seen := map[*file]bool{target: true}
+	queue := []*file{target}
+	walk := func(graph map[*file][]*file) bool {
+		for i := 0; i < len(queue); i++ {
+			if ctx.Err() != nil {
+				return false
+			}
+			for _, dep := range graph[queue[i]] {
+				if !seen[dep] {
+					seen[dep] = true
+					queue = append(queue, dep)
+				}
+			}
+		}
+		return true
+	}
+	if !walk(parents) || !walk(edges.edges) {
+		return false
+	}
+	for _, f := range queue[1:] {
+		if _, ok := f.exports[old]; ok {
+			return false
+		}
+		if _, ok := f.exports[next]; ok {
+			return false
+		}
+	}
+	return true
 }

@@ -93,3 +93,23 @@ for (const indexMode of ['onDemand', 'preload']) {
     await l.stop();
   });
 }
+
+test('C rename ignores an unrelated static helper but rejects co-visible copies', async t => {
+  const header = 'static inline int scale(int n) { return n * 2; }';
+  const source = '#include "helper.h"\nint result(void) { return scale(7); }';
+  const l = await fixture(t, {
+    'a/helper.h': header, 'a/use.c': source,
+    'b/helper.h': header, 'b/use.c': source,
+  }, {languages: ['c'], indexMode: 'onDemand'});
+  await l.open('a/use.c');
+  await l.open('b/helper.h');
+  const rename = () => l.query('rename', 'a/use.c', 1, source.split('\n')[1].indexOf('scale'), {newName: 'size'});
+  const edits = (await rename()).documentChanges;
+  assert.deepEqual(edits.map(c => c.textDocument.uri).sort(), [l.uri('a/helper.h'), l.uri('a/use.c')]);
+  await l.open('b/use.c');
+  await l.change('b/use.c', 2, '#include "../a/helper.h"\n' + source);
+  await assert.rejects(rename());
+  await l.close('b/use.c');
+  assert.equal((await rename()).documentChanges.length, 2);
+  await l.stop();
+});
