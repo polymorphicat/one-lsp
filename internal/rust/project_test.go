@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
@@ -492,5 +493,57 @@ impl From<u32> for Key { fn from(n: u32) -> Self { Self(n) } }`,
 	}
 	if !slices.Equal(local, []uint32{2, 3}) {
 		t.Fatalf("typed and borrowed conversions only: %v", local)
+	}
+}
+
+func TestRustSuspendedGraphRequiresUnchangedWorkspace(t *testing.T) {
+	root := t.TempDir()
+	lib := filepath.Join(root, "src/lib.rs")
+	model := filepath.Join(root, "src/model.rs")
+	manifest := filepath.Join(root, "Cargo.toml")
+	lock := filepath.Join(root, "Cargo.lock")
+	files := map[string]string{lib: "mod model;", model: "pub struct Value;", manifest: cargo + "'app'", lock: "version = 4"}
+	read := func(path string) ([]byte, error) { return []byte(files[path]), nil }
+	var e Engine
+	defer e.Close()
+	load := func() {
+		t.Helper()
+		if err := e.Load(root, lib, []string{lib, model, manifest, lock}, read, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	load()
+	active := e.db.ptr
+	if !e.Suspend(lib, []byte(files[lib]), time.Minute) || e.Status() != nil || e.Contains(lib) {
+		t.Fatal("closed graph still active")
+	}
+	e.Resume(model, read)
+	if e.db.ptr != active || !e.Contains(model) || e.PendingClose() != nil {
+		t.Fatal("unchanged graph not reused")
+	}
+	if e.Suspend(lib, []byte("different"), time.Minute) {
+		t.Fatal("kept a changed buffer")
+	}
+	for _, path := range []string{model, manifest, lock} {
+		load()
+		if !e.Suspend(lib, []byte(files[lib]), time.Minute) {
+			t.Fatal("cannot suspend clean graph")
+		}
+		files[path] += " "
+		e.Resume(lib, read)
+		if e.db.active() || e.PendingClose() != nil {
+			t.Fatalf("stale graph after change to %s", path)
+		}
+	}
+	load()
+	if !e.Suspend(lib, []byte(files[lib]), time.Minute) {
+		t.Fatal("cannot suspend clean graph")
+	}
+	expired := make(chan time.Time)
+	close(expired)
+	e.pendingClose = expired
+	e.Resume(lib, read)
+	if e.db.active() {
+		t.Fatal("expired graph retained")
 	}
 }

@@ -309,6 +309,9 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 		select {
 		case <-ctx.Done():
 			return nil
+		case <-s.rust.PendingClose():
+			s.rust.Close()
+			continue
 		case <-tick:
 			tick = nil
 			if !s.shutdown {

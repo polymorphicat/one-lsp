@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 	"github.com/polymorphicat/one-lsp/internal/rust"
@@ -22,6 +23,7 @@ func (s *session) rustQuery(uri, method string, p params) (json.RawMessage, prot
 	if s.manifest.files[path] == protocol.Failed {
 		return nil, protocol.Check{State: "notChecked", Reason: "readFailed"}
 	}
+	s.rust.Resume(path, s.rustInput)
 	if !s.rust.Contains(path) {
 		root := containingRoot(s.roots, path)
 		paths := []string{}
@@ -42,16 +44,7 @@ func (s *session) rustQuery(uri, method string, p params) (json.RawMessage, prot
 				}
 			}
 		}
-		read := func(p string) ([]byte, error) {
-			if s.ctx != nil && s.ctx.Err() != nil {
-				return nil, s.ctx.Err()
-			}
-			if d, ok := s.open[fileURI(p)]; ok {
-				return []byte(d.Text), nil
-			}
-			return readInput(p)
-		}
-		if err := s.rust.LoadWithOptions(root, path, paths, read, rust.SDK(), s.rustOptions); err != nil {
+		if err := s.rust.LoadWithOptions(root, path, paths, s.rustInput, rust.SDK(), s.rustOptions); err != nil {
 			s.rust.Close()
 			return nil, protocol.Check{State: "incomplete", Reason: "rustProjectUnavailable"}
 		}
@@ -60,6 +53,16 @@ func (s *session) rustQuery(uri, method string, p params) (json.RawMessage, prot
 		Method: method, Position: p.Position, Range: p.Range,
 		NewName: p.NewName, IncludeDeclaration: p.Context.IncludeDeclaration,
 	})
+}
+
+func (s *session) rustInput(path string) ([]byte, error) {
+	if s.ctx != nil && s.ctx.Err() != nil {
+		return nil, s.ctx.Err()
+	}
+	if d, ok := s.open[fileURI(path)]; ok {
+		return []byte(d.Text), nil
+	}
+	return readInput(path)
 }
 
 func (s *session) changedSource(uri string) {
@@ -141,21 +144,32 @@ func (s *session) rustConditional(path string, seen map[string]bool) bool {
 	return false
 }
 
-// Replacing an overlay with its disk contents need not discard the entire
-// database while another editor is still using this project. Closing the
-// last buffer, deleting a file or changing graph inputs still frees it.
+// Restore saved content while another editor is using the project. On a
+// clean last close, allow a short handoff to the next file in the project.
 func (s *session) restoreRustSource(path string, data []byte) bool {
 	if data == nil || !s.rust.Contains(path) {
 		return false
 	}
 	for uri := range s.open {
 		if s.rust.Contains(filePath(uri)) {
-			s.dirtyDiagnostics = true
 			s.rust.Change(path, string(data))
 			return true
 		}
 	}
-	return false
+	return s.rust.Suspend(path, data, 750*time.Millisecond)
+}
+
+// A late request on a closed document can briefly reactivate the graph.
+// Restore the idle deadline after the complete request, including any
+// follow-up validation needed by a rename.
+func (s *session) finishClosedRustQuery(path string) {
+	if !s.rust.Contains(path) {
+		return
+	}
+	data, err := s.rustInput(path)
+	if err != nil || !s.restoreRustSource(path, data) {
+		s.rust.Close()
+	}
 }
 
 func (s *session) rustNavigation(method, uri string, p params) (any, bool) {
@@ -164,7 +178,7 @@ func (s *session) rustNavigation(method, uri string, p params) (any, bool) {
 		if !s.accepts(filePath(uri)) {
 			return []protocol.Location{}, true
 		}
-		if !s.rust.Contains(filePath(uri)) {
+		if s.rust.PendingClose() == nil && !s.rust.Contains(filePath(uri)) {
 			if hits, ok := s.rustColdLocations(method, uri, p); ok {
 				return hits, true
 			}

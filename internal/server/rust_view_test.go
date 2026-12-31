@@ -170,4 +170,119 @@ func TestRustNavigationSwitchesToDependencyTarget(t *testing.T) {
 			t.Errorf("references from %s want only %q, got %v", tc.want, tc.from, refs)
 		}
 	}
+	// A checkout can replace the binding of the same alias without changing
+	// the caller or sending file notifications.
+	const app = "app/src/lib.rs"
+	const manifest = "app/Cargo.toml"
+	doc := params{Document: document{URI: fileURI(filepath.Join(root, app)), Text: files[app], Version: 1}}
+	for _, target := range []string{"model", "tools", "model"} {
+		config := strings.Replace(files[manifest], "path='../model'", "package='"+target+"', path='../"+target+"'", 1)
+		if err := os.WriteFile(filepath.Join(root, manifest), []byte(config), 0600); err != nil {
+			t.Fatal(err)
+		}
+		s.changeDocument("textDocument/didOpen", doc)
+		hits := query(app, "definition")
+		if len(hits) != 1 || hits[0].URI != fileURI(filepath.Join(root, target, "src/lib.rs")) {
+			t.Fatalf("reopened with dependency %s: %v", target, hits)
+		}
+		s.changeDocument("textDocument/didClose", doc)
+	}
+}
+
+func TestRustUnchangedCloseAndReopen(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("RUST_SRC_PATH", filepath.Join(root, "missing-sdk"))
+	app := filepath.Join(root, "lib.rs")
+	model := filepath.Join(root, "model.rs")
+	const code = "mod model; pub fn run() { model::active(); }"
+	const original = "pub fn active() {}"
+	for path, text := range map[string]string{app: code, model: original, filepath.Join(root, "Cargo.toml"): "[package]\nname='demo'\nedition='2021'\n[lib]\npath='lib.rs'"} {
+		if err := os.WriteFile(path, []byte(text), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := &session{workspace: *memoryWorkspace(&Pool{})}
+	defer s.close()
+	var init params
+	init.RootURI = fileURI(root)
+	init.Options.Languages = []string{"rust"}
+	init.Options.DisableCache = true
+	init.Options.IndexMode = "onDemand"
+	if _, failure := s.initialize(init); failure != nil {
+		t.Fatal(failure)
+	}
+	change := func(method, path, text string) {
+		s.changeDocument("textDocument/"+method, params{Document: document{URI: fileURI(path), Text: text, Version: 1}})
+	}
+	check := func(want int) {
+		t.Helper()
+		raw, state := s.rustQuery(fileURI(app), "textDocument/definition", params{Position: protocol.Position{Character: uint32(strings.Index(code, "active"))}})
+		var hits []protocol.Location
+		if err := json.Unmarshal(raw, &hits); err != nil || len(hits) != want || len(hits) > 0 && hits[0].URI != fileURI(model) {
+			t.Fatalf("expected %d definitions, got %s (%+v)", want, raw, state)
+		}
+	}
+	change("didOpen", app, code)
+	check(1)
+	change("didClose", app, "")
+	if s.rust.PendingClose() == nil || s.rust.Status() != nil {
+		t.Fatal("expected a detached graph")
+	}
+	before := s.rust.PendingClose()
+	query := params{Document: document{URI: fileURI(app)}, Position: protocol.Position{Character: uint32(strings.Index(code, "active"))}}
+	if _, failure := s.query(request{Method: "textDocument/definition"}, query); failure != nil {
+		t.Fatal(failure)
+	}
+	if s.rust.PendingClose() == nil || s.rust.PendingClose() == before || s.rust.Status() != nil {
+		t.Fatal("a late query must refresh idle expiry")
+	}
+	change("didOpen", model, original)
+	if s.rust.PendingClose() != nil || s.rust.Status() == nil {
+		t.Fatal("clean switch rebuilt the graph")
+	}
+	check(1)
+	change("didClose", model, "")
+	if err := os.WriteFile(model, []byte("pub fn absent() {}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	change("didOpen", app, code)
+	if s.rust.Status() != nil {
+		t.Fatal("graph survived a silent disk change")
+	}
+	check(0)
+	change("didClose", app, "")
+	s.invalidateDiskSource(model)
+	if s.rust.PendingClose() != nil {
+		t.Fatal("watch event retained a closed graph")
+	}
+	change("didOpen", app, code+" // edit")
+	check(0)
+	change("didClose", app, "")
+	if s.rust.PendingClose() != nil || s.rust.Status() != nil {
+		t.Fatal("kept an unsaved overlay")
+	}
+	if err := os.Remove(model); err != nil {
+		t.Fatal(err)
+	}
+	change("didOpen", app, code)
+	check(0)
+	change("didClose", app, "")
+	if s.rust.PendingClose() != nil {
+		t.Fatal("kept a graph with a missing input")
+	}
+	if err := os.WriteFile(model, []byte(original), 0600); err != nil {
+		t.Fatal(err)
+	}
+	change("didOpen", app, code)
+	check(1)
+	change("didClose", app, "")
+	if s.rust.PendingClose() == nil {
+		t.Fatal("expected detached graph before shutdown")
+	}
+	if _, failure := s.dispatch(request{Method: "shutdown"}); failure != nil {
+		t.Fatal(failure)
+	}
+	if s.rust.PendingClose() != nil || s.rust.Status() != nil {
+		t.Fatal("shutdown retained a graph")
+	}
 }

@@ -110,6 +110,9 @@ func (s *session) changeDocument(method string, p params) {
 	case "textDocument/didOpen":
 		// Virtual signatures and sources already belong to the bounded library cache.
 		if !strings.HasPrefix(uri, "one-lsp:") {
+			if strings.HasSuffix(uri, ".rs") {
+				s.rust.Resume(filePath(uri), s.rustInput)
+			}
 			s.update(d)
 			s.changedSource(uri)
 		}
@@ -127,7 +130,9 @@ func (s *session) changeDocument(method string, p params) {
 		delete(s.seen, uri)
 		delete(s.open, uri)
 		data := s.reload(uri)
-		if !s.restoreRustSource(path, data) {
+		if s.restoreRustSource(path, data) {
+			s.dirtyDiagnostics = true
+		} else {
 			s.invalidateDiskSource(path)
 		}
 		s.cache.Flush()
