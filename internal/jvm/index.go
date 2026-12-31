@@ -565,9 +565,9 @@ func (idx *Index) DirectImport(uri string, at Position) (path, name string) {
 		}
 		if r != nil && !r.qualified && r.decl == nil && f.local(r.name, r.span.Start) == nil {
 			path = f.imports[r.name]
-			// Java can address a type from the same package without an
-			// import. Never guess from a chained call or instance expression.
-			if path == "" && !f.kotlin && !f.scala && r.arity() < 0 {
+			// A same-package type needs no import. Groovy constructors
+			// attach their argument list to the explicit type token.
+			if path == "" && !f.kotlin && !f.scala && (r.arity() < 0 || r.groovyKind == groovyType) {
 				path = join(f.pkg, r.name)
 			}
 		}

@@ -18,7 +18,7 @@ The same parser serves preloaded files, on-demand reads, open buffers and snapsh
 
 ## Reproducing the source probes
 
-The [stdio tests](../integration/test/groovy.test.js) include synthetic mixed-language edits, cache reloads and watcher events. The [project probe](../integration/test/groovy-projects.js) takes local source trees from [CodeNarc 3334d941](https://github.com/CodeNarc/CodeNarc/tree/3334d9410884e1504bf287feb9ce406cfa1aae2b) and [Kafka 84caaa6e](https://github.com/apache/kafka/tree/84caaa6e9da06435411510a81fa321d4f99c351f). It copies only the relevant source files to temporary directories and checks five calls to `PropertyUtil.setPropertyFromString`, the reverse references and five Gradle build links.
+The [stdio tests](../integration/test/groovy.test.js) include synthetic mixed-language edits, cache reloads and watcher events. The [project probe](../integration/test/groovy-projects.js) takes local source trees from [CodeNarc 3334d941](https://github.com/CodeNarc/CodeNarc/tree/3334d9410884e1504bf287feb9ce406cfa1aae2b) and [Kafka 84caaa6e](https://github.com/apache/kafka/tree/84caaa6e9da06435411510a81fa321d4f99c351f). It copies only the relevant source files to temporary directories and checks a cold same-package constructor inside a closure, five calls to `PropertyUtil.setPropertyFromString`, the reverse references and five Gradle build links.
 
 From the repository root, with the integration dependencies installed, set `CODENARC` and `KAFKA` to those directories and run the following on Linux.
 

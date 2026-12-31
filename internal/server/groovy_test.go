@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -47,5 +48,40 @@ func TestDemandGroovyCandidates(t *testing.T) {
 	}
 	if q.loaded != 2 {
 		t.Fatal(q.loaded)
+	}
+}
+
+func TestColdGroovyTypeAndClosureDelegate(t *testing.T) {
+	const caller, decl = "/demo/Caller.groovy", "/demo/Runner.groovy"
+	for _, tc := range []struct {
+		name, body string
+		files      int
+	}{
+		{"closure constructor", "class Caller { protected Closure factory = { def r = new Runner() } }", 2},
+		{"closure call", "class Caller { protected Closure factory = { def r = Runner() } }", 1},
+		{"script constructor", "def r = new Runner()", 2},
+		{"script call", "def r = Runner()", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			q := jvmCandidateQuery(t, map[string]string{
+				caller:                "package demo\n" + tc.body,
+				decl:                  "package demo\nclass Runner {}",
+				"/demo/Unused.groovy": "package demo\nclass Unused {}",
+			})
+			at := protocol.Position{Line: 1, Character: uint32(strings.Index(tc.body, "Runner"))}
+			if !q.directJVM(caller, at) || q.loaded != tc.files {
+				t.Fatalf("expected %d files, loaded %d", tc.files, q.loaded)
+			}
+			defs := q.jvm.Definition(fileURI(caller), at)
+			if tc.files == 1 {
+				if len(defs) != 0 {
+					t.Fatalf("dynamic call bound to same-named class: %+v", defs)
+				}
+				return
+			}
+			if len(defs) != 1 || defs[0].URI != fileURI(decl) || defs[0].Range.Start != (protocol.Position{Line: 1, Character: 6}) {
+				t.Fatalf("cold constructor returned %+v", defs)
+			}
+		})
 	}
 }

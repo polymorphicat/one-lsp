@@ -239,7 +239,10 @@ func (idx *Index) NeedsSources(uri string, at Position) bool {
 		if r.groovyKind == groovyDynamic || r.qualified && r.receiver == nil {
 			return false
 		}
-		if !r.qualified && r.arity() >= 0 && (r.owner == f.pkg || r.groovyClosure) && f.imports[r.name] == "" && len(f.stars) == 0 {
+		// A constructor names a type even in a closure or top-level script.
+		// Only bare calls may depend on the runtime delegate.
+		if r.groovyKind != groovyType && !r.qualified && r.arity() >= 0 &&
+			(r.owner == f.pkg || r.groovyClosure) && f.imports[r.name] == "" && len(f.stars) == 0 {
 			return false
 		}
 		if recv := r.receiver; recv != nil && !recv.qualified && recv.arity() < 0 && recv.groovyKind == groovyValue {
