@@ -24,12 +24,13 @@ func (s *session) renameSites(uri string, at protocol.Position, name string) (st
 	if language(filePath(uri)) == "jvm" {
 		return s.index.RenameSites(ctx, uri, at, name)
 	}
-	if sourceLanguage(filePath(uri)) == "javascript" {
-		if r, alias, err := s.javascriptAlias(uri, at, name); alias || err != nil {
+	lang := sourceLanguage(filePath(uri))
+	if lang == "javascript" || lang == "typescript" {
+		if r, alias, err := s.scriptAlias(uri, at, name); alias || err != nil {
 			return r.Name, tsRange(r.Range), tsSites(r), err
 		}
 	}
-	if sourceLanguage(filePath(uri)) == "typescript" {
+	if lang == "typescript" {
 		v := s.typeView()
 		if r, ok := v.tsMember(uri, tsbridge.MemberQuery{Method: "textDocument/rename", At: tsbridge.Position(at), NewName: name}); ok {
 			return r.Name, tsRange(r.Range), tsSites(r), nil

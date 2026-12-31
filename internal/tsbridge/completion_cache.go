@@ -6,8 +6,8 @@ import (
 	"github.com/microsoft/typescript-go/internal/compiler"
 )
 
-// CompletionCache belongs to a single ordered session. A new completion
-// replaces the previous graph. No program, checker or reader is retained.
+// CompletionCache belongs to a single ordered session. A new interactive
+// query replaces the previous graph. No program, checker or reader is retained.
 type CompletionCache struct {
 	// Keep the weak shared lookup warm only for the libraries in use.
 	libraries    []*ast.SourceFile

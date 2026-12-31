@@ -1,4 +1,27 @@
-# TypeScript 判别联合中的同名属性
+# TypeScript 与 TSX
+
+## 重载、导入别名与 JSX
+
+[真实 stdio 回归测试](../../integration/test/typescript-editing.test.js)使用下列重载和一个 TSX 调用者。签名提示随第一个参数切换，悬浮显示局部变量推断类型。修改未保存的依赖或关闭修改后的文档时，下一次请求使用对应版本。
+
+```ts
+// lib.ts
+export function convert(x: string, fmt: "hex"): number;
+export function convert(x: number, fmt: "string"): string;
+export function convert(x: string | number, fmt: "hex" | "string") {
+  return fmt === "hex" ? parseInt(String(x), 16) : String(x);
+}
+
+// view.tsx
+import { convert as render } from "./lib";
+const text = render(18, "string");   // string
+const value = render("ff", "hex");  // number
+const bad = render("ff", "string"); // TS2769
+```
+
+对 `render` 执行重命名只修改调用文件中的显式别名和对应引用。类型导入别名也支持这一操作。名字冲突、作用域捕获、公开重导出和需要新增语法的简写会使改名被拒绝。工作区索引不完整时，服务也可能拒绝改名。
+
+对于明确属于 `tsconfig.json` 的文件，诊断、悬浮、参数提示和补全能使用同一项目所选的全局声明，包括 `JSX.IntrinsicElements`。选择遵守 `files`、`include` 和 `exclude`。自动加入声明的上限、依赖版本校验以及其他边界见[类型诊断](../diagnostics.md#typescript-和-javascript)。
 
 ## 0.24 复测
 

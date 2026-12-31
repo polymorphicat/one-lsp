@@ -4,6 +4,7 @@ import (
 	"iter"
 	"maps"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -18,14 +19,16 @@ import (
 type FileSet struct {
 	files    map[string]string
 	entries  map[string]vfs.Entries
+	ambient  bool
 	metadata func() vfs.FS
 }
 
 // NewFileSet takes ownership of the manifest. It contains paths only and
 // can be reused until the workspace gains or loses a resolution candidate.
 func NewFileSet(files map[string]string) *FileSet {
+	entries, declarations := directoryIndex(files)
 	return &FileSet{
-		files: files, entries: directoryIndex(files),
+		files: files, entries: entries, ambient: declarations > 0 && declarations <= maxAmbientFiles,
 		// Preserve the compiler adapter's metadata semantics for uncommon
 		// operations without sorting the entire workspace on each query.
 		metadata: sync.OnceValue(func() vfs.FS { return vfstest.FromMap(files, true) }),
@@ -39,15 +42,38 @@ func (f *FileSet) Contains(name string) bool {
 	return ok
 }
 
+// Don't add generated SDKs to every keystroke. Beyond this budget keep
+// explicit imports and triple-slash references, never an arbitrary subset.
+const maxAmbientFiles = 32
+
+// Only the compiler can apply the project's files/include/exclude rules.
+// A declaration must belong to the same configured project as the caller.
+func (f *FileSet) declarationRoots(active string, selected []string) []string {
+	if !slices.Contains(selected, active) {
+		return nil
+	}
+	var roots []string
+	for _, name := range selected {
+		if name != active && f.Contains(name) && tspath.IsDeclarationFileName(name) {
+			roots = append(roots, name)
+		}
+	}
+	return roots
+}
+
 type overlay struct {
 	*FileSet
 	optionsOnly bool
 	read        func(string) (string, bool)
 }
 
-func directoryIndex(files map[string]string) map[string]vfs.Entries {
+func directoryIndex(files map[string]string) (map[string]vfs.Entries, int) {
+	declarations := 0
 	dirs := make(map[string]vfs.Entries)
 	for name := range files {
+		if strings.Contains(name, ".d.") && tspath.IsDeclarationFileName(name) {
+			declarations++
+		}
 		file := true
 		for {
 			dir := tspath.GetDirectoryPath(name)
@@ -71,7 +97,7 @@ func directoryIndex(files map[string]string) map[string]vfs.Entries {
 		slices.Sort(list.Files)
 		slices.Sort(list.Directories)
 	}
-	return dirs
+	return dirs, declarations
 }
 
 func directoryName(dir string) string {

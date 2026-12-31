@@ -24,8 +24,8 @@ type Diagnostic struct {
 	Message    string
 }
 
-// Check keeps the program local to one request. Only the document is a root.
-// Imports and declarations are fetched on demand from the caller's manifest.
+// Check keeps the program local to one request. The active file and its
+// configured declarations can only read from the caller's manifest.
 func Check(ctx context.Context, name, config string, js bool, files *FileSet, read func(string) (string, bool)) (out []Diagnostic, reason string) {
 	// A compiler invariant failure must not terminate other daemon clients.
 	defer func() {
@@ -92,7 +92,7 @@ func newProgram(roots []string, config string, js bool, files *FileSet, read fun
 	return compiler.NewProgram(options), reason
 }
 
-func programOptions(roots []string, config string, js bool, files *FileSet, read func(string) (string, bool), completing bool) (compiler.ProgramOptions, string) {
+func programOptions(roots []string, config string, js bool, files *FileSet, read func(string) (string, bool), interactive bool) (compiler.ProgramOptions, string) {
 	reason := ""
 	view := &overlay{FileSet: files, read: read}
 	fs := bundled.WrapFS(view)
@@ -102,14 +102,17 @@ func programOptions(roots []string, config string, js bool, files *FileSet, read
 		opts.Strict = core.TSFalse
 	}
 	if config != "" {
-		// A completion uses exactly one root, with dependencies resolved by the
-		// compiler. Its config file list and no-input diagnostics are discarded.
-		// Avoid globbing the entire workspace while reading compiler options.
-		view.optionsOnly = completing
+		// A .d.ts file can define globals and JSX without an import. Ask the
+		// compiler to resolve files/include/exclude only for bounded sets.
+		ambient := !js && len(roots) == 1 && files.ambient
+		view.optionsOnly = interactive && !ambient
 		parsed, errs := tsoptions.GetParsedCommandLineOfConfigFile(config, nil, nil, host, nil)
 		view.optionsOnly = false
 		if parsed != nil {
 			opts = parsed.CompilerOptions()
+			if ambient {
+				roots = append(roots, files.declarationRoots(roots[0], parsed.FileNames())...)
+			}
 		}
 		if len(errs) > 0 || parsed == nil || len(parsed.GetConfigFileParsingDiagnostics()) != 0 {
 			reason = "typescriptConfigPartial"
