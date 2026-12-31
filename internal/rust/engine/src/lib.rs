@@ -18,7 +18,7 @@ use ra_ap_ide::{
     Analysis, AnalysisHost, AssistResolveStrategy, CrateGraphBuilder, DiagnosticsConfig, Edition,
     FileId, FilePosition, FileRange, FindAllRefsConfig, GotoDefinitionConfig,
     GotoImplementationConfig, HoverConfig, HoverDocFormat, RaFixtureConfig, Severity, SubstTyLen,
-    TextRange,
+    SymbolKind, TextRange,
 };
 use ra_ap_intern::Symbol;
 use serde::Deserialize;
@@ -394,6 +394,13 @@ impl Engine {
                 }
                 let mut refs = Vec::new();
                 for r in results {
+                    let field = r
+                        .declaration
+                        .as_ref()
+                        .is_some_and(|decl| decl.nav.kind == Some(SymbolKind::Field));
+                    if field && dispatch::field_as_method(&sema, pos) {
+                        continue;
+                    }
                     let blanket = r.declaration.as_ref().is_some_and(|decl| {
                         dispatch::blanket_trait_method(&sema, &decl.nav).is_some()
                     });
@@ -408,6 +415,9 @@ impl Engine {
                                 file_id: id,
                                 offset: range.start(),
                             };
+                            if field && dispatch::field_as_method(&sema, site) {
+                                continue;
+                            }
                             if !blanket || dispatch::destination(&sema, site) == Destination::Known
                             {
                                 refs.push((id, range));
@@ -483,6 +493,12 @@ impl Engine {
                 let sema = ra_ap_hir::Semantics::new(self.host.raw_database());
                 let mut out = Vec::new();
                 for item in targets.into_iter().flat_map(|ts| ts.info) {
+                    if method == "textDocument/definition"
+                        && item.kind == Some(SymbolKind::Field)
+                        && dispatch::field_as_method(&sema, pos)
+                    {
+                        continue;
+                    }
                     let mut target = FileRange {
                         file_id: item.file_id,
                         range: item.focus_or_full_range(),
