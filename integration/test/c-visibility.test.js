@@ -3,6 +3,37 @@ const assert = require('node:assert/strict');
 const {fixture, apply} = require('./edit-fixture');
 
 for (const indexMode of ['onDemand', 'preload']) {
+  test('C uses explicit include paths and conditional declarations in ' + indexMode, async t => {
+    const api = 'configured/api.h';
+    const caller = 'src/use.c';
+    const source = '#include <api.h>\nint use(void) { return score("name"); }\n';
+    const header = '#if defined(INTEGER) && !defined(LEGACY)\nint score(int value);\n#else\nint score(const char *value);\n#endif\n';
+    const l = await fixture(t, {
+      [api]: header, [caller]: source,
+      'src/api.h': 'int score(int wrong);\n',
+      'include/api.h': 'int score(int wrong);\n',
+      'other/api.h': 'int score(int wrong);\n',
+    }, {languages: ['c'], indexMode, fallbackFlags: ['-Iconfigured', '-I', 'other', '-DINTEGER', '-ULEGACY']});
+    await l.open(caller);
+    await l.open('other/api.h');
+    const check = async (line, diagnostics) => {
+      const at = source.split('\n')[1].indexOf('score');
+      const hits = await l.query('definition', caller, 1, at);
+      assert.deepEqual(hits.map(x => [x.uri, x.range.start.line]), line === null ? [] : [[l.uri(api), line]]);
+      const problems = (await l.diag(caller)).items.filter(x => x.code === 'native.argument');
+      assert.equal(problems.length, diagnostics);
+    };
+    await check(1, 1);
+    await l.open(api);
+    await l.change(api, 2, '#undef INTEGER\n' + header);
+    await check(4, 0);
+    await l.change(api, 3, '');
+    await check(null, 0);
+    await l.close(api);
+    await check(1, 1);
+    await l.stop();
+  });
+
   test('C binds the selected include and unsaved branch in ' + indexMode, async t => {
     const api = 'src/api.h';
     const other = 'other/api.h';
@@ -93,3 +124,23 @@ for (const indexMode of ['onDemand', 'preload']) {
     await l.stop();
   });
 }
+
+test('C rename ignores an unrelated static helper but rejects co-visible copies', async t => {
+  const header = 'static inline int scale(int n) { return n * 2; }';
+  const source = '#include "helper.h"\nint result(void) { return scale(7); }';
+  const l = await fixture(t, {
+    'a/helper.h': header, 'a/use.c': source,
+    'b/helper.h': header, 'b/use.c': source,
+  }, {languages: ['c'], indexMode: 'onDemand'});
+  await l.open('a/use.c');
+  await l.open('b/helper.h');
+  const rename = () => l.query('rename', 'a/use.c', 1, source.split('\n')[1].indexOf('scale'), {newName: 'size'});
+  const edits = (await rename()).documentChanges;
+  assert.deepEqual(edits.map(c => c.textDocument.uri).sort(), [l.uri('a/helper.h'), l.uri('a/use.c')]);
+  await l.open('b/use.c');
+  await l.change('b/use.c', 2, '#include "../a/helper.h"\n' + source);
+  await assert.rejects(rename());
+  await l.close('b/use.c');
+  assert.equal((await rename()).documentChanges.length, 2);
+  await l.stop();
+});

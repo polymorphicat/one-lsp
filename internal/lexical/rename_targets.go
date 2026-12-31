@@ -103,12 +103,19 @@ func (idx *Index) nativeRenameGroup(ctx context.Context, def protocol.Location, 
 		if f == target || !related(other) {
 			continue
 		}
-		if _, exists := f.exports[name]; exists {
-			return nil, fmt.Errorf("conflicting native declaration of %q", name)
-		}
+		_, collision := f.exports[name]
 		candidate, ok := f.exports[old]
-		if !ok {
+		if !collision && !ok {
 			continue
+		}
+		if target.c != nil && target.c.heads[old].internal {
+			if !idx.isolatedCFunction(ctx, target, old, name) {
+				return nil, fmt.Errorf("cannot establish separate translation units for %q", old)
+			}
+			return group, nil
+		}
+		if collision {
+			return nil, fmt.Errorf("conflicting native declaration of %q", name)
 		}
 		if len(group) > 1 || candidate.module != "" || !linkedPrototype(idx, target, def.Range, f, candidate.span, read) {
 			return nil, fmt.Errorf("cannot verify all native declarations of %q", old)

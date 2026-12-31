@@ -62,6 +62,7 @@ type params struct {
 		Cfg struct {
 			SetTest bool `json:"setTest"`
 		} `json:"cfg"`
+		FallbackFlags      []string            `json:"fallbackFlags"`
 		ReferenceCoverage  int                 `json:"referenceCoverageVersion"`
 		Revision           string              `json:"snapshotRevision"`
 		SnapshotRoot       string              `json:"snapshotRootUri"`

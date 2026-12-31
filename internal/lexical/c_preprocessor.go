@@ -2,35 +2,38 @@ package lexical
 
 import (
 	"bytes"
+	"strconv"
 	"strings"
 
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
-// A literal #if can be decided without compiler flags. Only trust actual
-// directive nodes, never token-like text in comments, strings or macros.
-// Blanking inactive bytes keeps offsets and lines stable for the original
-// UTF-16 position map. A branch depending on a build flag stays unresolved.
-func parseActiveC(p *ts.Parser, src []byte) (*ts.Tree, []byte) {
+// Trust only actual directive nodes, never token-like text in comments,
+// strings or macro bodies. Blanking inactive bytes keeps offsets and lines
+// stable for the original UTF-16 position map. There is no external CPP.
+func (idx *Index) parseTree(p *ts.Parser, src []byte, lang string) (*ts.Tree, []byte) {
 	tree := p.Parse(src, nil)
-	if tree == nil || !bytes.Contains(src, []byte("if")) {
+	usesConditions := lang == "c" || lang == "cpp" && idx.native != nil && len(idx.native.macros) > 0
+	if tree == nil || !usesConditions || !bytes.Contains(src, []byte("#")) {
 		return tree, src
 	}
-	var active []byte
-	mask := func(start, end uint) {
-		if start >= end {
-			return
-		}
-		if active == nil {
-			active = bytes.Clone(src)
-		}
-		for i := start; i < end; i++ {
-			if active[i] != '\r' && active[i] != '\n' {
-				active[i] = ' '
-			}
-		}
-	}
+	pp := nativeConditions{src: src, flags: idx.native}
 	root := tree.RootNode()
+	// The C grammar may recover an unbalanced conditional across two
+	// different #ifdef blocks (e.g. extern "C" { ... }). Retain only
+	// directives for matching so an #endif cannot swallow live code.
+	if root.HasError() {
+		shape := directiveSource(src, root)
+		if shape == nil {
+			return tree, src
+		}
+		groups := p.Parse(shape, nil)
+		if groups == nil {
+			return tree, src
+		}
+		defer groups.Close()
+		root = groups.RootNode()
+	}
 	for pos := 0; pos < len(src); {
 		next := bytes.IndexByte(src[pos:], '#')
 		if next < 0 {
@@ -38,69 +41,310 @@ func parseActiveC(p *ts.Parser, src []byte) (*ts.Tree, []byte) {
 		}
 		off := pos + next
 		pos = off + 1
-		if (active != nil && active[off] != '#') || !bytes.HasPrefix(bytes.TrimLeft(src[pos:], " \t"), []byte("if")) {
+		if pp.active != nil && pp.active[off] != '#' {
 			continue
 		}
-		group := root.NamedDescendantForByteRange(uint(off), uint(pos))
-		if group == nil || group.Kind() != "preproc_if" || group.StartByte() != uint(off) {
+		n := root.NamedDescendantForByteRange(uint(off), uint(pos))
+		if n == nil || n.StartByte() != uint(off) {
 			continue
 		}
-		start, end, known := cActiveBranch(group, src)
-		if known {
-			mask(group.StartByte(), start)
-			mask(end, group.EndByte())
+		if n.Kind() == "preproc_directive" {
+			n = n.Parent()
+			if n == nil {
+				continue
+			}
+		}
+		switch n.Kind() {
+		case "preproc_if", "preproc_ifdef":
+			pp.selectBranch(n)
+		case "preproc_def", "preproc_function_def", "preproc_call":
+			pp.record(n)
 		}
 	}
-	if active == nil {
+	if pp.active == nil {
 		return tree, src
 	}
 	tree.Close()
-	return p.Parse(active, nil), active
+	return p.Parse(pp.active, nil), pp.active
 }
 
-// Return the contents of the selected arm, without the directive lines.
-func cActiveBranch(group *ts.Node, src []byte) (uint, uint, bool) {
+// Preserve directive positions, line continuations and quoted values.
+// Markers inside block comments, raw strings and multiline macro bodies
+// are never independent directives.
+func directiveSource(src []byte, root *ts.Node) []byte {
+	var out []byte
+	continued, directive := false, false
+	offset := 0
+	for line := range bytes.Lines(src) {
+		text := bytes.TrimRight(line, "\r\n")
+		if !continued {
+			directive = false
+			trim := bytes.TrimLeft(text, " \t")
+			if len(trim) > 0 && trim[0] == '#' {
+				off := uint(offset + len(text) - len(trim))
+				n := root.NamedDescendantForByteRange(off, off+1)
+				if n != nil {
+					switch n.Kind() {
+					case "comment", "raw_string_content", "string_content", "preproc_arg":
+					default:
+						directive = true
+					}
+				}
+			}
+		}
+		if directive {
+			if out == nil {
+				out = bytes.Repeat([]byte{' '}, len(src))
+			}
+			// A block comment starting here may end on an ordinary line
+			// omitted from this projection.
+			if i := bytes.LastIndex(text, []byte("/*")); i >= 0 && !bytes.Contains(text[i+2:], []byte("*/")) {
+				text = text[:i]
+			}
+			copy(out[offset:], text)
+		}
+		continued = bytes.HasSuffix(text, []byte{'\\'})
+		offset += len(line)
+		if out != nil && line[len(line)-1] == '\n' {
+			out[offset-1] = '\n'
+		}
+	}
+	return out
+}
+
+type nativeConditions struct {
+	src, active []byte
+	flags       *nativeFlags
+	local       map[string]macroSetting
+}
+
+func (p *nativeConditions) mask(start, end uint) {
+	if start >= end {
+		return
+	}
+	if p.active == nil {
+		p.active = bytes.Clone(p.src)
+	}
+	for i := start; i < end; i++ {
+		if p.active[i] != '\r' && p.active[i] != '\n' {
+			p.active[i] = ' '
+		}
+	}
+}
+
+// Unknown conditions retain their alternatives. A definitively false
+// arm is still excluded even when another arm needs a build variable.
+func (p *nativeConditions) selectBranch(group *ts.Node) {
+	if group.ChildCount() < 2 {
+		return
+	}
 	last := group.Child(group.ChildCount() - 1)
 	if last == nil || last.Kind() != "#endif" || last.IsMissing() {
-		return 0, 0, false
+		return
 	}
-	end := last.StartByte()
+	unknown := false
 	for arm := group; arm != nil; arm = arm.ChildByFieldName("alternative") {
-		directive := arm.Child(0)
-		if directive == nil {
-			return 0, 0, false
-		}
-		if arm.Kind() != "preproc_else" {
-			cond := arm.ChildByFieldName("condition")
-			if cond == nil || cond.HasError() {
-				return 0, 0, false
-			}
-			directive = cond
-			for cond.Kind() == "parenthesized_expression" && cond.NamedChildCount() == 1 {
-				cond = cond.NamedChild(0)
-			}
-			if cond.Kind() != "number_literal" {
-				return 0, 0, false
-			}
-			switch strings.TrimRight(cond.Utf8Text(src), "uUlL") {
-			case "0":
-				continue
-			case "1":
-			default:
-				return 0, 0, false
+		cond := arm.ChildByFieldName("condition")
+		decision := ppYes
+		switch {
+		case cond != nil:
+			decision = p.expression(cond, 0)
+		case arm.Kind() == "preproc_else":
+			cond = arm.Child(0)
+		default:
+			cond = arm.ChildByFieldName("name")
+			decision = p.defined(cond)
+			if op := arm.Child(0); op != nil && strings.HasSuffix(op.Utf8Text(p.src), "ndef") {
+				decision = -decision
 			}
 		}
+		if cond == nil || cond.IsMissing() || cond.HasError() {
+			return
+		}
+		end := last.StartByte()
 		if next := arm.ChildByFieldName("alternative"); next != nil {
 			end = next.StartByte()
 		}
-		if directive.EndByte() >= end {
-			return 0, 0, false
+		if cond.EndByte() >= end {
+			return
 		}
-		newline := bytes.IndexByte(src[directive.EndByte():end], '\n')
-		if newline < 0 {
-			return 0, 0, false
+		nl := bytes.IndexByte(p.src[cond.EndByte():end], '\n')
+		if nl < 0 {
+			return
 		}
-		return directive.EndByte() + uint(newline) + 1, end, true
+		start := cond.EndByte() + uint(nl) + 1
+		switch decision {
+		case ppUnknown:
+			unknown = true
+		case ppNo:
+			p.mask(start, end)
+		case ppYes:
+			if unknown {
+				p.mask(end, last.StartByte())
+			} else {
+				p.mask(group.StartByte(), start)
+				p.mask(end, group.EndByte())
+			}
+			return
+		}
 	}
-	return end, end, true
+	if !unknown {
+		p.mask(group.StartByte(), group.EndByte())
+	}
+}
+
+type ppTruth int8
+
+const (
+	ppNo      ppTruth = -1
+	ppUnknown ppTruth = 0
+	ppYes     ppTruth = 1
+)
+
+// Ordinary include guards protect a header from a second expansion.
+// A different #ifndef can instead hide a declaration at build time.
+func headerGuard(n *ts.Node, src []byte) bool {
+	if n.Kind() != "preproc_ifdef" || n.ChildByFieldName("alternative") != nil || n.Child(0) == nil || !strings.HasSuffix(n.Child(0).Utf8Text(src), "ifndef") {
+		return false
+	}
+	id := n.ChildByFieldName("name")
+	if id == nil {
+		return false
+	}
+	next := id.NextNamedSibling()
+	for next != nil && next.Kind() == "comment" {
+		next = next.NextNamedSibling()
+	}
+	if next == nil || next.Kind() != "preproc_def" {
+		return false
+	}
+	name := next.ChildByFieldName("name")
+	return name != nil && name.Utf8Text(src) == id.Utf8Text(src)
+}
+
+func unknownNativeCondition(n *ts.Node, src, active []byte) bool {
+	for parent := n.Parent(); parent != nil; parent = parent.Parent() {
+		if parent.Kind() != "preproc_if" && parent.Kind() != "preproc_ifdef" {
+			continue
+		}
+		if active != nil && active[parent.StartByte()] != '#' {
+			continue
+		}
+		if !headerGuard(parent, src) {
+			return true
+		}
+	}
+	return false
+}
+
+// Apply directives in source order. A possible rewrite inside an
+// unresolved arm invalidates the earlier command-line value.
+func (p *nativeConditions) record(n *ts.Node) {
+	var name string
+	var setting macroSetting
+	if n.Kind() == "preproc_call" {
+		op, arg := n.ChildByFieldName("directive"), n.ChildByFieldName("argument")
+		if op == nil || arg == nil || strings.TrimSpace(strings.TrimPrefix(op.Utf8Text(p.src), "#")) != "undef" {
+			return
+		}
+		name = strings.TrimSpace(arg.Utf8Text(p.src))
+		if !macroIdentifier(name) {
+			return
+		}
+	} else {
+		id := n.ChildByFieldName("name")
+		if id == nil {
+			return
+		}
+		name = id.Utf8Text(p.src)
+		setting.defined = true
+		if body := n.ChildByFieldName("value"); body != nil && n.Kind() == "preproc_def" && body.EndByte()-body.StartByte() <= 128 {
+			setting.value = body.Utf8Text(p.src)
+		}
+	}
+	if p.local == nil {
+		p.local = map[string]macroSetting{}
+	}
+	setting.unknown = unknownNativeCondition(n, p.src, p.active)
+	p.local[name] = setting
+}
+
+// A missing flag is unknown, as a generated or system header can define it.
+func (p *nativeConditions) macro(name string) (macroSetting, bool) {
+	if v, ok := p.local[name]; ok {
+		return v, !v.unknown
+	}
+	if p.flags == nil {
+		return macroSetting{}, false
+	}
+	v, ok := p.flags.macros[name]
+	return v, ok
+}
+
+func (p *nativeConditions) defined(id *ts.Node) ppTruth {
+	if id == nil || id.Kind() != "identifier" {
+		return ppUnknown
+	}
+	value, known := p.macro(id.Utf8Text(p.src))
+	if !known {
+		return ppUnknown
+	}
+	if value.defined {
+		return ppYes
+	}
+	return ppNo
+}
+
+func ppNumber(value string) ppTruth {
+	n, err := strconv.ParseUint(strings.TrimRight(strings.TrimSpace(value), "uUlL"), 0, 64)
+	if err != nil {
+		return ppUnknown
+	}
+	if n == 0 {
+		return ppNo
+	}
+	return ppYes
+}
+
+func (p *nativeConditions) expression(n *ts.Node, depth int) ppTruth {
+	if n == nil || depth > 32 || n.HasError() {
+		return ppUnknown
+	}
+	switch n.Kind() {
+	case "parenthesized_expression":
+		if n.NamedChildCount() == 1 {
+			return p.expression(n.NamedChild(0), depth+1)
+		}
+	case "number_literal":
+		return ppNumber(n.Utf8Text(p.src))
+	case "identifier":
+		v, ok := p.macro(n.Utf8Text(p.src))
+		if !ok {
+			return ppUnknown
+		}
+		if !v.defined {
+			return ppNo
+		}
+		return ppNumber(v.value)
+	case "preproc_defined":
+		if n.NamedChildCount() == 1 {
+			return p.defined(n.NamedChild(0))
+		}
+	case "unary_expression":
+		if op := n.ChildByFieldName("operator"); op != nil && op.Kind() == "!" {
+			return -p.expression(n.ChildByFieldName("argument"), depth+1)
+		}
+	case "binary_expression":
+		op := n.ChildByFieldName("operator")
+		if op == nil || op.Kind() != "&&" && op.Kind() != "||" {
+			return ppUnknown
+		}
+		left := p.expression(n.ChildByFieldName("left"), depth+1)
+		right := p.expression(n.ChildByFieldName("right"), depth+1)
+		if op.Kind() == "&&" {
+			return min(left, right)
+		}
+		return max(left, right)
+	}
+	return ppUnknown
 }

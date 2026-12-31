@@ -45,6 +45,9 @@ func (s *session) initialize(p params) (any, *rpcError) {
 	s.languages = p.Options.Languages
 	s.rustOptions = rustOptions
 	s.syntax = lexical.New()
+	if err := s.syntax.SetFallbackFlags(p.Options.FallbackFlags); err != nil {
+		return nil, &rpcError{-32602, err.Error()}
+	}
 	if s.manifest.lazy() {
 		s.syntax.SetManifest(s.manifest.known)
 	}

@@ -16,7 +16,7 @@ async function start(t, example, onProgress, cacheDir, languages, sourceDownload
   return connect(t, root, { indexMode, onProgress, cacheDir, languages, sourceDownloadGroups });
 }
 
-async function connect(t, root, { onWork, indexMode, indexStatusVersion = 1, goBuild, cargo, cfg, onDiagnosticRefresh, versionedEdits=false, onProgress, cacheDir, snapshot, languages, sourceDownloadGroups }) {
+async function connect(t, root, { onWork, indexMode, indexStatusVersion = 1, goBuild, fallbackFlags, cargo, cfg, onDiagnosticRefresh, versionedEdits=false, onProgress, cacheDir, snapshot, languages, sourceDownloadGroups }) {
   const uri = name => pathToFileURL(path.join(root,name)).href;
   const read = name => fs.readFileSync(path.join(root,name),'utf8');
   const command = process.env.LSP_BINARY || path.resolve(__dirname,'../bin/one-lsp' + (process.platform === 'win32' ? '.exe' : ''));
@@ -45,7 +45,7 @@ async function connect(t, root, { onWork, indexMode, indexStatusVersion = 1, goB
   const init = await send('initialize', {
     rootUri:uri(''),
     capabilities:{textDocument:{diagnostic:{}},window:{workDoneProgress:!!onWork},workspace:{diagnostics:{refreshSupport:!!onDiagnosticRefresh},workspaceEdit:{documentChanges:versionedEdits},codeLens:{refreshSupport:true}}},
-    initializationOptions:{goBuild,cargo,cfg,indexStatusVersion:onProgress ? indexStatusVersion : undefined,indexMode,languages,sourceDownloadGroups,status:!!onProgress,rpcEnvironment:{'shop/checkout':{ADMIN_URL:'catalog-api:8080'}}},
+    initializationOptions:{goBuild,fallbackFlags,cargo,cfg,indexStatusVersion:onProgress ? indexStatusVersion : undefined,indexMode,languages,sourceDownloadGroups,status:!!onProgress,rpcEnvironment:{'shop/checkout':{ADMIN_URL:'catalog-api:8080'}}},
   });
   if (snapshot) {
     assert.equal(init.capabilities.positionEncoding, 'utf-16');

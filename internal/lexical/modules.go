@@ -113,6 +113,9 @@ func (idx *Index) modulePath(f *file, spec string, known func(string) bool) stri
 		} else if check(local) {
 			return local
 		}
+		if idx.native != nil && len(idx.native.dirs) > 0 {
+			return idx.configuredInclude(root, name, check)
+		}
 		for _, dir := range idx.headerDirs(f, root) {
 			if path := filepath.Join(dir, name); check(path) {
 				return path
