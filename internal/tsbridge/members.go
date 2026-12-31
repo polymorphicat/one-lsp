@@ -112,7 +112,14 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		}
 	}
 	completing := q.Method == "textDocument/completion"
-	options, reason := programOptions(roots, config, q.JavaScript, files, read, completing || q.Method == "textDocument/definition")
+	options, reason := programOptions(roots, config, q.JavaScript, files, read, completing)
+	// Reserve declarations added by the config before a large import tree
+	// consumes the file/byte budget. Config discovery itself reads only names.
+	for _, decl := range options.Config.FileNames()[len(roots):] {
+		if _, found := read(decl); !found || ctx.Err() != nil {
+			return out, false
+		}
+	}
 	if q.Cache != nil {
 		options.Host = reuseHost{options.Host, q.Cache.dependencies}
 	}
@@ -146,6 +153,9 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	call := q.Method == "textDocument/definition" && node != nil && node.Parent != nil &&
 		ast.IsCallExpression(node.Parent) && node.Parent.AsCallExpression().Expression == node
 	if !call && !isMember(node) {
+		return out, false
+	}
+	if unresolvedReceiver(ctx, prog, file, node) {
 		return out, false
 	}
 	if q.JavaScript {
@@ -206,6 +216,44 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		out.Sites = append(out.Sites, Site{path, loc.Range})
 	}
 	return out, len(out.Sites) > 0
+}
+
+// A missing constructor passed to make<T extends Base>() can cause the
+// checker to recover T as Base. Do not turn that fallback into navigation
+// or edits. An explicit annotation on the receiver still owns its type.
+func unresolvedReceiver(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, name *ast.Node) bool {
+	if !ast.IsPropertyAccessExpression(name.Parent) || name.Parent.Name() != name {
+		return false
+	}
+	receiver := name.Parent.Expression()
+	c, done := prog.GetTypeCheckerForFile(ctx, file)
+	defer done()
+	if ast.IsIdentifier(receiver) {
+		sym := c.GetSymbolAtLocation(receiver)
+		if sym == nil || sym.ValueDeclaration == nil || !ast.IsVariableDeclaration(sym.ValueDeclaration) {
+			return false
+		}
+		decl := sym.ValueDeclaration
+		if decl.Type() != nil || decl.Initializer() == nil {
+			return false
+		}
+		receiver = decl.Initializer()
+	}
+	var missing ast.Visitor
+	missing = func(n *ast.Node) bool {
+		if ctx.Err() != nil {
+			return true
+		}
+		if !ast.IsIdentifier(n) {
+			return n.ForEachChild(missing)
+		}
+		symbol := c.GetSymbolAtLocation(n)
+		if symbol == nil {
+			return !ast.IsIdentifierName(n)
+		}
+		return symbol.Flags&ast.SymbolFlagsAlias != 0 && c.IsUnknownSymbol(c.GetAliasedSymbol(symbol))
+	}
+	return missing(receiver)
 }
 
 // A call may return every overload plus its implementation. Only narrow that

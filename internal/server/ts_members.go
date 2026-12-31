@@ -70,7 +70,7 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	}
 	navigation := q.Method == "textDocument/definition" || q.Method == "textDocument/references"
 	if navigation && len(v.manifest.files) >= tsFileLimit {
-		v.preferTSImports(path, in)
+		v.preferTSImports(path, in, text[:offset])
 	}
 	roots := []string{name}
 	if q.Method == "textDocument/references" || q.NewName != "" {
@@ -150,27 +150,75 @@ func (s *session) tsMemberQuery(method, uri string, p params) (any, bool) {
 // Read the closest edges first, before a deep side import can exhaust the
 // compiler budget. Only the compiler resolves names. A matching import hint
 // merely reserves a slot for an input from the same workspace revision.
-func (v *typeView) preferTSImports(path string, in *tsInput) {
-	direct := v.syntax.Dependencies(path, v.manifest.known)
-	reserve := func(paths []string) {
-		for _, next := range paths {
-			if len(in.loaded) >= tsFileLimit/2 || in.ctx.Err() != nil {
+func (v *typeView) preferTSImports(path string, in *tsInput, before string) {
+	const limit = tsFileLimit * 3 / 4
+	fields := tsRecentProperties(before)
+	// Follow imports of modules that mention nearby property names first.
+	// Ignore a term common to many dependencies. Limit speculative reads to
+	// leave room for tsconfig, ambient declarations, and module resolution.
+	queue := v.syntax.Dependencies(path, v.manifest.known)
+	var deferred []string
+	for len(queue) > 0 && len(in.loaded) < limit {
+		type mention struct {
+			files   int
+			imports []string
+		}
+		mentions := make([]mention, len(fields))
+		for _, dep := range queue {
+			name := filepath.ToSlash(dep)
+			if _, seen := in.loaded[name]; seen {
+				continue
+			}
+			if in.ctx.Err() != nil || len(in.loaded) >= limit {
 				return
 			}
-			in.read(filepath.ToSlash(next))
-		}
-	}
-	reserve(direct)
-	for _, dep := range direct {
-		if len(in.loaded) >= tsFileLimit/2 || in.ctx.Err() != nil {
-			return
-		}
-		src := in.loaded[filepath.ToSlash(dep)]
-		if src != "" {
+			src, ok := in.read(name)
+			if !ok {
+				continue
+			}
 			more, _ := v.syntax.ECMAImportHints(dep, []byte(src))
-			reserve(more)
+			if len(more) == 0 {
+				continue
+			}
+			deferred = append(deferred, more...)
+			for i, word := range fields {
+				m := &mentions[i]
+				if m.files < 3 && strings.Contains(src, word) {
+					m.files++
+					if m.files <= 2 {
+						m.imports = append(m.imports, more...)
+					}
+				}
+			}
+		}
+		queue = nil
+		for _, m := range mentions {
+			if m.files <= 2 {
+				queue = append(queue, m.imports...)
+			}
+		}
+		if len(queue) == 0 {
+			queue, deferred = deferred, nil
 		}
 	}
+}
+
+func tsRecentProperties(text string) []string {
+	text = text[max(len(text)-1024, 0):]
+	var words []string
+	for len(words) < 8 {
+		dot := strings.LastIndexByte(text, '.')
+		if dot < 0 {
+			break
+		}
+		rest := text[dot+1:]
+		word := rest[:len(rest)-len(strings.TrimLeftFunc(rest, tsIdentifierPart))]
+		if len(word) >= 4 && !slices.Contains(words, word) {
+			words = append(words, word)
+		}
+		text = text[:dot]
+	}
+	return words
 }
 
 // Never turn partial reference coverage into edits. For read-only member
@@ -212,7 +260,7 @@ func (in *tsInput) nearbyTSRoots(name, text string, offset int) []string {
 	}
 	slices.Sort(adjacent)
 	for _, other := range adjacent {
-		if len(in.loaded) >= tsFileLimit*3/4 || in.ctx.Err() != nil {
+		if len(in.loaded) >= tsFileLimit*7/8 || in.ctx.Err() != nil {
 			break
 		}
 		if src, ok := in.read(other); ok && strings.Contains(src, word) {
