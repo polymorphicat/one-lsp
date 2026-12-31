@@ -22,11 +22,13 @@ type cppProjection struct {
 	checked   map[string]cppMarker
 }
 type cppMarker struct {
-	owner *file
-	line  uint32
+	owner     *file
+	line      uint32
+	specifier bool
 }
 
 var cppClassAttr = regexp.MustCompile(`\b(?:class|struct)[ \t]+([A-Za-z_]\w*)[ \t]+(?:([A-Za-z_]\w*)[ \t]+)?[A-Za-z_]\w*[ \t]*(?:final[ \t]*)?[{:]`)
+var cppFunctionPrefix = regexp.MustCompile(`(?m)^[ \t]*([A-Z_][A-Z_0-9]+)[ \t]+[a-zA-Z_]\w*[ \t]+[a-zA-Z_]\w*[ \t]*\(`)
 var cppBenignMacro = regexp.MustCompile(`^(?:\[\[[a-zA-Z_]\w*(?:::[a-zA-Z_]\w*)*\]\]|__attribute__\s*\(\([a-zA-Z_]\w*\)\)|inline\s+namespace\s+[a-zA-Z_]\w*\s*\{|\})?$`)
 
 func (q *cppCompletion) projection(u *cppUnit, visible int, read func(string) []byte) *cppProjection {
@@ -60,14 +62,27 @@ func (p *cppProjection) project(u *cppUnit) []byte {
 		return u.src
 	}
 	var out []byte
-	mask := func(begin, end int, line uint32) {
+	local := map[string]cppMarker{}
+	mask := func(begin, end int, line uint32, method bool) {
 		name := string(u.src[begin:end])
 		marker, known := p.checked[name]
 		if !known {
 			marker = p.marker(name)
 			p.checked[name] = marker
 		}
-		if marker.owner == nil {
+		// Header-local specifiers often end in #undef. Never export these
+		// markers or use one after a possible undefinition.
+		if method && marker.owner == nil && !bytes.Contains(u.src[:begin], []byte("undef")) {
+			m, ok := local[name]
+			if !ok {
+				if !slices.ContainsFunc(p.files, func(h *file) bool { _, exists := h.exports[name]; return exists }) {
+					m = p.readMarker(u.file, name)
+				}
+				local[name] = m
+			}
+			marker = m
+		}
+		if marker.owner == nil || method != marker.specifier {
 			return
 		}
 		if marker.owner == u.file {
@@ -99,14 +114,21 @@ func (p *cppProjection) project(u *cppUnit) []byte {
 		line, _, _ := bytes.Cut(u.src[off:], []byte{'\n'})
 		m := singleIdentifier.FindSubmatchIndex(line)
 		if m != nil && string(line[m[2]:m[3]]) == e.name {
-			mask(off+m[2], off+m[3], pos.Line)
+			mask(off+m[2], off+m[3], pos.Line, false)
 		}
 	}
 	for _, m := range cppClassAttr.FindAllSubmatchIndex(u.src, 128) {
 		line := u.pos(m[2]).Line
-		mask(m[2], m[3], line)
+		mask(m[2], m[3], line, false)
 		if m[4] >= 0 {
-			mask(m[4], m[5], line)
+			mask(m[4], m[5], line, false)
+		}
+	}
+	// Some portability headers select constexpr or nothing at the start of a method.
+	// Only the spelling and arity are used for this projection.
+	if u.partial {
+		for _, m := range cppFunctionPrefix.FindAllSubmatchIndex(u.src, 128) {
+			mask(m[2], m[3], u.pos(m[2]).Line, true)
 		}
 	}
 	if out == nil {
@@ -132,11 +154,17 @@ func (p *cppProjection) marker(name string) cppMarker {
 	if m.owner == nil {
 		return cppMarker{}
 	}
+	return p.readMarker(m.owner, name)
+}
+
+func (p *cppProjection) readMarker(owner *file, name string) cppMarker {
+	m := cppMarker{owner: owner}
 	src := p.source(m.owner)
 	if len(src) == 0 {
 		return cppMarker{}
 	}
 	count := 0
+	attribute := false
 	for _, s := range m.owner.outline {
 		if s.name != name {
 			continue
@@ -154,13 +182,23 @@ func (p *cppProjection) marker(name string) cppMarker {
 			raw, _, _ = bytes.Cut(next, []byte{'\n'})
 		}
 		value, _, _ := strings.Cut(string(raw), "//")
-		if !cppBenignMacro.MatchString(strings.TrimSpace(value)) {
+		value = strings.TrimSpace(value)
+		switch {
+		case value == "constexpr":
+			m.specifier = true
+		case !cppBenignMacro.MatchString(value):
+			return cppMarker{}
+		case value != "":
+			attribute = true
+		}
+		if m.specifier && attribute {
 			return cppMarker{}
 		}
 		m.line = max(m.line, s.span.Start.Line)
 		count++
 	}
-	if count == 0 || count == 1 && m.owner.exports[name].module != "" {
+	active, exported := m.owner.exports[name]
+	if count == 0 || count == 1 && (!exported || active.module != "") {
 		return cppMarker{}
 	}
 	return m

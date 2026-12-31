@@ -244,11 +244,14 @@ func (q *cppMemberLookup) visibleRecord(record string, off uint) cppRecord {
 	}
 	c := q.record(record)
 	f := q.units[0].file
-	if c.node == nil || c.node.Kind() == "alias_declaration" || c.u.file == f && c.node.StartByte() >= off {
+	if c.node == nil || c.u.file == f && c.node.StartByte() >= off {
 		return cppRecord{}
 	}
 	if !q.definiteHeader(f, c.u.file, q.visible, q.headers) {
 		return cppRecord{}
+	}
+	if c.node.Kind() == "alias_declaration" {
+		return q.recordBehindAlias(c)
 	}
 	return c
 }
