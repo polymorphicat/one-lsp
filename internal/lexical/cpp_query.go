@@ -209,7 +209,14 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 // an implicit object in an out-of-line member definition.
 func (idx *Index) cppIncludedCall(ctx context.Context, f *file, r ref, at protocol.Position, read func(string) []byte, overloaded bool) (CPPResult, bool) {
 	qualified := strings.Contains(r.target.name, "::")
-	if _, call := f.arity(r.span.Start); !qualified && (!call || overloaded) {
+	arity, call := f.arity(r.span.Start)
+	if !qualified && !call {
+		return CPPResult{}, false
+	}
+	if !qualified && arity.method {
+		return idx.cppImplicitCall(ctx, f, r, at, arity, read, overloaded)
+	}
+	if !qualified && overloaded {
 		return CPPResult{}, false
 	}
 	knownClass := qualified && idx.cppClassQualifier(f, r)
@@ -225,6 +232,34 @@ func (idx *Index) cppIncludedCall(ctx context.Context, f *file, r ref, at protoc
 		return CPPResult{Resolved: true, Locations: []protocol.Location{loc}}, true
 	}
 	return CPPResult{Locations: []protocol.Location{}}, knownClass
+}
+
+// Macros expand before class lookup. Only an unshadowed namespace
+// function may be considered after checking the member candidates.
+func (idx *Index) cppImplicitCall(ctx context.Context, f *file, r ref, at protocol.Position, arity cppArity, read func(string) []byte, overloaded bool) (CPPResult, bool) {
+	out := CPPResult{Locations: []protocol.Location{}}
+	hit := (nativeLookup{Index: idx}).nativeDefinitions(f, f.nativeUse(r))
+	var target *file
+	if len(hit) == 1 {
+		target = idx.files[protocol.FilePath(hit[0].URI)]
+		if target.cppMacroAt(hit[0].Range.Start) {
+			return CPPResult{Resolved: true, Locations: hit}, true
+		}
+	}
+	if loc, hidden := idx.cppMemberChoice(ctx, f, at, read, hit); hidden {
+		if loc.URI != "" {
+			out.Resolved = true
+			out.Locations = append(out.Locations, loc)
+		}
+		return out, true
+	}
+	if overloaded {
+		return out, false
+	}
+	if target != nil && arity.matches(target, hit[0].Range.Start) && idx.cppAcceptCall(ctx, f, r, hit[0], read) {
+		out.Resolved, out.Locations = true, hit
+	}
+	return out, true
 }
 
 // Only a translation unit that reaches this declaration can refer to it.

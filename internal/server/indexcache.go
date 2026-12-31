@@ -82,7 +82,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "rust-v4:" // grouped module imports and macro field tokens
 		}
 		if id == "cpp" {
-			ns = "native-v5:cpp:" // preprocessor visibility and declaration order
+			ns = "native-v7:cpp:" // destructor bodies and implicit member calls
 		}
 		if id == "c" {
 			ns = "native-v11:c:" // shared preprocessor state with C++

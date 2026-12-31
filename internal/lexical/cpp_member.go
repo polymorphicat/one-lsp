@@ -46,6 +46,13 @@ func (idx *Index) cppClassQualifier(f *file, r ref) bool {
 }
 
 func (idx *Index) cppDirectMember(ctx context.Context, f *file, at protocol.Position, read func(string) []byte) protocol.Location {
+	loc, _ := idx.cppMemberChoice(ctx, f, at, read, nil)
+	return loc
+}
+
+// A declared member hides a same-named free function, even when no
+// overload is callable. Keep this distinction when answering bare calls.
+func (idx *Index) cppMemberChoice(ctx context.Context, f *file, at protocol.Position, read func(string) []byte, free []protocol.Location) (protocol.Location, bool) {
 	q := cppMemberLookup{
 		cppCompletion: cppCompletion{nativeLookup: nativeLookup{Index: idx, edges: map[*file][]*file{}}, ctx: ctx, budget: 64},
 		visible:       f.visibleImports(at), loaded: map[*file]bool{},
@@ -54,29 +61,78 @@ func (idx *Index) cppDirectMember(ctx context.Context, f *file, at protocol.Posi
 	u := &cppUnit{file: f, src: read(protocol.FilePath(f.uri))}
 	q.units = append(q.units, u)
 	if len(u.src) > 4<<20 {
-		return protocol.Location{}
-	}
-	off, ok := protocol.Offset(string(u.src), at)
-	if !ok || off >= len(u.src) {
-		return protocol.Location{}
+		return protocol.Location{}, true
 	}
 	q.hints = q.projection(u, q.visible, read)
 	q.headers = q.hints.files
-	root := q.parse(u)
-	if root == nil {
-		return protocol.Location{}
-	}
-	id := root.NamedDescendantForByteRange(uint(off), uint(off+1))
+	id := q.identifierAt(u, at)
 	if id == nil || id.Parent() == nil || unknownNativeCondition(id, u.src, nil) {
-		return protocol.Location{}
+		return protocol.Location{}, true
 	}
 	q.site = id
 	access, typ := q.accessAt(u, id)
 	if typ == "" || len(typ) > 512 {
-		return protocol.Location{}
+		if q.enclosing != nil && q.enclosing.invalid {
+			return protocol.Location{}, true
+		}
+		if len(free) == 1 {
+			return protocol.Location{}, q.mayHideFunction(u.text(id), free[0])
+		}
+		return protocol.Location{}, false
 	}
 	record, _, _ := strings.Cut(strings.TrimPrefix(typ, "::"), "<")
-	return q.memberLocation(q.resolveAccess(record, access, uint(off)))
+	hit, shadow := q.findAccess(record, access, id.StartByte())
+	return q.memberLocation(hit), shadow
+}
+
+// In a damaged class declaration an apparent namespace function may
+// be hidden by a member. An extra spelling can only veto a previously
+// resolved header binding, never establish a new target.
+func (q *cppMemberLookup) mayHideFunction(name string, free protocol.Location) bool {
+	if name == "" {
+		return true
+	}
+	word := []byte(name)
+	for _, h := range q.headers[1:] {
+		src := q.hints.source(h)
+		if src == nil || q.ctx != nil && q.ctx.Err() != nil {
+			return true
+		}
+		if !bytes.Contains(src, word) {
+			continue
+		}
+		if h.uri != free.URI {
+			return true
+		}
+		u := &cppUnit{file: h, src: src}
+		root := q.parse(u)
+		if root == nil {
+			return true
+		}
+		defer u.tree.Close()
+		for start := 0; start < len(src); {
+			i := bytes.Index(src[start:], word)
+			if i < 0 {
+				break
+			}
+			at := start + i
+			start = at + len(word)
+			n := root.NamedDescendantForByteRange(uint(at), uint(start))
+			if n == nil {
+				return true
+			}
+			if n.Kind() == "comment" || u.span(n) == free.Range {
+				continue
+			}
+			if n.Parent() != nil && n.Parent().Kind() == "template_function" {
+				n = n.Parent()
+			}
+			if n.Parent() == nil || n.Parent().Kind() != "call_expression" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (q *cppMemberLookup) accessAt(u *cppUnit, id *ts.Node) (cppAccess, string) {
@@ -100,7 +156,11 @@ func (q *cppMemberLookup) accessAt(u *cppUnit, id *ts.Node) (cppAccess, string) 
 		typ, a.constant = strings.CutPrefix(typ, "const ")
 	case "call_expression":
 		fn := expr.ChildByFieldName("function")
-		if fn == nil || fn.Id() != id.Id() || id.Kind() != "identifier" {
+		callee := id
+		if a.explicit != nil {
+			callee = id.Parent()
+		}
+		if fn == nil || fn.Id() != callee.Id() || id.Kind() != "identifier" {
 			return a, ""
 		}
 		r, ok := u.refAt(u.span(id).Start)
@@ -109,7 +169,7 @@ func (q *cppMemberLookup) accessAt(u *cppUnit, id *ts.Node) (cppAccess, string) 
 		}
 		env := q.enclosingMethod()
 		typ, a.constant, a.static = env.name, env.constant, env.static
-		expr = id
+		expr = callee
 	case "qualified_identifier":
 		expr = nativeQualifiedName(expr)
 		if expr.HasError() || id.Kind() != "identifier" || expr.StartByte() >= id.StartByte() {
@@ -194,20 +254,25 @@ func (q *cppMemberLookup) visibleRecord(record string, off uint) cppRecord {
 }
 
 func (q *cppMemberLookup) resolveAccess(record string, a cppAccess, off uint) cppMember {
+	hit, _ := q.findAccess(record, a, off)
+	return hit
+}
+
+func (q *cppMemberLookup) findAccess(record string, a cppAccess, off uint) (cppMember, bool) {
 	for range 8 {
 		c := q.visibleRecord(record, off)
 		if c.node == nil {
-			return cppMember{}
+			return cppMember{}, false
 		}
 		if hit, shadow := q.chooseMember(c, a); shadow {
-			return hit
+			return hit, true
 		}
 		record = c.singleBase()
 		if record == "" {
-			break
+			return cppMember{}, false
 		}
 	}
-	return cppMember{}
+	return cppMember{}, true
 }
 
 // A using-declaration or a second base can introduce an overload not in

@@ -14,6 +14,7 @@ import (
 type cppEnclosing struct {
 	name             string
 	constant, static bool
+	invalid          bool
 }
 
 func (q *cppMemberLookup) enclosingMethod() cppEnclosing {
@@ -36,6 +37,9 @@ func (q *cppMemberLookup) enclosingMethod() cppEnclosing {
 func (q *cppMemberLookup) methodContext(fn *ts.Node) cppEnclosing {
 	u := q.units[0]
 	id, params := declarator(fn.ChildByFieldName("declarator"))
+	if id == nil {
+		id = cppDestructor(params)
+	}
 	if id == nil || params == nil || params.HasError() || unknownNativeCondition(id, u.src, nil) {
 		return cppEnclosing{}
 	}
@@ -64,6 +68,12 @@ func (q *cppMemberLookup) methodContext(fn *ts.Node) cppEnclosing {
 	if rec.node == nil {
 		return cppEnclosing{}
 	}
+	if id.Kind() == "destructor_name" {
+		if rec.declaresDestructor(u.text(id)) {
+			return e
+		}
+		return cppEnclosing{invalid: true}
+	}
 	count := 0
 	rec.fields(false, true, func(name, d, decl *ts.Node, kind int) {
 		if kind != 2 || u.text(id) != rec.u.text(name) {
@@ -83,9 +93,27 @@ func (q *cppMemberLookup) methodContext(fn *ts.Node) cppEnclosing {
 		count++
 	})
 	if count != 1 {
-		return cppEnclosing{}
+		return cppEnclosing{invalid: true}
 	}
 	return e
+}
+
+func (c cppRecord) declaresDestructor(name string) bool {
+	if name != "~"+c.u.text(c.node.ChildByFieldName("name")) {
+		return false
+	}
+	body := c.node.ChildByFieldName("body")
+	for i := uint(0); i < body.NamedChildCount(); i++ {
+		decl := body.NamedChild(i)
+		if decl.Kind() != "declaration" || decl.HasError() || cppChildKind(decl, "delete_method_clause") {
+			continue
+		}
+		_, params := declarator(decl.ChildByFieldName("declarator"))
+		if id := cppDestructor(params); id != nil && c.u.text(id) == name {
+			return true
+		}
+	}
+	return false
 }
 
 func (c cppRecord) admits(owner string) bool {
