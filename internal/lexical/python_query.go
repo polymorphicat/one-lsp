@@ -23,7 +23,7 @@ func (idx *Index) pythonReceiver(f *file, variable protocol.Range, imported func
 		return pySignature{}, protocol.Location{}, pyLocal{}
 	}
 	local, ok := f.py.locals[variable]
-	if !ok || local.owner.module == pythonMember {
+	if !ok {
 		return pySignature{}, protocol.Location{}, pyLocal{}
 	}
 	decl := idx.resolveWith(f, ref{target: local.owner}, imported)
@@ -34,15 +34,14 @@ func (sig pySignature) find(name string) int {
 	return slices.IndexFunc(sig.params, func(p pyParam) bool { return p.name == name })
 }
 
-func (idx *Index) pythonField(f *file, t binding, imported func(*file, string) *file) protocol.Location {
-	sig, decl, _ := idx.pythonReceiver(f, t.span, imported)
-	if i := sig.find(t.name); sig.class != "" && i >= 0 {
-		return protocol.Location{URI: decl.URI, Range: sig.params[i].span}
-	}
-	return protocol.Location{}
-}
-
 func (p *pyFile) fieldName(span protocol.Range) string {
+	for _, class := range p.classes {
+		for _, m := range class.members {
+			if m.span == span {
+				return m.name
+			}
+		}
+	}
 	for _, sig := range p.signatures {
 		if sig.class == "" {
 			continue
@@ -80,14 +79,17 @@ func (idx *Index) PythonHover(uri string, at protocol.Position) *protocol.Hover 
 }
 
 func (idx *Index) PythonConstructor(loc protocol.Location) *syntax.Signature {
-	sig := idx.pySignatureAt(loc)
+	sig := idx.pyCallable(loc)
 	if sig.class == "" {
 		return nil
 	}
 	args := make([]string, 0, len(sig.params))
 	result := &syntax.Signature{Parameters: []syntax.Parameter{}}
 	for _, arg := range sig.params {
-		label := arg.name + ": " + arg.annotation
+		label := arg.name
+		if arg.annotation != "" {
+			label += ": " + arg.annotation
+		}
 		args = append(args, label)
 		result.Parameters = append(result.Parameters, syntax.Parameter{Label: label})
 	}
@@ -178,10 +180,20 @@ func (idx *Index) PythonProblems(ctx context.Context, uri string) []protocol.Dia
 		if b == (binding{}) {
 			continue
 		}
-		sig := idx.pySignatureAt(idx.resolve(f, ref{target: b}))
+		q := pyLookup{imported: idx.imported, budget: pyQueryBudget}
+		def := q.target(f, b)
+		if q.dynamic {
+			continue
+		}
+		sig := idx.pyCallable(def)
+		if len(sig.params) == 0 {
+			continue
+		}
 		i := a.index
 		if a.keyword != "" {
 			i = sig.find(a.keyword)
+		} else if idx.pythonBound(f, b, def) {
+			i++
 		}
 		if i < 0 || i >= len(sig.params) {
 			continue

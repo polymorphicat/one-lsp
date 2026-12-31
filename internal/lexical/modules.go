@@ -223,6 +223,10 @@ func (idx *Index) resolve(f *file, r ref) protocol.Location {
 
 func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file) protocol.Location {
 	t := r.target
+	if f.py != nil {
+		q := pyLookup{imported: imported, budget: pyQueryBudget}
+		return q.target(f, t)
+	}
 	for depth := 0; depth < 64; depth++ {
 		switch t.module {
 		case "":
@@ -231,8 +235,6 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 			return protocol.Location{}
 		case zigMember:
 			return zigResolve(f, t.name, imported).location()
-		case pythonMember:
-			return idx.pythonField(f, t, imported)
 		case included:
 			return idx.included(f, t.name)
 		case qualified:
@@ -258,17 +260,6 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 			return protocol.Location{}
 		}
 		dep := imported(f, t.module)
-		if f.lang == "python" && t.name != "" && t.name != "*" {
-			declared := false
-			if dep != nil {
-				_, declared = dep.exports[t.name]
-			}
-			if !declared {
-				if sub := imported(f, t.module+"."+t.name); sub != nil {
-					return protocol.Location{URI: sub.uri}
-				}
-			}
-		}
 		if dep == nil {
 			break
 		}

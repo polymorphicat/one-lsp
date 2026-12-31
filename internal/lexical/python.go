@@ -1,8 +1,6 @@
 package lexical
 
 import (
-	"strings"
-
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -19,6 +17,10 @@ func (b *builder) python(n *ts.Node, s *scope) {
 		}
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			c := n.NamedChild(i)
+			if c.Kind() == "wildcard_import" && s == b.top {
+				b.py.stars = append(b.py.stars, spec)
+				continue
+			}
 			if module != nil && c.Id() == module.Id() || (c.Kind() != "aliased_import" && c.Kind() != "dotted_name") {
 				continue
 			}
@@ -31,15 +33,16 @@ func (b *builder) python(n *ts.Node, s *scope) {
 				name = b.text(original)
 			}
 			target := binding{module: spec, name: name}
-			if module == nil || strings.Trim(spec, ".") == "" {
-				target = binding{module: spec + name, name: "*"}
-				b.module(nil, target.module)
+			if module == nil {
+				target = binding{module: name, name: "*"}
+				b.module(nil, name)
 			} else {
 				// A from-import may denote a child module in a namespace package.
-				b.module(nil, spec+"."+name)
+				b.module(nil, pythonChild(spec, name))
 			}
+			target.span = b.span(id)
 			b.alias(s, id, original, target)
-			if s == b.top && strings.HasPrefix(spec, ".") && target.name != "*" {
+			if s == b.top {
 				b.exports[b.text(id)] = target
 			}
 		}
@@ -72,16 +75,36 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			}
 		}
 		inner := &scope{parent: s}
+		if kind == 5 && name != nil {
+			inner.put(pyClassScope, binding{span: b.span(name)})
+		} else if owner, method := s.names[pyClassScope]; method {
+			// A bare name in a method does not resolve against the class
+			// dictionary. Only its defaults and annotations do.
+			if p := n.ChildByFieldName("parameters"); p != nil && p.NamedChildCount() != 0 {
+				if self := pyParameter(p.NamedChild(0)); self != nil && b.py.locals[b.span(self)].owner == owner {
+					inner.put(pyMethodOwner, owner)
+				}
+			}
+		}
 		b.python(n.ChildByFieldName("parameters"), inner)
+		for inner.parent != nil {
+			if _, class := inner.parent.names[pyClassScope]; !class {
+				break
+			}
+			inner.parent = inner.parent.parent
+		}
 		b.python(n.ChildByFieldName("superclasses"), s)
 		b.python(n.ChildByFieldName("return_type"), s)
-		previous := b.pyReturn
-		b.pyReturn = pyHint{}
+		previous, exits := b.pyReturn, b.pyExits
+		b.pyReturn, b.pyExits = pyHint{}, 0
 		if b.pyCursor == nil && n.Parent().Kind() != "decorated_definition" {
 			b.pyReturn = b.pyHint(n.ChildByFieldName("return_type"), s)
 		}
 		b.python(n.ChildByFieldName("body"), inner)
-		b.pyReturn = previous
+		if kind == 12 {
+			b.pyInferReturn(n, name, s, inner)
+		}
+		b.pyReturn, b.pyExits = previous, exits
 		return
 	case "parameters":
 		for i := uint(0); i < n.NamedChildCount(); i++ {
@@ -95,19 +118,49 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			}
 			if id != nil && id.Kind() == "identifier" {
 				b.define(id, s, 13, "")
-				b.pythonLocal(id, c.ChildByFieldName("type"), nil, s.parent)
+				if typ := c.ChildByFieldName("type"); typ != nil {
+					b.pythonLocal(id, typ, nil, s.parent)
+				} else if value := c.ChildByFieldName("value"); value != nil {
+					b.pyPathAt(id, value, s.parent)
+				}
 			}
 			b.python(c.ChildByFieldName("type"), s.parent)
 			b.python(c.ChildByFieldName("value"), s.parent)
 		}
 		return
+	case "yield":
+		// A generator has no simple value return path.
+		b.pyExits++
 	case "return_statement":
+		b.pyExits++
 		if !n.HasError() {
 			b.pyCheckLiteral(b.pyReturn, n.NamedChild(0), true)
 		}
+	case "for_statement":
+		b.python(n.ChildByFieldName("right"), s)
+		b.pyTarget(n.ChildByFieldName("left"), s)
+		b.python(n.ChildByFieldName("body"), s)
+		b.python(n.ChildByFieldName("alternative"), s)
+		return
+	case "list_comprehension", "set_comprehension", "dictionary_comprehension", "generator_expression":
+		b.pyComprehension(n, s)
+		return
 	case "assignment":
 		id := n.ChildByFieldName("left")
-		if id != nil && id.Kind() == "identifier" {
+		if id != nil && id.Kind() != "identifier" {
+			b.pyTarget(id, s)
+			b.python(n.ChildByFieldName("right"), s)
+			b.python(n.ChildByFieldName("type"), s)
+			return
+		}
+		if id != nil {
+			delete(s.names, pyNarrow+b.text(id))
+			if s == b.top {
+				delete(s.names, pyFactory+b.text(id))
+				if b.text(id) == "__all__" {
+					b.pyAll(n.ChildByFieldName("right"))
+				}
+			}
 			if b.pyCursor == nil && !n.HasError() {
 				b.pyCheckLiteral(b.pyHint(n.ChildByFieldName("type"), s), n.ChildByFieldName("right"), false)
 			}
@@ -120,14 +173,16 @@ func (b *builder) python(n *ts.Node, s *scope) {
 				b.define(id, s, 13, exp)
 				typ, rhs := n.ChildByFieldName("type"), n.ChildByFieldName("right")
 				b.pythonLocal(id, typ, rhs, s)
-				if b.pyCursor != nil && typ == nil {
-					b.pyPathAt(id, rhs, s)
+				if typ == nil {
+					if _, typed := b.py.locals[b.span(id)]; !typed || b.pyCursor != nil {
+						b.pyPathAt(id, rhs, s)
+					}
 				}
 			} else {
 				// A reassignment may change the receiver. Do not keep the
 				// original inferred type for later member requests.
 				delete(b.py.locals, previous.span)
-				delete(b.pyPaths, previous.span)
+				b.pyReassign(n, previous, s)
 				b.use(id, s, b.text(id), "")
 			}
 			b.python(n.ChildByFieldName("right"), s)
@@ -138,11 +193,16 @@ func (b *builder) python(n *ts.Node, s *scope) {
 		b.pythonCall(n)
 	case "if_statement":
 		b.pythonGuard(n, s)
+		if b.pyInstanceGuard(n, s) {
+			return
+		}
 	case "attribute":
 		obj, prop := n.ChildByFieldName("object"), n.ChildByFieldName("attribute")
 		b.python(obj, s)
-		if b.pyCursor != nil && obj != nil && obj.Kind() != "identifier" {
+		if obj != nil && obj.Kind() != "identifier" {
 			b.pyPathAt(prop, obj, s)
+		} else if typ, ok := s.names[pyNarrow+b.text(obj)]; ok {
+			b.setPyPath(prop, pyPath{root: typ, steps: []string{"()"}})
 		}
 		b.use(prop, s, b.text(obj), b.text(prop))
 		return
@@ -156,4 +216,56 @@ func (b *builder) python(n *ts.Node, s *scope) {
 	for i := uint(0); i < n.NamedChildCount(); i++ {
 		b.python(n.NamedChild(i), s)
 	}
+}
+
+// Loop variables and unpacking targets are local bindings, even when their
+// spelling also names an imported function. Attribute writes still need to
+// resolve their receiver instead of introducing another local.
+func (b *builder) pyTarget(n *ts.Node, s *scope) {
+	if n == nil {
+		return
+	}
+	switch n.Kind() {
+	case "identifier":
+		name := b.text(n)
+		delete(s.names, pyNarrow+name)
+		if prior, exists := s.names[name]; exists && prior.module == "" {
+			delete(b.py.locals, prior.span)
+			delete(b.pyPaths, prior.span)
+			b.reference(n, prior)
+			return
+		}
+		export := ""
+		if s == b.top {
+			export = name
+		}
+		b.define(n, s, 13, export)
+	case "pattern_list", "list_pattern", "tuple_pattern", "list_splat_pattern":
+		for i := uint(0); i < n.NamedChildCount(); i++ {
+			b.pyTarget(n.NamedChild(i), s)
+		}
+	default:
+		b.python(n, s)
+	}
+}
+
+// In a comprehension only the first iterable is evaluated in the enclosing
+// scope. Each subsequent clause sees preceding targets, which do not leak.
+func (b *builder) pyComprehension(n *ts.Node, outer *scope) {
+	s := outer
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		clause := n.NamedChild(i)
+		switch clause.Kind() {
+		case "for_in_clause":
+			b.python(clause.ChildByFieldName("right"), s)
+			if _, class := s.names[pyClassScope]; class {
+				s = s.parent
+			}
+			s = &scope{parent: s}
+			b.pyTarget(clause.ChildByFieldName("left"), s)
+		case "if_clause":
+			b.python(clause, s)
+		}
+	}
+	b.python(n.ChildByFieldName("body"), s)
 }

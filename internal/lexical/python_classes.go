@@ -22,43 +22,89 @@ const (
 	pyProperty  = 10
 )
 
+// Ordinary methods bind their receiver on instances, class methods bind on
+// both the instance and class, and static methods never bind a receiver.
+type pyReceiver uint8
+
+const (
+	pyStatic pyReceiver = iota
+	pyInstance
+	pyClassBound
+)
+
 type pyMember struct {
-	name string
-	kind int
-	typ  binding
+	name     string
+	kind     int
+	typ      binding
+	span     protocol.Range
+	receiver pyReceiver
 }
 
-// A path belongs only to the temporary lexical scopes. Never retain an
-// expression's arguments or turn a call into a string to parse a second time.
+// Paths retain only a symbolic root, member names and call boundaries.
+// Resolved receivers and argument expressions never enter the disk cache.
 type pyPath struct {
 	root  binding
 	steps []string // in reverse order, "()" denotes a call
 }
 
 func (b *builder) pyPathAt(id, expr *ts.Node, s *scope) {
-	if id == nil {
-		return
+	if id != nil {
+		if path := b.pyPathOf(expr, s); path.root != (binding{}) {
+			b.setPyPath(id, path)
+		}
 	}
+}
+
+func (b *builder) pyPathOf(expr *ts.Node, s *scope) pyPath {
 	var path pyPath
 	for expr != nil && len(path.steps) < 16 {
 		switch expr.Kind() {
 		case "identifier":
-			root, ok := s.lookup(b.text(expr))
+			ref := b.text(expr)
+			if narrowed, ok := s.names[pyNarrow+ref]; ok {
+				path.root = narrowed
+				path.steps = append(path.steps, pyGuardStep)
+				return path
+			}
+			root, ok := s.lookup(ref)
+			if !ok && len(b.py.stars) > 0 {
+				root, ok = binding{module: pythonStar, name: b.text(expr)}, true
+			}
 			if ok {
 				path.root = root
-				b.setPyPath(id, path)
 			}
-			return
+			return path
 		case "attribute":
+			if expr.EndByte()-expr.StartByte() <= 256 {
+				if mod, ok := pyDottedImport(s, b.text(expr)); ok {
+					path.root = mod
+					return path
+				}
+			}
 			path.steps = append(path.steps, b.text(expr.ChildByFieldName("attribute")))
 			expr = expr.ChildByFieldName("object")
 		case "call":
+			if value := b.pyCopyValue(expr, s); value != nil {
+				path.steps = append(path.steps, pyCopyStep)
+				expr = value
+				continue
+			}
+			if b.text(expr.ChildByFieldName("function")) == "super" {
+				args := expr.ChildByFieldName("arguments")
+				owner, method := s.names[pyMethodOwner]
+				_, shadowed := s.lookup("super")
+				if method && !shadowed && args != nil && args.NamedChildCount() == 0 {
+					path.root = binding{module: pythonSuper, span: owner.span}
+				}
+				return path
+			}
 			path.steps = append(path.steps, "()")
 			expr = expr.ChildByFieldName("function")
 		default:
-			return
+			return pyPath{}
 		}
 	}
+	return pyPath{}
 }
 
 func (b *builder) setPyPath(id *ts.Node, path pyPath) {
@@ -95,17 +141,43 @@ func (b *builder) pyType(n *ts.Node, s *scope) binding {
 			name = container
 		}
 	}
-	base, attr, qualified := strings.Cut(name, ".")
-	target, ok := s.lookup(base)
-	if qualified {
-		if target.name != "*" || attr == "" || strings.Contains(attr, ".") {
-			return binding{}
-		}
-		target.name = attr
-	} else if !ok && base != "" {
-		return binding{name: base}
+	if target, ok := b.pyNamedType(name, s); ok {
+		return target
 	}
-	return target
+	if name != "" && !strings.Contains(name, ".") {
+		return binding{name: name}
+	}
+	return binding{}
+}
+
+// Keep bare dotted imports tied to their exact module. An assignment to
+// the package name in a nested scope invalidates the imported prefix.
+func pyDottedImport(s *scope, path string) (binding, bool) {
+	mod, ok := s.lookup(path)
+	if !ok || mod.module != path || mod.name != "*" {
+		return binding{}, false
+	}
+	base, _, _ := strings.Cut(path, ".")
+	if local, ok := s.lookup(base); ok && (local.module != base || local.name != "*") {
+		return binding{}, false
+	}
+	return mod, true
+}
+
+func (b *builder) pyNamedType(name string, s *scope) (binding, bool) {
+	i := strings.LastIndexByte(name, '.')
+	if i == -1 {
+		return s.lookup(name)
+	}
+	base, attr := name[:i], name[i+1:]
+	mod, ok := s.lookup(base)
+	if strings.Contains(base, ".") {
+		mod, ok = pyDottedImport(s, base)
+	}
+	if !ok || mod.module == "" || attr == "" {
+		return binding{}, false
+	}
+	return b.pyImportedMember(mod, attr), true
 }
 
 func (b *builder) pythonClass(n, id *ts.Node, s *scope) {
@@ -114,6 +186,7 @@ func (b *builder) pythonClass(n, id *ts.Node, s *scope) {
 		return
 	}
 	class := pyClass{name: b.text(id)}
+	var helpers map[string]bool
 	if bases := n.ChildByFieldName("superclasses"); bases != nil {
 		for i, count := uint(0), min(bases.NamedChildCount(), 16); i < count; i++ {
 			base := bases.NamedChild(i)
@@ -124,14 +197,16 @@ func (b *builder) pythonClass(n, id *ts.Node, s *scope) {
 	}
 	for i, count := uint(0), min(body.NamedChildCount(), 1024); i < count; i++ {
 		child := body.NamedChild(i)
-		kind, static := pyMethod, false
+		kind, receiver := pyMethod, pyInstance
 		if child.Kind() == "decorated_definition" {
 			for j := uint(0); j+1 < child.NamedChildCount(); j++ {
 				switch b.text(child.NamedChild(j)) {
 				case "@property", "@cached_property":
 					kind = pyProperty
 				case "@staticmethod":
-					static = true
+					receiver = pyStatic
+				case "@classmethod":
+					receiver = pyClassBound
 				}
 			}
 			child = child.ChildByFieldName("definition")
@@ -143,40 +218,57 @@ func (b *builder) pythonClass(n, id *ts.Node, s *scope) {
 		case "expression_statement":
 			b.pyField(&class, child, s, "", nil)
 		case "function_definition":
-			name := b.text(child.ChildByFieldName("name"))
-			class.members = append(class.members, pyMember{name, kind, b.pyType(child.ChildByFieldName("return_type"), s)})
+			method := child.ChildByFieldName("name")
+			if method == nil {
+				continue
+			}
+			name := b.text(method)
+			class.members = append(class.members, pyMember{name: name, kind: kind, typ: b.pyType(child.ChildByFieldName("return_type"), s), span: b.span(method), receiver: receiver})
 			args := child.ChildByFieldName("parameters")
-			if static || args == nil || args.NamedChildCount() == 0 {
+			if receiver == pyStatic || args == nil || args.NamedChildCount() == 0 {
 				continue
 			}
 			self := pyParameter(args.NamedChild(0))
 			if self == nil {
 				continue
 			}
-			if b.pyCursor != nil {
-				b.setPyPath(self, pyPath{root: binding{span: b.span(id)}})
-			}
+			b.py.locals[b.span(self)] = pyLocal{owner: binding{span: b.span(id)}, self: true}
 			if name != "__init__" {
 				continue
 			}
-			params := make(map[string]binding)
+			params := make(map[string]pyInitParam)
 			for j, end := uint(1), min(args.NamedChildCount(), 128); j < end; j++ {
 				arg := args.NamedChild(j)
 				if param := pyParameter(arg); param != nil {
-					params[b.text(param)] = b.pyType(arg.ChildByFieldName("type"), s)
+					params[b.text(param)] = pyInitParam{typ: b.pyType(arg.ChildByFieldName("type"), s), optional: b.text(arg.ChildByFieldName("value")) == "None"}
 				}
 			}
 			if block := child.ChildByFieldName("body"); block != nil {
 				for j, end := uint(0), min(block.NamedChildCount(), 512); j < end; j++ {
-					b.pyField(&class, block.NamedChild(j), s, b.text(self), params)
+					stmt := block.NamedChild(j)
+					b.pyField(&class, stmt, s, b.text(self), params)
+					if helper := b.pyInitializer(stmt, b.text(self)); helper != "" {
+						if helpers == nil {
+							helpers = make(map[string]bool)
+						}
+						helpers[helper] = true
+					}
 				}
 			}
 		}
 	}
+	if len(helpers) > 0 {
+		b.pyInitializerFields(&class, body, s, helpers)
+	}
 	b.py.classes[b.span(id)] = class
 }
 
-func (b *builder) pyField(class *pyClass, stmt *ts.Node, s *scope, self string, params map[string]binding) {
+type pyInitParam struct {
+	typ      binding
+	optional bool
+}
+
+func (b *builder) pyField(class *pyClass, stmt *ts.Node, s *scope, self string, params map[string]pyInitParam) {
 	if stmt.Kind() != "expression_statement" || stmt.NamedChildCount() != 1 {
 		return
 	}
@@ -195,13 +287,24 @@ func (b *builder) pyField(class *pyClass, stmt *ts.Node, s *scope, self string, 
 		return
 	}
 	typ := b.pyType(assign.ChildByFieldName("type"), s)
-	if rhs := assign.ChildByFieldName("right"); typ == (binding{}) && rhs != nil {
+	if rhs := pyOptionalValue(assign.ChildByFieldName("right")); typ == (binding{}) && rhs != nil {
 		switch rhs.Kind() {
 		case "identifier":
-			typ = params[b.text(rhs)]
+			typ = params[b.text(rhs)].typ
+		case "boolean_operator":
+			// A common constructor pattern is a nullable dependency with
+			// a class fallback. Prefer the declared parameter type if any.
+			param := params[b.text(rhs.ChildByFieldName("left"))]
+			right := rhs.ChildByFieldName("right")
+			if param.optional && b.text(rhs.ChildByFieldName("operator")) == "or" && right != nil && right.Kind() == "call" {
+				typ = param.typ
+				if typ == (binding{}) {
+					typ = b.pyType(right.ChildByFieldName("function"), s)
+				}
+			}
 		case "call":
 			typ = b.pyType(rhs.ChildByFieldName("function"), s)
 		}
 	}
-	class.members = append(class.members, pyMember{b.text(id), pyAttribute, typ})
+	class.members = append(class.members, pyMember{name: b.text(id), kind: pyAttribute, typ: typ, span: b.span(id)})
 }

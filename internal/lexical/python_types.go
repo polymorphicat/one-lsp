@@ -11,6 +11,9 @@ import (
 // These facts are local to one source version. Receiver and callee bindings
 // remain symbolic until the session follows their actual imports.
 type pyFile struct {
+	paths      map[protocol.Range]pyPath
+	stars      []string
+	all        map[string]bool
 	classes    map[protocol.Range]pyClass
 	returns    map[protocol.Range]binding
 	signatures map[protocol.Range]pySignature
@@ -34,6 +37,7 @@ type pyParam struct {
 type pyLocal struct {
 	owner    binding
 	optional bool
+	self     bool
 	narrowed []protocol.Range
 }
 
@@ -53,7 +57,8 @@ func newPythonFile() *pyFile {
 }
 
 func (b *builder) pythonSignature(n *ts.Node, s *scope) {
-	if s != b.top || n.HasError() {
+	_, method := s.names[pyClassScope]
+	if s != b.top && !method || n.HasError() {
 		return
 	}
 	id := n.ChildByFieldName("name")
@@ -68,8 +73,18 @@ func (b *builder) pythonSignature(n *ts.Node, s *scope) {
 	}
 	var sig pySignature
 	args := n.ChildByFieldName("parameters")
-	if n.Parent().Kind() == "decorated_definition" || args == nil || args.NamedChildCount() > 128 {
+	if args == nil || args.NamedChildCount() > 128 {
 		return
+	}
+	if p := n.Parent(); p.Kind() == "decorated_definition" {
+		if !method || p.NamedChildCount() != 2 {
+			return
+		}
+		switch b.text(p.NamedChild(0)) {
+		case "@classmethod", "@staticmethod":
+		default:
+			return
+		}
 	}
 	hasType := false
 	for i := uint(0); i < args.NamedChildCount(); i++ {
@@ -220,14 +235,7 @@ func (b *builder) pythonLocal(id, typ, value *ts.Node, outer *scope) {
 	if name == "" {
 		return
 	}
-	base, member, qualified := strings.Cut(name, ".")
-	owner, ok := outer.lookup(base)
-	if qualified {
-		if owner.name != "*" || member == "" || strings.Contains(member, ".") {
-			return
-		}
-		owner.name = member
-	}
+	owner, ok := b.pyNamedType(name, outer)
 	if !ok || owner.name == "*" {
 		return
 	}
