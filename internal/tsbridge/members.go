@@ -123,7 +123,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	if q.Cache != nil {
 		options.Host = reuseHost{options.Host, q.Cache.dependencies}
 	}
-	if q.JavaScript {
+	if q.JavaScript && completing {
 		options.Host = javascriptCompletionHost(ctx, name, options)
 	}
 	prog := compiler.NewProgram(options)
@@ -157,6 +157,9 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	}
 	if unresolvedReceiver(ctx, prog, file, node) {
 		return out, false
+	}
+	if q.JavaScript {
+		return javascriptNavigation(ctx, prog, service, host, doc, file, node, files, q)
 	}
 	var locations []lsproto.Location
 	switch q.Method {

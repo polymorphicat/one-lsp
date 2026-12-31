@@ -30,7 +30,7 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	var empty tsbridge.MemberResult
 	path := filePath(uri)
 	lang := sourceLanguage(path)
-	q.JavaScript = lang == "javascript" && q.Method == "textDocument/completion"
+	q.JavaScript = lang == "javascript" && q.Method != "textDocument/rename"
 	if !v.manifest.known(path) || lang != "typescript" && !q.JavaScript {
 		return empty, false
 	}

@@ -60,7 +60,10 @@ func fileKey(path string, data []byte) indexcache.Key {
 		ns = "go-v1:" + runtime.Version() + ":"
 	} else if language(path) == "lexical" {
 		ns = "lexical-v1:" + id + ":"
-		if id == "typescript" || id == "javascript" {
+		if id == "javascript" {
+			ns = "javascript-v3:" // CommonJS property bindings, var scopes and JSX names
+		}
+		if id == "typescript" {
 			ns = "ecma-v2:" + id + ":" // TypeScript compiler scope and binding extraction
 		}
 		if id == "csharp" {
