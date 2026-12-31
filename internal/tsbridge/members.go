@@ -112,8 +112,8 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		}
 	}
 	completing := q.Method == "textDocument/completion"
-	options, reason := programOptions(roots, config, q.JavaScript, files, read, completing)
-	if completing && q.Cache != nil {
+	options, reason := programOptions(roots, config, q.JavaScript, files, read, completing || q.Method == "textDocument/definition")
+	if q.Cache != nil {
 		options.Host = reuseHost{options.Host, q.Cache.dependencies}
 	}
 	if q.JavaScript {
@@ -143,12 +143,15 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		return out, ok
 	}
 	node := astnav.GetTouchingPropertyName(file, q.Offset)
-	if !isMember(node) {
+	call := q.Method == "textDocument/definition" && node != nil && node.Parent != nil &&
+		ast.IsCallExpression(node.Parent) && node.Parent.AsCallExpression().Expression == node
+	if !call && !isMember(node) {
 		return out, false
 	}
 	var locations []lsproto.Location
 	switch q.Method {
 	case "textDocument/definition":
+		q.Cache.remember(name, prog.SourceFiles())
 		reply, err := service.ProvideDefinition(ctx, uri, q.At)
 		if err != nil {
 			return out, false
@@ -158,6 +161,15 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		}
 		if reply.Location != nil {
 			locations = append(locations, *reply.Location)
+		}
+		if call || len(locations) > 1 {
+			if selected, resolved := selectOverload(ctx, prog, file, host, node, locations); resolved {
+				locations = []lsproto.Location{selected}
+			} else if call {
+				// An unresolved import can point to its own binding. Only
+				// redirect a plain call when there is a checked signature.
+				return out, false
+			}
 		}
 	case "textDocument/references":
 		reply, err := service.ProvideReferences(ctx, &lsproto.ReferenceParams{TextDocument: doc, Position: q.At, Context: &lsproto.ReferenceContext{IncludeDeclaration: q.IncludeDeclaration}}, nil)
@@ -191,6 +203,33 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		out.Sites = append(out.Sites, Site{path, loc.Range})
 	}
 	return out, len(out.Sites) > 0
+}
+
+// A call may return every overload plus its implementation. Only narrow that
+// set if the checker resolves to one of the locations the service returned.
+func selectOverload(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, host memberHost, node *ast.Node, sites []lsproto.Location) (lsproto.Location, bool) {
+	if ast.IsPropertyAccessExpression(node.Parent) && node.Parent.Name() == node {
+		node = node.Parent
+	}
+	call := node.Parent
+	if call == nil || !ast.IsCallExpression(call) || call.Expression() != node {
+		return lsproto.Location{}, false
+	}
+	checker, done := prog.GetTypeCheckerForFile(ctx, file)
+	defer done()
+	sig := checker.GetResolvedSignature(call)
+	if sig == nil || sig.Declaration() == nil || sig.Declaration().Name() == nil {
+		return lsproto.Location{}, false
+	}
+	name := sig.Declaration().Name()
+	target := ast.GetSourceFileOfNode(name)
+	at, _ := host.Converters().ToLSPPosition(target, core.TextPos(scanner.SkipTrivia(target.Text(), name.Pos())))
+	for _, loc := range sites {
+		if loc.Uri.FileName() == target.FileName() && loc.Range.Start == at {
+			return loc, true
+		}
+	}
+	return lsproto.Location{}, false
 }
 
 func newLanguageService(prog *compiler.Program, name string) (*ls.LanguageService, memberHost) {

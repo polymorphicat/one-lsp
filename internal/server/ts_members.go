@@ -1,6 +1,7 @@
 package server
 
 import (
+	"path"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -34,8 +35,17 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		return empty, false
 	}
 	at := protocol.Position(q.At)
-	if q.Method != "textDocument/completion" && len(v.syntax.Definition(uri, at)) > 0 {
-		return empty, false
+	if q.Method != "textDocument/completion" {
+		if defs := v.syntax.Definition(uri, at); len(defs) > 0 {
+			// A lexical lookup points at the implementation. An overloaded
+			// call should instead select the signature for these arguments.
+			if q.Method != "textDocument/definition" || len(defs) != 1 {
+				return empty, false
+			}
+			if _, overloaded := v.syntax.TSFunction(defs[0]); !overloaded {
+				return empty, false
+			}
+		}
 	}
 	text := string(v.read(path))
 	offset, ok := protocol.Offset(text, at)
@@ -58,25 +68,22 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	if in == nil {
 		return empty, false
 	}
+	navigation := q.Method == "textDocument/definition" || q.Method == "textDocument/references"
+	if navigation && len(v.manifest.files) >= tsFileLimit {
+		v.preferTSImports(path, in)
+	}
 	roots := []string{name}
 	if q.Method == "textDocument/references" || q.NewName != "" {
-		// A declaration may have callers outside its forward import graph.
-		// Reject an incomplete reverse scan instead of returning a partial edit.
-		for other := range in.files.Paths() {
-			if other != name && !tsConfig(other) {
-				if len(roots) >= tsFileLimit {
-					return empty, false
-				}
-				roots = append(roots, other)
-			}
+		roots = in.tsReverseRoots(name, text, offset, q.NewName != "")
+		if roots == nil {
+			return empty, false
 		}
-		slices.Sort(roots[1:])
 	}
-	if q.Method == "textDocument/completion" {
+	if q.Method == "textDocument/completion" || navigation {
 		q.Cache = v.tsParseCache(path, in)
 	}
 	result, ok := tsbridge.Members(in.ctx, roots, in.config, in.files, in.read, q)
-	if !ok || in.limited || in.ctx.Err() != nil {
+	if !ok || in.unavailable || (in.limited && !navigation) || in.ctx.Err() != nil {
 		return empty, false
 	}
 	if q.Method == "textDocument/completion" {
@@ -138,4 +145,79 @@ func (s *session) tsMemberQuery(method, uri string, p params) (any, bool) {
 		return items, true
 	}
 	return tsSites(r), true
+}
+
+// Read the closest edges first, before a deep side import can exhaust the
+// compiler budget. Only the compiler resolves names. A matching import hint
+// merely reserves a slot for an input from the same workspace revision.
+func (v *typeView) preferTSImports(path string, in *tsInput) {
+	direct := v.syntax.Dependencies(path, v.manifest.known)
+	reserve := func(paths []string) {
+		for _, next := range paths {
+			if len(in.loaded) >= tsFileLimit/2 || in.ctx.Err() != nil {
+				return
+			}
+			in.read(filepath.ToSlash(next))
+		}
+	}
+	reserve(direct)
+	for _, dep := range direct {
+		if len(in.loaded) >= tsFileLimit/2 || in.ctx.Err() != nil {
+			return
+		}
+		src := in.loaded[filepath.ToSlash(dep)]
+		if src != "" {
+			more, _ := v.syntax.ECMAImportHints(dep, []byte(src))
+			reserve(more)
+		}
+	}
+}
+
+// Never turn partial reference coverage into edits. For read-only member
+// searches above the reverse graph limit, ask the checker about the forward
+// graph and nearby callers rather than treating a spelling as a binding.
+func (in *tsInput) tsReverseRoots(name, text string, offset int, edit bool) []string {
+	roots := []string{name}
+	for other := range in.files.Paths() {
+		if other == name || tsConfig(other) {
+			continue
+		}
+		if len(roots) == tsFileLimit {
+			if edit {
+				return nil
+			}
+			return in.nearbyTSRoots(name, text, offset)
+		}
+		roots = append(roots, other)
+	}
+	slices.Sort(roots[1:])
+	return roots
+}
+
+func (in *tsInput) nearbyTSRoots(name, text string, offset int) []string {
+	// Keep at least a quarter of the file budget for resolving dependencies.
+	roots := []string{name}
+	start := len(strings.TrimRightFunc(text[:offset], tsIdentifierPart))
+	end := len(text) - len(strings.TrimLeftFunc(text[offset:], tsIdentifierPart))
+	if start == end {
+		return roots
+	}
+	word := text[start:end]
+	var adjacent []string
+	dir := path.Dir(name)
+	for other := range in.files.Paths() {
+		if other != name && path.Dir(other) == dir && !tsConfig(other) {
+			adjacent = append(adjacent, other)
+		}
+	}
+	slices.Sort(adjacent)
+	for _, other := range adjacent {
+		if len(in.loaded) >= tsFileLimit*3/4 || in.ctx.Err() != nil {
+			break
+		}
+		if src, ok := in.read(other); ok && strings.Contains(src, word) {
+			roots = append(roots, other)
+		}
+	}
+	return roots
 }

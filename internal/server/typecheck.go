@@ -123,14 +123,15 @@ const tsFileLimit = 256
 const tsInputLimit = 16 << 20
 
 type tsInput struct {
-	ctx     context.Context
-	config  string
-	files   *tsbridge.FileSet
-	root    string
-	loaded  map[string]string
-	configs []string
-	read    func(string) (string, bool)
-	limited bool
+	ctx         context.Context
+	config      string
+	files       *tsbridge.FileSet
+	root        string
+	loaded      map[string]string
+	configs     []string
+	read        func(string) (string, bool)
+	limited     bool
+	unavailable bool
 }
 
 // Config names are resolution candidates, not source files. Keep them out
@@ -248,11 +249,13 @@ func (s *typeView) tsInput(path string, js bool, active string) (*tsInput, strin
 			return "", false
 		}
 		if len(loaded) >= tsFileLimit || remaining <= 0 {
+			in.unavailable = in.unavailable || tsConfig(name)
 			in.limited = true
 			return "", false
 		}
 		data := s.read(filepath.FromSlash(name))
 		if data == nil || len(data) > remaining {
+			in.unavailable = in.unavailable || data == nil || tsConfig(name)
 			in.limited = true
 			return "", false
 		}
