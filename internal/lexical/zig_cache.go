@@ -13,8 +13,8 @@ func (z *zigFile) size() uint64 {
 			n += footprint.Size[zigSignature]() + footprint.Strings(d.sig.params) + footprint.Strings(d.sig.types) + footprint.Strings(d.sig.tuple)
 		}
 	}
-	n += footprint.Slice(z.typeArgs)
-	for _, args := range z.typeArgs {
+	n += footprint.Slice(z.pathLists)
+	for _, args := range z.pathLists {
 		n += footprint.Strings(args)
 	}
 	for _, l := range z.literals {
@@ -38,8 +38,8 @@ func (z *zigFile) save(e *indexcache.Encoder) {
 			e.Bool(d.sig.factory)
 		}
 	}
-	e.Count(len(z.typeArgs))
-	for _, args := range z.typeArgs {
+	e.Count(len(z.pathLists))
+	for _, args := range z.pathLists {
 		e.Strings(args)
 	}
 	z.literals.save(e)
@@ -56,9 +56,9 @@ func restoreZig(d *indexcache.Decoder) *zigFile {
 		}
 		z.decls[key] = decl
 	}
-	z.typeArgs = make([][]string, d.Count(1))
-	for i := range z.typeArgs {
-		z.typeArgs[i] = d.Strings()
+	z.pathLists = make([][]string, d.Count(1))
+	for i := range z.pathLists {
+		z.pathLists[i] = d.Strings()
 	}
 	z.literals = restoreLiterals(d)
 	return z

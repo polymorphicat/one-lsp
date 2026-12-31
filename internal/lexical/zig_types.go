@@ -100,6 +100,7 @@ func zigTupleFields(n *ts.Node) []*ts.Node {
 }
 
 func (z *zigScanner) destructure(n *ts.Node, s zigScope) {
+	s.destructuring = true
 	source := z.walk(zigInit(n), s, "")
 	slot := 0
 	for i := uint(0); i < n.ChildCount(); i++ {
@@ -172,8 +173,7 @@ func (z *zigScanner) call(n *ts.Node, s zigScope, expected string) string {
 	z.callLiterals(n, fn)
 	step := zigCall
 	if len(args) > 0 {
-		step = zigStepIndex(zigCall, len(z.zig.typeArgs))
-		z.zig.typeArgs = append(z.zig.typeArgs, args)
+		step = z.pathList(zigCall, args)
 	}
 	return zigAppend(path, step)
 }
