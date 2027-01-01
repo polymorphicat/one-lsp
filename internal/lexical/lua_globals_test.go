@@ -141,14 +141,20 @@ return M`
 app.cache:get()
 app.unknown:get()
 local function test(app) app.cache:get() end
-app.missing:get()`
+app.missing:get()
+app.optional:get()`
+	const bootstrap = `local l=require "loader"
+local cache=l.open()
+app.cache=cache
+app.unknown=require("external").open()
+if enabled then
+  app.optional=l.open()
+end
+if app.optional then app.optional:get() end`
 	idx := New("/src")
 	for path, text := range map[string]string{
 		client: mod, caller: read,
-		boot: `local l=require "loader"
-local cache=l.open()
-app.cache=cache
-app.unknown=require("external").open()`,
+		boot: bootstrap,
 		factory: `local M={}
 local client=require "client"
 function M.open() return client.new() end
@@ -156,16 +162,25 @@ return M`,
 		"file:///src/noise.lua": `local cache={}
 function cache:get() end
 return cache`,
+		"file:///src/session.lua": `register(function()
+  local app = {}
+  _G.app = app
+  app.cache = {get = function() end}
+  app.cache:get()
+end)`,
 	} {
 		if err := idx.Update(path, []byte(text)); err != nil {
 			t.Fatal(err)
 		}
 	}
+	if got := idx.Definition(boot, luaAt(t, bootstrap, "app.optional:|get")); len(got) != 1 || got[0].URI != client || got[0].Range.Start != luaAt(t, mod, "M:|get()") {
+		t.Errorf("conditional factory: %v", got)
+	}
 	at := luaAt(t, read, "app.cache:|get()")
 	if got := idx.Definition(caller, at); len(got) != 1 || got[0].URI != client || got[0].Range.Start != luaAt(t, mod, "M:|get()") {
 		t.Errorf("installed %v", got)
 	}
-	for _, p := range []string{"test(app) app.cache:|get", "app.missing:|get", "app.unknown:|get"} {
+	for _, p := range []string{"test(app) app.cache:|get", "app.missing:|get", "app.unknown:|get", "app.optional:|get"} {
 		if got := idx.Definition(caller, luaAt(t, read, p)); len(got) != 0 {
 			t.Errorf("%s: %v", p, got)
 		}

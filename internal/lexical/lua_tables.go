@@ -83,6 +83,15 @@ func (l *luaPass) member(obj *luaValue, id *ts.Node) *luaValue {
 	if obj.initializer != "" {
 		return l.initializedMember(obj, id, link)
 	}
+	if link.module == qualified {
+		if installed, ok := l.installed[link.name]; ok {
+			if installed.module == ambiguous {
+				return nil
+			}
+			l.reference(id, installed)
+			return l.values[installed.span]
+		}
+	}
 	l.reference(id, link)
 	if link.module == qualified {
 		if to, ok := l.exports[luaGlobal+link.name]; ok {
@@ -134,20 +143,37 @@ func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
 			kind = 6
 		}
 		l.local(obj.table, id, v, kind)
-		if obj.global != "" && luaMemberName(l.text(id)) {
+		if obj.global != "" && l.deferred == 0 && l.guarded == 0 && luaMemberName(l.text(id)) {
 			l.public(luaJoin(obj.global, l.text(id)), id)
 		}
 		return
 	}
 	if obj.link.module == qualified && luaMemberName(l.text(id)) {
 		key := luaJoin(obj.link.name, l.text(id))
-		if l.deferred > 0 && obj.link.name != "" {
+		if l.guarded > 0 && l.deferred == 0 && obj.link.name != "" && v.importedResult() {
+			// A conditional installation can supply its concrete receiver
+			// in this file. Keep the association private to this parse.
+			if l.installed == nil {
+				l.installed = make(map[string]binding)
+			}
+			target := binding{span: l.span(id)}
+			l.reference(id, target)
+			l.values[target.span] = v
+			_, global := l.exports[luaGlobal+key]
+			if _, exists := l.installed[key]; exists || global {
+				target = binding{module: ambiguous}
+			}
+			l.installed[key] = target
+			return
+		}
+		if (l.deferred > 0 || l.guarded > 0) && obj.link.name != "" {
 			// A helper, callback or conditional may patch a global for
 			// a single context. Keep the write as a reference without
 			// publishing a workspace-wide declaration of that member.
 			l.reference(id, binding{module: qualified, name: key})
 			return
 		}
+		delete(l.installed, key)
 		l.reference(id, binding{span: l.span(id)})
 		l.values[l.span(id)] = v
 		l.public(key, id)

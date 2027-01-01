@@ -18,6 +18,8 @@ type luaPass struct {
 	variadic   bool
 	depth      int
 	deferred   int
+	guarded    int
+	installed  map[string]binding
 	installing *luaInitializer
 	reassigned map[protocol.Range]bool
 	factories  map[*luaValue]map[string]luaFactoryField
@@ -74,10 +76,8 @@ func (l *luaPass) visit(n *ts.Node, s *scope) *luaValue {
 	defer func() { l.depth-- }()
 	switch n.Kind() {
 	case "if_statement":
-		if n.ChildByFieldName("alternative") == nil {
-			l.deferred++
-			defer func() { l.deferred-- }()
-		}
+		l.guarded++
+		defer func() { l.guarded-- }()
 		l.documentedChoice(n, s)
 		l.block(n, s)
 	case "variable_declaration":
