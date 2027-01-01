@@ -625,9 +625,11 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 	}
 	contains := func(loc protocol.Location) bool { return loc == defs[0] || linked != nil && linked[loc] }
 	lookup := nativeLookup{Index: idx}
-	var pythonNames map[string]bool
+	var importNames map[string]bool
 	if dst != nil && dst.py != nil {
-		pythonNames = idx.pythonSpellings(defs[0], related)
+		importNames = idx.pythonSpellings(defs[0], related)
+	} else if dst != nil && len(defs) == 1 && (dst.lang == "typescript" || dst.lang == "javascript") {
+		importNames = idx.ecmaSpellings(ctx, dst, defs[0].Range)
 	}
 	var nativeNames []string
 	for path, f := range idx.files {
@@ -636,7 +638,7 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 		}
 		// Local bindings in a different file cannot reach a single Python
 		// declaration. Keep the defining file and all import aliases.
-		if pythonNames != nil && f.py != nil && f != dst && len(defs) == 1 && !f.py.mayUseAny(pythonNames) {
+		if importNames != nil && f.py != nil && f != dst && len(defs) == 1 && !f.py.mayUseAny(importNames) {
 			continue
 		}
 		// Only names exported by the selected header/script could reach it
@@ -669,7 +671,7 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 			if r.target.module == dartName && leaf != "" && dartLeaf(r.target.name) != leaf {
 				continue
 			}
-			if pythonNames != nil && r.target.module != "" && !pythonNames[r.target.name] {
+			if importNames != nil && r.target.module != "" && !importNames[r.target.name] {
 				continue
 			}
 			// Lua preserves the exported leaf across table and module aliases.

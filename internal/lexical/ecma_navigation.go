@@ -2,6 +2,7 @@ package lexical
 
 import (
 	"bytes"
+	"context"
 	"path/filepath"
 	"strings"
 
@@ -121,6 +122,45 @@ func (idx *Index) ECMAReexports(path string) []string {
 		}
 	}
 	return deps
+}
+
+// A lexical import can only reach a declaration by its exported spelling,
+// or by an alias on a forwarding edge. Wildcards preserve the name. Admit
+// every renamed export, even from unrelated modules, and resolve matches
+// normally so shadowing, ambiguous barrels and cycles keep their semantics.
+func (idx *Index) ecmaSpellings(ctx context.Context, dst *file, span protocol.Range) map[string]bool {
+	if span == (protocol.Range{}) {
+		return nil // The target is a module, not a named declaration.
+	}
+	names := make(map[string]bool)
+	for name, b := range dst.exports {
+		if b.module == "" && b.span == span {
+			names[name] = true
+		}
+	}
+	if len(names) == 0 {
+		return names
+	}
+	for _, f := range idx.files {
+		if ctx.Err() != nil {
+			return nil
+		}
+		if f.lang != "typescript" && f.lang != "javascript" {
+			continue
+		}
+		for name, b := range f.exports {
+			if b.module != "" && name != b.name {
+				names[name] = true
+				if len(names) > ecmaExportLimit {
+					return nil
+				}
+			}
+		}
+	}
+	if names["default"] || names[commonDefault] {
+		names["default"], names[jsDefaultImport] = true, true
+	}
+	return names
 }
 
 // A reverse walk reaches a barrel through just one export. Its other wildcard
