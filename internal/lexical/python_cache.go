@@ -34,6 +34,10 @@ func (p *pyFile) size() uint64 {
 			n += pathSize(path)
 		}
 	}
+	n += footprint.Entries(p.primary)
+	for _, primary := range p.primary {
+		n += uint64(len(primary.module) + len(primary.name))
+	}
 	n += footprint.Entries(p.unions)
 	for _, arms := range p.unions {
 		n += footprint.Slice(arms)
@@ -117,6 +121,11 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 		for _, t := range arms {
 			write(t)
 		}
+	}
+	e.Count(len(p.primary))
+	for current, earlier := range p.primary {
+		e.Range(current)
+		write(earlier)
 	}
 	e.Count(len(p.classes))
 	for id, class := range p.classes {
@@ -227,6 +236,13 @@ func restorePython(d *indexcache.Decoder, read func() binding) *pyFile {
 		for range d.Count(6) {
 			p.unions[id] = append(p.unions[id], read())
 		}
+	}
+	for range d.Count(10) {
+		if p.primary == nil {
+			p.primary = make(map[protocol.Range]binding)
+		}
+		current := d.Range()
+		p.primary[current] = read()
 	}
 	for range d.Count(9) {
 		id := d.Range()

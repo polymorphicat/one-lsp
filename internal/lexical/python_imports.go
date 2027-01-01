@@ -153,6 +153,10 @@ func (q *pyLookup) exportBefore(f *file, name string, before protocol.Position) 
 		}
 	}
 	if declared {
+		if first, conditional := f.py.primary[explicit.span]; conditional {
+			q.exportChoices(f, first, explicit)
+			return pyDecl{} // a rename or type inference needs a unique binding
+		}
 		return q.resolve(f, explicit)
 	}
 	return pyDecl{}

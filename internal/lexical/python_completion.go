@@ -9,10 +9,11 @@ import (
 // Resolve only the receiver's import chain and bases. A partially typed
 // attribute may be absent from every dependency, including the owning class.
 type pyLookup struct {
-	dynamic  bool
-	imported func(*file, string) *file
-	budget   int
-	self     pyDecl
+	destinations []protocol.Location // public-name navigation only
+	dynamic      bool
+	imported     func(*file, string) *file
+	budget       int
+	self         pyDecl
 }
 
 type pyDecl struct {
