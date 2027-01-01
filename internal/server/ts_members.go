@@ -92,6 +92,11 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	if in == nil {
 		return empty, false
 	}
+	if q.Method == "textDocument/definition" && v.isOpen != nil && v.isOpen(path) {
+		if hit, found := v.manifest.tsEditor.definition(v, in, name, q.At); found {
+			return hit, true
+		}
+	}
 	if c := v.manifest.tsReferences; q.Method == "textDocument/references" && c != nil &&
 		c.active == name && c.at == q.At && c.valid(v, in, c.target, q.IncludeDeclaration) {
 		sites := mergeTSSites(append(slices.Clone(c.sites), c.primary...))
@@ -110,6 +115,9 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		if roots == nil {
 			return empty, false
 		}
+	}
+	if q.Method == "textDocument/references" && in.large && v.betweenBatches != nil {
+		v.betweenBatches()
 	}
 	if q.Method == "textDocument/completion" || navigation {
 		q.Cache = v.tsParseCache(path, in)
@@ -147,6 +155,8 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	}
 	if q.Method == "textDocument/completion" {
 		v.manifest.storeCompletion(rememberTSCompletion(in, name, offset, result), q.Cache != nil)
+	} else if q.Method == "textDocument/definition" && q.Cache != nil {
+		v.manifest.tsEditor.storeDefinition(in, name, q.At, result)
 	}
 	return result, true
 }

@@ -110,6 +110,7 @@ type params struct {
 
 type session struct {
 	hierarchicalSymbols                                     bool
+	betweenBatches                                          func()
 	versionedEdits                                          bool
 	refreshDiagnostics, pulledDiagnostics, dirtyDiagnostics bool
 	onWork                                                  func(any)
@@ -287,6 +288,18 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 	s := session{workspace: workspace{ctx: ctx, pool: opts.Pool, index: jvm.New(), open: map[string]document{}}}
 	defer s.workspace.close()
 	var progressErr error
+	inbox := interactiveReads{messages: messages}
+	s.betweenBatches = func() {
+		if progressErr != nil || s.ctx.Err() != nil {
+			return
+		}
+		if f, ok := inbox.next(&s); ok {
+			result, failure := s.executeFrame(f, opts.Monitor)
+			if progressErr == nil {
+				progressErr = reply(out, f.req.ID, result, failure)
+			}
+		}
+	}
 	s.onProgress = func(p indexProgress) {
 		if progressErr == nil {
 			progressErr = sendProgress(out, p)
@@ -312,31 +325,39 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 	}()
 	for {
 		var frame incoming
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-s.rust.PendingClose():
-			s.rust.Close()
-			continue
-		case <-tick:
-			tick = nil
-			if !s.shutdown {
-				s.refreshID++
-				msg := fmt.Sprintf(`{"jsonrpc":"2.0","id":"one-lsp-diag-%d","method":"workspace/diagnostic/refresh"}`, s.refreshID)
-				if _, err := fmt.Fprintf(out, "Content-Length: %d\r\n\r\n%s", len(msg), msg); err != nil {
+		if inbox.pending != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
+			frame = *inbox.pending
+			inbox.pending = nil
+		} else {
+			select {
+			case <-ctx.Done():
+				return nil
+			case <-s.rust.PendingClose():
+				s.rust.Close()
+				continue
+			case <-tick:
+				tick = nil
+				if !s.shutdown {
+					s.refreshID++
+					msg := fmt.Sprintf(`{"jsonrpc":"2.0","id":"one-lsp-diag-%d","method":"workspace/diagnostic/refresh"}`, s.refreshID)
+					if _, err := fmt.Fprintf(out, "Content-Length: %d\r\n\r\n%s", len(msg), msg); err != nil {
+						return err
+					}
+				}
+				continue
+			case err := <-s.sources.done:
+				if err := s.finishDownload(out, err); err != nil {
 					return err
 				}
+				if progressErr != nil {
+					return progressErr
+				}
+				continue
+			case frame = <-messages:
 			}
-			continue
-		case err := <-s.sources.done:
-			if err := s.finishDownload(out, err); err != nil {
-				return err
-			}
-			if progressErr != nil {
-				return progressErr
-			}
-			continue
-		case frame = <-messages:
 		}
 		if frame.err == io.EOF {
 			return nil
@@ -383,14 +404,8 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 			s.sources.jobs = nil
 		}
 		current := s.graph.Current()
-		if frame.ctx != nil {
-			s.ctx = frame.ctx
-		}
-		busy := opts.Monitor.begin(req.Method)
-		result, failure := s.dispatch(req)
-		if busy != nil {
-			busy.Add(-1)
-		}
+		inbox.remaining = maxInterleavedDefinitions
+		result, failure := s.executeFrame(frame, opts.Monitor)
 		// Coalesce refreshes. No background worker may read a mutable package
 		// graph or publish a stale diagnostic after an edit or disconnect.
 		if s.dirtyDiagnostics && s.refreshDiagnostics && s.pulledDiagnostics {
@@ -402,13 +417,6 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 			tick = refresh.C
 		}
 		s.dirtyDiagnostics = false
-		if frame.done != nil {
-			if _, pending := result.(pendingDefinition); !pending && frame.ctx.Err() != nil {
-				result, failure = nil, requestCancelled()
-			}
-			frame.done()
-			s.ctx = ctx
-		}
 		if progressErr != nil {
 			return progressErr
 		}
