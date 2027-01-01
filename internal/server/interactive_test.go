@@ -221,3 +221,40 @@ func TestInterleavedScriptQueueLimitAndBarriers(t *testing.T) {
 		}
 	}
 }
+
+func TestShortScriptReadsHaveBoundedPriority(t *testing.T) {
+	const file = "file:///app.ts"
+	const text = "api.common(); api.rare(); api.Ω();"
+	m := newManifest(onDemand)
+	for i := 0; i < tsFileLimit+2; i++ {
+		m.rememberTSWords(fmt.Sprintf("f%d.ts", i), []byte("api.common()"))
+	}
+	s := session{workspace: workspace{manifest: m, open: map[string]document{file: {URI: file, Text: text}}}}
+	requestAt := func(id int, ch uint32) incoming {
+		p, err := json.Marshal(obj{"textDocument": obj{"uri": file}, "position": protocol.Position{Character: ch}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return incoming{req: request{Method: "textDocument/references", ID: json.RawMessage(fmt.Sprint(id)), Params: p}}
+	}
+	rare := uint32(strings.Index(text, "rare"))
+	omega := uint32(strings.Index(text, "Ω"))
+	q := interactiveReads{references: []incoming{
+		requestAt(1, 5), requestAt(2, rare), requestAt(3, omega), requestAt(4, rare), requestAt(5, rare), requestAt(6, 200),
+	}}
+	var order []string
+	note := func(f incoming) { order = append(order, string(f.req.ID)) }
+	q.yieldShortReads(&s, "common", func(f incoming) {
+		note(f)
+		q.yieldShortReads(&s, "common", func(incoming) { t.Fatal("recursive fallback") })
+	})
+	if fmt.Sprint(order) != "[2 4]" {
+		t.Fatalf("short reads %v", order)
+	}
+	for f, ok := q.queued(); ok; f, ok = q.queued() {
+		note(f)
+	}
+	if fmt.Sprint(order) != "[2 4 1 3 5 6]" {
+		t.Fatalf("queue order %v", order)
+	}
+}

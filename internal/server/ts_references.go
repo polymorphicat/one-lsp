@@ -93,14 +93,18 @@ func (v *typeView) openTSCallers(in *tsInput, name, word string) []string {
 	return opened
 }
 
-func (v *typeView) nearbyTSRoots(in *tsInput, name, text string, offset int) []string {
-	roots := []string{name}
+func tsWordAt(text string, offset int) string {
 	start := len(strings.TrimRightFunc(text[:offset], tsIdentifierPart))
 	end := len(text) - len(strings.TrimLeftFunc(text[offset:], tsIdentifierPart))
-	if start == end {
+	return text[start:end]
+}
+
+func (v *typeView) nearbyTSRoots(in *tsInput, name, text string, offset int) []string {
+	roots := []string{name}
+	word := tsWordAt(text, offset)
+	if word == "" {
 		return roots
 	}
-	word := text[start:end]
 	opened := v.openTSCallers(in, name, word)
 	var adjacent []string
 	dir := path.Dir(name)

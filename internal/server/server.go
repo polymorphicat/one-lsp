@@ -111,6 +111,7 @@ type params struct {
 type session struct {
 	hierarchicalSymbols                                     bool
 	betweenBatches                                          func()
+	beforeLongSearch                                        func(string)
 	versionedEdits                                          bool
 	refreshDiagnostics, pulledDiagnostics, dirtyDiagnostics bool
 	onWork                                                  func(any)
@@ -289,16 +290,24 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 	defer s.workspace.close()
 	var progressErr error
 	inbox := interactiveReads{messages: messages}
+	answer := func(f incoming) {
+		result, failure := s.executeFrame(f, opts.Monitor)
+		if progressErr == nil {
+			progressErr = reply(out, f.req.ID, result, failure)
+		}
+	}
 	s.betweenBatches = func() {
 		for progressErr == nil && s.ctx.Err() == nil {
 			f, ok := inbox.next(&s)
 			if !ok {
 				return
 			}
-			result, failure := s.executeFrame(f, opts.Monitor)
-			if progressErr == nil {
-				progressErr = reply(out, f.req.ID, result, failure)
-			}
+			answer(f)
+		}
+	}
+	s.beforeLongSearch = func(word string) {
+		if progressErr == nil && s.ctx.Err() == nil {
+			inbox.yieldShortReads(&s, word, answer)
 		}
 	}
 	s.onProgress = func(p indexProgress) {
