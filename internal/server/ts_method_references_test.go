@@ -174,3 +174,67 @@ export function both(x:Both) { return x.toString() }`
 		})
 	}
 }
+
+func TestTypeScriptImplicitObjectRename(t *testing.T) {
+	// A workspace can supply its own Object. The ordinary out-of-root
+	// library protection cannot catch an edit to that declaration.
+	const lib = `interface Object { toString(): string }
+interface Array<T> { length:number }
+interface Boolean {} interface Function {} interface IArguments {}
+interface CallableFunction {} interface NewableFunction {}
+interface Number {} interface RegExp {} interface String {}`
+	const caller = `import { A,C } from './model';
+export function use(x:A) { return x.toString() }
+new C().toString();`
+	const noise = `import { Marker } from './model';
+export class B implements Marker { id=2; toString(){return 'B'} }
+export function unrelated(x:B) { return x.toString() }
+export function ordinary(x:object) { return x.toString() }`
+	for _, tc := range []struct {
+		name, base, extra string
+		safe              bool
+	}{
+		{name: "marker", base: "implements Marker"},
+		{name: "union", extra: "\nexport function mixed(x:A | import('./noise').B) { return x.toString() }"},
+		{name: "ordinary", safe: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			write := tsGraphWriter(t, root)
+			write("tsconfig.json", `{"compilerOptions":{"noLib":true,"target":"ES2022","module":"ESNext","moduleResolution":"bundler"}}`)
+			write("lib.d.ts", lib)
+			model := "export interface Marker { id:number }\nexport class A " + tc.base + " { id=1; toString(){return 'A'} }\nexport class C extends A { override toString(){return 'C'} }"
+			library := write("model.ts", model)
+			app := write("call.ts", caller+tc.extra)
+			write("noise.ts", noise)
+			s := tsSession(t, root)
+			s.ctx = t.Context()
+			for _, query := range []struct {
+				uri, text string
+				line      uint32
+			}{{library, model, 1}, {app, caller, 1}, {app, caller, 2}} {
+				line := strings.Split(query.text, "\n")[query.line]
+				p := params{Document: document{URI: query.uri}, Position: protocol.Position{Line: query.line, Character: uint32(strings.Index(line, "toString"))}}
+				prepared, failure := s.query(request{Method: "textDocument/prepareRename"}, p)
+				if failure != nil {
+					t.Fatal(failure)
+				}
+				p.NewName = "describe"
+				result, failure := s.query(request{Method: "textDocument/rename"}, p)
+				if !tc.safe {
+					if prepared != nil || failure == nil || result != nil {
+						t.Fatalf("unsafe rename from %v: prepared %v result %v error %v", query, prepared, result, failure)
+					}
+					continue
+				}
+				if failure != nil || prepared == nil || prepared.(obj)["placeholder"] != "toString" {
+					t.Fatal(prepared, failure)
+				}
+				got := result.(obj)["changes"].(map[string][]protocol.TextEdit)
+				if len(got) != 2 || len(got[app]) != 2 || len(got[library]) != 2 {
+					t.Fatalf("expected only A, C and their calls: %v", got)
+				}
+			}
+		})
+	}
+}

@@ -337,7 +337,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		}
 		locations = *reply.Locations
 		if !q.JavaScript && len(methods) != 0 {
-			locations = explicitObjectMethodReferences(ctx, prog, file, node, host, locations)
+			locations = explicitObjectMethodReferences(ctx, prog, file, node, host, locations, false)
 		}
 	case "textDocument/rename":
 		if reason == "typescriptConfigPartial" {
@@ -350,9 +350,25 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		out.Name = strings.Clone(node.Text())
 		out.Range = info.TriggerSpan
 		if q.NewName == "" {
+			if !objectPropertyName(ctx, prog, file, node) {
+				return out, true
+			}
+			reply, err := service.ProvideReferences(ctx, &lsproto.ReferenceParams{TextDocument: doc, Position: q.At, Context: &lsproto.ReferenceContext{IncludeDeclaration: true}}, nil)
+			if err != nil || reply.Locations == nil {
+				return MemberResult{}, false
+			}
+			locations = *reply.Locations
+		} else {
+			locations = memberRename(ctx, service, host, doc, q.At, q.NewName)
+		}
+		// Never authorize a subset of a rename. The caller may skip
+		// prepareRename, so validate the actual edits independently.
+		if len(locations) == 0 || len(explicitObjectMethodReferences(ctx, prog, file, node, host, locations, true)) != len(locations) {
+			return MemberResult{}, false
+		}
+		if q.NewName == "" {
 			return out, true
 		}
-		locations = memberRename(ctx, service, host, doc, q.At, q.NewName)
 	}
 	for _, loc := range locations {
 		path := loc.Uri.FileName()
