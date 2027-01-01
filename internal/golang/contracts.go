@@ -136,7 +136,7 @@ func resolvedContract(t types.Type) bool {
 // Named declarations are candidates for implementation and rename. Impact can
 // also reach a contract with no corresponding workspace type declaration, such
 // as an anonymous parameter interface or an imported SDK interface.
-func (idx *Index) contractTypes(args []types.Type, impactMethod string) []types.Type {
+func (idx *Index) contractTypes(args, embeddedArgs []types.Type, impactMethod string) []types.Type {
 	var candidates []types.Type
 	observed := make(map[types.Type]bool)
 	hash := identifierHash(impactMethod)
@@ -166,6 +166,11 @@ func (idx *Index) contractTypes(args []types.Type, impactMethod string) []types.
 			if t, ok := n.Type().(*types.Named); ok {
 				if c := contractType(t, args); c != nil {
 					candidates = append(candidates, c)
+				}
+				if len(embeddedArgs) > 0 && t.TypeParams().Len() > 0 {
+					if c := contractType(t, embeddedArgs); c != nil {
+						candidates = append(candidates, c)
+					}
 				}
 			}
 		}

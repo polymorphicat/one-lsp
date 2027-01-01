@@ -223,7 +223,7 @@ func (idx *Index) ReferencesWithChecks(uri string, p protocol.Position, include 
 // its original receiver does not implement the rest of that interface.
 func (idx *Index) associated(obj types.Object) []types.Object {
 	var out []types.Object
-	for _, c := range idx.contracts(obj, false) {
+	for _, c := range idx.contracts(obj, false, nil) {
 		out = append(out, c.obj)
 	}
 	return out
@@ -236,17 +236,27 @@ type contract struct {
 	instances []*types.TypeList
 }
 
-func (idx *Index) contracts(obj types.Object, impact bool) map[protocol.Location]contract {
-	decl := idx.location(obj)
-	var args []types.Type
-	// An in-package test has a second copy of the production declarations.
-	// Use the same package identities as the production candidates below,
-	// including any named types in the method signature.
+// An in-package test has a second copy of the production declarations.
+// Match the package identities of production candidates, including named
+// types in the selected interface's signature.
+func (idx *Index) productionContract(obj types.Object, decl protocol.Location) types.Object {
 	if decl.URI != "" {
 		if b := idx.at(decl.URI, decl.Range.Start); b != nil && b.decl && b.obj.Pos() != obj.Pos() && b.obj.Name() == obj.Name() {
-			args = slices.Collect(receiverArgs(obj).Types())
-			obj = b.obj
+			return b.obj
 		}
+	}
+	return obj
+}
+
+func (idx *Index) contracts(obj types.Object, impact bool, selected types.Type) map[protocol.Location]contract {
+	decl := idx.location(obj)
+	var args, embeddedArgs []types.Type
+	if selected != nil {
+		embeddedArgs = slices.Collect(receiverArgs(obj).Types())
+	}
+	if original := idx.productionContract(obj, decl); original != obj {
+		args = slices.Collect(receiverArgs(obj).Types())
+		obj = original
 	}
 	var name string
 	target := obj.Type()
@@ -257,6 +267,14 @@ func (idx *Index) contracts(obj types.Object, impact bool) map[protocol.Location
 			return nil
 		}
 		name, target = x.Name(), sig.Recv().Type()
+		if selected != nil {
+			target, args = selected, nil
+			if n, ok := types.Unalias(target).(*types.Named); ok {
+				if original := idx.productionContract(n.Obj(), idx.location(n.Obj())); original != n.Obj() {
+					target, args = original.Type(), contractArgs(n)
+				}
+			}
+		}
 	case *types.TypeName, *types.Var:
 	default:
 		return nil
@@ -287,7 +305,14 @@ func (idx *Index) contracts(obj types.Object, impact bool) map[protocol.Location
 	if impact {
 		impactMethod = name
 	}
-	candidates := idx.contractTypes(args, impactMethod)
+	// Store[T] can embed Getter[[]T]. Either argument list can instantiate
+	// a generic implementation, but the entire Store contract must still fit.
+	if len(args) == 0 {
+		args, embeddedArgs = embeddedArgs, nil
+	} else if slices.EqualFunc(args, embeddedArgs, types.Identical) {
+		embeddedArgs = nil
+	}
+	candidates := idx.contractTypes(args, embeddedArgs, impactMethod)
 	lookup := func(t types.Type) types.Object {
 		m, _, _ := types.LookupFieldOrMethod(t, true, obj.Pkg(), name)
 		return m
@@ -362,11 +387,27 @@ func satisfies(t types.Type, iface *types.Interface) bool {
 	return t.Underlying() != types.Typ[types.Invalid] && (types.Implements(t, iface) || types.Implements(types.NewPointer(t), iface))
 }
 
+func interfaceMethod(obj types.Object) bool {
+	fn, ok := obj.(*types.Func)
+	if !ok || fn.Signature().Recv() == nil {
+		return false
+	}
+	_, ok = fn.Signature().Recv().Type().Underlying().(*types.Interface)
+	return ok
+}
+
 func (idx *Index) Implementations(uri string, p protocol.Position) []protocol.Location {
 	out := []protocol.Location{}
-	if b := idx.at(uri, p); b != nil {
-		for _, o := range idx.associated(b.obj) {
-			out = append(out, idx.location(o))
+	u := idx.checkedFile(protocol.FilePath(uri))
+	if b := u.at(p); b != nil {
+		// A concrete type embedding an interface can promote another interface
+		// declaration. It satisfies the type, but supplies no method body.
+		bodies := interfaceMethod(b.obj)
+		for loc, target := range idx.contracts(b.obj, false, u.receivers[b.span.Start]) {
+			if bodies && interfaceMethod(target.obj) {
+				continue
+			}
+			out = append(out, loc)
 		}
 	}
 	slices.SortFunc(out, compareLoc)
@@ -390,7 +431,7 @@ func (idx *Index) Impact(uri string, p protocol.Position) Impact {
 		out.Incomplete = true
 		return out
 	}
-	for loc, c := range idx.contracts(b.obj, true) {
+	for loc, c := range idx.contracts(b.obj, true, nil) {
 		out.Contracts = append(out.Contracts, loc)
 		out.Related = append(out.Related, idx.findUses(c.obj, useQuery{callsOnly: true, dispatchArgs: c.instances})...)
 	}
