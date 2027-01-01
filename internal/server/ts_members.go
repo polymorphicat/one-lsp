@@ -90,7 +90,7 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 			!strings.HasPrefix(right, "(") && !strings.HasPrefix(right, "<") {
 			return empty, false
 		}
-	} else if !access && !implementation && !typed && !q.MergedDeclaration && !possibleMember(previous, text[offset:], q.Method == "textDocument/completion") {
+	} else if !access && !implementation && !typed && !q.MergedDeclaration && !possibleMember(previous, text[len(left):], q.Method) {
 		if q.Method != "textDocument/definition" || lang != "typescript" || !tsbridge.MayMergeAt(path, text, offset) {
 			return empty, false
 		}
@@ -224,15 +224,19 @@ func tsIdentifierPart(r rune) bool {
 	return r == '_' || r == '$' || unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r)
 }
 
-func possibleMember(left, rest string, completion bool) bool {
-	if completion {
+func possibleMember(left, rest, method string) bool {
+	if method == "textDocument/completion" {
 		// The compiler distinguishes object literals, binding patterns and
 		// import clauses from ordinary code blocks and argument lists.
 		return strings.HasSuffix(left, "{") || strings.HasSuffix(left, ",")
 	}
 	// Include generic methods and fields with an initializer, type or
 	// definite assignment assertion. The checker decides the node kind.
-	right := strings.TrimLeftFunc(strings.TrimLeftFunc(rest, tsIdentifierPart), unicode.IsSpace)
+	tail := strings.TrimLeftFunc(rest, tsIdentifierPart)
+	if method == "textDocument/definition" && rest[:len(rest)-len(tail)] == "super" {
+		return true
+	}
+	right := strings.TrimLeftFunc(tail, unicode.IsSpace)
 	return len(right) > 0 && strings.ContainsRune(":(?<=!", rune(right[0]))
 }
 
