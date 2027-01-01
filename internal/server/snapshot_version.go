@@ -22,8 +22,9 @@ func (files blobManifest) valid() bool {
 		if path == "." || !fs.ValidPath(path) || strings.ContainsAny(path, "\\\x00:") || !filepath.IsLocal(filepath.FromSlash(path)) {
 			return false
 		}
-		for _, part := range strings.Split(path, "/") {
-			if ignored(part) || strings.EqualFold(part, ".git") {
+		parts := strings.Split(path, "/")
+		for i, part := range parts {
+			if strings.EqualFold(part, ".git") || ignored(part) && !(directGoPackage(parts, i) && files.hasModule(path)) {
 				return false
 			}
 		}

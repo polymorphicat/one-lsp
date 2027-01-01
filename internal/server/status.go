@@ -90,6 +90,7 @@ func (w *workspace) stats() serverStatus {
 	}
 	mem.Config = w.syntax.CompilationUsage()
 	mem.Go = w.goIndex.Usage()
+	mem.Go.Bytes += footprint.Entries(w.goOutputs)
 	if w.manifest != nil {
 		mem.Go.Bytes += footprint.Entries(w.manifest.goReady)
 	}

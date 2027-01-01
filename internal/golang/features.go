@@ -100,9 +100,10 @@ func (idx *Index) uses(obj types.Object, onlyCalls bool) []protocol.Location {
 }
 
 type useQuery struct {
-	callsOnly   bool
-	checks      *ReferenceChecks
-	functionDir string // only set for ordinary navigation to a package function
+	callsOnly    bool
+	dispatchArgs []*types.TypeList
+	checks       *ReferenceChecks
+	functionDir  string // only set for ordinary navigation to a package function
 }
 
 func (idx *Index) findUses(obj types.Object, query useQuery) []protocol.Location {
@@ -151,6 +152,12 @@ func (idx *Index) findUses(obj types.Object, query useQuery) []protocol.Location
 		}
 		for _, r := range u.refs {
 			if !r.decl && (!query.callsOnly || r.call) && same(r.obj) {
+				if len(query.dispatchArgs) > 0 {
+					args := receiverArgs(r.obj)
+					if !slices.ContainsFunc(query.dispatchArgs, func(want *types.TypeList) bool { return compatibleArgs(want, args) }) {
+						continue
+					}
+				}
 				out = append(out, protocol.Location{URI: protocol.FileURI(path), Range: r.span})
 			}
 		}
@@ -215,6 +222,32 @@ func (idx *Index) ReferencesWithChecks(uri string, p protocol.Position, include 
 // a promoted method can implement an interface on an embedding type even if
 // its original receiver does not implement the rest of that interface.
 func (idx *Index) associated(obj types.Object) []types.Object {
+	var out []types.Object
+	for _, c := range idx.contracts(obj, false) {
+		out = append(out, c.obj)
+	}
+	return out
+}
+
+// A promoted method can be reached through several receiver instantiations.
+// Keep their proven argument lists together and scan the declaration once.
+type contract struct {
+	obj       types.Object
+	instances []*types.TypeList
+}
+
+func (idx *Index) contracts(obj types.Object, impact bool) map[protocol.Location]contract {
+	decl := idx.location(obj)
+	var args []types.Type
+	// An in-package test has a second copy of the production declarations.
+	// Use the same package identities as the production candidates below,
+	// including any named types in the method signature.
+	if decl.URI != "" {
+		if b := idx.at(decl.URI, decl.Range.Start); b != nil && b.decl && b.obj.Pos() != obj.Pos() && b.obj.Name() == obj.Name() {
+			args = slices.Collect(receiverArgs(obj).Types())
+			obj = b.obj
+		}
+	}
 	var name string
 	target := obj.Type()
 	switch x := obj.(type) {
@@ -234,27 +267,27 @@ func (idx *Index) associated(obj types.Object) []types.Object {
 	if ptr, ok := target.(*types.Pointer); ok {
 		target = ptr.Elem()
 	}
+	if n, ok := types.Unalias(target).(*types.Named); ok {
+		if len(args) == 0 {
+			args = contractArgs(n)
+		} else {
+			n = n.Origin()
+		}
+		instance := contractType(n, args)
+		if instance == nil {
+			return nil
+		}
+		target = instance
+	}
 	iface, _ := target.Underlying().(*types.Interface)
-	if iface != nil && iface.Empty() {
+	if iface != nil && (iface.Empty() || !resolvedContract(iface)) {
 		return nil
 	}
-	var candidates []*types.TypeName
-	for path, s := range idx.files {
-		if !slices.ContainsFunc(s.outline, func(item protocol.CallItem) bool { return item.Kind == 23 || item.Kind == 5 || item.Kind == 11 }) {
-			continue
-		}
-		u := idx.checkedFile(path)
-		if u == nil {
-			continue
-		}
-		for _, r := range u.refs {
-			n, ok := r.obj.(*types.TypeName)
-			if !ok || !r.decl || n.IsAlias() || n.Pkg() == nil || n.Parent() != n.Pkg().Scope() {
-				continue
-			}
-			candidates = append(candidates, n)
-		}
+	var impactMethod string
+	if impact {
+		impactMethod = name
 	}
+	candidates := idx.contractTypes(args, impactMethod)
 	lookup := func(t types.Type) types.Object {
 		m, _, _ := types.LookupFieldOrMethod(t, true, obj.Pkg(), name)
 		return m
@@ -262,52 +295,71 @@ func (idx *Index) associated(obj types.Object) []types.Object {
 	receivers := []types.Type{target}
 	if name != "" && iface == nil {
 		receivers = nil
-		for _, n := range candidates {
-			if _, ok := n.Type().Underlying().(*types.Interface); ok {
+		for _, t := range candidates {
+			if _, ok := t.Underlying().(*types.Interface); ok {
 				continue
 			}
-			if m := lookup(types.NewPointer(n.Type())); m != nil && m.Pos() == obj.Pos() {
-				receivers = append(receivers, n.Type())
+			if m := lookup(types.NewPointer(t)); m != nil && m.Pos() == obj.Pos() {
+				receivers = append(receivers, t)
 			}
 		}
 	}
-	var out []types.Object
-	seen := map[protocol.Location]bool{}
-	for _, n := range candidates {
-		t := n.Type()
+	out := make(map[protocol.Location]contract)
+	for _, t := range candidates {
 		other, _ := t.Underlying().(*types.Interface)
-		if (iface == nil) == (other == nil) {
-			continue
-		}
-		var related types.Object = n
-		if iface != nil {
+		var related types.Object
+		switch {
+		case iface != nil && other != nil:
+			// A call through a narrower or wider interface may be affected,
+			// but it is not itself a concrete implementation or rename target.
+			if impactMethod == "" || other.Empty() {
+				continue
+			}
+			related = lookup(t)
+			if related == nil || !resolvedContract(other) || !(types.Implements(target, other) || types.Implements(t, iface)) {
+				continue
+			}
+		case iface != nil:
 			if !satisfies(t, iface) {
 				continue
 			}
 			if name != "" {
 				related = lookup(types.NewPointer(t))
 			}
-		} else {
-			if other.Empty() || !slices.ContainsFunc(receivers, func(t types.Type) bool { return satisfies(t, other) }) {
+		case other != nil:
+			if other.Empty() || !slices.ContainsFunc(receivers, func(t types.Type) bool { return satisfies(t, other) }) || !resolvedContract(other) {
 				continue
 			}
 			if name != "" {
 				related = lookup(t)
 			}
+		default:
+			continue
+		}
+		if name == "" {
+			related = t.(*types.Named).Obj()
 		}
 		if related == nil {
 			continue
 		}
-		if loc := idx.location(related); loc.URI != "" && !seen[loc] {
-			seen[loc] = true
-			out = append(out, related)
+		// Embedding the queried interface promotes the method itself.
+		// Its callers are already direct references.
+		loc := idx.location(related)
+		if loc.URI == "" || loc == decl {
+			continue
 		}
+		c := out[loc]
+		c.obj = related
+		if args := receiverArgs(related); impact && args.Len() > 0 {
+			c.instances = append(c.instances, args)
+		}
+		out[loc] = c
 	}
 	return out
 }
 
 func satisfies(t types.Type, iface *types.Interface) bool {
-	return types.Implements(t, iface) || types.Implements(types.NewPointer(t), iface)
+	return t.Underlying() != types.Typ[types.Invalid] && (types.Implements(t, iface) || types.Implements(types.NewPointer(t), iface))
 }
 
 func (idx *Index) Implementations(uri string, p protocol.Position) []protocol.Location {
@@ -338,9 +390,9 @@ func (idx *Index) Impact(uri string, p protocol.Position) Impact {
 		out.Incomplete = true
 		return out
 	}
-	for _, o := range idx.associated(b.obj) {
-		out.Contracts = append(out.Contracts, idx.location(o))
-		out.Related = append(out.Related, idx.uses(o, true)...)
+	for loc, c := range idx.contracts(b.obj, true) {
+		out.Contracts = append(out.Contracts, loc)
+		out.Related = append(out.Related, idx.findUses(c.obj, useQuery{callsOnly: true, dispatchArgs: c.instances})...)
 	}
 	slices.SortFunc(out.Contracts, compareLoc)
 	slices.SortFunc(out.Related, compareLoc)
