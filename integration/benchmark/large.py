@@ -8,6 +8,7 @@ import statistics
 import threading
 import time
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from bench import Client, elapsed, matches, now
 
@@ -16,29 +17,97 @@ CASES = json.loads((HERE / "large_cases.json").read_text())
 NATIVE = json.loads((HERE / "native.json").read_text())
 
 
+def read_site(root, case, key, lineno):
+    path = root / case[key]
+    text = path.read_text(encoding="utf-8")
+    line = case[lineno] - 1
+    s = text.split("\n")[line]
+    if key == "caller":
+        # e.g. let start_index = block::start_index(slot_index)
+        col = s.index(case["original"]) + case["original"].index(case["symbol"])
+    else:
+        col = s.index(case["symbol"])
+    column = len(s[:col].encode("utf-16-le")) // 2
+    if case.get(lineno.removesuffix("Line") + "Column", column + 1) != column + 1:
+        raise ValueError(f"Wrong column in {case[key]}")
+    return text, {
+        "textDocument": {"uri": path.as_uri()},
+        "position": {"line": line, "character": column},
+    }
+
+
 def inputs(root, case):
-    def read(key, lineno):
-        path = root / case[key]
-        text = path.read_text(encoding="utf-8")
-        line = case[lineno] - 1
-        s = text.split("\n")[line]
-        if key == "caller":
-            # e.g. let start_index = block::start_index(slot_index)
-            col = s.index(case["original"]) + case["original"].index(case["symbol"])
-        else:
-            col = s.index(case["symbol"])
-        return text, {
-            "textDocument": {"uri": path.as_uri()},
-            "position": {"line": line, "character": len(s[:col].encode("utf-16-le")) // 2},
-        }
-    original, use = read("caller", "callLine")
-    definition, decl = read("target", "defLine")
+    original, use = read_site(root, case, "caller", "callLine")
+    definition, target = read_site(root, case, "target", "defLine")
+    if "declaration" in case:
+        read_site(root, case, "declaration", "declLine")
     lines = original.splitlines(keepends=True)
     i = use["position"]["line"]
     if lines[i].count(case["original"]) != 1:
         raise ValueError(f"Wrong revision of {case['caller']}")
     lines[i] = lines[i].replace(case["original"], case.get("mutant", case["original"]))
-    return original, "".join(lines), definition, use, decl
+    return original, "".join(lines), definition, use, target
+
+
+def declaration(root, case, data):
+    if "declaration" in case:
+        return read_site(root, case, "declaration", "declLine")
+    return data[2], data[4]
+
+
+def flags_for(case, profile):
+    if "declaration" not in case:
+        return None
+    return case["baseFlags"] + (case["featureFlags"] if profile == "configured" else [])
+
+
+def site(root, uri, start):
+    url = urlsplit(uri)
+    path = Path(unquote(url.path))
+    local = url.scheme == "file" and not url.netloc and path.is_relative_to(root)
+    return [path.relative_to(root).as_posix() if local else "external",
+            start["line"] + 1, start["character"] + 1]
+
+
+def position(root, point):
+    return site(root, point["textDocument"]["uri"], point["position"])
+
+
+def locations(root, response):
+    """Keep all starts, including extra and duplicate targets. Locations use UTF-16."""
+    if response is None:
+        return []
+    result = []
+    for loc in response if isinstance(response, list) else [response]:
+        if "targetUri" in loc:
+            uri, span = loc["targetUri"], loc["targetSelectionRange"]
+        else:
+            uri, span = loc["uri"], loc["range"]
+        result.append(site(root, uri, span["start"]))
+    return result
+
+
+def open_body(c, case, data):
+    # A server with background indexing disabled may know only the
+    # prototype. Give every server the same body and await its parse.
+    target = data[4]
+    opened(c, target, case["language"], data[2])
+    c.ask("textDocument/documentSymbol", {"textDocument": target["textDocument"]}, 120)
+
+
+def navigation(root, data, decl, flags, profile):
+    return {"caller": position(root, data[3]), "definition": position(root, data[4]),
+            "declaration": position(root, decl), "flags": flags, "profile": profile,
+            "openedBody": True}
+
+
+def jump(c, at, expected, method="definition", *, evidence=None, limit=120):
+    response = c.ask("textDocument/" + method, at, limit)
+    if evidence is None:
+        return matches(response, expected)
+    actual = locations(c.root, response)
+    evidence.append(actual)
+    return actual == [position(c.root, expected)]
 
 
 def opened(c, point, lang, text, version=1):
@@ -55,7 +124,7 @@ def changed(c, point, version, text):
     })
 
 
-def initialize(c, lang, side, mode, langs=None, extra_roots=(), *, editing=False, disable_cache=False):
+def initialize(c, lang, side, mode, langs=None, extra_roots=(), *, editing=False, disable_cache=False, flags=None):
     opts = {}
     if side == "one":
         opts = {"languages": langs or [lang], "indexMode": mode, "status": True, "indexStatusVersion": 1}
@@ -80,6 +149,9 @@ def initialize(c, lang, side, mode, langs=None, extra_roots=(), *, editing=False
     elif lang == "java":
         opts = {"settings": {"java": {"import": {"gradle": {"enabled": False}, "maven": {"enabled": False}},
                                        "autobuild": {"enabled": False}}}}
+    if flags is not None:
+        opts["fallbackFlags"] = ["-I" + str(c.root / arg[2:]) if arg.startswith("-I") else arg
+                                 for arg in flags]
     info = c.ask("initialize", {
         "processId": os.getpid(), "rootUri": c.root.as_uri(), "rootPath": str(c.root),
         "workspaceFolders": [c.folder, *({"uri": path.as_uri(), "name": path.name} for path in extra_roots)],
@@ -89,7 +161,8 @@ def initialize(c, lang, side, mode, langs=None, extra_roots=(), *, editing=False
             "window": {"workDoneProgress": True}, "general": {"positionEncodings": ["utf-16"]},
             "textDocument": {**({"completion": {"completionItem": {"snippetSupport": True}}, "formatting": {}} if editing else {}),
                              "diagnostic": {}, "publishDiagnostics": {"versionSupport": True},
-                             "references": {}, "definition": {"linkSupport": lang == "php"}},
+                             "references": {}, **({"declaration": {}} if flags is not None else {}),
+                             "definition": {"linkSupport": lang == "php"}},
         },
     }, 180)
     c.send(method="initialized", params={})
@@ -159,26 +232,33 @@ def checkpoint(c, row, phase):
           row[phase+"PeakMiB"], row.get(phase+"Ms"), flush=True)
 
 
-def probe(c, row, case, data, push_wait):
+def probe(c, row, case, data, push_wait, profile="configured"):
     lang = case["language"]
-    original, mutant, definition, use, decl = data
+    original, mutant, _, use, target = data
+    declaration_text, decl = declaration(c.root, case, data)
+    flags = flags_for(case, profile)
+    split = flags is not None
     one = row["side"] == "one"
-    info = initialize(c, lang, row["side"], row["mode"])
+    info = initialize(c, lang, row["side"], row["mode"], flags=flags)
     row["initMs"] = elapsed(c.start)
     row["serverVersion"] = info.get("serverInfo", {}).get("version")
     pull = info["capabilities"].get("diagnosticProvider") not in (False, None)
     row["diagnosticMode"] = "pull" if pull else "push"
+    evidence = None
+    if split:
+        open_body(c, case, data)
+        row["navigation"] = navigation(c.root, data, decl, flags, profile)
+        evidence = row["navigation"]["definitions"] = []
     opened(c, use, lang, original)
     deadline = now() + 60
     row["attempts"] = 0
     while True:
         row["attempts"] += 1
-        result = c.ask("textDocument/definition", use, 100)
-        if matches(result, decl):
+        if jump(c, use, target, evidence=evidence, limit=100):
             row["firstHit"] = True
             break
         row["firstHit"] = False
-        if one or now() >= deadline:
+        if one or split or now() >= deadline:
             break
         time.sleep(0.4)
     row["firstMs"] = elapsed(c.start)
@@ -186,11 +266,14 @@ def probe(c, row, case, data, push_wait):
     warm = []
     for _ in range(5):
         t = now()
-        if matches(c.ask("textDocument/definition", use, 90), decl):
+        if jump(c, use, target, evidence=evidence, limit=90):
             warm.append(elapsed(t))
     row["warmHits"] = len(warm)
     if len(warm) == 5:
         row["warmMs"] = statistics.median(warm)
+    if split:
+        declarations = row["navigation"]["declarations"] = []
+        row["declarationHit"] = jump(c, use, decl, "declaration", evidence=declarations)
     for version, name, content in [(1, "original", original), (2, "broken", mutant), (3, "restored", original)]:
         t = now()
         if version > 1:
@@ -204,14 +287,19 @@ def probe(c, row, case, data, push_wait):
     checkpoint(c, row, "diagnostics")
     # Use an open declaration so native servers that restrict queries to open
     # buffers receive the same inputs. A hit must contain the real caller.
-    opened(c, decl, lang, definition)
+    opened(c, decl, lang, declaration_text)
     t = now()
     refs = c.ask("textDocument/references", {**decl, "context": {"includeDeclaration": False}}, 240)
     row["referencesMs"] = elapsed(t)
-    row["referencesHit"] = matches(refs, use)
+    if split:
+        nav = row["navigation"]
+        nav["references"] = locations(c.root, refs)
+        row["referencesHit"] = nav["caller"] in nav["references"]
+    else:
+        row["referencesHit"] = matches(refs, use)
     row["refCount"] = len(refs or [])
     checkpoint(c, row, "references")
-    for p in (use, decl):
+    for p in ((use, decl, target) if split else (use, decl)):
         c.send(method="textDocument/didClose", params={"textDocument": p["textDocument"]})
     if one:
         row["buffersClosed"] = state(c)
@@ -237,7 +325,7 @@ def budget(c, row):
         thread.join()
 
 
-def run(root, name, case, work, side, binary, mode, trial, push_wait):
+def run(root, name, case, work, side, binary, mode, trial, push_wait, profile="configured"):
     data = inputs(root, case)
     work.mkdir()
     row = {"project": name, "language": case["language"], "revision": case["revision"],
@@ -250,7 +338,7 @@ def run(root, name, case, work, side, binary, mode, trial, push_wait):
         c = Client(command, root, log)
         try:
             with budget(c, row):
-                probe(c, row, case, data, push_wait)
+                probe(c, row, case, data, push_wait, profile)
         except (OSError, EOFError, TimeoutError, ValueError, KeyError, TypeError) as ex:
             row["failure"] = type(ex).__name__
         finally:
@@ -266,6 +354,7 @@ def main():
     parser.add_argument("--one", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--sides", nargs="+", choices=["one", "native"], default=["one"])
+    parser.add_argument("--profile", choices=["configured", "default"], default="configured")
     parser.add_argument("--mode", choices=["onDemand", "preload"], default="onDemand")
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--push-wait", type=int, default=16, help="seconds per diagnostic push")
@@ -283,10 +372,13 @@ def main():
                 case = CASES["rs" if name == "sync" else name]
                 for side in args.sides if n % 2 else reversed(args.sides):
                     row = run(args.sources.resolve() / name, name, case, out / f"{name}-{side}-{n}",
-                              side, args.one.resolve(), args.mode, n, args.push_wait)
+                              side, args.one.resolve(), args.mode, n, args.push_wait, args.profile)
                     print(json.dumps(row, ensure_ascii=False), file=rows, flush=True)
-                    print(name, side, n, "hit:", [row.get(k) for k in ("firstHit", "errorHit", "clearHit",
-                          "referencesHit")], row.get("failure", ""), row["peakMiB"], flush=True)
+                    fields = ["firstHit", "errorHit", "clearHit", "referencesHit"]
+                    if "declaration" in case:
+                        fields.insert(1, "declarationHit")
+                    print(name, side, n, {k: row.get(k) for k in fields},
+                          row.get("failure", ""), row["peakMiB"], flush=True)
 
 
 if __name__ == "__main__":

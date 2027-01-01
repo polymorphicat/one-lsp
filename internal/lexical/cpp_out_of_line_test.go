@@ -14,10 +14,29 @@ func TestCPPDefinitionAndDeclarationAtCall(t *testing.T) {
 	const simple = "int apply(int n, const char* text){ return image::^filter(n); }\n"
 	const ptrHeader = "namespace image {\nint filter(char* name);\nint filter(const char* name);\n}\n"
 	const ptrFuncs = "int image::filter(char *p){return 1;}\nint image::filter(const char*){return 2;}\n"
+	const member = "namespace image { class Kernel { public:\nstatic int filter(int);\nstatic int filter(double);\n}; }"
+	const factory = "int image::Kernel::filter(int n) { return n; }\nint image::Kernel::filter(double n){ return n; }\n"
+	const qualified = "int apply(int n) { return image::Kernel::^filter(n); }"
 	for _, tc := range []struct {
 		name, api, body, use string
 		proto, impl          int
 	}{
+		{"qualified static", member, include + factory, qualified, 1, 1},
+		{"relative static", member, include + factory, "namespace image { int apply() { return Kernel::^filter(1.5); }}", 2, 2},
+		{"wrong static owner", member, include + strings.ReplaceAll(factory, "Kernel", "Other"), qualified, 1, -1},
+		{"wrong static namespace", member, include + strings.ReplaceAll(factory, "image", "other"), qualified, 1, -1},
+		{"wrong static qualifier", member, include + factory, strings.Replace(qualified, "Kernel", "Other", 1), -1, -1},
+		{"nonstatic member", strings.ReplaceAll(member, "static ", ""), include + factory, qualified, -1, -1},
+		{"private static", strings.Replace(member, "public", "private", 1), include + factory, qualified, -1, -1},
+		{"unknown static overload", member, include + factory, strings.Replace(qualified, "filter(n)", "filter(missing)", 1), -1, -1},
+		{"missing static overload", member, include + factory, strings.Replace(qualified, "filter(n)", "filter()", 1), -1, -1},
+		{"static wrong result", member, include + strings.ReplaceAll(factory, "int image", "double image"), qualified, 1, -1},
+		{"static wrong signature", member, include + strings.ReplaceAll(factory, "int n", "long n"), qualified, 1, -1},
+		{"static no include", member, factory, qualified, 1, -1},
+		{"static competing declaration", member, include + "#include \"shadow.hpp\"\n" + factory, qualified, 1, -1},
+		{"static optional include", member, "#if MAYBE\n" + include + "#endif\n" + factory, qualified, 1, -1},
+		{"static duplicate body", member, include + factory + factory, qualified, 1, -1},
+		{"static conditional body", member, include + "#if MAYBE\n" + factory + "#endif\n", qualified, 1, -1},
 		{"integer", header, include + funcs, simple, 1, 1},
 		{"pointer", header, include + funcs, strings.Replace(simple, "filter(n)", "filter(text)", 1), 2, 2},
 		{"literal", header, include + funcs, strings.Replace(simple, "filter(n)", "filter(\"value\")", 1), 2, 2},
@@ -62,7 +81,7 @@ func TestCPPDefinitionAndDeclarationAtCall(t *testing.T) {
 			before, after, _ := strings.Cut(include+tc.use, "^")
 			at := renamePosition(before)
 			files := map[string]string{
-				caller: before + after, api: tc.api, impl: tc.body,
+				caller: before + after, api: tc.api, impl: tc.body, root + "shadow.hpp": member,
 				root + "unrelated.cpp":     funcs + funcs,
 				"file:///other/filter.hpp": tc.api, "file:///other/filter.cpp": include + funcs,
 			}

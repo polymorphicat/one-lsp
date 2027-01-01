@@ -13,7 +13,8 @@ from types import SimpleNamespace
 from urllib.parse import unquote, urlsplit
 
 from bench import Client, Sample, elapsed, matches, now
-from large import CASES as LARGE, NATIVE, budget, changed, initialize, inputs, opened
+from large import (CASES as LARGE, NATIVE, budget, changed, declaration, flags_for,
+                   initialize, inputs, open_body, opened)
 from large_native_sessions import measure
 from large_session import Session, query, require
 
@@ -22,7 +23,7 @@ CASES = {**LARGE, **json.loads(Path(__file__).with_name("additional_cases.json")
 
 
 @contextlib.contextmanager
-def daemon(binary, root, lang, work, log):
+def daemon(binary, root, lang, work, log, flags=None):
     home = work / "home"
     home.mkdir(mode=0o700, exist_ok=True)
     endpoint = home / ".local/share/one-lsp/run/workspace.sock"
@@ -38,7 +39,7 @@ def daemon(binary, root, lang, work, log):
     try:
         while not endpoint.exists() and now() - start < 10 and proc.poll() is None:
             time.sleep(0.02)
-        with contextlib.closing(Session(endpoint, root, lang)) as client:
+        with contextlib.closing(Session(endpoint, root, lang, flags=flags)) as client:
             require(client.pid == proc.pid, "wrong daemon")
             yield client, SimpleNamespace(proc=proc, sample=sample, start=start)
     finally:
@@ -54,11 +55,11 @@ def daemon(binary, root, lang, work, log):
 
 
 @contextlib.contextmanager
-def native(root, lang, work, log):
+def native(root, lang, work, log, flags=None):
     command = [part.replace("{state}", str(work / "state")).replace("{root}", str(root))
                .replace("{dotty}", os.environ.get("ONE_LSP_BENCH_DOTTY", "")) for part in NATIVE[lang]]
     with contextlib.closing(Client(command, root, log)) as client:
-        initialize(client, lang, "native", "native")
+        initialize(client, lang, "native", "native", flags=flags)
         yield client, client
 
 
@@ -96,17 +97,23 @@ def verify_references(client, row, refs, use, decl, expected):
         require(locations(client.root, from_use) == first, "different spans from caller")
 
 
-def navigate(client, server, row, data, wait, expected=None):
-    original, _, definition, use, decl = data
+def navigate(client, server, row, data, wait, expected=None, case=None):
+    original, _, source, use, target = data
+    split = case is not None and "declaration" in case
+    decl = target
+    if split:
+        open_body(client, case, data)
+        row["openedBody"] = True
+        source, decl = declaration(client.root, case, data)
     lang = row["language"]
     separate = use["textDocument"] != decl["textDocument"]
     preopen = row.get("openPair", False) and separate
     if preopen:
-        opened(client, decl, lang, definition)
+        opened(client, decl, lang, source)
     opened(client, use, lang, original)
     deadline = now() + 90
-    while not query(client, use, decl):
-        require(row["side"] == "native" and now() < deadline, "definition missed")
+    while not query(client, use, target, decl if split else None):
+        require(not split and row["side"] == "native" and now() < deadline, "navigation missed")
         time.sleep(0.4)
     row["definitionMs"] = elapsed(server.start)
     row["definitionPeakBytes"] = server.sample.peak
@@ -118,7 +125,7 @@ def navigate(client, server, row, data, wait, expected=None):
     # the original three projects. Use open declarations for the extra cases.
     row["openedDeclaration"] = preopen or (lang not in ("go", "java") and separate)
     if row["openedDeclaration"] and not preopen:
-        opened(client, decl, lang, definition)
+        opened(client, decl, lang, source)
     refs, row["referencesMs"] = reference_query(client, decl)
     row["references"] = len(refs)
     require(matches(refs, use), "missing caller")
@@ -182,16 +189,17 @@ def run(args, name, side, cache, expected=None):
     lang = case["language"]
     root = (args.sources if side == "one" else args.native).resolve() / name
     data = inputs(root, case)
+    flags = flags_for(case, "configured")
     work = args.out.resolve() / name / side
     work.mkdir(parents=True, exist_ok=True)
     os.environ["XDG_CACHE_HOME"] = str(work / "xdg")
     row = dict(project=name, revision=case["revision"], language=lang, side=side, cacheMode=cache,
                waitSeconds=args.wait, openPair=args.open_pair)
     with (work / (cache + ".log")).open("xb") as log:
-        manager = (daemon(args.one.resolve(), root, lang, work, log) if side == "one"
-                   else native(root, lang, work, log))
+        manager = (daemon(args.one.resolve(), root, lang, work, log, flags) if side == "one"
+                   else native(root, lang, work, log, flags))
         with manager as (client, server), budget(server, row):
-            navigate(client, server, row, data, args.wait, expected)
+            navigate(client, server, row, data, args.wait, expected, case)
             if expected and side == "one" and cache == "reuse" and args.edit_pairs:
                 verify_edits(client, row, case, data, args.edit_pairs)
                 require(server.sample.count == 1, "unexpected child while editing")

@@ -55,6 +55,7 @@ type cppFunction struct {
 	name, namespace, owner, parameter, result, args   string
 	types                                             []string
 	constMethod, virtual, classTemplate, declaredOnly bool
+	static                                            bool
 	unavailable, unsupported                          bool
 }
 
@@ -199,7 +200,7 @@ func (u *cppUnit) collect(n *ts.Node, hierarchy bool) {
 		}
 	case "function_declarator":
 		if fn := u.signature(n); fn != nil {
-			if hierarchy && fn.owner != "" && !u.storageClass(n.Parent(), "static") && !cppChildKind(n.Parent(), "delete_method_clause") {
+			if hierarchy && fn.owner != "" && !fn.static && !cppChildKind(n.Parent(), "delete_method_clause") {
 				// Calls permit values for const references. Overrides need
 				// identical parameter declarators and method qualifiers.
 				fn.overrideKey = u.prototypeSignature(n.Parent(), n, fn.name)
@@ -289,6 +290,7 @@ func (u *cppUnit) signature(n *ts.Node) *cppFunction {
 			return nil
 		}
 		fn.owner = u.enclosingScope(record, true) + u.text(record.ChildByFieldName("name"))
+		fn.static = u.storageClass(parent, "static")
 		public, explicit := u.access[enclosing.Id()]
 		if !explicit {
 			public = record.Kind() != "class_specifier"
