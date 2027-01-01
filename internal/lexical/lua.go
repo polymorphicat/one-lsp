@@ -21,6 +21,7 @@ type luaPass struct {
 	guarded    int
 	installed  map[string]binding
 	captures   []luaCapture
+	forwarded  []protocol.Range
 	installing *luaInitializer
 	reassigned map[protocol.Range]bool
 	factories  map[*luaValue]map[string]luaFactoryField
@@ -479,6 +480,12 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 		}
 		l.initializeGlobal(s, fn.link, first)
 		return &luaValue{link: binding{module: fn.link.module, name: fn.link.name + "()"}}
+	}
+	// Only a direct call of a local function with an explicit global
+	// source merits checking the function's full set of consumers.
+	if fn.kind == "function" && fn.anchor != (protocol.Range{}) && name != nil && name.Kind() == "identifier" &&
+		first != nil && first.link.module == qualified && luaMemberName(first.link.name) && src != nil && src.Kind() == "identifier" {
+		l.forwarded = append(l.forwarded, l.span(name))
 	}
 	if name != nil && name.Kind() == "identifier" && len(l.factories) > 0 {
 		return l.factoryResult(fn, args, s)

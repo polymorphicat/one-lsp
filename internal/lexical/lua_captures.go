@@ -14,10 +14,9 @@ type luaCapture struct {
 }
 
 // A private callback can capture an uninitialized local. Delay binding its
-// method calls only when a single unconditional write in the installer gives
-// the local an exact global receiver. A separate pass checks every use.
+// calls until the initializer and all consumers of the local are known.
 func (l *luaPass) noteCapture(s *scope, n, id *ts.Node, v *luaValue) {
-	if v == nil || v.link.module != qualified || !strings.Contains(v.link.name, ".") || s == l.top {
+	if v == nil || s == l.top || v.link.module == "" {
 		return
 	}
 	to, ok := s.lookup(l.text(id))
@@ -25,14 +24,25 @@ func (l *luaPass) noteCapture(s *scope, n, id *ts.Node, v *luaValue) {
 		return
 	}
 	block := n.Parent()
-	if block == nil || block.Kind() != "block" || !luaPrivateFunction(block.Parent()) {
+	if block == nil || block.Kind() != "block" || block.Parent() == nil {
 		return
 	}
 	exprs := n.NamedChild(1)
-	if exprs == nil || exprs.Kind() != "expression_list" || exprs.NamedChildCount() != 1 || exprs.NamedChild(0).Kind() != "dot_index_expression" {
+	if exprs == nil || exprs.Kind() != "expression_list" || exprs.NamedChildCount() != 1 {
 		return
 	}
-	base := exprs.NamedChild(0).ChildByFieldName("table")
+	expr := exprs.NamedChild(0)
+	if luaImported(v.link) && v.link.name == "" && block.Parent().Kind() == "function_definition" {
+		if _, shadow := s.lookup("_ENV"); !shadow && l.argumentsOf(expr, "require") != nil && l.globalName(s, "require") {
+			loader, _ := s.lookup("require")
+			l.captures = append(l.captures, luaCapture{slot: to.span, alias: loader.span, write: n})
+		}
+		return
+	}
+	if v.link.module != qualified || !strings.Contains(v.link.name, ".") || !luaPrivateFunction(block.Parent()) || expr.Kind() != "dot_index_expression" {
+		return
+	}
+	base := expr.ChildByFieldName("table")
 	if base == nil || base.Kind() != "identifier" {
 		return
 	}
@@ -58,25 +68,48 @@ func luaEnclosingFunction(n *ts.Node) *ts.Node {
 
 type luaCapturePass struct {
 	*luaPass
-	root   *ts.Node
-	source string
-	uses   map[protocol.Range][]protocol.Range
-	budget int
+	root    *ts.Node
+	source  string
+	uses    map[protocol.Range][]protocol.Range
+	targets map[protocol.Range]binding
+	budget  int
 }
 
 func (l *luaPass) finishCaptures(root *ts.Node) {
-	if len(l.captures) == 0 || l.file.partial {
+	if len(l.captures) == 0 && len(l.forwarded) == 0 || l.file.partial {
 		return
 	}
-	q := luaCapturePass{luaPass: l, root: root, source: string(l.src), uses: make(map[protocol.Range][]protocol.Range), budget: 256}
+	q := luaCapturePass{
+		luaPass: l, root: root, source: string(l.src), budget: 256,
+		uses: make(map[protocol.Range][]protocol.Range), targets: make(map[protocol.Range]binding),
+	}
 	for _, r := range l.refs {
+		q.targets[r.span] = r.target
 		if r.target.module == "" && r.target.span != r.span {
 			q.uses[r.target.span] = append(q.uses[r.target.span], r.span)
 		}
 	}
 	for _, capture := range l.captures {
-		if v := l.values[capture.slot]; v != nil && v.link.module == qualified && !l.reassigned[capture.alias] {
-			q.bindCaptured(capture.slot, capture.write, v.link)
+		v := l.values[capture.slot]
+		if v == nil || l.reassigned[capture.alias] {
+			continue
+		}
+		if luaImported(v.link) {
+			_, loaderChanged := l.exports[luaGlobal+"require"]
+			_, packageChanged := l.exports[luaGlobal+"package"]
+			if loaderChanged || packageChanged || l.writtenImports[v.link.module] || l.writtenImports[""] {
+				continue
+			}
+			if capture.alias != (protocol.Range{}) && q.directAlias(capture.alias) != (binding{module: qualified, name: "require"}) {
+				continue
+			}
+		}
+		q.bindCaptured(capture.slot, capture.write, v.link)
+	}
+	for _, at := range l.forwarded {
+		id := q.targets[at].span
+		if uses := q.uses[id]; len(uses) != 0 && uses[0] == at {
+			q.bindForwarded(id, uses)
 		}
 	}
 }
@@ -99,7 +132,10 @@ func (q *luaCapturePass) node(at protocol.Range) *ts.Node {
 
 func (q *luaCapturePass) bindCaptured(id protocol.Range, write *ts.Node, t binding) {
 	decl := q.node(id)
-	if decl == nil || decl.Parent().Kind() != "variable_list" || decl.Parent().Parent().Kind() != "variable_declaration" {
+	if decl == nil || decl.Parent() == nil || decl.Parent().Kind() != "variable_list" {
+		return
+	}
+	if parent := decl.Parent().Parent(); parent == nil || parent.Kind() != "variable_declaration" {
 		return
 	}
 	block := write.Parent()
@@ -116,12 +152,16 @@ func (q *luaCapturePass) bindCaptured(id protocol.Range, write *ts.Node, t bindi
 			return
 		}
 		p := n.Parent()
+		if p == nil || p.Parent() == nil {
+			return
+		}
 		if p.Kind() == "variable_list" && p.Parent().Id() == write.Id() {
 			assigned = true
 			continue
 		}
 		// Reject other writes, escapes, indexed access and any indirect receiver.
-		if p.Kind() != "method_index_expression" || p.ChildByFieldName("table") == nil || p.ChildByFieldName("table").Id() != n.Id() || p.Parent().Kind() != "function_call" {
+		if p.Kind() != "method_index_expression" && (p.Kind() != "dot_index_expression" || !luaImported(t)) ||
+			p.ChildByFieldName("table") == nil || p.ChildByFieldName("table").Id() != n.Id() || !luaCalledDirectly(p) {
 			return
 		}
 		if n.StartByte() < write.StartByte() {
@@ -133,10 +173,20 @@ func (q *luaCapturePass) bindCaptured(id protocol.Range, write *ts.Node, t bindi
 	}
 	for _, read := range reads {
 		fn := luaEnclosingFunction(read)
-		if fn == nil || !q.afterAssignment(fn, write) {
+		if fn == nil {
+			continue
+		}
+		if luaImported(t) {
+			if !q.laterConsumers(fn, write) {
+				continue
+			}
+		} else if !q.afterAssignment(fn, write) {
 			continue
 		}
 		method := read.ChildByFieldName("method")
+		if method == nil {
+			method = read.ChildByFieldName("field")
+		}
 		if method != nil {
 			q.reference(method, binding{module: t.module, name: luaJoin(t.name, q.text(method))})
 		}
@@ -222,4 +272,66 @@ func (q *luaCapturePass) onlyRead(span protocol.Range, allowReplacement bool) *t
 		found = n
 	}
 	return found
+}
+
+func luaCalledDirectly(n *ts.Node) bool {
+	p := n.Parent()
+	if p == nil || p.Kind() != "function_call" {
+		return false
+	}
+	name := p.ChildByFieldName("name")
+	return name != nil && name.Id() == n.Id()
+}
+
+// An argument closure must belong to a standalone call of an unshadowed
+// global. Do not follow callback variables or a computed registration target.
+func (q *luaCapturePass) callbackCall(fn *ts.Node) *ts.Node {
+	if fn == nil || fn.Kind() != "function_definition" || fn.Parent() == nil || fn.Parent().Kind() != "arguments" {
+		return nil
+	}
+	call := fn.Parent().Parent()
+	if call == nil || call.Kind() != "function_call" || call.Parent() == nil {
+		return nil
+	}
+	name := call.ChildByFieldName("name")
+	if name == nil || name.Kind() != "identifier" || q.targets[q.span(name)] != (binding{module: qualified, name: q.text(name)}) {
+		return nil
+	}
+	return call
+}
+
+// The module slot starts as nil and has only one possible non-nil source.
+// No ordering of a scheduler is assumed. Restrict private helpers to direct
+// calls inside later callback registrations in the same block.
+func (q *luaCapturePass) laterConsumers(fn, write *ts.Node) bool {
+	init := q.callbackCall(write.Parent().Parent())
+	name := fn.ChildByFieldName("name")
+	if init == nil || name == nil || init.Parent().Kind() != "block" && init.Parent().Kind() != "chunk" {
+		return false
+	}
+	users := q.uses[q.span(name)]
+	for _, at := range users {
+		use := q.node(at)
+		if use == nil || !luaCalledDirectly(use) || use.StartByte() < init.EndByte() {
+			return false
+		}
+		n := use
+		for n != nil && n.Kind() != "function_definition" && n.Kind() != "function_declaration" {
+			n = n.Parent()
+		}
+		for {
+			call := q.callbackCall(n)
+			if call == nil {
+				return false
+			}
+			if call.Parent().Id() == init.Parent().Id() {
+				break
+			}
+			if call.Parent().Kind() != "block" {
+				return false
+			}
+			n = call.Parent().Parent()
+		}
+	}
+	return len(users) != 0
 }
