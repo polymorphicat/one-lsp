@@ -12,10 +12,20 @@ import (
 	"github.com/microsoft/typescript-go/internal/spanmap"
 )
 
+// A normal prepareRename does not enumerate edits. An Object property
+// can bring unrelated members into the rename, including in projects that
+// supply their own global declarations. Check those candidates up front.
+func objectPropertyName(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, id *ast.Node) bool {
+	c, done := prog.GetTypeCheckerForFile(ctx, file)
+	defer done()
+	object := c.GetGlobalSymbol("Object", ast.SymbolFlagsType, nil)
+	return object != nil && object.Members[id.Text()] != nil
+}
+
 // A property lookup on an implemented interface can fall through to Object.
 // Two classes implementing markers that do not declare that property do
 // not thereby share an override. Only follow explicit member declarations.
-func explicitObjectMethodReferences(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, id *ast.Node, host memberHost, sites []lsproto.Location) []lsproto.Location {
+func explicitObjectMethodReferences(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, id *ast.Node, host memberHost, sites []lsproto.Location, editing bool) []lsproto.Location {
 	c, done := prog.GetTypeCheckerForFile(ctx, file)
 	defer done()
 	object := c.GetGlobalSymbol("Object", ast.SymbolFlagsType, nil)
@@ -23,7 +33,13 @@ func explicitObjectMethodReferences(ctx context.Context, prog *compiler.Program,
 		return sites
 	}
 	selected := resolvedNavigationSymbol(c, id)
-	if selected == nil || selected.Parent == nil || selected.Parent == object || selected.IsStatic() {
+	if selected == nil || selected.Parent == nil || selected.Parent == object {
+		if editing {
+			return nil
+		}
+		return sites
+	}
+	if selected.IsStatic() {
 		return sites
 	}
 	name := selected.Name
@@ -58,14 +74,17 @@ func explicitObjectMethodReferences(ctx context.Context, prog *compiler.Program,
 	}
 	family := methods(selected.Parent)
 	if len(family) == 0 {
+		if editing {
+			return nil
+		}
 		return sites
 	}
 	checked := map[*ast.Symbol]bool{}
 	shared := func(s *ast.Symbol) bool {
 		// Leave structural literals, aliases and contextual declarations
-		// to the language service. This check needs a named owner.
+		// to the language service. Require a named owner to edit.
 		if s.Parent == nil || s.Parent.Flags&(ast.SymbolFlagsClass|ast.SymbolFlagsInterface) == 0 || s.IsStatic() {
-			return true
+			return !editing
 		}
 		if ok, seen := checked[s.Parent]; seen {
 			return ok
@@ -86,20 +105,26 @@ func explicitObjectMethodReferences(ctx context.Context, prog *compiler.Program,
 		}
 		source := prog.GetSourceFile(loc.Uri.FileName())
 		if source == nil {
-			return false
+			return editing
 		}
 		pos := lsconv.FromLSPPositionForSourceFile(conv, source, loc.Range.Start, spanmap.FeatureReferences)
 		if len(pos) != 1 || !pos[0].Fidelity.IsExact() {
-			return false
+			return editing
 		}
 		node := astnav.GetTouchingPropertyName(source, int(pos[0].Position))
 		if node == nil || !ast.IsIdentifier(node) || node.Text() != name {
-			return false
+			return editing
 		}
 		sym := resolvedNavigationSymbol(c, node)
 		if sym == nil {
-			return false
+			return editing
 		}
-		return !slices.ContainsFunc(c.GetRootSymbols(sym), shared)
+		roots := c.GetRootSymbols(sym)
+		if editing {
+			// Reading a union can refer to any one of its members. A
+			// replacement must be valid for every constituent.
+			return len(roots) == 0 || slices.ContainsFunc(roots, func(s *ast.Symbol) bool { return !shared(s) })
+		}
+		return !slices.ContainsFunc(roots, shared)
 	})
 }
