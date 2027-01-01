@@ -201,3 +201,25 @@ and references in sequence. There is no edit phase. Serial timings include
 client-side decoding, validation and sorting, and exclude digest creation.
 Keep them separate from batch percentiles. Serial empty replies are timed
 and counted. All latency percentiles use nearest rank.
+
+### Unsaved changes to a caller
+
+Run this outside the timed replays. Four pinned calls in the VS Code tree
+exercise direct imports and members, including a method with many unrelated
+namesakes. Each mode opens both files. After a same-width edit to the caller,
+its definition must be empty and exactly one range must disappear from the
+declaration's references. Restoring the text must restore the entire answer.
+The checker asks twice per version, detects stale hits and never writes to
+the source tree.
+
+```bash
+for build in before after; do
+  bin=$BEFORE
+  if [ "$build" = after ]; then bin=$AFTER; fi
+  timeout -k 10 1500 python3 -B bench/performance/verify_references.py \
+    --sources "$SOURCES" --one-lsp "$bin" --out "$OUT/edits/$build"
+done
+```
+
+In `references.json`, compare the `replies` objects to check the hashes of the
+returned ranges. The process identity in `server` should differ.

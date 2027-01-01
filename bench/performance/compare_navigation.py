@@ -120,6 +120,23 @@ def serial_answers(run, n):
             yield op, row, ms
 
 
+def reference_start_sets(queries, local, native):
+    """Explain whole-reply disagreements without changing any precision or recall scores."""
+    totals = dict.fromkeys(("same", "onlyExtraNativeDeclaration", "other"), 0)
+    for query, ours, theirs in zip(queries, local, native, strict=True):
+        decl = query["definition"]
+        target = decl["path"], decl["line"], decl["character"]
+        left = set(map(tuple, ours["references"]["locations"]))
+        right = set(map(tuple, theirs["references"]["locations"]))
+        if left == right:
+            totals["same"] += 1
+        elif right == left | {target}:
+            totals["onlyExtraNativeDeclaration"] += 1
+        else:
+            totals["other"] += 1
+    return totals
+
+
 def compare_serial(root, builds):
     result = {}
     for sample in ("plans", "second"):
@@ -154,7 +171,10 @@ def compare_serial(root, builds):
                 "matchingBaseline": exact,
                 "operations": {op: counts(rows) for op, rows in samples.items()},
             }
-        result[sample]["after"]["agreement"] = summarize(plan, runs["native"], runs["after"])
+        after = result[sample]["after"]
+        after["agreement"] = summarize(plan, runs["native"], runs["after"])
+        after["referenceStartSets"] = reference_start_sets(
+            plan["queries"], runs["after"]["replies"], runs["native"]["replies"])
     return result
 
 

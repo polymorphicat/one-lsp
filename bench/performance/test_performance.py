@@ -22,6 +22,22 @@ def location(item):
 
 
 class TraceTests(unittest.TestCase):
+    def test_unsaved_reference_edits_preserve_columns_and_other_ranges(self):
+        from verify_references import check_change, renamed
+        q = {**CALL, "line": 0, "character": 5}
+        value = renamed("🐈 x.jump(); jump()", q)
+        self.assertEqual(value[:4], "🐈 x.")
+        self.assertEqual(value[8:], "(); jump()")
+        self.assertNotEqual(value[4:8], "jump")
+        with self.assertRaises(ValueError):
+            renamed("🐈 x.call(); jump()", q)
+        first = ("use.py", 0, 5, 0, 9)
+        second = ("use.py", 0, 13, 0, 17)
+        check_change(q, [first, second], [second])
+        for bad in ([], [first, second], [second[:-1] + (18,)]):
+            with self.assertRaises(ValueError):
+                check_change(q, [first, second], bad)
+
     def test_open_both_sides_without_duplicates(self):
         same_target = {**CALL, "path": "more.py"}
         self.assertEqual(list(ordered_files([CALL, same_target, CALL])),
@@ -188,6 +204,20 @@ while True:
 
 
 class PairedReplayTests(unittest.TestCase):
+    def test_native_extra_declaration_is_counted_separately(self):
+        from compare_navigation import reference_start_sets
+
+        def row(*locations):
+            return {"references": {"locations": locations}}
+
+        use = ["use.py", 2, 7]
+        decl = ["target.py", 1, 4]
+        another = ["target.py", 8, 4]
+        got = reference_start_sets([CALL] * 5, [row(use)] * 5,
+                                   [row(use), row(decl, use), row(decl), row(use, another),
+                                    row(use, decl, another)])
+        self.assertEqual(got, {"same": 1, "onlyExtraNativeDeclaration": 1, "other": 3})
+
     def test_paired_replay_checks_locations_and_order(self):
         from compare_navigation import check_answers, navigation
         event = {"method": "references", "index": 0, "batch": 1, "results": 2, "status": "valid",
