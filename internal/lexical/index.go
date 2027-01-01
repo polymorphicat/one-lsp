@@ -109,8 +109,22 @@ func (idx *Index) install(uri string, f *file) {
 		f.bytes += f.nativeDirectives.size()
 	}
 	f.bytes += footprint.Slice(f.refs) + symbolBytes(f.outline) + footprint.Slice(f.members)
+	// Rebuild on both parses and SQLite hits before sharing the immutable file.
+	// Other providers may synthesize names from additional tables at query time.
+	if len(f.members) != 0 && f.py == nil && f.lua == nil {
+		f.search = new(protocol.SymbolFilter)
+		f.bytes += footprint.Size[protocol.SymbolFilter]()
+		for _, item := range f.outline {
+			f.search.Add(item.name)
+		}
+	}
 	for _, group := range f.members {
 		f.bytes += uint64(len(group.container)) + symbolBytes(group.items)
+		if f.search != nil {
+			for _, item := range group.items {
+				f.search.Add(item.name)
+			}
+		}
 	}
 	for range f.namespaceKeys() {
 		f.bytes += footprint.Size[*file]() + footprint.Size[[]*file]() + footprint.Size[string]()
@@ -217,6 +231,7 @@ type file struct {
 	imports        []string
 	outline        []symbol
 	members        []memberGroup
+	search         *protocol.SymbolFilter
 }
 type builder struct {
 	luaQuery    *luaCompletion
@@ -434,6 +449,9 @@ func (idx *Index) Symbols(uri, query string) []protocol.SymbolInfo {
 	out := []protocol.SymbolInfo{}
 	query = strings.ToLower(query)
 	add := func(f *file) {
+		if !f.search.MayContain(query) {
+			return
+		}
 		start := len(out)
 		emit := func(container string, items []symbol) {
 			for _, sym := range items {
@@ -454,7 +472,7 @@ func (idx *Index) Symbols(uri, query string) []protocol.SymbolInfo {
 		if f.lua != nil {
 			out = f.appendLuaFields(out, query)
 		}
-		if len(out) > afterTop {
+		if uri != "" && len(out) > afterTop {
 			slices.SortFunc(out[start:], func(a, b protocol.SymbolInfo) int {
 				return protocol.Compare(a.Location.Range.Start, b.Location.Range.Start)
 			})
@@ -469,8 +487,11 @@ func (idx *Index) Symbols(uri, query string) []protocol.SymbolInfo {
 	for _, f := range idx.files {
 		add(f)
 	}
-	slices.SortStableFunc(out, func(a, b protocol.SymbolInfo) int {
-		return strings.Compare(a.Location.URI, b.Location.URI)
+	slices.SortFunc(out, func(a, b protocol.SymbolInfo) int {
+		if n := strings.Compare(a.Location.URI, b.Location.URI); n != 0 {
+			return n
+		}
+		return protocol.Compare(a.Location.Range.Start, b.Location.Range.Start)
 	})
 	return out
 }
