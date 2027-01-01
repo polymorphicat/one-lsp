@@ -1,6 +1,6 @@
 # 可选语言导航与回归测试
 
-One LSP 的一个扩展覆盖 13 种语言，KTS 归入 Kotlin。所有启用的语言共用一个服务。
+One LSP 0.28.0 源码支持 17 种语言，KTS 归入 Kotlin。所有启用的语言共用一个服务。One Code 0.27.6 搭配的已发布服务端 0.27.3 覆盖其中 13 种。使用新语言前请确认客户端和服务端的版本。
 
 ## 在 VS Code 中启用
 
@@ -19,13 +19,27 @@ One LSP 的一个扩展覆盖 13 种语言，KTS 归入 Kotlin。所有启用的
 
 ## 编辑器操作
 
-普通工作区的 13 种语言均支持 `textDocument/documentHighlight`、`textDocument/foldingRange` 和 `textDocument/selectionRange`。当前文件高亮沿用各语言的符号绑定，范围仅限所在文档。折叠和选区使用当前缓冲区，按请求建立并释放语法树，位置按 UTF-16 计算。每次至多 512 个选区起点、每个选区 96 层父节点，折叠至多 5000 段。
+普通工作区提供 `textDocument/documentHighlight`、`textDocument/foldingRange` 和 `textDocument/selectionRange`。当前文件高亮沿用各语言的符号绑定，范围仅限所在文档。折叠和选区使用当前缓冲区，按请求建立并释放语法树，位置按 UTF-16 计算。每次至多 512 个选区起点、每个选区 96 层父节点，折叠至多 5000 段。
 
-13 种语言都能返回 `textDocument/formatting` 文本编辑。Go 使用标准库格式化器，其余语言只整理部分参数和调用中的空白。语法恢复时可返回空编辑。服务通过 `textDocument/semanticTokens/full` 标记可识别的声明，按 UTF-16 计算位置。内置 Rust 提供部分内联类型提示。C 支持 `textDocument/declaration` 区分原型和实现。
+17 种语言均有 `textDocument/formatting` 文本编辑。Go 使用标准库格式化器，其余语言只整理部分参数和调用中的空白。语法恢复时可返回空编辑。服务通过 `textDocument/semanticTokens/full` 标记可识别的声明，按 UTF-16 计算位置。内置 Rust 提供部分内联类型提示。C 和 C++ 的 `textDocument/declaration` 可定位头文件中的原型，定义可定位到函数体。
 
 前缀补全和高级导航的实测范围见[逐语言对照](language-features.md)。Go 可以为无歧义的同模块包加入导入。TypeScript 使用内置编译器按需解析部分收窄后的成员。TypeScript 和 JavaScript 可以单独修改显式的导入别名。
 
-Go 和内置 Rust 根据语义分析提供参数提示。TypeScript 支持[重载选择与局部类型推断](features/typescript.md)，简单的显式函数声明可直接给出签名。JavaScript 使用同一编译器读取 JSDoc 签名。JVM 和其他有参数列表的源码语言可以对唯一解析的本地函数声明给出参数提示，按语法树中直接分隔的参数定位光标。悬停可显示可定位的函数声明。没有唯一声明、只提供二进制或调用形式无法识别时，结果可能为空。Go、JVM 源码和内置 Rust 支持类型定义跳转。类型解析不完整时可能返回空结果。语言能力按请求和语言区分，初始化响应是服务级能力集。快照仍使用只读协议。
+Go 和内置 Rust 根据语义分析提供参数提示。TypeScript 支持[重载选择与局部类型推断](features/typescript.md)，简单的显式函数声明可直接给出签名。JavaScript 使用同一编译器读取 JSDoc 签名。JVM 和其他有参数列表的源码语言可以对唯一解析的本地函数声明给出参数提示，按语法树中直接分隔的参数定位光标。悬停可显示可定位的函数声明。没有唯一声明、只提供二进制或调用形式无法识别时，结果可能为空。各语言的类型定义跳转范围不同，类型解析不完整时可能返回空结果。语言能力按请求和语言区分，初始化响应是服务级能力集。快照仍使用只读协议。
+
+## 一处代码应该跳到几处
+
+先确定用的是哪个命令，再确定光标、文件版本、作用域和构建参数。
+
+| 命令 | 唯一目标 | 多个目标 | 应当为空的例子 |
+| --- | --- | --- | --- |
+| 转到定义 | 局部变量、已选定的重载、接口调用中声明的方法 | 同一接口的合并声明、联合类型的不同成员 | 只在无关类型上有同名成员 |
+| 转到声明 | C/C++ 头文件中的函数原型 | 合法合并的声明 | 没有可见声明 |
+| 转到类型定义 | 参数的静态类型或收窄后的类 | 仍有多种可能的具名类型 | 没有可导航类型的值 |
+| 转到实现 | 唯一有效的函数体 | 实现整个接口的各个候选 | 签名不匹配或没有实现 |
+| 查找引用 | 只有一次使用 | 不同文件内的所有绑定使用点 | 排除声明后没有使用点 |
+
+例如在 [Go 的接口调用](../bench/navigation/testdata/go/caller.go) 上，转到定义查的是接口方法，转到实现会列出具体方法。只要候选集合里少一处、多一处或有重复，测试均不通过。协议错误和未支持的命令也不能当作正确的空结果。见[可运行的用例和判定规则](../bench/navigation/README.md)和[逐条报告](../bench/results/0.28.0/NAVIGATION.md)。
 
 ## 支持范围
 
@@ -41,6 +55,10 @@ Go 和内置 Rust 根据语义分析提供参数提示。TypeScript 支持[重�
 | `php` | php | namespace、use、函数别名、静态调用、声明类型或 PHPDoc 确定的对象调用、字面量 include 和 require |
 | `shellscript` | sh、bash | 函数、变量以及字面量 source 和点命令 |
 | `scala` | scala、sbt | 类、特质、伴生对象、方法、分组与别名导入，和 Java、Kotlin 互查 |
+| `groovy` | groovy、gvy、gy、gsh、Jenkinsfile、gradle | [导入、别名、属性、方法和 Gradle 任务](groovy.md) |
+| `dart` | dart | [可解析的导入、接收者类型、成员和子类实现](features/dart.md) |
+| `lua` | lua | 字面量 require、局部变量、模块导出和能确定接收者的表方法 |
+| `zig` | zig | 相对路径 @import、文件声明、容器成员和直接绑定的函数 |
 
 Scala 使用 JVM 索引。普通工作区要同时启用相关语言。构建文件导航、真实编译检查和内存测试见[多语言构建项目](build-navigation.md)。
 
