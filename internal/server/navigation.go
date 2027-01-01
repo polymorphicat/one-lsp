@@ -170,10 +170,33 @@ func (s *session) navigation(req request, p params, load *loadQuery) (any, *rpcE
 		return s.documentSymbols(uri), nil
 	case "workspace/symbol":
 		symbols := append(s.index.Symbols("", p.Query), s.goIndex.Symbols("", p.Query)...)
-		return append(symbols, s.syntax.Symbols("", p.Query)...), nil
+		symbols = append(symbols, s.syntax.Symbols("", p.Query)...)
+		prioritizeSymbolNames(symbols, p.Query)
+		return symbols, nil
 	default:
 		return nil, &rpcError{-32601, "method not found"}
 	}
+}
+
+// Short queries can yield thousands of substrings. Put exact names first
+// across all providers, retaining every overload and source order within
+// each tier. An empty query keeps the original workspace outline.
+func prioritizeSymbolNames(items []protocol.SymbolInfo, query string) {
+	if query == "" {
+		return
+	}
+	rank := func(name string) int {
+		if name == query {
+			return 0
+		}
+		if strings.EqualFold(name, query) {
+			return 1
+		}
+		return 2
+	}
+	slices.SortStableFunc(items, func(a, b protocol.SymbolInfo) int {
+		return rank(a.Name) - rank(b.Name)
+	})
 }
 
 func (s *session) definition(id json.RawMessage, uri string, p params, load *loadQuery) (any, *rpcError) {

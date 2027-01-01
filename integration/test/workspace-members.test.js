@@ -8,6 +8,7 @@ const { start } = require('./rpc-client');
 // The 11 distinct searches in the 20-file TypeScript performance trace.
 // Include same-name declarations, non-declarations and a UTF-16 prefix.
 const files = {
+  'a.ts': 'export function reset() {}\nexport class Extra { Set() {} }',
   'numbers.ts': 'export function clamp(n: number) { return n; }',
   'id.ts': 'export class TestId { /*🌙*/ public toString() { return ""; } }',
   'lifecycle.ts': [
@@ -73,6 +74,10 @@ test('workspace symbols find typed members at their declarations after edits and
     for (const [name, rows] of Object.entries(targets)) {
       assert.deepEqual(await find(name), rows.map(row => hit(name, uri, ...row)), mode + ' ' + name);
     }
+    const short = await send('workspace/symbol', { query: 'set' });
+    assert.deepEqual(short.map(s => s.name), ['set', 'Set', 'reset']);
+    assert.deepEqual((await send('workspace/symbol', { query: 'Set' })).map(s => s.name),
+      ['Set', 'set', 'reset']);
     if (mode === 'preload') assert((await send('oneLsp/status', {})).cache.files.hits >= 9);
     const textDocument = { uri: uri('editor.ts') };
     const changed = '\n' + files['editor.ts'].replace('getTitle', 'editedCaption');
