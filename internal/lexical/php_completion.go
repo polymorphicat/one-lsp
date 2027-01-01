@@ -14,6 +14,7 @@ type phpType struct {
 	parent      string
 	interfaces  []string
 	abstract    bool
+	concrete    bool
 	members     []phpMemberInfo
 	collections map[string]string // native array parameters, by method and position
 }
@@ -104,7 +105,7 @@ func (b *builder) phpDeclareType(n *ts.Node, s *scope, class, ns string) {
 	if b.php.types == nil {
 		b.php.types = make(map[string]*phpType)
 	}
-	t := &phpType{}
+	t := &phpType{concrete: n.Kind() == "class_declaration" || n.Kind() == "enum_declaration"}
 	b.php.types[class] = t
 	s.put(phpOwner, binding{name: class})
 	addBases := func(node *ts.Node) {
@@ -149,6 +150,7 @@ func (b *builder) phpDeclareType(n *ts.Node, s *scope, class, ns string) {
 			addBases(c)
 		case "abstract_modifier":
 			t.abstract = true
+			t.concrete = false
 		case "primitive_type":
 			if n.Kind() == "enum_declaration" {
 				t.add("value", "", phpPropertyKind, phpAccess{public: true})

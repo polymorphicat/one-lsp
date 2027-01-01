@@ -72,7 +72,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "csharp-v9:" // declaration scopes and directed implementation metadata
 		}
 		if id == "php" {
-			ns = "php-v6:" // dispatch paths, parent classes and scoped imports
+			ns = "php-v7:" // concrete classes, method bodies and signature completeness
 		}
 		if id == "shellscript" {
 			ns = "shellscript-v5:" // function shadowing and unset across sourced scripts

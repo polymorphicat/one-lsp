@@ -30,6 +30,7 @@ type phpLocal struct {
 type phpSignature struct {
 	callSignature
 	public, static, method bool
+	body, valid            bool
 }
 
 func phpNonNull(raw string) string {
@@ -147,6 +148,10 @@ func (b *builder) phpSignature(n, id *ts.Node, outer, inner *scope, prefix strin
 			b.php.types[class].add(strings.TrimPrefix(b.text(name), "$"), result, phpPropertyKind, b.phpAccess(p))
 		}
 		b.phpLocal(name, result)
+	}
+	signature.valid = valid
+	if body := n.ChildByFieldName("body"); body != nil && !body.IsMissing() {
+		signature.body = true
 	}
 	if !valid {
 		signature.callSignature = callSignature{}

@@ -624,13 +624,17 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 			}
 		}
 	}
+	sortLocations(out)
+	return out
+}
+
+func sortLocations(out []protocol.Location) {
 	slices.SortFunc(out, func(a, b protocol.Location) int {
 		if n := strings.Compare(a.URI, b.URI); n != 0 {
 			return n
 		}
 		return protocol.Compare(a.Range.Start, b.Range.Start)
 	})
-	return out
 }
 
 func (idx *Index) Problems(uri string) []protocol.Diagnostic {

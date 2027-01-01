@@ -348,12 +348,7 @@ func (idx *Index) CSharpImplementations(ctx context.Context, uri string, at prot
 		}
 	}
 	out := slices.Collect(maps.Keys(hits))
-	slices.SortFunc(out, func(a, b protocol.Location) int {
-		if n := strings.Compare(a.URI, b.URI); n != 0 {
-			return n
-		}
-		return protocol.Compare(a.Range.Start, b.Range.Start)
-	})
+	sortLocations(out)
 	if len(out) == 0 {
 		return empty
 	}
