@@ -251,6 +251,9 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 		case included:
 			return idx.included(f, t.name, t.span.Start)
 		case qualified:
+			if f.lang == "lua" && strings.HasPrefix(t.name, luaInitialized) {
+				return idx.luaInitializedMember(f, t.name, imported)
+			}
 			if f.cs != nil {
 				return idx.csDefinition(f, r)
 			}

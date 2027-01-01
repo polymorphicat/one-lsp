@@ -12,16 +12,27 @@ import (
 // scopes are transient; only declarations, references and import paths survive.
 type luaPass struct {
 	*builder
-	values    map[protocol.Range]*luaValue
-	constants map[protocol.Range]bool
-	loops     int
-	variadic  bool
-	depth     int
+	values     map[protocol.Range]*luaValue
+	constants  map[protocol.Range]bool
+	loops      int
+	variadic   bool
+	depth      int
+	installing *luaInitializer
+	reassigned map[protocol.Range]bool
 }
 
 type luaValue struct {
 	table  *scope
 	global string
+	// A table's first binding names it. A later alias keeps that identity.
+	anchor   protocol.Range
+	literal  protocol.Range
+	base     *luaValue
+	instance bool
+	// An imported factory assigned to the global table may be extended by
+	// the same module in a subsequent initializer in this block.
+	assigned    *scope
+	initializer string
 	// A relative require or a documented global. The name is a member path.
 	link   binding
 	result *luaValue
@@ -30,7 +41,9 @@ type luaValue struct {
 
 func (b *builder) lua(root *ts.Node) {
 	l := luaPass{builder: b, values: make(map[protocol.Range]*luaValue), variadic: true}
+	b.file.lua = newLuaFile()
 	value := l.block(root, b.top)
+	l.navigation(value)
 	l.export(value)
 }
 
@@ -123,6 +136,9 @@ func (l *luaPass) local(s *scope, id *ts.Node, v *luaValue, kind int) binding {
 	name := l.text(id)
 	l.declareBinding(s, name, span, to)
 	l.reference(id, to)
+	if v != nil && (v.table != nil || v.kind == "function") && v.anchor == (protocol.Range{}) {
+		v.anchor = span
+	}
 	l.values[span] = v
 	if s == l.top || kind == 6 || kind == 12 {
 		l.outline = append(l.outline, symbol{name, kind, span})
@@ -139,9 +155,17 @@ func (l *luaPass) read(id *ts.Node, s *scope) *luaValue {
 		}
 		return l.values[to.span]
 	}
+	if _, rebound := s.lookup("_ENV"); rebound {
+		return nil
+	}
 	// Global names are only linked to a matching declared/documented namespace.
 	link := binding{module: qualified, name: name}
 	l.reference(id, link)
+	if name == "_G" {
+		// A lexical _G took the local branch above. Only the unshadowed
+		// environment table shares its member paths with bare globals.
+		link.name = ""
+	}
 	return &luaValue{link: link}
 }
 
@@ -187,6 +211,9 @@ func (l *luaPass) assign(n *ts.Node, s *scope, local bool) {
 		j++
 		if id.Kind() != "identifier" {
 			obj, key := l.selector(id, s)
+			if obj != nil && obj.link.module == qualified && obj.link.name == "" && key != nil && v != nil {
+				v = l.globalValue(s, l.text(key), v)
+			}
 			l.setField(obj, key, v)
 			continue
 		}
@@ -201,7 +228,7 @@ func (l *luaPass) setName(s *scope, id *ts.Node, v *luaValue, local bool) bindin
 				l.problem(id, "lua.const", "Cannot assign to a constant local")
 			}
 			l.reference(id, to)
-			l.values[to.span] = v
+			l.reassign(to.span, v)
 			return to
 		}
 		s = l.top
@@ -296,7 +323,10 @@ func (l *luaPass) function(n *ts.Node, s *scope, receiver *luaValue) *luaValue {
 			}
 		}
 	}
+	prior := l.installing
+	l.installing = l.initializer(n, params, inner)
 	result := l.block(n.ChildByFieldName("body"), inner)
+	l.installing = prior
 	l.loops, l.variadic = loops, varargs
 	return &luaValue{kind: "function", result: result}
 }
@@ -324,6 +354,9 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 			continue
 		}
 		value := l.visit(arg, s)
+		if l.installing != nil && l.installing.scope == s && arg.Kind() == "identifier" && fn != nil {
+			l.noteInitializerCall(arg, fn.link)
+		}
 		switch argc {
 		case 0:
 			first, src = value, arg
@@ -353,6 +386,7 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 		return nil
 	}
 	if fn.link.module != "" {
+		l.initializeGlobal(s, fn.link, first)
 		return &luaValue{link: binding{module: fn.link.module, name: fn.link.name + "()"}}
 	}
 	return fn.result

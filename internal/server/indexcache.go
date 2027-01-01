@@ -62,6 +62,9 @@ func fileKey(path string, data []byte) indexcache.Key {
 		ns = "go-v2:" + runtime.Version() + ":"
 	} else if language(path) == "lexical" {
 		ns = "lexical-v1:" + id + ":"
+		if id == "lua" {
+			ns = "lua-v3:" // table identities and explicit metatable inheritance
+		}
 		if id == "javascript" {
 			ns = "javascript-v6:" // CommonJS export preambles and property imports
 		}
