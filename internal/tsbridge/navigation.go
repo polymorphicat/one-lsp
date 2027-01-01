@@ -120,7 +120,7 @@ func moduleContainer(n *ast.Node) string {
 
 // Only direct members of named types belong in workspace search. In
 // particular, do not introduce a lexical binding for a method or descend
-// into its body, object literals, or computed property expressions.
+// into its body, anonymous values, or computed property expressions.
 func (w *walker) outlineMembers(n *ast.Node) {
 	owner, body := n.Name(), n
 	switch n.Kind {
@@ -129,8 +129,13 @@ func (w *walker) outlineMembers(n *ast.Node) {
 		if !ast.IsTypeLiteralNode(body) {
 			return
 		}
-	case ast.KindClassExpression:
+	case ast.KindObjectLiteralExpression, ast.KindClassExpression:
 		if !ast.IsVariableDeclaration(n.Parent) {
+			return
+		}
+		// A directly exported object is a named API. Avoid treating
+		// transient values or arguments as module declarations.
+		if ast.IsObjectLiteralExpression(n) && ast.GetCombinedModifierFlags(n.Parent)&ast.ModifierFlagsExport == 0 {
 			return
 		}
 		n = n.Parent
@@ -144,7 +149,8 @@ func (w *walker) outlineMembers(n *ast.Node) {
 		switch member.Kind {
 		case ast.KindMethodDeclaration, ast.KindMethodSignature:
 			kind = 6
-		case ast.KindGetAccessor, ast.KindSetAccessor, ast.KindPropertySignature:
+		case ast.KindGetAccessor, ast.KindSetAccessor, ast.KindPropertySignature,
+			ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment:
 			kind = 7
 		case ast.KindPropertyDeclaration:
 			kind = 8
@@ -234,6 +240,8 @@ func (w *walker) visit(n *ast.Node) bool {
 		w.outlineMembers(n)
 	case ast.KindClassDeclaration:
 		w.declare(n, 5)
+		w.outlineMembers(n)
+	case ast.KindObjectLiteralExpression:
 		w.outlineMembers(n)
 	case ast.KindClassExpression:
 		w.outlineMembers(n)

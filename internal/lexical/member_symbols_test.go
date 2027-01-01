@@ -47,6 +47,7 @@ export class Writer {
 }
 function outer() { class Inner { localOnly() {} } return Inner; }
 const obj = { literalOnly() {} };
+export const EventHelper = { stopEvent: <T>(e: T): T => e, fireEvent() {}, [computedKey]: 0 };
 const readOnce = 42;
 readOnce;`
 	const common = `const Widget = class { drawOnce() {} };
@@ -57,6 +58,7 @@ module.exports = Widget;`
 		for _, tc := range []memberCase{
 			{api, "active", "Reader", 7}, {api, "wrapOnce", "Config", 6}, {api, "North", "Direction", 22},
 			{api, "saveOnce", "Writer", 6}, {api, "#privateField", "Writer", 8}, {api, "rawValue", "Writer", 8},
+			{api, "stopEvent", "EventHelper", 7}, {api, "fireEvent", "EventHelper", 6},
 			{js, "drawOnce", "Widget", 6}, {api, "lineAt", "Document", 6}, {api, "findEditors", "Registry", 12},
 		} {
 			checkMember(t, idx, files, tc)
