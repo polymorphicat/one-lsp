@@ -11,7 +11,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from bench import Client, Sample, elapsed, frames, matches, now
-from large import CASES, budget, changed, diagnostic, initialize, inputs, opened, state
+from large import (CASES, budget, changed, declaration, diagnostic, flags_for, initialize,
+                   inputs, jump, open_body, opened, state)
 
 
 def require(condition, message):
@@ -22,7 +23,7 @@ def require(condition, message):
 class Session(Client):
     """Use the stdio benchmark's framing and request handling on a private Unix socket."""
 
-    def __init__(self, endpoint, root, lang, extra_roots=(), languages=None):
+    def __init__(self, endpoint, root, lang, extra_roots=(), languages=None, *, flags=None):
         self.start = now()
         self.root = root
         self.folder = {"uri": root.as_uri(), "name": root.name}
@@ -34,7 +35,7 @@ class Session(Client):
         self.proc = SimpleNamespace(stdin=self.sock.makefile("wb"), stdout=self.sock.makefile("rb"))
         self.reader = threading.Thread(target=frames, args=(self.proc.stdout, self.messages), daemon=True)
         self.reader.start()
-        info = initialize(self, lang, "one", "onDemand", languages, extra_roots)
+        info = initialize(self, lang, "one", "onDemand", languages, extra_roots, flags=flags)
         self.pid = info["serverInfo"]["pid"]
 
     def close(self, abrupt=False):
@@ -51,8 +52,11 @@ class Session(Client):
         require(not self.reader.is_alive(), "socket did not close")
 
 
-def query(client, point, expected):
-    return matches(client.ask("textDocument/definition", point, 120), expected)
+def query(client, point, expected, decl=None):
+    if decl is None:
+        return jump(client, point, expected)
+    return (jump(client, point, expected, evidence=[])
+            and jump(client, point, decl, "declaration", evidence=[]))
 
 
 def overlap(observer, endpoint, roots, proc, open_ts_declaration=False, observe=None):
@@ -115,22 +119,32 @@ def overlap(observer, endpoint, roots, proc, open_ts_declaration=False, observe=
 def run_cycle(observer, endpoint, name, root, trial, edits, proc, cache):
     case = CASES["rs" if name == "sync" else name]
     lang = case["language"]
-    original, mutant, _, use, decl = inputs(root, case)
+    data = inputs(root, case)
+    original, mutant, _, use, target = data
+    flags = flags_for(case, "configured")
+    source, decl = declaration(root, case, data)
+    header = decl if flags is not None else None
     start = now()
-    a = Session(endpoint, root, lang)
+    a = Session(endpoint, root, lang, flags=flags)
+    if header:
+        open_body(a, case, data)
     opened(a, use, lang, original)
-    require(query(a, use, decl), name + " failed definition")
+    require(query(a, use, target, header), name + " failed definition")
     result = {"project": name, "trial": trial, "firstMs": elapsed(start), "first": state(a)}
     print(name, trial, "first", result["firstMs"], flush=True)
     start = now()
+    if header:
+        opened(a, decl, lang, source)
     refs = a.ask("textDocument/references", {**decl, "context": {"includeDeclaration": False}}, 240)
     result["referencesMs"] = elapsed(start)
     require(matches(refs, use), name + " failed references")
     result["indexed"] = state(a)
     start = now()
-    b = Session(endpoint, root, lang)
+    b = Session(endpoint, root, lang, flags=flags)
+    if header:
+        open_body(b, case, data)
     opened(b, use, lang, original)
-    require(query(b, use, decl), name + " second client failed")
+    require(query(b, use, target, header), name + " second client failed")
     result["secondMs"] = elapsed(start)
     result["second"] = state(b)
     require(a.pid == b.pid == observer.pid == proc.pid, "multiple server PIDs")
@@ -149,7 +163,7 @@ def run_cycle(observer, endpoint, name, root, trial, edits, proc, cache):
     result["abrupt"] = trial % 2 == 0
     a.close(abrupt=result["abrupt"])
     time.sleep(1.7)
-    require(query(b, use, decl), "remaining client lost navigation")
+    require(query(b, use, target, header), "remaining client lost navigation")
     result["survivor"] = state(b)
     b.close()
     time.sleep(1.7)

@@ -202,7 +202,11 @@ python3 -B "$b/large_check.py" --strict --cold "$work/cold/results.jsonl" --audi
 
 `--fetch` 也可以换成 `--archives 目录`，读取以项目代号命名的 git 归档，例如 `ts.tgz`、`java.tgz`，要求包含提交号。准备脚本会验证提交和调用位置。用 `--projects go` 可单独复跑 Kubernetes。完整回归检查需要所有项目和两套 Tokio 配置。各输出路径必须尚不存在。Unix socket 路径过长时缩短工作目录路径。
 
-`--strict` 要求 9 组首次跳转、5 次热查、引用、注入错误和清除都成功，逐点核对 220 个调用和 94 个干扰项。还要验证两套 Tokio 配置的原文无错误、改动触发 E0308、反查数量正确，并核对 sync 的完整位置集合。去掉此参数只检查相对 0.22.0 已有成功项是否退化。参见[本轮数据和未覆盖项](../../docs/lsp-parity.md)。要单独复查 Rust 的会话释放，在 `large_session.py` 命令中换一个新的输出目录并加上 `--projects rs --rounds 8 --edits 6`。
+在 curl 和 Abseil 中，两个服务先打开相同的实现文件并等待文档符号请求完成，随后在相同的调用位置查询定义和声明。首次调用耗时包含上述准备。定义必须唯一指向源文件函数体，声明必须唯一指向头文件原型。反向引用从头文件原型发起。输出的 `navigation` 记录编译参数、光标及原始返回位置，使用从 1 开始的 UTF-16 行列。旧版报告沿用当时的测量口径。
+
+`large.py` 和 `large_audit.py` 默认使用 `--profile configured`。两侧共享 [固定参数](large_cases.json)。curl 的可选功能使用 `USE_LIBRTMP`、`HAVE_GSSAPI` 和 `USE_OPENSSL`，同时取消 `CURL_DISABLE_FTP`。改用 `--profile default` 会省略这四项，另有七个调用点应为空。Abseil 使用 Linux 分支，另外两个互斥平台的调用必须为空。审计会打开同一组调用文件，返回位置多余、重复或偏移都会被识别。单独检查 C 和 C++ 时，三个脚本均可传 `--projects c cpp`。原生服务的审计和检查使用 `--side native`，首次调用脚本使用 `--sides native`。
+
+`--strict` 要求 9 组首次跳转、5 次热查、引用、注入错误和清除都成功，逐点核对原有的 220 个调用和 94 个干扰项。在上述 Linux 配置下，两个未启用的调用按反例核对。还要验证两套 Tokio 配置的原文无错误、改动触发 E0308、反查数量正确，并核对 sync 的完整位置集合。去掉此参数只检查相对 0.22.0 已有成功项是否退化。参见[本轮数据和未覆盖项](../../docs/lsp-parity.md)。要单独复查 Rust 的会话释放，在 `large_session.py` 命令中换一个新的输出目录并加上 `--projects rs --rounds 8 --edits 6`。
 
 按下文准备好原生服务后，可继续运行对照组。Kafka 副本生成 Eclipse source path。Kafka 和 Ktor 副本禁用 Gradle wrapper。为 Kotlin 指定独立的用户目录和标准库路径。
 

@@ -37,15 +37,31 @@
   "c": {
     "name": "curl", "repo": "curl/curl", "tag": "curl-8_11_1", "revision": "75a2079d5c28debb2eaa848ca9430f1fe0d7844c",
     "language": "c", "symbol": "curlx_uztosi",
-    "caller": "lib/escape.c", "callLine": 196,
-    "target": "lib/warnless.h", "defLine": 40,
+    "caller": "lib/escape.c", "callLine": 196, "callColumn": 17,
+    "target": "lib/warnless.c", "defLine": 129, "defColumn": 5,
+    "declaration": "lib/warnless.h", "declLine": 40, "declColumn": 5,
+    "baseFlags": ["-I.", "-Iinclude", "-Ilib", "-std=c17", "-Werror=int-conversion", "-DBUILDING_LIBCURL"],
+    "featureFlags": ["-DUSE_LIBRTMP=1", "-DHAVE_GSSAPI=1", "-UCURL_DISABLE_FTP", "-DUSE_OPENSSL=1"],
+    "inactive": {
+      "default": [["lib/curl_rtmp.c", 318, 29], ["lib/curl_rtmp.c", 341, 36],
+                  ["lib/krb5.c", 153, 9], ["lib/krb5.c", 187, 9], ["lib/krb5.c", 729, 17],
+                  ["lib/vtls/openssl.c", 1004, 16], ["lib/vtls/openssl.c", 5269, 44]],
+      "configured": []
+    },
     "original": "curlx_uztosi(outputlen)", "mutant": "curlx_uztosi(\"wrong\")"
   },
   "cpp": {
     "name": "Abseil", "repo": "abseil/abseil-cpp", "tag": "20250127.1", "revision": "d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b",
     "language": "cpp", "symbol": "StrError",
-    "caller": "absl/status/status.cc", "callLine": 404,
-    "target": "absl/base/internal/strerror.h", "defLine": 33,
+    "caller": "absl/status/status.cc", "callLine": 404, "callColumn": 44,
+    "target": "absl/base/internal/strerror.cc", "defLine": 77, "defColumn": 13,
+    "declaration": "absl/base/internal/strerror.h", "declLine": 33, "declColumn": 13,
+    "baseFlags": ["-I.", "-std=c++17", "-D__linux__=1", "-U__Fuchsia__", "-U__MACH__", "-U_WIN32"],
+    "featureFlags": [],
+    "inactive": {
+      "default": [["absl/log/stripping_test.cc", 190, 52], ["absl/log/stripping_test.cc", 217, 52]],
+      "configured": [["absl/log/stripping_test.cc", 190, 52], ["absl/log/stripping_test.cc", 217, 52]]
+    },
     "original": "StrError(error_number)", "mutant": "StrError(\"wrong\")"
   },
   "go": {

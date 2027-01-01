@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from large import CASES, errors_at, inputs, type_errors
+from large import CASES, declaration, errors_at, flags_for, initialize, inputs, jump, open_body, type_errors
 from large_audit import candidates
 from large_native_sessions import Group, measure
 from large_check import BASE, check_audit, check_cold, load
@@ -123,6 +123,101 @@ class LargeProjectsTest(unittest.TestCase):
             self.assertEqual(bad, original.replace("slot_index", '"wrong"'))
             self.assertEqual(use["position"], {"line": 1, "character": len(prefix) + 1})
             self.assertEqual(decl["position"], {"line": 0, "character": 3})
+
+    def test_distinct_definition_and_declaration_are_exact(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            case = dict(caller="use.cc", target="body.cc", declaration="api.h",
+                        callLine=1, defLine=1, declLine=1, symbol="shade",
+                        language="cpp", original="shade(1)", mutant='shade("bad")')
+            (root / "use.cc").write_text("int f() { return /* 🚲 */ shade(1); }")
+            (root / "api.h").write_text("int shade(int value);")
+            (root / "body.cc").write_text("/* 🚲 */ int shade(int v) {return v;}")
+            data = inputs(root, case)
+            use, body = data[3:]
+            _, header = declaration(root, case, data)
+            self.assertEqual(body["position"], {"line": 0, "character": 13})
+            self.assertEqual(header["position"], {"line": 0, "character": 4})
+            log, replies = [], {}
+            client = SimpleNamespace(root=root, send=lambda **msg: log.append(msg),
+                                     ask=lambda method, point, limit: replies.get(method))
+            open_body(client, case, data)
+            self.assertEqual(log[0]["params"]["textDocument"]["uri"], (root / "body.cc").as_uri())
+
+            def location(point):
+                return {"uri": point["textDocument"]["uri"], "range": {"start": point["position"]}}
+
+            for method, expected, wrong in [("definition", body, header), ("declaration", header, body)]:
+                key = "textDocument/" + method
+                good = location(expected)
+                for reply in (None, [location(wrong)], [good, good], [good, location(wrong)]):
+                    replies[key] = reply
+                    self.assertFalse(jump(client, use, expected, method, evidence=[]))
+                replies[key] = [{"targetUri": good["uri"], "targetSelectionRange": good["range"]}]
+                self.assertTrue(jump(client, use, expected, method, evidence=[]))
+                replies[key] = [{"uri": good["uri"], "range": {"start": {"line": 0, "character": 0},
+                                  "end": {"line": 0, "character": 90}}}]
+                self.assertFalse(jump(client, use, expected, method, evidence=[]))
+
+    def test_shared_flags_and_pinned_callers(self):
+        for name in ("c", "cpp"):
+            case = CASES[name]
+            for profile in ("default", "configured"):
+                requests = []
+                for side in ("one", "native"):
+                    client = SimpleNamespace(root=Path("/project"), folder={}, send=lambda **msg: None,
+                                             ask=lambda op, params, limit: requests.append(params))
+                    initialize(client, case["language"], side, "onDemand", flags=flags_for(case, profile))
+                first, second = [p["initializationOptions"]["fallbackFlags"] for p in requests]
+                self.assertEqual(first, second)
+                self.assertIn("-I/project", first)
+                for flag in case["featureFlags"]:
+                    self.assertEqual(flag in first, profile == "configured")
+            self.assertNotEqual(case["target"], case["declaration"])
+
+    def test_current_cold_requires_six_bodies_and_a_prototype(self):
+        row = next(r for r in load(BASE.parent / "parity-batch-1/cold.jsonl") if r["project"] == "c")
+        case = CASES["c"]
+        header, body = ["lib/warnless.h", 40, 5], ["lib/warnless.c", 129, 5]
+        row["declarationHit"] = True
+        row["navigation"] = {"caller": ["lib/escape.c", 196, 17], "definition": body,
+                             "declaration": header, "openedBody": True, "profile": "configured",
+                             "flags": flags_for(case, "configured"), "definitions": [[body]] * 6,
+                             "declarations": [[header]], "references": [["lib/escape.c", 196, 17]]}
+        for side in ("one", "native"):
+            row["side"] = side
+            opts = dict(strict=True, projects=["c"], side=side, current=True)
+            check_cold([row], **opts)
+            for key, wrong in [("definitions", [[header]] * 6), ("declarations", [[body]]),
+                               ("caller", ["lib/escape.c", 196, 18])]:
+                corrupt = dict(row, navigation={**row["navigation"], key: wrong})
+                with self.assertRaises(ValueError):
+                    check_cold([corrupt], **opts)
+
+    def test_audit_rejects_header_only_f12_and_inactive_hits(self):
+        row = next(r for r in load(BASE.parent / "parity-batch-1/audit.jsonl") if r["project"] == "c")
+        case = CASES["c"]
+        header, body = ["lib/warnless.h", 40, 5], ["lib/warnless.c", 129, 5]
+        row.update(revision=case["revision"], positive=[4, 4, 4], negative=[7, 0, 0],
+                   positiveDeclarations=4, negativeDeclarations=0, returnedLocations=[])
+        row["navigation"] = {"caller": ["lib/escape.c", 196, 17], "definition": body,
+                             "declaration": header, "openedBody": True, "profile": "default",
+                             "flags": flags_for(case, "default")}
+        for point in row["points"]:
+            active = point["at"] not in case["inactive"]["default"]
+            point.update(active=active, expected=active, definition=active, declaration=active,
+                         reverse=active, definitionTargets=[body] if active else [],
+                         declarationTargets=[header] if active else [])
+            if active:
+                row["returnedLocations"].append(point["at"])
+        opts = dict(strict=True, projects=["c"], current=True)
+        check_audit([row], **opts)
+        for active in (False, True):
+            point = next(p for p in row["points"] if p["active"] == active)
+            point["definitionTargets"] = [header]
+            with self.assertRaisesRegex(ValueError, "wrong definition"):
+                check_audit([row], **opts)
+            point["definitionTargets"] = [body] if active else []
 
     def test_c_implementation_is_not_a_call(self):
         with tempfile.TemporaryDirectory() as directory:
