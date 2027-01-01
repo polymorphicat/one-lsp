@@ -45,11 +45,12 @@ func (p *nativeConditions) integer(n *ts.Node, depth int) (uint64, bool) {
 	case "number_literal":
 		return ppInteger(n.Utf8Text(p.src))
 	case "identifier":
-		v, ok := p.macro(n.Utf8Text(p.src))
-		if !ok || !v.defined {
-			return 0, ok
+		return p.macroInteger(n.Utf8Text(p.src), "")
+	case "call_expression":
+		fn, args := n.ChildByFieldName("function"), n.ChildByFieldName("arguments")
+		if fn != nil && fn.Kind() == "identifier" && args != nil && args.ChildCount() == 3 && args.Child(1).Kind() == "identifier" {
+			return p.macroInteger(fn.Utf8Text(p.src), args.Child(1).Utf8Text(p.src))
 		}
-		return ppInteger(v.value)
 	}
 	return 0, false
 }

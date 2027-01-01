@@ -50,14 +50,22 @@ func (u *cppUnit) enclosingScope(n *ts.Node, classes bool) string {
 // Use spelling only to shortlist files. A match must be a real declaration
 // in the requested namespace, never a forward declaration or a comment.
 func (q *cppCompletion) record(name string) cppRecord {
-	return q.recordFor(name, false)
+	return q.recordFor(name, cppAnyRecord)
 }
 
 var cppRecordPrefix = regexp.MustCompile(`\b(?:class|struct)(?:\s+[A-Za-z_]\w*){0,2}\s+$`)
 
+type cppRecordShape uint8
+
+const (
+	cppAnyRecord cppRecordShape = iota
+	cppOneTypeArgument
+	cppFunctionPointerArgument
+)
+
 // A nonempty template-id cannot name an explicit zero-argument
 // specialization. Other specializations still require type matching.
-func (q *cppCompletion) recordFor(name string, nonempty bool) cppRecord {
+func (q *cppCompletion) recordFor(name string, shape cppRecordShape) cppRecord {
 	var found cppRecord
 	leaf := name
 	if sep := strings.LastIndex(name, "::"); sep >= 0 {
@@ -90,7 +98,7 @@ func (q *cppCompletion) recordFor(name string, nonempty bool) cppRecord {
 			if specialized && !cppRecordPrefix.Match(u.src[max(0, start-512):start]) {
 				continue
 			}
-			if len(tail) == 0 || !strings.ContainsRune("{:=<", rune(tail[0])) || bytes.HasPrefix(tail, []byte("::")) {
+			if len(tail) == 0 || !strings.ContainsRune("{:=<#", rune(tail[0])) || bytes.HasPrefix(tail, []byte("::")) {
 				continue
 			}
 			remaining--
@@ -107,11 +115,16 @@ func (q *cppCompletion) recordFor(name string, nonempty bool) cppRecord {
 			}
 			if specialized && id.Parent() != nil && id.Parent().Kind() == "template_type" {
 				decl := id.Parent().Parent()
-				if args := id.Parent().ChildByFieldName("arguments"); nonempty && args != nil && args.NamedChildCount() == 0 && !args.HasError() {
+				if args := id.Parent().ChildByFieldName("arguments"); shape != cppAnyRecord && args != nil && args.NamedChildCount() == 0 && !args.HasError() {
 					continue
 				}
-				if decl != nil && (decl.Kind() == "struct_specifier" || decl.Kind() == "class_specifier") && u.enclosingScope(decl, true)+leaf == name {
-					return cppRecord{}
+				if decl != nil && (decl.Kind() == "struct_specifier" || decl.Kind() == "class_specifier") &&
+					(decl.ChildByFieldName("body") != nil || decl.Parent() != nil && decl.Parent().Kind() == "template_declaration") &&
+					u.enclosingScope(decl, true)+leaf == name {
+					if found.node != nil || shape != cppFunctionPointerArgument || unknownNativeCondition(decl, u.src, nil) || !u.callbackSpecialization(decl) {
+						return cppRecord{}
+					}
+					found = cppRecord{u, decl, u.enclosingScope(decl, true)}
 				}
 				continue
 			}
@@ -136,7 +149,7 @@ func (q *cppCompletion) recordFor(name string, nonempty bool) cppRecord {
 			if ns+u.text(id) != name {
 				continue
 			}
-			if found.node != nil || unknownNativeCondition(n, u.src, nil) {
+			if shape == cppFunctionPointerArgument || found.node != nil || unknownNativeCondition(n, u.src, nil) {
 				return cppRecord{}
 			}
 			found = cppRecord{u, n, ns}
@@ -237,20 +250,29 @@ func (c cppRecord) publicFields(constant bool, visit func(*ts.Node, *ts.Node, *t
 	return c.fields(constant, cppPublic, visit)
 }
 
+// A conditional constructor or method cannot change the accessibility
+// of subsequent declarations. Check all arms, including the else block.
 func plainConditionalFields(group *ts.Node) bool {
-	if group.HasError() || group.ChildByFieldName("alternative") != nil {
+	if group.HasError() {
 		return false
 	}
-	condition := group.ChildByFieldName("name")
-	if condition == nil {
-		condition = group.ChildByFieldName("condition")
-	}
-	if condition == nil {
-		return false
-	}
-	for n := condition.NextNamedSibling(); n != nil; n = n.NextNamedSibling() {
-		if n.Kind() != "field_declaration" && n.Kind() != "comment" {
+	for arm := group; arm != nil; arm = arm.ChildByFieldName("alternative") {
+		condition := arm.ChildByFieldName("name")
+		if condition == nil {
+			condition = arm.ChildByFieldName("condition")
+		}
+		if arm.Kind() == "preproc_else" {
+			condition = arm.Child(0)
+		}
+		if condition == nil {
 			return false
+		}
+		for n := condition.NextNamedSibling(); n != nil; n = n.NextNamedSibling() {
+			switch n.Kind() {
+			case "field_declaration", "declaration", "function_definition", "comment", "preproc_elif", "preproc_else":
+			default:
+				return false
+			}
 		}
 	}
 	return true

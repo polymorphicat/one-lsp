@@ -20,12 +20,13 @@ type cppMemberLookup struct {
 	loaded    map[*file]bool
 	site      *ts.Node
 	enclosing *cppEnclosing
+	free      []protocol.Location
 }
 
 type cppAccess struct {
-	name             string
-	args, explicit   *ts.Node
-	constant, static bool
+	name                     string
+	args, explicit, receiver *ts.Node
+	constant, static, lvalue bool
 }
 
 func (idx *Index) cppClassQualifier(f *file, r ref) bool {
@@ -79,7 +80,7 @@ func (idx *Index) cppMemberChoice(ctx context.Context, f *file, at protocol.Posi
 			return loc, true
 		}
 	}
-	q.site = id
+	q.site, q.free = id, free
 	if id.Kind() == "field_identifier" && id.Parent().Kind() == "field_initializer" {
 		return q.initializedField(u, id), true
 	}
@@ -199,6 +200,12 @@ func (q *cppMemberLookup) accessAt(u *cppUnit, id *ts.Node) (cppAccess, string) 
 			return a, ""
 		}
 		expr = expr.Parent()
+		if expr.Kind() == "dependent_name" {
+			if expr.Parent() == nil || expr.HasError() {
+				return a, ""
+			}
+			expr = expr.Parent()
+		}
 	}
 	var typ string
 	switch expr.Kind() {
@@ -207,7 +214,10 @@ func (q *cppMemberLookup) accessAt(u *cppUnit, id *ts.Node) (cppAccess, string) 
 		if receiver == nil || id.Kind() != "field_identifier" || expr.HasError() {
 			return a, ""
 		}
-		typ = cppReceiver(q.objectType(u, receiver, 0), u.text(expr.ChildByFieldName("operator")))
+		op := u.text(expr.ChildByFieldName("operator"))
+		a.receiver = receiver
+		a.lvalue = op == "->" || receiver.Kind() == "identifier"
+		typ = cppReceiver(q.objectType(u, receiver, 0), op)
 		typ, a.constant = strings.CutPrefix(typ, "const ")
 	case "call_expression":
 		fn := expr.ChildByFieldName("function")
@@ -224,6 +234,7 @@ func (q *cppMemberLookup) accessAt(u *cppUnit, id *ts.Node) (cppAccess, string) 
 		}
 		env := q.enclosingMethod()
 		typ, a.constant, a.static = env.name, env.constant, env.static
+		a.lvalue = !a.static
 		expr = callee
 	case "qualified_identifier":
 		expr = nativeQualifiedName(expr)
@@ -298,7 +309,11 @@ func (q *cppMemberLookup) visibleRecord(record string, off uint) cppRecord {
 	if name == "" || len(record) > 512 || !q.collectRecords(name) {
 		return cppRecord{}
 	}
-	c := q.recordFor(name, template)
+	shape := cppAnyRecord
+	if template {
+		shape = cppOneTypeArgument
+	}
+	c := q.recordFor(name, shape)
 	f := q.units[0].file
 	if c.node == nil || c.u.file == f && c.node.StartByte() >= off {
 		return cppRecord{}
@@ -347,7 +362,7 @@ func (q *cppMemberLookup) collectRecords(record string) bool {
 
 func (c cppRecord) accepts(d, decl *ts.Node, a cppAccess) bool {
 	_, params := declarator(d)
-	if params == nil || params.HasError() || cppChildKind(params.Parent(), "ref_qualifier") || cppChildKind(params.Parent(), "requires_clause") {
+	if params == nil || params.HasError() || !a.lvalue && cppChildKind(params.Parent(), "ref_qualifier") || cppChildKind(params.Parent(), "requires_clause") {
 		return false
 	}
 	if a.static && !c.u.storageClass(decl, "static") {

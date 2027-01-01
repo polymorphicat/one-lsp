@@ -172,6 +172,10 @@ func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess, access cppAcces
 			if params == nil || params.HasError() {
 				return
 			}
+			if a.lvalue && c.u.rvalueOnly(params.Parent()) {
+				seen++
+				return
+			}
 			if a.constant && !c.u.qualifier(params.Parent(), "const") && !c.u.storageClass(decl, "static") || excludedArity(params, a.args) {
 				seen++
 				return
@@ -223,6 +227,15 @@ func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess, access cppAcces
 		return cppMember{}, true
 	}
 	return hit, true
+}
+
+func (u *cppUnit) rvalueOnly(d *ts.Node) bool {
+	for i := uint(0); i < d.NamedChildCount(); i++ {
+		if n := d.NamedChild(i); n.Kind() == "ref_qualifier" && u.text(n) == "&&" {
+			return true
+		}
+	}
+	return false
 }
 
 func (c cppRecord) conditionalMember(name string) bool {

@@ -8,6 +8,9 @@ import (
 
 func (q *cppMemberLookup) findAccess(record string, a cppAccess, off uint) (cppMember, bool) {
 	c := q.visibleRecord(record, off)
+	if c.node == nil && a.receiver != nil && a.receiver.Kind() == "identifier" {
+		c = q.callbackInstance(a.receiver, record)
+	}
 	if c.node == nil {
 		return cppMember{}, false
 	}
@@ -29,13 +32,19 @@ func (q *cppMemberLookup) inheritedMember(c cppRecord, receiver string, a cppAcc
 	if hit, shadow := q.chooseMember(c, a, access); shadow {
 		return hit, true
 	}
-	bases, ok := c.baseNames()
+	bases, ok := c.baseNames(a.name)
 	if !ok {
 		return cppMember{}, true
 	}
 	var hit cppMember
 	for _, name := range bases {
 		base := q.visibleRecord(name, off)
+		// An unavailable base cannot establish a member. A bare call
+		// retains a known namespace binding only when no visible
+		// declaration, conditional or malformed, can hide it.
+		if base.node == nil && depth == 0 && len(bases) == 1 && len(q.free) == 1 && !q.mayHideFunction(a.name, q.free[0]) {
+			return cppMember{}, false
+		}
 		if base.node == nil || !q.baseVisible(c, base) {
 			return cppMember{}, true
 		}
@@ -80,7 +89,7 @@ func (c cppRecord) singleTypeTemplate() bool {
 	return false
 }
 
-func (c cppRecord) baseNames() ([]string, bool) {
+func (c cppRecord) baseNames(member string) ([]string, bool) {
 	var clause *ts.Node
 	for i := uint(0); i < c.node.NamedChildCount(); i++ {
 		n := c.node.NamedChild(i)
@@ -93,8 +102,14 @@ func (c cppRecord) baseNames() ([]string, bool) {
 		return nil, true
 	}
 	body := c.node.ChildByFieldName("body")
-	if clause.HasError() || body == nil || cppChildKind(body, "using_declaration") || cppChildKind(body, "preproc_if") || cppChildKind(body, "preproc_ifdef") {
+	if clause.HasError() || body == nil || cppChildKind(body, "preproc_if") || cppChildKind(body, "preproc_ifdef") {
 		return nil, false
+	}
+	for i := uint(0); i < body.NamedChildCount(); i++ {
+		n := body.NamedChild(i)
+		if n.Kind() == "using_declaration" && (n.HasError() || strings.Contains(c.u.text(n), member)) {
+			return nil, false
+		}
 	}
 	var names []string
 	visible := c.node.Kind() == "struct_specifier"

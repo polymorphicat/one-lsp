@@ -183,10 +183,25 @@ func (q *cppCompletion) parse(u *cppUnit) *ts.Node {
 		u.pos = syntax.Positions(u.src)
 		if q.hints != nil {
 			src = q.hints.project(u)
+			// The parser can mistake a leading attribute for the type,
+			// leaving the declarator outside the original scope. Rebuild
+			// only this request's caller bindings from the repaired text.
+			if u.file == q.hints.files[0] && u.partial && !bytes.Equal(src, u.src) && cppVariablePrefix.Match(u.src) {
+				q.cppRescan(u, src)
+				q.hints.files[0] = u.file
+				q.hints.sources[u.file] = u.src
+			}
 		} else if len(q.annotations) > 0 {
 			src = q.mask(u)
 		}
 		tree, active := q.parseTree(p, src, "cpp", protocol.FilePath(u.file.uri))
+		if tree != nil && q.hints != nil && tree.RootNode().HasError() {
+			if projected := cppNullableAliases(p, tree.RootNode(), active); projected != nil {
+				tree.Close()
+				active = projected
+				tree = p.Parse(active, nil)
+			}
+		}
 		if tree != nil && q.arm != nil {
 			if projected := q.arm.projectHeader(u.file, tree.RootNode(), active); projected != nil {
 				tree.Close()

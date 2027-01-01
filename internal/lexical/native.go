@@ -172,6 +172,23 @@ func (b *builder) native(n *ts.Node, s *scope, ns string) {
 			b.native(d.ChildByFieldName("value"), s, ns)
 		}
 		return
+	case "alias_declaration":
+		// A using-alias binds the name on the left only after its type
+		// has been looked up. Template parameters stay in the inner scope.
+		b.native(n.ChildByFieldName("type"), s, ns)
+		name := n.ChildByFieldName("name")
+		if name == nil || n.HasError() {
+			return
+		}
+		export := ""
+		if decl == b.top || ns != "" {
+			export = ns + b.text(name)
+		}
+		b.define(name, decl, 5, export)
+		if ns != "" && export != "" {
+			b.top.put(export, b.exports[export])
+		}
+		return
 	case "struct_specifier", "class_specifier", "enum_specifier", "union_specifier":
 		name := n.ChildByFieldName("name")
 		body := n.ChildByFieldName("body")

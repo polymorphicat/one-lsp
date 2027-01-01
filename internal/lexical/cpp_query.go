@@ -46,9 +46,9 @@ func (idx *Index) CPPMember(path string, at protocol.Position) bool {
 	return f != nil && !ok
 }
 
-// A wrapper may have a local overload with the same name as a template
-// explicitly called from a header. Load the candidate declarations before
-// the first query, including when the lexical name already binds locally.
+// Load candidate declarations before the first query. A wrapper can
+// overload a header template, and a recovered declarator can itself be a
+// macro invocation whose configuration comes from a different header.
 func (idx *Index) CPPNeedsImports(path string, at protocol.Position) bool {
 	if idx.CPPMember(path, at) {
 		return true
@@ -58,8 +58,19 @@ func (idx *Index) CPPNeedsImports(path string, at protocol.Position) bool {
 		return false
 	}
 	r, ok := f.refAt(at)
-	if !ok || r.target.module != "" || r.span == r.target.span {
+	if !ok {
 		return false
+	}
+	if r.target.module == included {
+		for _, h := range (nativeLookup{Index: idx}).headersThrough(f, f.visibleImports(at))[1:] {
+			if h.declaresMacro(r.target.name) || h.featureType(r.target.name) {
+				return true
+			}
+		}
+		return false
+	}
+	if r.target.module != "" || r.span == r.target.span {
+		return f.partial && r.target.module == "" && r.span == r.target.span
 	}
 	a, call := f.arity(r.span.Start)
 	return call && a.template && idx.cppOverload(f, at)
@@ -128,6 +139,15 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 	}
 	if ctx != nil && ctx.Err() != nil {
 		return out, true
+	}
+	if method == "textDocument/definition" && f.lang == "cpp" {
+		if loc, handled := idx.cppFeatureDefinition(ctx, f, at, read); handled {
+			if loc.URI != "" {
+				out.Resolved = true
+				out.Locations = append(out.Locations, loc)
+			}
+			return out, true
+		}
 	}
 	if method == "textDocument/definition" || method == "textDocument/declaration" {
 		if r, ok := f.refAt(at); ok && f.cppBody(path, r) {

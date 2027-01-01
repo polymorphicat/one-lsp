@@ -20,7 +20,7 @@ type nativeFlags struct {
 
 type macroSetting struct {
 	defined, unknown bool
-	value            string
+	value, parameter string
 }
 
 // SetFallbackFlags is called once, before the session's first scan. Never
@@ -79,13 +79,23 @@ func parseNativeFlags(flags []string) (*nativeFlags, error) {
 			continue
 		}
 		name, body, hasValue := strings.Cut(value, "=")
+		var parameter string
+		if flag[1] == 'D' {
+			if base, arg, ok := strings.Cut(name, "("); ok {
+				parameter, ok = strings.CutSuffix(arg, ")")
+				if !ok || !macroIdentifier(parameter) {
+					return nil, fmt.Errorf("invalid macro parameter in fallbackFlags")
+				}
+				name = base
+			}
+		}
 		if !macroIdentifier(name) || flag[1] == 'U' && hasValue {
 			return nil, fmt.Errorf("invalid macro in fallbackFlags")
 		}
 		if !hasValue {
 			body = "1"
 		}
-		profile.macros[name] = macroSetting{defined: flag[1] == 'D', value: body}
+		profile.macros[name] = macroSetting{defined: flag[1] == 'D', value: body, parameter: parameter}
 	}
 	if std != "" && !opaque {
 		profile.applyStandard(std)
@@ -104,6 +114,9 @@ func (profile *nativeFlags) setCacheID() {
 	for _, name := range slices.Sorted(maps.Keys(profile.macros)) {
 		setting := profile.macros[name]
 		if setting.defined {
+			if setting.parameter != "" {
+				name += "(" + setting.parameter + ")"
+			}
 			digest.Write([]byte("-D" + name + "=" + setting.value + "\x00"))
 		} else {
 			digest.Write([]byte("-U" + name + "\x00"))
