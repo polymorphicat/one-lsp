@@ -3,9 +3,11 @@ package server
 import (
 	"encoding/json"
 	"hash/maphash"
+	"path/filepath"
 	"slices"
 	"unicode/utf8"
 
+	"github.com/polymorphicat/one-lsp/internal/lexical"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
@@ -39,11 +41,13 @@ func (s *session) executeFrame(frame incoming, monitor *MemoryMonitor) (any, *rp
 
 // A client often sends definition/reference pairs in one burst. Let short
 // lookups pass a bounded number of reads on open scripts. Everything else
-// (especially edits and shutdown) is a barrier. Deferred reads keep FIFO order within a cost class.
+// (especially edits and shutdown) is a barrier. Deferred reads keep FIFO
+// order within a cost class.
 const (
 	maxInterleavedDefinitions = 12
 	maxDeferredReferences     = 8
 	maxDeferredFrameSize      = 8 << 10
+	scriptCallerBatch         = 64
 )
 
 type interactiveReads struct {
@@ -153,34 +157,71 @@ func (s *session) queuedSearchCost(f incoming) int {
 	if json.Unmarshal(f.req.Params, &p) != nil {
 		return -1
 	}
-	text := s.open[canonical(p.Document.URI)].Text
-	at, ok := protocol.Offset(text, p.Position)
+	return s.scriptReadCost(canonical(p.Document.URI), p.Position)
+}
+
+// An existing local binding usually follows import edges. Until the first
+// caller scan completes, give such a request one batch in arrival order.
+// Compiler checks still run for cases like TypeScript namespace members.
+func (s *session) localScriptCost(uri string, at protocol.Position) (int, bool) {
+	if _, ok := s.open[uri]; !ok || s.syntax == nil || s.manifest == nil {
+		return -1, false
+	}
+	d := s.syntax.Definition(uri, at)
+	if len(d) != 1 || d[0].URI != uri {
+		return -1, false
+	}
+	scan := s.manifest.lastSearch
+	if scan == nil || scan.hints == nil || scan.path == "" {
+		return -1, true
+	}
+	return lexical.ECMACallerCount(scan.hints, filePath(uri)), true
+}
+
+func (s *session) scriptReadCost(uri string, at protocol.Position) int {
+	doc, open := s.open[uri]
+	if !open || s.manifest == nil {
+		return -1
+	}
+	offset, ok := protocol.Offset(doc.Text, at)
 	if !ok {
 		return -1
 	}
-	return s.manifest.scriptSearchCost(tsWordAt(text, at))
+	path := filePath(uri)
+	m := s.manifest
+	// A prior answer is cheap to validate. Exact input bytes and the
+	// declaration flag are still checked by the provider before reuse.
+	for c := m.tsReferences; c != nil; c = c.older {
+		if c.active == filepath.ToSlash(path) && protocol.Position(c.at) == at {
+			return 0
+		}
+	}
+	// Simple imported functions follow import edges, not all files that
+	// happen to contain the spelling. Use the earlier scan if available.
+	if n, local := s.localScriptCost(uri, at); local && n >= 0 {
+		return n
+	}
+	return m.scriptSearchCost(tsWordAt(doc.Text, offset))
 }
 
 // Do not keep a rare lookup behind hundreds of caller checks for a common
-// name. Only admit already buffered reads, at most two, with no recursive
-// yielding or extra compiler workers. All answers use the regular checker.
-func (q *interactiveReads) yieldShortReads(s *session, word string, answer func(incoming)) {
-	if q.yielding || len(q.references) == 0 {
+// name. Admit at most half the buffer, with a combined estimate no larger
+// than the current search. No recursion and no extra compiler workers.
+func (q *interactiveReads) yieldShortReads(s *session, cost int, answer func(incoming)) {
+	if q.yielding || len(q.references) == 0 || cost <= tsFileLimit/2 {
 		return
 	}
-	cost := s.manifest.scriptSearchCost(word)
-	if cost <= tsFileLimit {
-		return
-	}
+	budget := cost
 	var short []incoming
 	q.references = slices.DeleteFunc(q.references, func(f incoming) bool {
-		if len(short) == 2 {
+		if len(short) == maxDeferredReferences/2 {
 			return false
 		}
 		next := s.queuedSearchCost(f)
-		if next < 0 || 3*next >= 2*cost {
+		if next < 0 || next > budget || next > 2*tsFileLimit || 3*next >= 2*cost {
 			return false
 		}
+		budget -= next
 		short = append(short, f)
 		return true
 	})

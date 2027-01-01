@@ -213,8 +213,9 @@ func readInput(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
-// candidateReader borrows one buffer per query. Callers must copy any hints
-// they retain before the next read. Do not use for parsing or blob checks.
+// candidateReader lends a buffer until the next read. It is safe to hash
+// these bytes synchronously. Use an owned or revision-bound input for
+// parsing, retained data and snapshot blob validation.
 func candidateReader() func(string) ([]byte, error) {
 	var buf []byte
 	return func(path string) ([]byte, error) {

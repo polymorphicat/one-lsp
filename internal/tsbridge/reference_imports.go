@@ -118,6 +118,9 @@ func parseReferenceRoot(opts ast.SourceFileParseOptions, text string) (file *ast
 	}()
 	file = javascriptSource(parser.ParseSourceFile(opts, text, core.EnsureScriptKindFromFileName(opts.FileName)))
 	binder.BindSourceFile(file)
+	// The reference search checks this file-local table before walking uses.
+	// Materialize it alongside the bind instead of on the session goroutine.
+	file.GetNameTable()
 	return file
 }
 

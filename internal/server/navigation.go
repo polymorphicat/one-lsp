@@ -19,17 +19,17 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 	if req.Method == "textDocument/completion" && p.Context.TriggerKind == 2 && !s.validCompletionTrigger(uri, p.Position, p.Context.TriggerCharacter) {
 		return []protocol.Completion{}, nil
 	}
-	// Plain imported functions can require a workspace-wide caller scan
-	// before the first compiler batch. Yield before starting that scan.
+	// Let a directly bound symbol make progress before dispatching more
+	// compiler work. Long import walks yield at their own batch boundaries.
 	if req.Method == "textDocument/references" && s.betweenBatches != nil {
 		switch sourceLanguage(filePath(uri)) {
 		case "typescript", "javascript":
+			if cost, local := s.localScriptCost(uri, p.Position); s.manifest.lazy() && local && cost <= scriptCallerBatch {
+				break
+			}
 			s.betweenBatches()
-			if s.beforeLongSearch != nil && s.manifest != nil && len(s.manifest.tsWords) > tsFileLimit {
-				text := s.open[uri].Text
-				if off, ok := protocol.Offset(text, p.Position); ok {
-					s.beforeLongSearch(tsWordAt(text, off))
-				}
+			if s.beforeLongSearch != nil {
+				s.beforeLongSearch(uri, p.Position)
 			}
 		}
 	}
@@ -37,7 +37,7 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 	if s.manifest.lazy() {
 		load = &loadQuery{
 			work: workDone{token: p.WorkDoneToken, send: s.onWork}, ctx: s.ctx, manifest: s.manifest,
-			goIndex: s.goIndex, jvm: s.index, syntax: s.syntax,
+			goIndex: s.goIndex, jvm: s.index, syntax: s.syntax, betweenBatches: s.betweenBatches,
 			symbolQuery: p.Query, peek: candidateReader(), read: func(path string) { s.reload(fileURI(path)) }, progress: s.progress,
 		}
 		defer load.finish(s.cache.Flush)

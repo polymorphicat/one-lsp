@@ -241,20 +241,21 @@ func TestShortScriptReadsHaveBoundedPriority(t *testing.T) {
 	omega := uint32(strings.Index(text, "Ω"))
 	q := interactiveReads{references: []incoming{
 		requestAt(1, 5), requestAt(2, rare), requestAt(3, omega), requestAt(4, rare), requestAt(5, rare), requestAt(6, 200),
+		requestAt(7, rare), requestAt(8, rare),
 	}}
 	var order []string
 	note := func(f incoming) { order = append(order, string(f.req.ID)) }
-	q.yieldShortReads(&s, "common", func(f incoming) {
+	q.yieldShortReads(&s, m.scriptSearchCost("common"), func(f incoming) {
 		note(f)
-		q.yieldShortReads(&s, "common", func(incoming) { t.Fatal("recursive fallback") })
+		q.yieldShortReads(&s, m.scriptSearchCost("common"), func(incoming) { t.Fatal("recursive fallback") })
 	})
-	if fmt.Sprint(order) != "[2 4]" {
+	if fmt.Sprint(order) != "[2 4 5 7]" {
 		t.Fatalf("short reads %v", order)
 	}
 	for f, ok := q.queued(); ok; f, ok = q.queued() {
 		note(f)
 	}
-	if fmt.Sprint(order) != "[2 4 1 3 5 6]" {
+	if fmt.Sprint(order) != "[2 4 5 7 1 3 6 8]" {
 		t.Fatalf("queue order %v", order)
 	}
 }
@@ -292,5 +293,110 @@ func TestScriptReadAheadLimit(t *testing.T) {
 		if len(messages) > 0 {
 			t.Fatal("read another frame past cancellation")
 		}
+	}
+}
+
+func TestScriptReadCostUsesCallerScan(t *testing.T) {
+	root := t.TempDir()
+	const body = "export function openStore() {}"
+	write := tsGraphWriter(t, root)
+	uri := write("store.ts", body)
+	s := tsSession(t, root)
+	doc := document{URI: uri, Text: body, Version: 1}
+	s.changeDocument("textDocument/didOpen", params{Document: doc})
+	at := protocol.Position{Character: uint32(strings.Index(body, "openStore"))}
+	m := s.manifest
+	for i := range tsFileLimit + 1 {
+		m.rememberTSWords(fmt.Sprintf("source%d.ts", i), []byte("openStore()"))
+	}
+	if cost := s.scriptReadCost(uri, at); cost != tsFileLimit+1 {
+		t.Fatalf("expected word estimate, got %d", cost)
+	}
+	m.lastSearch = &callerSearch{path: filePath(uri), hints: map[string][]string{"store": {"a.ts", "b.ts"}}}
+	if cost := s.scriptReadCost(uri, at); cost != 2 {
+		t.Fatalf("expected import estimate, got %d", cost)
+	}
+	m.lastSearch.hints["store"] = make([]string, scriptCallerBatch+1)
+	n := 0
+	s.ctx = t.Context()
+	s.betweenBatches = func() { n++ }
+	m.lastSearch.ready = true
+	if _, err := s.query(request{Method: "textDocument/references"}, params{Document: doc, Position: at}); err != nil || n != 1 {
+		t.Fatalf("a known large search should yield before scanning, turns=%d error=%v", n, err)
+	}
+	if cost := s.scriptReadCost(uri, protocol.Position{Line: 100}); cost != -1 {
+		t.Fatalf("invalid position got cost %d", cost)
+	}
+	s.changeDocument("textDocument/didClose", params{Document: doc})
+	if cost := s.scriptReadCost(uri, at); cost != -1 {
+		t.Fatalf("closed document got cost %d", cost)
+	}
+}
+
+func TestLocalScriptReferenceBatching(t *testing.T) {
+	for _, ext := range []string{".ts", ".js"} {
+		for _, n := range []int{4, 65, 129} {
+			t.Run(fmt.Sprintf("%s/%d", ext, n), func(t *testing.T) {
+				root := t.TempDir()
+				write := tsGraphWriter(t, root)
+				const body = "export function ping() {}"
+				uri := write("api"+ext, body)
+				want := map[string]bool{}
+				for i := range n {
+					want[write(fmt.Sprintf("view%d%s", i, ext), "import { ping } from './api';\nping();")] = true
+				}
+				for i := range 32 {
+					write(fmt.Sprintf("other%d%s", i, ext), "function ping() {}; ping();")
+				}
+				s := tsSession(t, root, "typescript", "javascript")
+				s.ctx = t.Context()
+				doc := document{URI: uri, Text: body, Version: 1}
+				s.changeDocument("textDocument/didOpen", params{Document: doc})
+				turns := 0
+				s.betweenBatches = func() { turns++ }
+				at := protocol.Position{Character: uint32(strings.Index(body, "ping"))}
+				got, err := s.query(request{Method: "textDocument/references"}, params{Document: doc, Position: at})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if turns != (n-1)/64 {
+					t.Fatalf("unexpected turns %d for %d callers", turns, n)
+				}
+				for _, loc := range got.([]protocol.Location) {
+					if _, ok := want[loc.URI]; !ok {
+						t.Fatalf("unexpected reference %v", loc)
+					}
+					if loc.Range.Start.Line == 1 {
+						want[loc.URI] = false
+					}
+				}
+				for caller, missing := range want {
+					if missing {
+						t.Fatalf("missing %v", caller)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestShortScriptReadBudget(t *testing.T) {
+	const body = "export function call() {}"
+	root := t.TempDir()
+	uri := tsGraphWriter(t, root)("api.ts", body)
+	s := tsSession(t, root)
+	s.changeDocument("textDocument/didOpen", params{Document: document{URI: uri, Text: body, Version: 1}})
+	// Two requests are individually cheaper, but together exceed the budget.
+	s.manifest.lastSearch = &callerSearch{path: filePath(uri), hints: map[string][]string{"api": make([]string, tsFileLimit*3/5)}}
+	raw, err := json.Marshal(snapshotQuery(uri, 0, strings.Index(body, "call")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := incoming{req: request{Method: "textDocument/references", ID: json.RawMessage("1"), Params: raw}}
+	queue := interactiveReads{references: []incoming{r, r}}
+	n := 0
+	queue.yieldShortReads(s, tsFileLimit, func(incoming) { n++ })
+	if n != 1 || len(queue.references) != 1 {
+		t.Fatalf("forwarded %d, remaining %d", n, len(queue.references))
 	}
 }

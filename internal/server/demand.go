@@ -190,16 +190,17 @@ func (m *manifest) forget(path string) {
 type loadQuery struct {
 	work workDone
 	*manifest
-	goIndex     *golang.Index
-	jvm         *jvm.Index
-	syntax      *lexical.Index
-	ctx         context.Context
-	peek        func(string) ([]byte, error)
-	read        func(string)
-	progress    func(string, int, int)
-	started     bool
-	symbolQuery string
-	scalaMiss   bool // only for this definition request, never the manifest
+	goIndex        *golang.Index
+	jvm            *jvm.Index
+	syntax         *lexical.Index
+	ctx            context.Context
+	peek           func(string) ([]byte, error)
+	read           func(string)
+	progress       func(string, int, int)
+	betweenBatches func()
+	started        bool
+	symbolQuery    string
+	scalaMiss      bool // only for this definition request, never the manifest
 }
 
 func (q *loadQuery) cancelled() bool { return q.ctx != nil && q.ctx.Err() != nil }

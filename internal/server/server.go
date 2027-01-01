@@ -111,7 +111,7 @@ type params struct {
 type session struct {
 	hierarchicalSymbols                                     bool
 	betweenBatches                                          func()
-	beforeLongSearch                                        func(string)
+	beforeLongSearch                                        func(string, protocol.Position)
 	versionedEdits                                          bool
 	refreshDiagnostics, pulledDiagnostics, dirtyDiagnostics bool
 	onWork                                                  func(any)
@@ -324,9 +324,9 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 			answer(f)
 		}
 	}
-	s.beforeLongSearch = func(word string) {
-		if progressErr == nil && s.ctx.Err() == nil {
-			inbox.yieldShortReads(&s, word, answer)
+	s.beforeLongSearch = func(uri string, at protocol.Position) {
+		if progressErr == nil && s.ctx.Err() == nil && !inbox.yielding && len(inbox.references) != 0 {
+			inbox.yieldShortReads(&s, s.scriptReadCost(uri, at), answer)
 		}
 	}
 	s.onProgress = func(p indexProgress) {

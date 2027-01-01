@@ -60,16 +60,26 @@ func AddECMAHints(hints map[string][]string, caller string, src []byte) bool {
 	})
 }
 
-// A directory import can also select its index file. Never mutate the stored
-// slices when combining the two lists or sorting the resulting candidates.
-func ECMACallers(hints map[string][]string, target string) []string {
+// A directory import can also select its index file.
+func ecmaCallerGroups(hints map[string][]string, target string) (direct, directory []string) {
 	key, _, _ := strings.Cut(filepath.Base(target), ".")
-	result := append([]string(nil), hints[key]...)
 	if key == "index" {
 		dir, _, _ := strings.Cut(filepath.Base(filepath.Dir(target)), ".")
-		result = append(result, hints[dir]...)
+		directory = hints[dir]
 	}
-	return result
+	return hints[key], directory
+}
+
+// ECMACallerCount estimates scan cost without copying the candidate lists.
+func ECMACallerCount(hints map[string][]string, target string) int {
+	direct, directory := ecmaCallerGroups(hints, target)
+	return len(direct) + len(directory)
+}
+
+// Never mutate the stored slices when combining lists or sorting candidates.
+func ECMACallers(hints map[string][]string, target string) []string {
+	direct, directory := ecmaCallerGroups(hints, target)
+	return append(append([]string(nil), direct...), directory...)
 }
 
 func eachECMASpec(src []byte, emit func([]byte)) bool {

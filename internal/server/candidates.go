@@ -105,11 +105,16 @@ func (q *loadQuery) ecmaReferences(path string, at protocol.Position) {
 			live[dep] = append(live[dep], caller)
 		}
 	}
+	checked := 0
 	q.walk(target, func(from string) []string {
 		var next []string
 		callers := append(live[from], lexical.ECMACallers(search.hints, from)...)
 		slices.Sort(callers)
 		for _, caller := range slices.Compact(callers) {
+			if checked > 0 && checked%scriptCallerBatch == 0 && q.betweenBatches != nil {
+				q.betweenBatches()
+			}
+			checked++
 			if q.cancelled() {
 				break
 			}
