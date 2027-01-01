@@ -32,7 +32,7 @@ class CppProbe(Probe):
             params["initializationOptions"]["fallbackFlags"] = ["-I" + str(self.root), *self.flags[1:]]
             if self.collect_regions:
                 params["capabilities"]["textDocument"]["inactiveRegionsCapabilities"] = {"inactiveRegions": True}
-        # The main suite's Probe pins onDemand. Preserve initialize's actual mode.
+        # Keep the same explicit C++ flags for both sides.
         return Client.ask(self, name, params, limit)
 
     def next(self, until):

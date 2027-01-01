@@ -54,6 +54,27 @@ def upstream(project, site, caption):
     return f"[{caption} `{line+1}:{col+1}`]({url})"
 
 
+def alternatives(data):
+    lines = ["## Multiple locations in real source", "",
+             "These 36 F12 queries came from calls where the first native replay offered several positions. "
+             "The [pinned expectations](../../navigation/alternatives.json) check every target including its "
+             "spelling. The two One LSP columns and the fresh native replay are scored against the same "
+             "[source rules](../../navigation/README.md#multiple-locations-in-real-source). "
+             "They do not affect the single-destination agreement scores.", "",
+             *heading("Project", "One position", "Several positions", "On demand", "Preload", "Native")]
+    for key, profiles in data["alternatives"].items():
+        counts = profiles["onDemand"]
+        name = PROJECTS[key]["name"]
+        scores = [f"[{v.get('exact', 0)}/{v['requests']}](alternatives/{mode}/{key}.json)"
+                  for mode, v in profiles.items()]
+        lines.append(row(name, counts.get("one", 0), counts.get("many", 0), *scores))
+    lines += ["", "A TypeScript class and its constructor can both be useful. A Rust macro can have a "
+              "declaration and an expansion site. A local Lua variable may still have a single binding "
+              "even when several functions can run. In Django, only the assignment in the current "
+              "branch reaches the call. These checks include same-file answers."]
+    return lines
+
+
 def workspaces(data):
     scores = data["workspaces"]
     lines = ["## Real projects in every language", "",
@@ -423,7 +444,7 @@ def render(data):
            "symbol fingerprints, `contracts` and `soak` contain index samples and `performance` contains each trial. "
            "Run `python3 -B bench/report.py --results OUTPUT_DIRECTORY` from the matching source tree "
            "to recheck the raw observations and regenerate this report.", ""]
-    blocks = [intro, jump_sets(data), workspaces(data), navigation(data), edits(data), second_sample(data), additional(data["extra"]), churn(data), footprint(data), performance(data), end]
+    blocks = [intro, jump_sets(data), workspaces(data), alternatives(data), navigation(data), edits(data), second_sample(data), additional(data["extra"]), churn(data), footprint(data), performance(data), end]
     return "\n\n".join("\n".join(block).rstrip() for block in blocks if block) + "\n"
 
 

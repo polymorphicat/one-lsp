@@ -1,0 +1,226 @@
+{
+  "ts": [
+    {
+      "rank": 17,
+      "token": ["src/vs/workbench/api/common/extHostNotebookDocument.ts", 399, 7, "RawContentChangeEvent"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/workbench/api/common/extHostNotebookDocument.ts", 15, 6, "RawContentChangeEvent"], ["src/vs/workbench/api/common/extHostNotebookDocument.ts", 17, 1, "constructor"]]
+    },
+    {
+      "rank": 27,
+      "token": ["src/vs/editor/common/config/editorOptions.ts", 5497, 35, "EditorStringEnumOption"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/editor/common/config/editorOptions.ts", 1298, 6, "EditorStringEnumOption"], ["src/vs/editor/common/config/editorOptions.ts", 1302, 1, "constructor"]]
+    },
+    {
+      "rank": 31,
+      "token": ["src/vs/platform/quickinput/browser/quickInputController.ts", 513, 10, "onDidAccept"],
+      "rule": "callableProperty",
+      "expected": [["src/vs/base/common/event.ts", 42, 1, "("], ["src/vs/platform/quickinput/common/quickInput.ts", 693, 10, "onDidAccept"]]
+    },
+    {
+      "rank": 36,
+      "token": ["src/vs/workbench/contrib/notebook/browser/diff/diffElementOutputs.ts", 249, 53, "onDidChangeOutputs"],
+      "rule": "callableProperty",
+      "expected": [["src/vs/base/common/event.ts", 42, 1, "("], ["src/vs/workbench/contrib/notebook/common/model/notebookCellTextModel.ts", 25, 10, "onDidChangeOutputs"]]
+    },
+    {
+      "rank": 39,
+      "token": ["src/vs/workbench/services/workspaces/test/common/workspaceTrust.test.ts", 87, 67, "TestWorkspaceTrustEnablementService"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/workbench/test/common/workbenchTestServices.ts", 331, 13, "TestWorkspaceTrustEnablementService"], ["src/vs/workbench/test/common/workbenchTestServices.ts", 334, 1, "constructor"]]
+    },
+    {
+      "rank": 51,
+      "token": ["src/vs/platform/windows/test/electron-main/windowsFinder.test.ts", 99, 62, "join"],
+      "rule": "callableBinding",
+      "expected": [["src/vs/base/common/path.ts", 189, 1, "join"], ["src/vs/base/common/path.ts", 1518, 13, "join"]]
+    },
+    {
+      "rank": 92,
+      "token": ["src/vs/workbench/services/workingCopy/test/browser/untitledFileWorkingCopyManager.test.ts", 181, 35, "onDidChangeDirty"],
+      "rule": "callableProperty",
+      "expected": [["src/vs/base/common/event.ts", 42, 1, "("], ["src/vs/workbench/services/workingCopy/common/untitledFileWorkingCopyManager.ts", 28, 10, "onDidChangeDirty"]]
+    },
+    {
+      "rank": 129,
+      "token": ["src/vs/workbench/api/common/extHostLanguageFeatures.ts", 2564, 41, "NavigateTypeAdapter"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/workbench/api/common/extHostLanguageFeatures.ts", 732, 6, "NavigateTypeAdapter"], ["src/vs/workbench/api/common/extHostLanguageFeatures.ts", 736, 1, "constructor"]]
+    },
+    {
+      "rank": 139,
+      "token": ["src/vs/workbench/services/editor/test/browser/editorsObserver.test.ts", 493, 37, "TestFileEditorInput"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/workbench/test/browser/workbenchTestServices.ts", 1721, 13, "TestFileEditorInput"], ["src/vs/workbench/test/browser/workbenchTestServices.ts", 1735, 1, "constructor"]]
+    },
+    {
+      "rank": 140,
+      "token": ["src/vs/editor/common/viewModel/viewModelImpl.ts", 380, 50, "ViewDecorationsChangedEvent"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/editor/common/viewEvents.ts", 71, 13, "ViewDecorationsChangedEvent"], ["src/vs/editor/common/viewEvents.ts", 80, 1, "constructor"]]
+    },
+    {
+      "rank": 143,
+      "token": ["src/vs/base/test/common/event.test.ts", 697, 17, "event"],
+      "rule": "callableProperty",
+      "expected": [["src/vs/base/common/event.ts", 42, 1, "("], ["src/vs/base/common/event.ts", 1110, 5, "event"]]
+    },
+    {
+      "rank": 160,
+      "token": ["src/vs/editor/common/viewLayout/viewLayout.ts", 173, 26, "LinesLayout"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/editor/common/viewLayout/linesLayout.ts", 85, 13, "LinesLayout"], ["src/vs/editor/common/viewLayout/linesLayout.ts", 100, 1, "constructor"]]
+    },
+    {
+      "rank": 177,
+      "token": ["src/vs/workbench/contrib/notebook/browser/view/cellParts/codeCell.ts", 246, 42, "onDidChange"],
+      "rule": "callableProperty",
+      "expected": [["src/vs/base/common/event.ts", 42, 1, "("], ["src/vs/workbench/contrib/notebook/browser/view/cellParts/cellEditorOptions.ts", 66, 10, "onDidChange"]]
+    },
+    {
+      "rank": 185,
+      "token": ["src/vs/workbench/services/search/test/node/ripgrepTextSearchEngineUtils.test.ts", 302, 6, "joinPath"],
+      "rule": "callableBinding",
+      "expected": [["src/vs/base/common/resources.ts", 184, 1, "joinPath"], ["src/vs/base/common/resources.ts", 366, 13, "joinPath"]]
+    },
+    {
+      "rank": 220,
+      "token": ["src/vs/workbench/api/browser/mainThreadComments.ts", 320, 21, "MainThreadCommentThread"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/workbench/api/browser/mainThreadComments.ts", 33, 13, "MainThreadCommentThread"], ["src/vs/workbench/api/browser/mainThreadComments.ts", 176, 1, "constructor"]]
+    },
+    {
+      "rank": 222,
+      "token": ["src/vs/editor/test/common/model/textModelWithTokens.test.ts", 236, 8, "Position"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/editor/common/core/position.ts", 22, 13, "Position"], ["src/vs/editor/common/core/position.ts", 32, 1, "constructor"]]
+    },
+    {
+      "rank": 233,
+      "token": ["src/vs/editor/test/browser/controller/cursor.test.ts", 996, 8, "Selection"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/editor/common/core/selection.ts", 49, 13, "Selection"], ["src/vs/editor/common/core/selection.ts", 67, 1, "constructor"]]
+    },
+    {
+      "rank": 236,
+      "token": ["src/vs/platform/actionWidget/browser/actionWidget.ts", 152, 24, "ActionBar"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/base/browser/ui/actionbar/actionbar.ts", 66, 13, "ActionBar"], ["src/vs/base/browser/ui/actionbar/actionbar.ts", 109, 1, "constructor"]]
+    },
+    {
+      "rank": 245,
+      "token": ["src/vs/platform/languagePacks/node/languagePacks.ts", 41, 34, "LanguagePacksCache"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/platform/languagePacks/node/languagePacks.ts", 101, 6, "LanguagePacksCache"], ["src/vs/platform/languagePacks/node/languagePacks.ts", 108, 1, "constructor"]]
+    },
+    {
+      "rank": 250,
+      "token": ["src/vs/workbench/contrib/debug/browser/breakpointEditorContribution.ts", 419, 20, "Action"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/base/common/actions.ts", 54, 13, "Action"], ["src/vs/base/common/actions.ts", 67, 1, "constructor"]]
+    },
+    {
+      "rank": 260,
+      "token": ["src/vs/editor/test/common/model/model.line.test.ts", 1140, 8, "TestToken"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/editor/test/common/model/model.line.test.ts", 75, 6, "TestToken"], ["src/vs/editor/test/common/model/model.line.test.ts", 79, 1, "constructor"]]
+    },
+    {
+      "rank": 273,
+      "token": ["src/vs/workbench/contrib/notebook/browser/view/notebookCellList.ts", 120, 5, "visibleRanges"],
+      "rule": "accessorPair",
+      "expected": [["src/vs/workbench/contrib/notebook/browser/view/notebookCellList.ts", 116, 5, "visibleRanges"], ["src/vs/workbench/contrib/notebook/browser/view/notebookCellList.ts", 120, 5, "visibleRanges"]]
+    },
+    {
+      "rank": 304,
+      "token": ["src/vs/workbench/contrib/snippets/test/browser/snippetsService.test.ts", 113, 51, "Position"],
+      "rule": "explicitConstructor",
+      "expected": [["src/vs/editor/common/core/position.ts", 22, 13, "Position"], ["src/vs/editor/common/core/position.ts", 32, 1, "constructor"]]
+    }
+  ],
+  "rs": [
+    {
+      "rank": 47,
+      "token": ["tokio/src/io/util/write_all_buf.rs", 48, 33, "is_write_vectored"],
+      "rule": "macroExpansion",
+      "expected": [["tokio/src/io/async_write.rs", 202, 11, "is_write_vectored"], ["tokio/src/io/async_write.rs", 221, 4, "deref_async_write"]]
+    }
+  ],
+  "py": [
+    {
+      "rank": 610,
+      "token": ["django/db/models/sql/query.py", 2119, 21, "lookup_class"],
+      "rule": "reachingAssignment",
+      "expected": [["django/db/models/sql/query.py", 2118, 12, "lookup_class"]]
+    }
+  ],
+  "lua": [
+    {
+      "rank": 174,
+      "token": ["kong/runloop/handler.lua", 804, 4, "sleep_once_for_balancer_init"],
+      "rule": "localBinding",
+      "expected": [["kong/runloop/handler.lua", 796, 17, "sleep_once_for_balancer_init"]]
+    },
+    {
+      "rank": 459,
+      "token": ["kong/runloop/plugin_servers/plugin.lua", 165, 28, "req_get_headers"],
+      "rule": "localBinding",
+      "expected": [["kong/runloop/plugin_servers/plugin.lua", 18, 6, "req_get_headers"]]
+    },
+    {
+      "rank": 762,
+      "token": ["kong/plugins/file-log/handler.lua", 79, 27, "serialize"],
+      "rule": "subsystemBodies",
+      "expected": [["kong/pdk/log.lua", 849, 13, "serialize"], ["kong/pdk/log.lua", 938, 13, "serialize"]]
+    },
+    {
+      "rank": 828,
+      "token": ["kong/conf_loader/init.lua", 99, 19, "alias"],
+      "rule": "enumeratedFields",
+      "expected": [["kong/conf_loader/constants.lua", 391, 6, "alias"], ["kong/conf_loader/constants.lua", 409, 6, "alias"]]
+    },
+    {
+      "rank": 1215,
+      "token": ["kong/runloop/balancer/targets.lua", 498, 45, "resolve"],
+      "rule": "conditionalExports",
+      "expected": [["kong/resty/dns/client.lua", 1589, 3, "resolve"], ["kong/dns/client.lua", 632, 12, "resolve"]]
+    },
+    {
+      "rank": 2128,
+      "token": ["kong/plugins/aws-lambda/request-util.lua", 172, 32, "ngx_req_get_uri_args"],
+      "rule": "localBinding",
+      "expected": [["kong/plugins/aws-lambda/request-util.lua", 14, 6, "ngx_req_get_uri_args"]]
+    },
+    {
+      "rank": 2223,
+      "token": ["kong/pdk/vault.lua", 171, 13, "decode_args"],
+      "rule": "localBinding",
+      "expected": [["kong/pdk/vault.lua", 43, 6, "decode_args"]]
+    },
+    {
+      "rank": 2433,
+      "token": ["kong/observability/tracing/propagation/init.lua", 83, 18, "ngx_req_get_headers"],
+      "rule": "localBinding",
+      "expected": [["kong/observability/tracing/propagation/init.lua", 6, 6, "ngx_req_get_headers"]]
+    },
+    {
+      "rank": 2947,
+      "token": ["kong/pdk/response.lua", 313, 20, "get_headers"],
+      "rule": "patchField",
+      "expected": [["kong/globalpatches.lua", 170, 18, "get_headers"]]
+    },
+    {
+      "rank": 3030,
+      "token": ["kong/plugins/statsd/log.lua", 452, 27, "serialize"],
+      "rule": "subsystemBodies",
+      "expected": [["kong/pdk/log.lua", 849, 13, "serialize"], ["kong/pdk/log.lua", 938, 13, "serialize"]]
+    },
+    {
+      "rank": 3370,
+      "token": ["kong/runloop/plugin_servers/rpc/mp_rpc.lua", 133, 10, "fix"],
+      "rule": "localBinding",
+      "expected": [["kong/runloop/plugin_servers/rpc/mp_rpc.lua", 131, 8, "fix"]]
+    }
+  ]
+}

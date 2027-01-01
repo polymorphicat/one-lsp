@@ -144,6 +144,16 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
   </tr></thead><tbody></tbody></table></div>
   <small data-zh="Scala 的导入同时绑定同名类和伴生对象，new 表达式只选类。curl 和 Abseil 的声明在头文件中，实现和定义在源文件中。这组回放覆盖固定位置，不能推算整个工程的正确率。">The Scala import binds a class and its companion. The constructor selects only the class. In curl and Abseil, declaration resolves to the header while definition and implementation lead to the body. These are specific positions with no estimate of project-wide accuracy.</small>
 </section>
+<section id="alternativeCases">
+  <h2 data-zh="一次 F12 应该返回几处？">How many positions belong at F12?</h2>
+  <p data-zh="原生服务最初在这些位置都返回了多项。逐个复核源码后，分支中的局部变量可能只有一处定义，类和显式构造函数则可以同时返回。按同一份预期集合计分，包含文件内的跳转。">Native servers originally returned several locations at these sites. Reading the source can narrow a branch-local result to one assignment. A class and its explicit constructor can both belong. Scores compare each service with the same reviewed set, including same-file results.</p>
+  <div class="scroll"><table id="alternativeRows"><thead><tr>
+    <th data-zh="语言 · 工程">Project · language</th><th data-zh="应唯一">Unique</th>
+    <th data-zh="应多选">Multiple</th><th data-zh="按需通过 / 总数">On demand</th>
+    <th data-zh="预加载通过 / 总数">Preload</th><th data-zh="原生通过 / 总数">Native</th>
+  </tr></thead><tbody></tbody></table></div>
+  <small data-zh="VS Code、Tokio、Django 覆盖首组抽样遇到的所有多位置结果。Kong 选取运行时存在多个已知函数体的 11 处，直接绑定可能仍然只有一个。不能借此推算整个工程的准确率。">VS Code, Tokio and Django cover all such replies encountered during the first draw. Kong includes 11 calls with multiple known bodies. The directly bound name may still be unique. This selection does not estimate project-wide accuracy.</small>
+</section>
 <section id="agreement">
   <div class="line">
     <h2 data-zh="跨文件定义与引用">Cross-file definitions and references</h2>
@@ -372,6 +382,15 @@ function projectChecks() {
   }
 }
 
+function alternativeChecks() {
+  rows('alternativeRows').replaceChildren();
+  for (const [name, group] of Object.entries(data.alternatives)) {
+    const r = rows('alternativeRows').insertRow();
+    const scores = ['onDemand','preload','native'].map(mode => cmp(group[mode].exact || 0, group[mode].requests));
+    for (const n of [name, group.onDemand.one || 0, group.onDemand.many || 0, ...scores]) cell(r,n);
+  }
+}
+
 function accuracy() {
   rows('accuracy').replaceChildren();
   rows('mutations').replaceChildren();
@@ -446,7 +465,7 @@ function translate() {
     data.scores.length+' paired workloads · '+num(count)+' single and mixed trials · '+Object.keys(data.checks).length+' languages checked. Direct LSP over stdio on '+meta.host.platform+' '+meta.host.arch+'.',
     data.scores.length+' 组配对负载 · '+num(count)+' 次单项目与混合测试 · '+Object.keys(data.checks).length+' 种语言的功能验证。通过标准输入输出直接调用 LSP，平台为 '+meta.host.platform+' '+meta.host.arch+'。');
   el('versions').textContent = JSON.stringify(meta,null,2);
-  update();jumpChecks();projectChecks();accuracy();editChecks();supplements();
+  update();jumpChecks();projectChecks();alternativeChecks();accuracy();editChecks();supplements();
 }
 for (const name of Object.keys(data.groups)) project.add(new Option(name,name));
 for (let i=1;i<=data.runs;i++) trial.add(new Option(String(i),String(i)));

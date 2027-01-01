@@ -11,6 +11,7 @@ from accuracy.verification import (assess, assess_outline, check_routes, compare
 from contracts import CASES, CHECKS, stable_index
 from performance.metrics import METHODS, operations
 from navigation.contracts import session_records, verify_sessions
+from navigation.alternatives import verified as verified_alternatives
 from navigation.repositories import verified as verified_workspaces
 from suite import ALL, GROUPS, HERE, PROJECTS
 from supplement import supplemental
@@ -368,5 +369,6 @@ def analyze(base):
     return {"environment": meta, "accuracy": accuracy, "checks": checks, "second": second,
             "jumpSets": verify_sessions(session_records(base), meta["one"]),
             "workspaces": verified_workspaces(base / "workspaces", meta["one"]),
+            "alternatives": verified_alternatives(base / "alternatives", meta),
             "strict": strict, "measurements": measurements, "soak": memory, "longSoak": longer,
             "extra": supplemental(base / "extra", meta["one"]["sha256"])}

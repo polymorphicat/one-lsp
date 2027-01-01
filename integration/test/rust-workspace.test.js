@@ -37,6 +37,58 @@ const sites = async l => {
   return refs.map(r => [r.uri, r.range.start.line]).sort();
 };
 
+for (const snapshot of [false, true]) {
+  const mode = snapshot ? 'snapshot' : 'workspace';
+  test('Rust ' + mode + ' follows chained function aliases without collecting shadowed calls', embedded, async t => {
+    const main = 'src/lib.rs', tools = 'src/tools.rs', api = 'src/api.rs';
+    const files = {
+      'Cargo.toml': manifest('aliases'),
+      [tools]: 'pub fn ping() {}',
+      [api]: 'pub use crate::tools::{ping as relay};',
+      [main]: [
+        'mod tools; mod api;',
+        'use crate::api::relay as run;',
+        'pub fn start() { run(); }',
+        'fn unrelated() { fn run() {} run(); }',
+        'mod other { pub fn ping() {} }',
+        'mod client { use crate::other::ping as run; pub fn call() { run(); } }',
+      ].join('\n'),
+    };
+    const l = await fixture(t, files, {...options, snapshot});
+    const source = (file, line, word) => {
+      const character = files[file].split('\n')[line].indexOf(word);
+      assert(character >= 0);
+      return {uri:l.uri(file), range:{start:{line, character}, end:{line, character:character + word.length}}};
+    };
+    const decl = source(tools, 0, 'ping');
+    const expected = [
+      source(api, 0, 'ping'), source(api, 0, 'relay'),
+      source(main, 1, 'relay'), source(main, 1, 'run'), source(main, 2, 'run'),
+    ];
+    const references = async (site, includeDeclaration, want) => {
+      const hits = await l.send('textDocument/references', {
+        ...l.point(site.uri, site.range.start), context:{includeDeclaration},
+      });
+      assert.equal(hits.length, want.length, JSON.stringify(hits));
+      assert.deepEqual(new Set(hits), new Set(want));
+    };
+    if (!snapshot) await l.open(main);
+    await references(decl, false, expected);
+    if (!snapshot) assert(await l.query('hover', tools, 0, decl.range.start.character));
+    const call = expected[4];
+    assert.deepEqual(await l.send('textDocument/definition', l.point(call.uri, call.range.start)), [decl]);
+    await references(decl, true, [decl, ...expected]);
+    await references(expected[4], false, expected);
+    if (!snapshot) {
+      await l.change(main, 2, files[main].replace('start() { run(); }', 'start() {}'));
+      await references(decl, false, expected.slice(0, 4));
+      await l.change(main, 3, files[main]);
+      await references(decl, false, expected);
+    }
+    await l.stop();
+  });
+}
+
 test('Rust method references work before any diagnostic or hover, and distinguish receiver types', embedded, async t => {
   const l = await fixture(t, project, options);
   await l.open(caller);

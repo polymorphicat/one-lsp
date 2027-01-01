@@ -108,7 +108,7 @@ class Probe(Client):
         if name == "initialize" and self.native_key:
             params["initializationOptions"] = native_options(self.native_key)
         elif name == "initialize":
-            params["initializationOptions"].update(one_options([self.lang]))
+            params["initializationOptions"] = {**one_options([self.lang]), **params["initializationOptions"]}
             if self.hierarchical:
                 params["capabilities"].setdefault("textDocument", {})["documentSymbol"] = {
                     "hierarchicalDocumentSymbolSupport": True}
@@ -159,7 +159,7 @@ class Probe(Client):
 
 
 @contextmanager
-def session(root, key, log_dir, binary=None, *, memory=None, hierarchical=False):
+def session(root, key, log_dir, binary=None, *, memory=None, hierarchical=False, mode="onDemand"):
     case = PROJECTS[key]
     lang = case["language"]
     side = "one" if binary else "native"
@@ -174,9 +174,11 @@ def session(root, key, log_dir, binary=None, *, memory=None, hierarchical=False)
             client.lang = lang
             client.hierarchical = hierarchical
             client.documents = set()
-            info = initialize(client, lang, side, "onDemand", disable_cache=True)
+            info = initialize(client, lang, side, mode, disable_cache=True)
             if not info or info["capabilities"].get("positionEncoding", "utf-16") != "utf-16":
                 raise RuntimeError("server initialization failed or did not negotiate UTF-16")
+            if binary and info["capabilities"].get("experimental", {}).get("indexMode") != mode:
+                raise RuntimeError(f"{lang}: server did not acknowledge requested indexing mode")
             client.info = info.get("serverInfo", {})
             client.ready(case, native=not binary)
             yield client

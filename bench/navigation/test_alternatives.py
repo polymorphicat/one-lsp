@@ -1,0 +1,54 @@
+"""Offline tests for the pinned multi-location review."""
+from copy import deepcopy
+import json
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from navigation.alternatives import CASES, inputs, scored, summary, verify_record
+
+
+class AlternativeBindings(unittest.TestCase):
+    def test_plan_pins_every_token_and_keeps_same_file_cases(self):
+        self.assertEqual({k: len(v) for k, v in CASES.items()}, {"ts": 23, "py": 1, "rs": 1, "lua": 11})
+        for items in CASES.values():
+            self.assertEqual(len({i["rank"] for i in items}), len(items))
+            self.assertEqual(len({tuple(i["token"][:3]) for i in items}), len(items))
+            for case in items:
+                self.assertTrue(case["expected"])
+                self.assertEqual(len({tuple(t[:3]) for t in case["expected"]}), len(case["expected"]))
+                for path, line, col, name in [case["token"], *case["expected"]]:
+                    self.assertFalse(Path(path).is_absolute() or ".." in Path(path).parts)
+                    self.assertGreaterEqual(min(line, col), 0)
+                    self.assertTrue(name)
+        self.assertEqual([len(c["expected"]) for c in CASES["ts"]], [2] * 23)
+        self.assertEqual(CASES["py"][0]["expected"], [["django/db/models/sql/query.py", 2118, 12, "lookup_class"]])
+
+    def test_review_is_independent_of_native_and_candidate_results(self):
+        server = {"version": "test"}
+        case, = CASES["rs"]
+        a, b = [loc[:3] for loc in case["expected"]]
+
+        def sample(locations, **extra):
+            row = scored(case, {"locations": locations, **extra})
+            return json.loads(json.dumps({"rows": [row], "summary": summary([row])}))
+
+        def check(data, profile="onDemand"):
+            return verify_record({**inputs("rs", profile, server), **data}, "rs", profile, server)
+
+        record = sample([b, a])
+        self.assertEqual(check(record)["exact"], 1)
+        self.assertEqual(check(sample([a]), "native")["partial"], 1)
+        for bad in [sample([]), sample([a]), sample([a, b, b]), sample([a, b], external=1),
+                    sample([a, b], duplicates=1), {**record, "rows": []}, {**record, "summary": {}},
+                    {**record, "treeSha256": "changed"}, {**record, "casesSha256": "changed"}]:
+            with self.assertRaises(ValueError):
+                check(bad)
+        changed = deepcopy(record)
+        changed["rows"][0]["rank"] += 1
+        with self.assertRaises(ValueError):
+            check(changed)
+        for side in ("onDemand", "preload", "native"):
+            with self.assertRaises(ValueError):
+                check(sample([], error="rpc"), side)
