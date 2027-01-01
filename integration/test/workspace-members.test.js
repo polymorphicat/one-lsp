@@ -92,3 +92,40 @@ test('workspace symbols find typed members at their declarations after edits and
     await stop();
   }
 });
+
+test('workspace search keeps source spelling and follows watched JS and TS files', async t => {
+  const name = 'api.tsx';
+  const escaped = '\\u0067etTitle';
+  const content = 'export class View { /* 🌙 */ ' + escaped + '() {} }';
+  const jsx = 'export class Other { KelvinView() {} }';
+  for (const mode of ['onDemand', 'preload']) {
+    const { root, uri, send, notify, stop } = await start(t, dir => {
+      for (let n = 0; n < 40; n++) fs.writeFileSync(path.join(dir, 'f' + n + '.ts'), 'export {};');
+      fs.writeFileSync(path.join(dir, name), content);
+      fs.writeFileSync(path.join(dir, 'ui.jsx'), jsx);
+    }, undefined, undefined, ['typescript', 'javascript'], undefined, mode);
+    const search = query => send('workspace/symbol', { query });
+    const watch = type => notify('workspace/didChangeWatchedFiles', { changes: [{ uri: uri(name), type }] });
+    const expectSource = async (query, display, owner, file, text, spelling = display) => {
+      const expected = hit(spelling, uri, file, owner, 6, 0, text);
+      assert.deepEqual(await search(query), [{ ...expected, name: display }], mode + ' ' + query);
+    };
+
+    // Exercise both the pending-file and already indexed name filters.
+    await expectSource('GETtitle', 'getTitle', 'View', name, content, escaped);
+    await expectSource('etTit', 'getTitle', 'View', name, content, escaped);
+    await expectSource('kelvin', 'KelvinView', 'Other', 'ui.jsx', jsx);
+    const updated = content.replace(escaped, 'readTitle');
+    fs.writeFileSync(path.join(root, name), updated);
+    await watch(2);
+    assert.deepEqual(await search('getTitle'), []);
+    await expectSource('readTitle', 'readTitle', 'View', name, updated);
+    fs.unlinkSync(path.join(root, name));
+    await watch(3);
+    assert.deepEqual(await search('readTitle'), []);
+    fs.writeFileSync(path.join(root, name), content);
+    await watch(1);
+    await expectSource('getTitle', 'getTitle', 'View', name, content, escaped);
+    await stop();
+  }
+});
