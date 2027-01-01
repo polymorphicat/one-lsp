@@ -24,6 +24,27 @@ type MissingReceiver struct {
 	Imports []ReceiverImport
 }
 
+// Ignore identifiers in deferred callback bodies only for a call with
+// one explicitly specified, non-generic return type. Otherwise, a missing
+// import in that body could change inference or overload selection.
+func fixedReceiverResult(c *checker.Checker, call *ast.Node) bool {
+	kind := checker.SignatureKindCall
+	if ast.IsNewExpression(call) {
+		kind = checker.SignatureKindConstruct
+	} else if !ast.IsCallExpression(call) {
+		return false
+	}
+	signatures := c.GetSignaturesOfType(c.GetTypeAtLocation(call.Expression()), kind)
+	if len(signatures) != 1 || len(signatures[0].TypeParameters()) != 0 {
+		return false
+	}
+	d := signatures[0].Declaration()
+	if !ast.IsFunctionLike(d) || len(d.TypeParameters()) > 0 {
+		return false
+	}
+	return ast.IsConstructorDeclaration(d) || d.Type() != nil
+}
+
 func receiverCall(f *ast.SourceFile, pos int, name string) *ast.Node {
 	n := astnav.GetTouchingPropertyName(f, pos)
 	if n == nil || !ast.IsIdentifier(n) || n.Text() != name || n.End() != pos+len(name) {

@@ -1,0 +1,380 @@
+{
+  "key": "py",
+  "revision": "8a0005cea04c3df104ca4d3e04c9e7664f2bffc7",
+  "treeSha256": "635738bc2c1fa3e38009acc3260908498aec77dd88577f54aea520439dec9e35",
+  "sitesSha256": "bf60d981960c36164758359a4e8fa5e0661ee02004333a712cca874aaa29b1c7",
+  "options": {
+    "languages": [
+      "python"
+    ],
+    "indexMode": "preload",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "django/utils/encoding.py",
+            106,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "django/utils/encoding.py",
+          106,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "django/utils/encoding.py",
+            106,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "django/utils/encoding.py",
+          106,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "django/utils/encoding.py",
+            106,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "django/utils/encoding.py",
+          106,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "django/utils/encoding.py",
+            106,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "django/utils/encoding.py",
+          106,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "django/utils/encoding.py",
+            106,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "django/utils/encoding.py",
+          106,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "django/utils/encoding.py",
+            106,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "django/utils/encoding.py",
+          106,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "django/utils/encoding.py",
+            106,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "django/utils/encoding.py",
+          106,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "django/http/response.py",
+        635,
+        27
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "django/utils/encoding.py",
+            106,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "django/utils/encoding.py",
+          106,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 12,
+    "exact": 12,
+    "one": 8,
+    "expected": 8,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 4
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 2,
+      "exact": 2
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 2,
+      "exact": 2
+    }
+  }
+}

@@ -81,6 +81,56 @@ def alternatives(data):
     return lines
 
 
+def workspace_search(results):
+    if not results:
+        return []
+    labels = {"trace": "Timed sequence", "plans": "Sample 1", "second": "Sample 2"}
+    lines = ["## Workspace search at the declaration", "",
+             "We replayed the search sequence separately without first jumping to the declarations. "
+             "Each response must include the expected name, file and exact UTF-16 identifier range "
+             "once. Exact names come before case variants and substrings. The linked records include "
+             "the rank of each target among all results. Other declarations and overloads are allowed. "
+             "The timing table uses a name-and-file check for both servers.", "",
+             *heading("Project", "Search sequence", "Distinct targets", "On demand", "Preload")]
+    for key, group in results.items():
+        for sample, stats in group.items():
+            lines.append(row(f"[{NAMES[key]}](symbol-targets/{key}.json)", labels[sample],
+                             stats["targets"], f"{stats['onDemand']}/100", f"{stats['preload']}/100"))
+    lines += ["", "The two additional TypeScript samples overlap. The "
+              "[search replay](../../performance/verify_symbols.py) also checks an absent name. "
+              "These are target-inclusion checks. They do not measure the relevance of every other search result.", "",
+              "The timed name-and-file check has two [known limitations](../../performance/README.md). "
+              "In Django a search for the import alias `_` can return `gettext_noop` at its declaration "
+              "and still miss the requested name. In Dart, matching the class `PackageId` in the right file "
+              "does not by itself verify the constructor `PackageId.new`. The "
+              "[protocol tests](../../../integration/test/workspace-members.test.js) check the locations separately."]
+    return lines
+
+
+def receiver_checks(group):
+    counts = group["onDemand"]
+    lines = ["## Checking uses found through TypeScript references", "",
+             f"We opened {counts['requests']} distinct positions in VS Code from two earlier reference "
+             "comparisons. These are deliberately difficult examples. They include same-file uses "
+             "and documentation links. The [locked cases](../../navigation/receivers.json) were "
+             "selected before the current fixes. They are a regression set and cannot estimate "
+             "accuracy on a random edit.", "",
+             *heading("Client profile", "Exact workspace sets", "Missing sites", "Additional sites")]
+    for mode, result in group.items():
+        link = f"[{mode}](alternatives/receivers/{mode}/ts.json)"
+        lines.append(row(link, f"{result.get('exact', 0)}/{result['requests']}",
+                         result["missingSites"], result["extraSites"]))
+    lines += ["", f"Expected sets contain {counts['zero']} empty, {counts['one']} single and "
+              f"{counts['many']} multiple matches. The [TypeScript 5.9.3 check](../../navigation/check-receivers.cjs) "
+              "looks at each non-null union member. Six calls have two local declarations even though "
+              "the native service selects one signature. The two other pairs are documentation links. "
+              "The 59 empty sets refer to bundled declarations outside the submitted tree. A native "
+              "client can open those files. This table counts them as additional destinations under "
+              "One LSP's workspace rule. They are valid library answers. This is a definition check "
+              "and says nothing about the completeness of the reference lists."]
+    return lines
+
+
 def workspaces(data):
     scores = data["workspaces"]
     lines = ["## Real projects in every language", "",
@@ -189,6 +239,34 @@ def navigation(data):
               f"on {native['total'] - native['confirmed'] - native['different']:,}."]
 
     return lines
+
+
+def go_bindings(checks):
+    if not checks:
+        return []
+    generic = checks.get("generic-concrete-interface", 0) + checks.get("generic-interface-concrete", 0)
+    return ["## Which Go declaration does a reference use?", "",
+            f"Across both Kubernetes samples ({checks['queries']} queries), a separate `go/types` run "
+            f"bound all {checks['direct']:,} One LSP direct references to their expected declarations. "
+            "Counts are query–position pairs. The two samples can overlap. This check covers the union "
+            "of returned sites and cannot find uses omitted by both servers.", "",
+            *heading("Position set", "Pairs", "What was checked"),
+            row("Both reference replies", f"{checks.get('common', 0):,}", "Same declaration"),
+            row("One LSP references only", f"{checks.get('onlyOne', 0):,}", "Same declaration"),
+            row("gopls references only", f"{checks.get('nativeOnly', 0):,}",
+                f"{checks.get('same', 0):,} bound to the queried declaration"),
+            row("Also in One LSP associated calls", f"{checks.get('nativeInImpact', 0):,}",
+                "Subset of the gopls-only row with statically compatible receivers"),
+            row("Different generic arguments", f"{generic:,}",
+                "A different instantiation satisfies the interface"),
+            row("Associated calls outside both reference replies", f"{checks.get('onlyImpact', 0):,}",
+                "Compatible receivers, distinct declarations"), "",
+            f"We requested `oneLsp/impact` on the {checks['impactQueries']} queries with additional gopls "
+            f"locations. {checks['incomplete']} responses marked the result incomplete. Type compatibility "
+            "does not prove a call will execute at runtime. No related calls are added to direct references "
+            "or to the native agreement score.", "",
+            "[Reproduce the check](../../README.md#independent-go-bindings) · "
+            "[Type checks and impact replies](go-bindings.json.gz)", ""]
 
 
 def reference_context(data):
@@ -363,16 +441,20 @@ def service_lifetime(run):
              "and a Java project Y. Client B keeps Y and Z open. In each round A follows a Scala import "
              f"into Java and queries {first['references']:,} references. The test checks for the known "
              "Scala use. This count describes the workload, not the accuracy of every reference.", "",
-             "The same daemon handles every round. RSS is sampled after the reply and again after the "
-             "service collects unused state. The client never requests a collection. Values are MiB and "
-             "exclude clients. Live heap refers to Go's last completed collection.", "",
-             *heading("Round", "A disconnects", "Resident files", "RSS before → after", "Live heap after", "Sample (s)")]
+             "The same daemon handles every round. The client never requests a collection. We record RSS "
+             "after the reply, at the first check with released files and a completed GC at least two "
+             "seconds after disconnect, and two seconds later. Returning pages to the OS can outlast GC. "
+             "Only the last reading tests retention. Values are MiB for the daemon alone. Live heap "
+             "refers to Go's last completed collection.", "",
+             *heading("Round", "A disconnects", "Resident files", "RSS active → early → final",
+                      "Live heap after", "Sample times (s)")]
     for r in rounds:
         a, b = r["active"], r["released"]
         reason = {"socket": "Socket lost", "shutdown": "Shutdown", "owner": "Owner exited"}[r["how"]]
         lines.append(row(r["round"], reason, f"{a['files']:,} → {b['files']}",
-                         show(a["rssBytes"]/2**20) + " → " + show(b["rssBytes"]/2**20),
-                         show(b["goLastGCLiveBytes"]/2**20), show(b["sampleMs"]/1000)))
+                         " → ".join(show(s["rssBytes"]/2**20) for s in (a, b["early"], b)),
+                         show(b["goLastGCLiveBytes"]/2**20),
+                         " / ".join(show(s["sampleMs"]/1000) for s in (b["early"], b))))
     lines += ["", "After each disconnect both of B’s jumps still worked. Closing B released the remaining "
               f"two scans. The service exited after {show(run['idleMs']/1000)} seconds. "
               "These samples cannot exclude slower growth. [Raw counters](service/kafka.json) · "
@@ -513,8 +595,10 @@ def render(data):
            "symbol fingerprints, `contracts` and `soak` contain index samples and `performance` contains each trial. "
            "Run `python3 -B bench/report.py --results OUTPUT_DIRECTORY` from the matching source tree "
            "to recheck the raw observations and regenerate this report.", ""]
-    blocks = [intro, jump_sets(data), workspaces(data), alternatives(data), navigation(data),
-              edits(data), second_sample(data), reference_context(data), additional(data["extra"]),
+    blocks = [intro, jump_sets(data), workspaces(data), alternatives(data),
+              receiver_checks(data["receivers"]), workspace_search(data.get("symbolTargets")), navigation(data),
+              edits(data), second_sample(data), reference_context(data), go_bindings(data.get("goBindings")),
+              additional(data["extra"]),
               churn(data), service_lifetime(data.get("service")), footprint(data), performance(data), end]
     return "\n\n".join("\n".join(block).rstrip() for block in blocks if block) + "\n"
 

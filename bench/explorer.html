@@ -153,6 +153,19 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
     <th data-zh="预加载通过 / 总数">Preload</th><th data-zh="原生通过 / 总数">Native</th>
   </tr></thead><tbody></tbody></table></div>
   <small data-zh="VS Code、Tokio、Django 覆盖首组抽样遇到的所有多位置结果。Kong 的 515 处里有 467 个调用可在给定条件下判定。另 7 处是声明，41 处缺少确定的源码绑定，均回放且不计分。不能借此推算整个工程的准确率。">VS Code, Tokio and Django cover all such replies encountered during the first draw. Kong has 467 calls with a reviewed answer under the stated assumptions. Seven declarations and 41 positions without stable source bindings were also replayed and earn no credit. This selection does not estimate project-wide accuracy.</small>
+  <h3 data-zh="VS Code 额外回归 · 从引用位置反查定义">Additional VS Code checks · from use to definition</h3>
+  <p id="receiverProof"></p>
+  <small data-zh="这些难例是根据早期引用差异选定的，包含文件内跳转。6 处联合类型分别绑定两个声明，原生服务只选中一个。另有 59 处只指向标准库，工作区规则预期为空。原生服务打开库文件也合理。这些结果不能估算全部引用的召回率。">These cases came from earlier reference disagreements and include same-file targets. Six union calls have two declarations each while the native service selects one. The 59 library-only uses expect no workspace target. Opening a library declaration is also valid. This check cannot estimate reference recall.</small>
+  <div id="workspaceProof" hidden>
+    <h3 data-zh="工作区搜索 · 精确定位声明">Workspace search · exact declaration locations</h3>
+    <p data-zh="按原顺序独立重放 100 次搜索，另测两组 TypeScript 样本。每个结果列表都必须在正确文件里恰好包含一次目标标识符的完整 UTF-16 范围。允许其他位置的同名声明和重载。">We replay the 100 searches in order, then check two additional TypeScript samples. Each result list must contain the exact identifier range once in the correct file. Other declarations and overloads are allowed.</p>
+    <div class="scroll"><table id="workspaceRows"><thead><tr>
+      <th data-zh="语言">Language</th><th data-zh="查询组">Sequence</th>
+      <th data-zh="不同声明">Distinct targets</th><th data-zh="按需">On demand</th><th data-zh="预加载">Preload</th>
+    </tr></thead><tbody></tbody></table></div>
+    <small data-zh="同一位置可能重复查询，两组 TypeScript 样本也有重叠。性能页采用两端统一的符号名与文件检查。">A location can appear more than once. The two TypeScript samples overlap. Timed comparisons use the same name-and-file check on both sides.</small>
+    <p data-zh="计时结果有两处需要留意。在 Django 里搜索导入别名 _，即使返回了函数 gettext_noop 的正确位置，名称也对不上。在 Dart 里搜到同文件的类 PackageId，还不能确定有没有找到构造函数 PackageId.new。">Two limits of the timing check matter here. In Django a search for the alias _ may reach the right function, gettext_noop, and still miss by name. In Dart a match for the class PackageId in the right file does not verify the constructor PackageId.new.</p>
+  </div>
 </section>
 <section id="agreement">
   <div class="line">
@@ -168,6 +181,11 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
     <th data-zh="精确率">Precision</th><th data-zh="召回率">Recall</th><th data-zh="额外引用反查通过">Extra refs verified</th>
   </tr></thead><tbody></tbody></table></div>
   <p class="note" id="exceptions"></p>
+  <details id="goProof" hidden>
+    <summary data-zh="Kubernetes 的直接引用与接口调用 · 两轮合计">Kubernetes direct references and interface calls · both seeds</summary>
+    <p id="goTotals"></p>
+    <small data-zh="每个查询分别计数，抽样有重叠。静态类型兼容不能证明运行时调用。这里只核验服务返回过的位置，不改变上方与原生服务的一致率。">Counts are per query and the samples overlap. Type compatibility cannot establish runtime dispatch. This audit only covers returned sites and leaves native agreement scores unchanged.</small>
+  </details>
   <h3 data-zh="编辑前后与反例">Edits and missing targets</h3>
   <p id="totals"></p>
   <p id="rebinding" class="note"></p>
@@ -204,10 +222,10 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
 </section>
 <section id="lifetime" hidden>
   <h2 data-zh="关闭 Kafka 后另一个客户端继续工作">Closing Kafka with another client connected</h2>
-  <p data-zh="A 打开 Kafka 和工程 Y，B 保留 Y、Z。每轮 A 从 Scala 跳到 Java，查找全库引用后断开。两次采样之间由服务自己回收，B 的两个跳转都必须可用。RSS 只计服务进程。">A opens Kafka and project Y. B keeps Y and Z open. A follows a Scala import to Java, searches for references and leaves. The service collects unused state between samples. Both of B’s jumps must still work. RSS covers the daemon only.</p>
+  <p data-zh="A 打开 Kafka 和工程 Y，B 保留 Y、Z。每轮 A 从 Scala 跳到 Java，查找全库引用后断开。服务自己回收，B 的两个跳转都必须可用。RSS 只计服务进程，分别在断开前、断开至少两秒且 GC 完成后、再过两秒记录。">A opens Kafka and project Y. B keeps Y and Z open. A follows a Scala import to Java, searches for references and leaves. Both of B’s jumps must still work. The daemon collects unused state. Its RSS is recorded before disconnect, after GC at least two seconds later and again after two more seconds.</p>
   <div class="scroll"><table id="leases"><thead><tr>
     <th data-zh="轮次">Round</th><th data-zh="A 离开方式">Disconnect</th><th data-zh="驻留文件">Resident files</th>
-    <th data-zh="RSS 前后 · MiB">RSS before → after · MiB</th><th data-zh="回收后 Go 存活堆 · MiB">Go live after · MiB</th><th data-zh="采样时刻 · 秒">Sample · s</th>
+    <th data-zh="RSS 断开前 → 初次 → 最终 · MiB">RSS active → early → final · MiB</th><th data-zh="回收后 Go 存活堆 · MiB">Go live after · MiB</th><th data-zh="采样时刻 · 秒">Sample · s</th>
   </tr></thead><tbody></tbody></table></div>
   <small id="serviceSummary"></small>
 </section>
@@ -392,12 +410,44 @@ function projectChecks() {
 }
 
 function alternativeChecks() {
+  const g = data.receivers;
+  if (g) {
+    const r = g.onDemand;
+    const scores = ['onDemand','preload','native'].map(mode => cmp(g[mode].exact || 0,g[mode].requests));
+    el('receiverProof').textContent = tr(
+      'Expected sets · '+r.zero+' empty, '+r.one+' unique, '+r.many+' multiple. On demand · '+scores[0]+' · Preload · '+scores[1]+' · Native · '+scores[2]+'.',
+      '预期为空 '+r.zero+' 处，唯一 '+r.one+' 处，多目标 '+r.many+' 处。按需 '+scores[0]+'，预加载 '+scores[1]+'，原生 '+scores[2]+'。');
+  }
+  if (data.symbolTargets && Object.keys(data.symbolTargets).length) {
+    el('workspaceProof').hidden = false;
+    rows('workspaceRows').replaceChildren();
+    const names = {ts:'TypeScript',rs:'Rust',lua:'Lua'};
+    const sets = {trace:tr('Replay','重放'),plans:tr('Sample 1','样本 1'),second:tr('Sample 2','样本 2')};
+    for (const [key, group] of Object.entries(data.symbolTargets)) {
+      for (const [sample, result] of Object.entries(group)) {
+        const row = rows('workspaceRows').insertRow();
+        for (const value of [names[key],sets[sample],result.targets,cmp(result.onDemand,100),cmp(result.preload,100)]) {
+          cell(row,value);
+        }
+      }
+    }
+  }
   rows('alternativeRows').replaceChildren();
   for (const [name, group] of Object.entries(data.alternatives)) {
     const r = rows('alternativeRows').insertRow();
     const scores = ['onDemand','preload','native'].map(mode => cmp(group[mode].exact || 0, group[mode].requests));
     for (const n of [name, group.onDemand.one || 0, group.onDemand.many || 0, ...scores]) cell(r,n);
   }
+}
+
+function goProof() {
+  const g = data.goBindings;
+  if (!g) return;
+  el('goProof').hidden = false;
+  const generic = (g['generic-concrete-interface'] || 0) + (g['generic-interface-concrete'] || 0);
+  el('goTotals').textContent = tr(
+    'go/types confirmed the same declaration for all '+num(g.direct)+' direct uses, including '+num(g.onlyOne || 0)+' absent from gopls. Of '+num(g.nativeOnly || 0)+' extra gopls locations, '+num(g.nativeInImpact || 0)+' are separate associated calls and '+num(generic)+' require a different generic instantiation. Impact responses marked incomplete · '+cmp(g.incomplete,g.impactQueries)+'.',
+    'go/types 确认 '+num(g.direct)+' 个直接引用都绑定到目标声明，其中 '+num(g.onlyOne || 0)+' 个未出现在 gopls 结果里。gopls 多出的 '+num(g.nativeOnly || 0)+' 个位置中，'+num(g.nativeInImpact || 0)+' 个属于另列的关联调用，'+num(generic)+' 个需要更换泛型实参才能匹配。影响分析标为不完整的次数为 '+cmp(g.incomplete,g.impactQueries)+'。');
 }
 
 function accuracy() {
@@ -450,8 +500,8 @@ function leaseChecks() {
   const mib = n => num(n/1048576), pair = (a,b) => a+' → '+b;
   for (const {round,how,active:a,released:b} of run.rounds) {
     const row = table.insertRow();
-    for (const v of [round,reason[how],pair(num(a.files),num(b.files)),pair(mib(a.rssBytes),mib(b.rssBytes)),
-      mib(b.goLastGCLiveBytes), num(b.sampleMs/1000)]) cell(row,v);
+    for (const v of [round,reason[how],pair(num(a.files),num(b.files)),[a,b.early,b].map(x => mib(x.rssBytes)).join(' → '),
+      mib(b.goLastGCLiveBytes), pair(num(b.early.sampleMs/1000),num(b.sampleMs/1000))]) cell(row,v);
   }
   const seconds = num(run.idleMs/1000);
   el('serviceSummary').textContent = tr(
@@ -494,7 +544,7 @@ function translate() {
     data.scores.length+' paired workloads · '+num(count)+' single and mixed trials · '+Object.keys(data.checks).length+' languages checked. Direct LSP over stdio on '+meta.host.platform+' '+meta.host.arch+'.',
     data.scores.length+' 组配对负载 · '+num(count)+' 次单项目与混合测试 · '+Object.keys(data.checks).length+' 种语言的功能验证。通过标准输入输出直接调用 LSP，平台为 '+meta.host.platform+' '+meta.host.arch+'。');
   el('versions').textContent = JSON.stringify(meta,null,2);
-  update();jumpChecks();projectChecks();alternativeChecks();accuracy();editChecks();supplements();
+  update();jumpChecks();projectChecks();alternativeChecks();goProof();accuracy();editChecks();supplements();
 }
 for (const name of Object.keys(data.groups)) project.add(new Option(name,name));
 for (let i=1;i<=data.runs;i++) trial.add(new Option(String(i),String(i)));

@@ -92,6 +92,31 @@ func (l *luaPass) initializedMember(obj *luaValue, id *ts.Node, link binding) *l
 	return &luaValue{link: link, global: name, initializer: obj.initializer}
 }
 
+// A returned module can expose a value supplied by another library. Search
+// for its local field declaration without guessing a source in that library.
+// Functions have their own outline entries.
+func (f *file) appendLuaFields(out []protocol.SymbolInfo, query string) []protocol.SymbolInfo {
+	var declared map[protocol.Range]bool
+	for name, target := range f.exports {
+		if target.module != "" || target.span == (protocol.Range{}) || !luaMemberName(name) ||
+			!protocol.ContainsSymbol(name, query) {
+			continue
+		}
+		if declared == nil {
+			declared = make(map[protocol.Range]bool, len(f.outline))
+			for _, item := range f.outline {
+				declared[item.span] = true
+			}
+		}
+		if declared[target.span] {
+			continue
+		}
+		out = append(out, protocol.SymbolInfo{Name: name, Kind: 8,
+			Location: protocol.Location{URI: f.uri, Range: target.span}})
+	}
+	return out
+}
+
 func (f *file) luaFunction(name string) bool {
 	t, ok := f.exports[name]
 	if !ok || t.module != "" {

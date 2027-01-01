@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "e702b79c5f841a6ef044833f1aa141954612be6b3e3d75bad58892b07b63409c",
+  "planSha256": "e78b806ad8967d19d0a2825545a65076cc89a9c9d0bed57313e11a7e63e27b47",
+  "onDemand": [
+    {
+      "query": "PackageId",
+      "count": 15,
+      "hash": "8752658e0864c15c622346b490fe94da6ab8a78de1380bbcce50cf795a01e8fe",
+      "loaded": 35,
+      "available": 552,
+      "elapsedMs": 1028.494
+    },
+    {
+      "query": "dumpTranscriptToFile",
+      "count": 1,
+      "hash": "e259aeac66d06f305769bb9181412020a5322507fa77956a79cceee40b8ecf7b",
+      "loaded": 36,
+      "available": 552,
+      "elapsedMs": 47.474
+    },
+    {
+      "query": "waitAndPrintErrors",
+      "count": 1,
+      "hash": "3445caa65a6cf16f9f456b16d12b8d037755216224b18ad8eed14e6a5ab1580e",
+      "loaded": 37,
+      "available": 552,
+      "elapsedMs": 42.591
+    },
+    {
+      "query": "fine",
+      "count": 2,
+      "hash": "15d17b4814c01b84b6efaffccfcfbe121cc42c93ec4ef71f0fa962652a35a05e",
+      "loaded": 64,
+      "available": 552,
+      "elapsedMs": 433.567
+    },
+    {
+      "query": "downloadPackage",
+      "count": 5,
+      "hash": "a884f2d3ac809101e63184078982638cf96278e95085ae194ae2e0ddda28c93e",
+      "loaded": 64,
+      "available": 552,
+      "elapsedMs": 8.584
+    },
+    {
+      "query": "stripVersionBounds",
+      "count": 1,
+      "hash": "30e5ef2a7b3495e8684d4b4bfc9c6c5186bf20a1c1984420fc7f95b2c690d3f5",
+      "loaded": 64,
+      "available": 552,
+      "elapsedMs": 3.349
+    },
+    {
+      "query": "parse",
+      "count": 67,
+      "hash": "27918824454d30fd2560c837b0657b8df7a945ed85cb811a4027150a7487b84e",
+      "loaded": 134,
+      "available": 552,
+      "elapsedMs": 1144.787
+    },
+    {
+      "query": "withConstraint",
+      "count": 1,
+      "hash": "eea39e35338bcc91beb9937ad5e7d3bcd0ddbcf0e79d63475535a17401e3201b",
+      "loaded": 136,
+      "available": 552,
+      "elapsedMs": 18.438
+    },
+    {
+      "query": "dumpTranscriptToStdErr",
+      "count": 1,
+      "hash": "331a05ab53919610eb7f9014e7e0bc7c9337f584162565708777d5d0f69331d5",
+      "loaded": 136,
+      "available": 552,
+      "elapsedMs": 3.055
+    },
+    {
+      "query": "Ignore",
+      "count": 33,
+      "hash": "847e7d2c9a110410f4b63f5bb26b9a525b798f8761fba46ca9ffc22132df58fa",
+      "loaded": 171,
+      "available": 552,
+      "elapsedMs": 343.737
+    },
+    {
+      "query": "message",
+      "count": 28,
+      "hash": "d1563b7d73a53d1ddc5af1358c316ceefc7e804bd138add87fbecd0e64ae366a",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 140.07
+    },
+    {
+      "query": "withTempDir",
+      "count": 1,
+      "hash": "0885c93271c3803458262ad3ba1623620081d15531a93503c5f7d6b9da6ed803",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 2.579
+    },
+    {
+      "query": "pACKAGEiD",
+      "count": 15,
+      "hash": "8752658e0864c15c622346b490fe94da6ab8a78de1380bbcce50cf795a01e8fe",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.505
+    },
+    {
+      "query": "DUMPtRANSCRIPTtOfILE",
+      "count": 1,
+      "hash": "e259aeac66d06f305769bb9181412020a5322507fa77956a79cceee40b8ecf7b",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.555
+    },
+    {
+      "query": "WAITaNDpRINTeRRORS",
+      "count": 1,
+      "hash": "3445caa65a6cf16f9f456b16d12b8d037755216224b18ad8eed14e6a5ab1580e",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.443
+    },
+    {
+      "query": "FINE",
+      "count": 2,
+      "hash": "15d17b4814c01b84b6efaffccfcfbe121cc42c93ec4ef71f0fa962652a35a05e",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.496
+    },
+    {
+      "query": "DOWNLOADpACKAGE",
+      "count": 5,
+      "hash": "a884f2d3ac809101e63184078982638cf96278e95085ae194ae2e0ddda28c93e",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.571
+    },
+    {
+      "query": "STRIPvERSIONbOUNDS",
+      "count": 1,
+      "hash": "30e5ef2a7b3495e8684d4b4bfc9c6c5186bf20a1c1984420fc7f95b2c690d3f5",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.438
+    },
+    {
+      "query": "PARSE",
+      "count": 67,
+      "hash": "27918824454d30fd2560c837b0657b8df7a945ed85cb811a4027150a7487b84e",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.736
+    },
+    {
+      "query": "WITHcONSTRAINT",
+      "count": 1,
+      "hash": "eea39e35338bcc91beb9937ad5e7d3bcd0ddbcf0e79d63475535a17401e3201b",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.495
+    },
+    {
+      "query": "DUMPtRANSCRIPTtOsTDeRR",
+      "count": 1,
+      "hash": "331a05ab53919610eb7f9014e7e0bc7c9337f584162565708777d5d0f69331d5",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.448
+    },
+    {
+      "query": "iGNORE",
+      "count": 33,
+      "hash": "847e7d2c9a110410f4b63f5bb26b9a525b798f8761fba46ca9ffc22132df58fa",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.571
+    },
+    {
+      "query": "MESSAGE",
+      "count": 28,
+      "hash": "d1563b7d73a53d1ddc5af1358c316ceefc7e804bd138add87fbecd0e64ae366a",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.631
+    },
+    {
+      "query": "WITHtEMPdIR",
+      "count": 1,
+      "hash": "0885c93271c3803458262ad3ba1623620081d15531a93503c5f7d6b9da6ed803",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.524
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 205,
+      "available": 552,
+      "elapsedMs": 0.95
+    },
+    {
+      "query": "Pac",
+      "count": 443,
+      "hash": "abea720a04a5a16daad669199b9e108c96a5084ea7cdf401569e38cf6900ebd3",
+      "loaded": 535,
+      "available": 552,
+      "elapsedMs": 1052.023
+    },
+    {
+      "query": "Pa",
+      "count": 712,
+      "hash": "07cc5aafae7557f37b80e27947d14b94453154783b4ed260c2edc3791f40c22a",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 26.689
+    },
+    {
+      "query": "_",
+      "count": 1216,
+      "hash": "279bac2faa890d8e4271b83cd8e05844aa3d6f43b14a90f94ffedd6f0b40ecc4",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 12.3
+    },
+    {
+      "query": "pAC",
+      "count": 443,
+      "hash": "abea720a04a5a16daad669199b9e108c96a5084ea7cdf401569e38cf6900ebd3",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 10.228
+    }
+  ],
+  "preload": [
+    {
+      "query": "PackageId",
+      "count": 15,
+      "hash": "8752658e0864c15c622346b490fe94da6ab8a78de1380bbcce50cf795a01e8fe",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 5402.516
+    },
+    {
+      "query": "dumpTranscriptToFile",
+      "count": 1,
+      "hash": "e259aeac66d06f305769bb9181412020a5322507fa77956a79cceee40b8ecf7b",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 2.44
+    },
+    {
+      "query": "waitAndPrintErrors",
+      "count": 1,
+      "hash": "3445caa65a6cf16f9f456b16d12b8d037755216224b18ad8eed14e6a5ab1580e",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 0.587
+    },
+    {
+      "query": "fine",
+      "count": 2,
+      "hash": "15d17b4814c01b84b6efaffccfcfbe121cc42c93ec4ef71f0fa962652a35a05e",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 4.166
+    },
+    {
+      "query": "downloadPackage",
+      "count": 5,
+      "hash": "a884f2d3ac809101e63184078982638cf96278e95085ae194ae2e0ddda28c93e",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 1.041
+    },
+    {
+      "query": "stripVersionBounds",
+      "count": 1,
+      "hash": "30e5ef2a7b3495e8684d4b4bfc9c6c5186bf20a1c1984420fc7f95b2c690d3f5",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 0.548
+    },
+    {
+      "query": "parse",
+      "count": 67,
+      "hash": "27918824454d30fd2560c837b0657b8df7a945ed85cb811a4027150a7487b84e",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 1.461
+    },
+    {
+      "query": "withConstraint",
+      "count": 1,
+      "hash": "eea39e35338bcc91beb9937ad5e7d3bcd0ddbcf0e79d63475535a17401e3201b",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 4.133
+    },
+    {
+      "query": "dumpTranscriptToStdErr",
+      "count": 1,
+      "hash": "331a05ab53919610eb7f9014e7e0bc7c9337f584162565708777d5d0f69331d5",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 0.807
+    },
+    {
+      "query": "Ignore",
+      "count": 33,
+      "hash": "847e7d2c9a110410f4b63f5bb26b9a525b798f8761fba46ca9ffc22132df58fa",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 0.642
+    },
+    {
+      "query": "message",
+      "count": 28,
+      "hash": "d1563b7d73a53d1ddc5af1358c316ceefc7e804bd138add87fbecd0e64ae366a",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 2.29
+    },
+    {
+      "query": "withTempDir",
+      "count": 1,
+      "hash": "0885c93271c3803458262ad3ba1623620081d15531a93503c5f7d6b9da6ed803",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 3.945
+    },
+    {
+      "query": "pACKAGEiD",
+      "count": 15,
+      "hash": "8752658e0864c15c622346b490fe94da6ab8a78de1380bbcce50cf795a01e8fe",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 3.153
+    },
+    {
+      "query": "DUMPtRANSCRIPTtOfILE",
+      "count": 1,
+      "hash": "e259aeac66d06f305769bb9181412020a5322507fa77956a79cceee40b8ecf7b",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 11.465
+    },
+    {
+      "query": "WAITaNDpRINTeRRORS",
+      "count": 1,
+      "hash": "3445caa65a6cf16f9f456b16d12b8d037755216224b18ad8eed14e6a5ab1580e",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 19.596
+    },
+    {
+      "query": "FINE",
+      "count": 2,
+      "hash": "15d17b4814c01b84b6efaffccfcfbe121cc42c93ec4ef71f0fa962652a35a05e",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 6.1
+    },
+    {
+      "query": "DOWNLOADpACKAGE",
+      "count": 5,
+      "hash": "a884f2d3ac809101e63184078982638cf96278e95085ae194ae2e0ddda28c93e",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 2.933
+    },
+    {
+      "query": "STRIPvERSIONbOUNDS",
+      "count": 1,
+      "hash": "30e5ef2a7b3495e8684d4b4bfc9c6c5186bf20a1c1984420fc7f95b2c690d3f5",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 30.901
+    },
+    {
+      "query": "PARSE",
+      "count": 67,
+      "hash": "27918824454d30fd2560c837b0657b8df7a945ed85cb811a4027150a7487b84e",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 28.471
+    },
+    {
+      "query": "WITHcONSTRAINT",
+      "count": 1,
+      "hash": "eea39e35338bcc91beb9937ad5e7d3bcd0ddbcf0e79d63475535a17401e3201b",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 1.861
+    },
+    {
+      "query": "DUMPtRANSCRIPTtOsTDeRR",
+      "count": 1,
+      "hash": "331a05ab53919610eb7f9014e7e0bc7c9337f584162565708777d5d0f69331d5",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 3.288
+    },
+    {
+      "query": "iGNORE",
+      "count": 33,
+      "hash": "847e7d2c9a110410f4b63f5bb26b9a525b798f8761fba46ca9ffc22132df58fa",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 7.291
+    },
+    {
+      "query": "MESSAGE",
+      "count": 28,
+      "hash": "d1563b7d73a53d1ddc5af1358c316ceefc7e804bd138add87fbecd0e64ae366a",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 34.18
+    },
+    {
+      "query": "WITHtEMPdIR",
+      "count": 1,
+      "hash": "0885c93271c3803458262ad3ba1623620081d15531a93503c5f7d6b9da6ed803",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 4.853
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 4.995
+    },
+    {
+      "query": "Pac",
+      "count": 443,
+      "hash": "abea720a04a5a16daad669199b9e108c96a5084ea7cdf401569e38cf6900ebd3",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 26.824
+    },
+    {
+      "query": "Pa",
+      "count": 712,
+      "hash": "07cc5aafae7557f37b80e27947d14b94453154783b4ed260c2edc3791f40c22a",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 13.927
+    },
+    {
+      "query": "_",
+      "count": 1216,
+      "hash": "279bac2faa890d8e4271b83cd8e05844aa3d6f43b14a90f94ffedd6f0b40ecc4",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 54.045
+    },
+    {
+      "query": "pAC",
+      "count": 443,
+      "hash": "abea720a04a5a16daad669199b9e108c96a5084ea7cdf401569e38cf6900ebd3",
+      "loaded": 552,
+      "available": 552,
+      "elapsedMs": 48.069
+    }
+  ]
+}

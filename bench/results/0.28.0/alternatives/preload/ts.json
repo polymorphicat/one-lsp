@@ -1,0 +1,964 @@
+{
+  "key": "ts",
+  "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+  "treeSha256": "18bfc2e637309e010db99c2700dc550ad36bdc7a9121c67bb1f319c506b73c13",
+  "casesSha256": "3f612b17b760b4f50a70fb6dcdedf5c1d34894cbfd8e0c8e44cfcb9582d3fc4e",
+  "profile": "preload",
+  "server": {
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "rows": [
+    {
+      "rank": 17,
+      "site": [
+        "src/vs/workbench/api/common/extHostNotebookDocument.ts",
+        399,
+        7
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/workbench/api/common/extHostNotebookDocument.ts",
+            15,
+            6
+          ],
+          [
+            "src/vs/workbench/api/common/extHostNotebookDocument.ts",
+            17,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/workbench/api/common/extHostNotebookDocument.ts",
+          15,
+          6
+        ],
+        [
+          "src/vs/workbench/api/common/extHostNotebookDocument.ts",
+          17,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 27,
+      "site": [
+        "src/vs/editor/common/config/editorOptions.ts",
+        5497,
+        35
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/editor/common/config/editorOptions.ts",
+            1298,
+            6
+          ],
+          [
+            "src/vs/editor/common/config/editorOptions.ts",
+            1302,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/editor/common/config/editorOptions.ts",
+          1298,
+          6
+        ],
+        [
+          "src/vs/editor/common/config/editorOptions.ts",
+          1302,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 31,
+      "site": [
+        "src/vs/platform/quickinput/browser/quickInputController.ts",
+        513,
+        10
+      ],
+      "rule": "callableProperty",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/event.ts",
+            42,
+            1
+          ],
+          [
+            "src/vs/platform/quickinput/common/quickInput.ts",
+            693,
+            10
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/event.ts",
+          42,
+          1
+        ],
+        [
+          "src/vs/platform/quickinput/common/quickInput.ts",
+          693,
+          10
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 36,
+      "site": [
+        "src/vs/workbench/contrib/notebook/browser/diff/diffElementOutputs.ts",
+        249,
+        53
+      ],
+      "rule": "callableProperty",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/event.ts",
+            42,
+            1
+          ],
+          [
+            "src/vs/workbench/contrib/notebook/common/model/notebookCellTextModel.ts",
+            25,
+            10
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/event.ts",
+          42,
+          1
+        ],
+        [
+          "src/vs/workbench/contrib/notebook/common/model/notebookCellTextModel.ts",
+          25,
+          10
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 39,
+      "site": [
+        "src/vs/workbench/services/workspaces/test/common/workspaceTrust.test.ts",
+        87,
+        67
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/workbench/test/common/workbenchTestServices.ts",
+            331,
+            13
+          ],
+          [
+            "src/vs/workbench/test/common/workbenchTestServices.ts",
+            334,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/workbench/test/common/workbenchTestServices.ts",
+          331,
+          13
+        ],
+        [
+          "src/vs/workbench/test/common/workbenchTestServices.ts",
+          334,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 51,
+      "site": [
+        "src/vs/platform/windows/test/electron-main/windowsFinder.test.ts",
+        99,
+        62
+      ],
+      "rule": "callableBinding",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/path.ts",
+            189,
+            1
+          ],
+          [
+            "src/vs/base/common/path.ts",
+            1518,
+            13
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/path.ts",
+          189,
+          1
+        ],
+        [
+          "src/vs/base/common/path.ts",
+          1518,
+          13
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 92,
+      "site": [
+        "src/vs/workbench/services/workingCopy/test/browser/untitledFileWorkingCopyManager.test.ts",
+        181,
+        35
+      ],
+      "rule": "callableProperty",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/event.ts",
+            42,
+            1
+          ],
+          [
+            "src/vs/workbench/services/workingCopy/common/untitledFileWorkingCopyManager.ts",
+            28,
+            10
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/event.ts",
+          42,
+          1
+        ],
+        [
+          "src/vs/workbench/services/workingCopy/common/untitledFileWorkingCopyManager.ts",
+          28,
+          10
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 129,
+      "site": [
+        "src/vs/workbench/api/common/extHostLanguageFeatures.ts",
+        2564,
+        41
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/workbench/api/common/extHostLanguageFeatures.ts",
+            732,
+            6
+          ],
+          [
+            "src/vs/workbench/api/common/extHostLanguageFeatures.ts",
+            736,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/workbench/api/common/extHostLanguageFeatures.ts",
+          732,
+          6
+        ],
+        [
+          "src/vs/workbench/api/common/extHostLanguageFeatures.ts",
+          736,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 139,
+      "site": [
+        "src/vs/workbench/services/editor/test/browser/editorsObserver.test.ts",
+        493,
+        37
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/workbench/test/browser/workbenchTestServices.ts",
+            1721,
+            13
+          ],
+          [
+            "src/vs/workbench/test/browser/workbenchTestServices.ts",
+            1735,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/workbench/test/browser/workbenchTestServices.ts",
+          1721,
+          13
+        ],
+        [
+          "src/vs/workbench/test/browser/workbenchTestServices.ts",
+          1735,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 140,
+      "site": [
+        "src/vs/editor/common/viewModel/viewModelImpl.ts",
+        380,
+        50
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/editor/common/viewEvents.ts",
+            71,
+            13
+          ],
+          [
+            "src/vs/editor/common/viewEvents.ts",
+            80,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/editor/common/viewEvents.ts",
+          71,
+          13
+        ],
+        [
+          "src/vs/editor/common/viewEvents.ts",
+          80,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 143,
+      "site": [
+        "src/vs/base/test/common/event.test.ts",
+        697,
+        17
+      ],
+      "rule": "callableProperty",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/event.ts",
+            42,
+            1
+          ],
+          [
+            "src/vs/base/common/event.ts",
+            1110,
+            5
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/event.ts",
+          42,
+          1
+        ],
+        [
+          "src/vs/base/common/event.ts",
+          1110,
+          5
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 160,
+      "site": [
+        "src/vs/editor/common/viewLayout/viewLayout.ts",
+        173,
+        26
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/editor/common/viewLayout/linesLayout.ts",
+            85,
+            13
+          ],
+          [
+            "src/vs/editor/common/viewLayout/linesLayout.ts",
+            100,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/editor/common/viewLayout/linesLayout.ts",
+          85,
+          13
+        ],
+        [
+          "src/vs/editor/common/viewLayout/linesLayout.ts",
+          100,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 177,
+      "site": [
+        "src/vs/workbench/contrib/notebook/browser/view/cellParts/codeCell.ts",
+        246,
+        42
+      ],
+      "rule": "callableProperty",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/event.ts",
+            42,
+            1
+          ],
+          [
+            "src/vs/workbench/contrib/notebook/browser/view/cellParts/cellEditorOptions.ts",
+            66,
+            10
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/event.ts",
+          42,
+          1
+        ],
+        [
+          "src/vs/workbench/contrib/notebook/browser/view/cellParts/cellEditorOptions.ts",
+          66,
+          10
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 185,
+      "site": [
+        "src/vs/workbench/services/search/test/node/ripgrepTextSearchEngineUtils.test.ts",
+        302,
+        6
+      ],
+      "rule": "callableBinding",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/resources.ts",
+            184,
+            1
+          ],
+          [
+            "src/vs/base/common/resources.ts",
+            366,
+            13
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/resources.ts",
+          184,
+          1
+        ],
+        [
+          "src/vs/base/common/resources.ts",
+          366,
+          13
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 220,
+      "site": [
+        "src/vs/workbench/api/browser/mainThreadComments.ts",
+        320,
+        21
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/workbench/api/browser/mainThreadComments.ts",
+            33,
+            13
+          ],
+          [
+            "src/vs/workbench/api/browser/mainThreadComments.ts",
+            176,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/workbench/api/browser/mainThreadComments.ts",
+          33,
+          13
+        ],
+        [
+          "src/vs/workbench/api/browser/mainThreadComments.ts",
+          176,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 222,
+      "site": [
+        "src/vs/editor/test/common/model/textModelWithTokens.test.ts",
+        236,
+        8
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/editor/common/core/position.ts",
+            22,
+            13
+          ],
+          [
+            "src/vs/editor/common/core/position.ts",
+            32,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/editor/common/core/position.ts",
+          22,
+          13
+        ],
+        [
+          "src/vs/editor/common/core/position.ts",
+          32,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 233,
+      "site": [
+        "src/vs/editor/test/browser/controller/cursor.test.ts",
+        996,
+        8
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/editor/common/core/selection.ts",
+            49,
+            13
+          ],
+          [
+            "src/vs/editor/common/core/selection.ts",
+            67,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/editor/common/core/selection.ts",
+          49,
+          13
+        ],
+        [
+          "src/vs/editor/common/core/selection.ts",
+          67,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 236,
+      "site": [
+        "src/vs/platform/actionWidget/browser/actionWidget.ts",
+        152,
+        24
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/browser/ui/actionbar/actionbar.ts",
+            66,
+            13
+          ],
+          [
+            "src/vs/base/browser/ui/actionbar/actionbar.ts",
+            109,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/browser/ui/actionbar/actionbar.ts",
+          66,
+          13
+        ],
+        [
+          "src/vs/base/browser/ui/actionbar/actionbar.ts",
+          109,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 245,
+      "site": [
+        "src/vs/platform/languagePacks/node/languagePacks.ts",
+        41,
+        34
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/platform/languagePacks/node/languagePacks.ts",
+            101,
+            6
+          ],
+          [
+            "src/vs/platform/languagePacks/node/languagePacks.ts",
+            108,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/platform/languagePacks/node/languagePacks.ts",
+          101,
+          6
+        ],
+        [
+          "src/vs/platform/languagePacks/node/languagePacks.ts",
+          108,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 250,
+      "site": [
+        "src/vs/workbench/contrib/debug/browser/breakpointEditorContribution.ts",
+        419,
+        20
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/actions.ts",
+            54,
+            13
+          ],
+          [
+            "src/vs/base/common/actions.ts",
+            67,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/actions.ts",
+          54,
+          13
+        ],
+        [
+          "src/vs/base/common/actions.ts",
+          67,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 260,
+      "site": [
+        "src/vs/editor/test/common/model/model.line.test.ts",
+        1140,
+        8
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/editor/test/common/model/model.line.test.ts",
+            75,
+            6
+          ],
+          [
+            "src/vs/editor/test/common/model/model.line.test.ts",
+            79,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/editor/test/common/model/model.line.test.ts",
+          75,
+          6
+        ],
+        [
+          "src/vs/editor/test/common/model/model.line.test.ts",
+          79,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 273,
+      "site": [
+        "src/vs/workbench/contrib/notebook/browser/view/notebookCellList.ts",
+        120,
+        5
+      ],
+      "rule": "accessorPair",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/workbench/contrib/notebook/browser/view/notebookCellList.ts",
+            116,
+            5
+          ],
+          [
+            "src/vs/workbench/contrib/notebook/browser/view/notebookCellList.ts",
+            120,
+            5
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/workbench/contrib/notebook/browser/view/notebookCellList.ts",
+          116,
+          5
+        ],
+        [
+          "src/vs/workbench/contrib/notebook/browser/view/notebookCellList.ts",
+          120,
+          5
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "rank": 304,
+      "site": [
+        "src/vs/workbench/contrib/snippets/test/browser/snippetsService.test.ts",
+        113,
+        51
+      ],
+      "rule": "explicitConstructor",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/editor/common/core/position.ts",
+            22,
+            13
+          ],
+          [
+            "src/vs/editor/common/core/position.ts",
+            32,
+            1
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/editor/common/core/position.ts",
+          22,
+          13
+        ],
+        [
+          "src/vs/editor/common/core/position.ts",
+          32,
+          1
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 23,
+    "exact": 23,
+    "many": 23,
+    "expected": 46,
+    "missingSites": 0,
+    "extraSites": 0
+  }
+}

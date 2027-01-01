@@ -1,0 +1,188 @@
+{
+  "group": "mixed-go-ts-rs-py",
+  "side": "one",
+  "cache": "cold",
+  "projects": [
+    "go",
+    "ts",
+    "rs",
+    "py"
+  ],
+  "failure": null,
+  "inputs": {
+    "go": {
+      "repo": "kubernetes/kubernetes",
+      "revision": "70d3cc986aa8221cd1dfb1121852688902d3bf53",
+      "planSha256": "c20dbfaf21c4b0676b7d74ed2e41aebb5be02f7f003e22471572b3ccc0f0eb62",
+      "sourceSha256": "0a84e7c16c36043780bb3762f9e42d150dab01239b47f954101fcfdd1882fcee"
+    },
+    "ts": {
+      "repo": "microsoft/vscode",
+      "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+      "planSha256": "f9c73a472310504041cf5f5be3bf82e154b4eb3fbe2d432f55227fd1ad9f4009",
+      "sourceSha256": "30ba4cb8b936949afe590466635327744032aae682e182036dc65ab066d429e3"
+    },
+    "rs": {
+      "repo": "tokio-rs/tokio",
+      "revision": "556820ff84030b37e74e11b86b7733f5795770ea",
+      "planSha256": "d807bd99ee8ddf089cf9a8546e63bdcd1d3f58806afb04dd8393493d3c3fd6be",
+      "sourceSha256": "9c1eb63bf460132b481fdc6c11b88745bf266085484c9d290a17f60d60ea1a10"
+    },
+    "py": {
+      "repo": "django/django",
+      "revision": "8a0005cea04c3df104ca4d3e04c9e7664f2bffc7",
+      "planSha256": "3c49acef9e491ea5777dc4b04577476cfe5d83a0a04c0b65a3c5977f7a9385ce",
+      "sourceSha256": "2d846b70f42aace9eab9b19d4e82bdeccd9bc860d47b823a443ceddcf9a19fa3"
+    }
+  },
+  "servers": {
+    "one": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "0.28.0",
+      "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+    }
+  },
+  "indexCache": {
+    "enabled": true,
+    "writes": 4128,
+    "errors": 0,
+    "diskBytes": 18502456,
+    "restoreMs": 0,
+    "files": {
+      "hits": 3,
+      "misses": 4128
+    }
+  },
+  "planSha256": "a677c319ba9b71c5214ab6d4eb2ca22ffd59f4f2374160ece0dbd56ac8b00516",
+  "ttfrMs": 12102.169,
+  "ttfrByProjectMs": {
+    "go": 549.254,
+    "ts": 553.228,
+    "rs": 12084.415,
+    "py": 12102.169
+  },
+  "textSync": {
+    "go": "full",
+    "ts": "full",
+    "rs": "full",
+    "py": "full"
+  },
+  "firstAttempts": {
+    "go": 1,
+    "ts": 1,
+    "rs": 1,
+    "py": 1
+  },
+  "openFiles": 20,
+  "durationMs": 53273.523,
+  "peakRssMiB": 1408.469,
+  "peakProcesses": 1,
+  "steadyRssMiB": 1274.453,
+  "steadySamples": 40,
+  "steadyWindowMs": [
+    51271.279,
+    53273.523
+  ],
+  "samples": 1046,
+  "sampleTargetMs": 50.0,
+  "settings": {
+    "files": 20,
+    "edits": 50,
+    "requests": 100,
+    "concurrency": 8,
+    "startup_timeout": 180,
+    "timeout": 90,
+    "edit_timeout": 5
+  },
+  "operations": {
+    "definition": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 206.016,
+      "p95Ms": 1439.487,
+      "p99Ms": 11353.011,
+      "validLatency": {
+        "p50Ms": 206.016,
+        "p95Ms": 1439.487,
+        "p99Ms": 11353.011
+      }
+    },
+    "references": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 245.048,
+      "p95Ms": 2869.006,
+      "p99Ms": 12277.869,
+      "validLatency": {
+        "p50Ms": 245.048,
+        "p95Ms": 2869.006,
+        "p99Ms": 12277.869
+      }
+    },
+    "documentSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 54.617,
+      "p95Ms": 564.859,
+      "p99Ms": 3781.711,
+      "validLatency": {
+        "p50Ms": 54.617,
+        "p95Ms": 564.859,
+        "p99Ms": 3781.711
+      }
+    },
+    "workspaceSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 82.053,
+      "p95Ms": 2105.714,
+      "p99Ms": 4547.212,
+      "validLatency": {
+        "p50Ms": 82.053,
+        "p95Ms": 2105.714,
+        "p99Ms": 4547.212
+      }
+    },
+    "edit": {
+      "n": 50,
+      "responses": 50,
+      "valid": 50,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 5.658,
+      "p95Ms": 29.759,
+      "p99Ms": 34.18,
+      "validLatency": {
+        "p50Ms": 5.658,
+        "p95Ms": 29.759,
+        "p99Ms": 34.18
+      }
+    }
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "group": "dart",
+  "side": "native",
+  "cache": "warm",
+  "projects": [
+    "dart"
+  ],
+  "failure": null,
+  "inputs": {
+    "dart": {
+      "repo": "dart-lang/pub",
+      "revision": "6e13d03a741ea3242dda7e7a3d25ad5acbbeae9e",
+      "planSha256": "e78b806ad8967d19d0a2825545a65076cc89a9c9d0bed57313e11a7e63e27b47",
+      "sourceSha256": "e702b79c5f841a6ef044833f1aa141954612be6b3e3d75bad58892b07b63409c"
+    }
+  },
+  "servers": {
+    "dart": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "Dart SDK version: 3.14.5 (stable) (Tue Dec 22 00:00:35 2026 -0800) on \"linux_x64\""
+    }
+  },
+  "indexCache": null,
+  "planSha256": "972f4d651d98a8df3d4f8a76334401a4a2b3ae4fed17fd3027cfa45990034331",
+  "ttfrMs": 968.547,
+  "ttfrByProjectMs": {
+    "dart": 968.547
+  },
+  "textSync": {
+    "dart": "incremental"
+  },
+  "firstAttempts": {
+    "dart": 1
+  },
+  "openFiles": 20,
+  "durationMs": 44859.716,
+  "peakRssMiB": 253.812,
+  "peakProcesses": 1,
+  "steadyRssMiB": 248.305,
+  "steadySamples": 40,
+  "steadyWindowMs": [
+    42856.651,
+    44859.716
+  ],
+  "samples": 856,
+  "sampleTargetMs": 50.0,
+  "settings": {
+    "files": 20,
+    "edits": 50,
+    "requests": 100,
+    "concurrency": 8,
+    "startup_timeout": 180,
+    "timeout": 90,
+    "edit_timeout": 5
+  },
+  "operations": {
+    "definition": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 12.593,
+      "p95Ms": 238.149,
+      "p99Ms": 974.327,
+      "validLatency": {
+        "p50Ms": 12.593,
+        "p95Ms": 238.149,
+        "p99Ms": 974.327
+      }
+    },
+    "references": {
+      "n": 100,
+      "responses": 100,
+      "valid": 82,
+      "empty": 0,
+      "miss": 18,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 19.143,
+      "p95Ms": 551.044,
+      "p99Ms": 975.111,
+      "validLatency": {
+        "p50Ms": 19.105,
+        "p95Ms": 544.363,
+        "p99Ms": 975.171
+      }
+    },
+    "documentSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 68.074,
+      "p95Ms": 154.133,
+      "p99Ms": 175.602,
+      "validLatency": {
+        "p50Ms": 68.074,
+        "p95Ms": 154.133,
+        "p99Ms": 175.602
+      }
+    },
+    "workspaceSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 75.29,
+      "p95Ms": 175.957,
+      "p99Ms": 472.967,
+      "validLatency": {
+        "p50Ms": 75.29,
+        "p95Ms": 175.957,
+        "p99Ms": 472.967
+      }
+    },
+    "edit": {
+      "n": 50,
+      "responses": 50,
+      "valid": 50,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 549.175,
+      "p95Ms": 1336.446,
+      "p99Ms": 2697.646,
+      "validLatency": {
+        "p50Ms": 549.175,
+        "p95Ms": 1336.446,
+        "p99Ms": 2697.646
+      }
+    }
+  }
+}

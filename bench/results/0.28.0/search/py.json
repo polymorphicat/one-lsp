@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "2d846b70f42aace9eab9b19d4e82bdeccd9bc860d47b823a443ceddcf9a19fa3",
+  "planSha256": "3c49acef9e491ea5777dc4b04577476cfe5d83a0a04c0b65a3c5977f7a9385ce",
+  "onDemand": [
+    {
+      "query": "add_constraint",
+      "count": 10,
+      "hash": "f94efd4feef0f599b2be30c8e1037a2b9f07c3ad005f8ff0794adacd42ee833f",
+      "loaded": 12,
+      "available": 2820,
+      "elapsedMs": 1204.02
+    },
+    {
+      "query": "clear_where",
+      "count": 1,
+      "hash": "e9f62ae4a7d78ed2271f3face631fd4f1978d5cc78386ed90586e32311f8e79d",
+      "loaded": 15,
+      "available": 2820,
+      "elapsedMs": 168.971
+    },
+    {
+      "query": "WhereNode",
+      "count": 2,
+      "hash": "01b760c4d0c26f3c312fcdaf8e129c9ec69a1133127af7c0d6d3919955586581",
+      "loaded": 20,
+      "available": 2820,
+      "elapsedMs": 295.224
+    },
+    {
+      "query": "write",
+      "count": 131,
+      "hash": "7a16c70325ac93a07ea2e4e21c4822d03ea038ef3881084e694ee6526221e82b",
+      "loaded": 209,
+      "available": 2820,
+      "elapsedMs": 2594.503
+    },
+    {
+      "query": "GEOSFuncFactory",
+      "count": 1,
+      "hash": "2b4b0a341b9ef097995a0ec86a4f263b5518e048ab15bf6e4bf06b16d7dabc4c",
+      "loaded": 217,
+      "available": 2820,
+      "elapsedMs": 67.42
+    },
+    {
+      "query": "mark_safe",
+      "count": 13,
+      "hash": "abd75a9aa93ea7809c7962964f8301d8c08186eb809916e0c17b03e78b4aa8d6",
+      "loaded": 287,
+      "available": 2820,
+      "elapsedMs": 481.768
+    },
+    {
+      "query": "register",
+      "count": 105,
+      "hash": "81459782845eab6f406b582bc37bdd6c23858f309f1c83d36f4b6ad537d8a66a",
+      "loaded": 499,
+      "available": 2820,
+      "elapsedMs": 1671.829
+    },
+    {
+      "query": "GDALException",
+      "count": 1,
+      "hash": "46f506d685866c4d4f34260c5cc97fbfa0466046d4fc35c8d843c4a48c09d607",
+      "loaded": 517,
+      "available": 2820,
+      "elapsedMs": 98.308
+    },
+    {
+      "query": "TemplateSyntaxError",
+      "count": 1,
+      "hash": "bedb18bc20d697bbd6820135b9ed7d291cce0f70abb57c7956466f04db25cf5b",
+      "loaded": 553,
+      "available": 2820,
+      "elapsedMs": 252.087
+    },
+    {
+      "query": "Error",
+      "count": 733,
+      "hash": "c9600cb4476af84f5716bf82489ed44c07c18fb28fddb73e599d259c1aa77d3c",
+      "loaded": 1186,
+      "available": 2820,
+      "elapsedMs": 4519.244
+    },
+    {
+      "query": "Driver",
+      "count": 24,
+      "hash": "8ae6885ad0f47a8d582917248bf208d4fcd9ef71ddbd82c75928192c2eeee600",
+      "loaded": 1195,
+      "available": 2820,
+      "elapsedMs": 28.978
+    },
+    {
+      "query": "__init__",
+      "count": 925,
+      "hash": "7a6daf7e5886e47e502d638bcb3cd231caf2a2aef436cdca8b68d41273ae6967",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 169.736
+    },
+    {
+      "query": "ADD_CONSTRAINT",
+      "count": 10,
+      "hash": "f94efd4feef0f599b2be30c8e1037a2b9f07c3ad005f8ff0794adacd42ee833f",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 19.091
+    },
+    {
+      "query": "CLEAR_WHERE",
+      "count": 1,
+      "hash": "e9f62ae4a7d78ed2271f3face631fd4f1978d5cc78386ed90586e32311f8e79d",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 13.771
+    },
+    {
+      "query": "wHEREnODE",
+      "count": 2,
+      "hash": "01b760c4d0c26f3c312fcdaf8e129c9ec69a1133127af7c0d6d3919955586581",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 30.565
+    },
+    {
+      "query": "WRITE",
+      "count": 131,
+      "hash": "7a16c70325ac93a07ea2e4e21c4822d03ea038ef3881084e694ee6526221e82b",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 17.087
+    },
+    {
+      "query": "geosfUNCfACTORY",
+      "count": 1,
+      "hash": "2b4b0a341b9ef097995a0ec86a4f263b5518e048ab15bf6e4bf06b16d7dabc4c",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 15.816
+    },
+    {
+      "query": "MARK_SAFE",
+      "count": 13,
+      "hash": "abd75a9aa93ea7809c7962964f8301d8c08186eb809916e0c17b03e78b4aa8d6",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 19.599
+    },
+    {
+      "query": "REGISTER",
+      "count": 105,
+      "hash": "81459782845eab6f406b582bc37bdd6c23858f309f1c83d36f4b6ad537d8a66a",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 34.124
+    },
+    {
+      "query": "gdaleXCEPTION",
+      "count": 1,
+      "hash": "46f506d685866c4d4f34260c5cc97fbfa0466046d4fc35c8d843c4a48c09d607",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 18.057
+    },
+    {
+      "query": "tEMPLATEsYNTAXeRROR",
+      "count": 1,
+      "hash": "bedb18bc20d697bbd6820135b9ed7d291cce0f70abb57c7956466f04db25cf5b",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 9.307
+    },
+    {
+      "query": "eRROR",
+      "count": 733,
+      "hash": "c9600cb4476af84f5716bf82489ed44c07c18fb28fddb73e599d259c1aa77d3c",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 19.547
+    },
+    {
+      "query": "dRIVER",
+      "count": 24,
+      "hash": "8ae6885ad0f47a8d582917248bf208d4fcd9ef71ddbd82c75928192c2eeee600",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 22.391
+    },
+    {
+      "query": "__INIT__",
+      "count": 925,
+      "hash": "7a6daf7e5886e47e502d638bcb3cd231caf2a2aef436cdca8b68d41273ae6967",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 27.628
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 1257,
+      "available": 2820,
+      "elapsedMs": 28.401
+    },
+    {
+      "query": "add",
+      "count": 756,
+      "hash": "36043c54efcbb64053aec07811737ae13626bf4ba0d3bd376a77b865f8a65eb4",
+      "loaded": 1386,
+      "available": 2820,
+      "elapsedMs": 338.976
+    },
+    {
+      "query": "ad",
+      "count": 2537,
+      "hash": "0408cb2e4f620962023372f7b09553ccd678fa4f6f797ff18ccd0c766eded62d",
+      "loaded": 1599,
+      "available": 2820,
+      "elapsedMs": 566.47
+    },
+    {
+      "query": "_",
+      "count": 34601,
+      "hash": "59e71187c764c8ccc9e03b334943a4e40f4157e5cf36edf003c590c99ba28385",
+      "loaded": 2163,
+      "available": 2820,
+      "elapsedMs": 1282.141
+    },
+    {
+      "query": "ADD",
+      "count": 756,
+      "hash": "36043c54efcbb64053aec07811737ae13626bf4ba0d3bd376a77b865f8a65eb4",
+      "loaded": 2163,
+      "available": 2820,
+      "elapsedMs": 55.768
+    }
+  ],
+  "preload": [
+    {
+      "query": "add_constraint",
+      "count": 10,
+      "hash": "f94efd4feef0f599b2be30c8e1037a2b9f07c3ad005f8ff0794adacd42ee833f",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 11991.179
+    },
+    {
+      "query": "clear_where",
+      "count": 1,
+      "hash": "e9f62ae4a7d78ed2271f3face631fd4f1978d5cc78386ed90586e32311f8e79d",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 41.64
+    },
+    {
+      "query": "WhereNode",
+      "count": 2,
+      "hash": "01b760c4d0c26f3c312fcdaf8e129c9ec69a1133127af7c0d6d3919955586581",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 69.509
+    },
+    {
+      "query": "write",
+      "count": 131,
+      "hash": "7a16c70325ac93a07ea2e4e21c4822d03ea038ef3881084e694ee6526221e82b",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 23.875
+    },
+    {
+      "query": "GEOSFuncFactory",
+      "count": 1,
+      "hash": "2b4b0a341b9ef097995a0ec86a4f263b5518e048ab15bf6e4bf06b16d7dabc4c",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 25.942
+    },
+    {
+      "query": "mark_safe",
+      "count": 13,
+      "hash": "abd75a9aa93ea7809c7962964f8301d8c08186eb809916e0c17b03e78b4aa8d6",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 24.513
+    },
+    {
+      "query": "register",
+      "count": 105,
+      "hash": "81459782845eab6f406b582bc37bdd6c23858f309f1c83d36f4b6ad537d8a66a",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 34.66
+    },
+    {
+      "query": "GDALException",
+      "count": 1,
+      "hash": "46f506d685866c4d4f34260c5cc97fbfa0466046d4fc35c8d843c4a48c09d607",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 29.691
+    },
+    {
+      "query": "TemplateSyntaxError",
+      "count": 1,
+      "hash": "bedb18bc20d697bbd6820135b9ed7d291cce0f70abb57c7956466f04db25cf5b",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 70.084
+    },
+    {
+      "query": "Error",
+      "count": 733,
+      "hash": "c9600cb4476af84f5716bf82489ed44c07c18fb28fddb73e599d259c1aa77d3c",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 29.03
+    },
+    {
+      "query": "Driver",
+      "count": 24,
+      "hash": "8ae6885ad0f47a8d582917248bf208d4fcd9ef71ddbd82c75928192c2eeee600",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 27.411
+    },
+    {
+      "query": "__init__",
+      "count": 925,
+      "hash": "7a6daf7e5886e47e502d638bcb3cd231caf2a2aef436cdca8b68d41273ae6967",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 174.299
+    },
+    {
+      "query": "ADD_CONSTRAINT",
+      "count": 10,
+      "hash": "f94efd4feef0f599b2be30c8e1037a2b9f07c3ad005f8ff0794adacd42ee833f",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 126.441
+    },
+    {
+      "query": "CLEAR_WHERE",
+      "count": 1,
+      "hash": "e9f62ae4a7d78ed2271f3face631fd4f1978d5cc78386ed90586e32311f8e79d",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 31.992
+    },
+    {
+      "query": "wHEREnODE",
+      "count": 2,
+      "hash": "01b760c4d0c26f3c312fcdaf8e129c9ec69a1133127af7c0d6d3919955586581",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 78.792
+    },
+    {
+      "query": "WRITE",
+      "count": 131,
+      "hash": "7a16c70325ac93a07ea2e4e21c4822d03ea038ef3881084e694ee6526221e82b",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 57.111
+    },
+    {
+      "query": "geosfUNCfACTORY",
+      "count": 1,
+      "hash": "2b4b0a341b9ef097995a0ec86a4f263b5518e048ab15bf6e4bf06b16d7dabc4c",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 32.773
+    },
+    {
+      "query": "MARK_SAFE",
+      "count": 13,
+      "hash": "abd75a9aa93ea7809c7962964f8301d8c08186eb809916e0c17b03e78b4aa8d6",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 23.409
+    },
+    {
+      "query": "REGISTER",
+      "count": 105,
+      "hash": "81459782845eab6f406b582bc37bdd6c23858f309f1c83d36f4b6ad537d8a66a",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 23.819
+    },
+    {
+      "query": "gdaleXCEPTION",
+      "count": 1,
+      "hash": "46f506d685866c4d4f34260c5cc97fbfa0466046d4fc35c8d843c4a48c09d607",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 34.298
+    },
+    {
+      "query": "tEMPLATEsYNTAXeRROR",
+      "count": 1,
+      "hash": "bedb18bc20d697bbd6820135b9ed7d291cce0f70abb57c7956466f04db25cf5b",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 22.705
+    },
+    {
+      "query": "eRROR",
+      "count": 733,
+      "hash": "c9600cb4476af84f5716bf82489ed44c07c18fb28fddb73e599d259c1aa77d3c",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 51.446
+    },
+    {
+      "query": "dRIVER",
+      "count": 24,
+      "hash": "8ae6885ad0f47a8d582917248bf208d4fcd9ef71ddbd82c75928192c2eeee600",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 38.183
+    },
+    {
+      "query": "__INIT__",
+      "count": 925,
+      "hash": "7a6daf7e5886e47e502d638bcb3cd231caf2a2aef436cdca8b68d41273ae6967",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 64.204
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 56.077
+    },
+    {
+      "query": "add",
+      "count": 756,
+      "hash": "36043c54efcbb64053aec07811737ae13626bf4ba0d3bd376a77b865f8a65eb4",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 32.423
+    },
+    {
+      "query": "ad",
+      "count": 2537,
+      "hash": "0408cb2e4f620962023372f7b09553ccd678fa4f6f797ff18ccd0c766eded62d",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 58.833
+    },
+    {
+      "query": "_",
+      "count": 34601,
+      "hash": "59e71187c764c8ccc9e03b334943a4e40f4157e5cf36edf003c590c99ba28385",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 292.845
+    },
+    {
+      "query": "ADD",
+      "count": 756,
+      "hash": "36043c54efcbb64053aec07811737ae13626bf4ba0d3bd376a77b865f8a65eb4",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 55.526
+    }
+  ]
+}

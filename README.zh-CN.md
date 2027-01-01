@@ -16,29 +16,52 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。源码�
 
 ## 性能实测
 
-在这次 **One LSP 0.26.0** 测试中，13 个项目有 12 个的编辑后补全耗时中位数低于参照服务。PHP 的 Monolog 项目中，Intelephense 更快。每格按 **One LSP / 参照服务** 排列，两项指标均越低越好。
+[完整报告](bench/results/0.28.0/REPORT.md) · [跳转用例](bench/results/0.28.0/NAVIGATION.md) · [下载中英文离线交互报告](bench/results/0.28.0/explorer.html?raw=1) · [复现方法](bench/README.md)
 
-| 语言 · 项目 | 参照服务 | 编辑到补全 P50（ms） | 峰值 RSS（MiB） |
-| --- | --- | ---: | ---: |
-| Go · [chi](https://github.com/go-chi/chi/tree/71307f9b7e4e9527638bc951c42b782cd1560331) | gopls | 6.24 / 26.65 | 73.4 / 428.4 |
-| Rust · [tokio](https://github.com/tokio-rs/tokio/tree/556820ff84030b37e74e11b86b7733f5795770ea) | rust-analyzer | 65.99 / 77.28 | 537.3 / 1433.4 |
-| TypeScript · [VS Code](https://github.com/microsoft/vscode/tree/f1a4fb101478ce6ec82fe9627c43efbf9e98c813) | typescript-language-server | 20.59 / 61.72 | 84.5 / 2199.0 |
-| JavaScript · [webpack](https://github.com/webpack/webpack/tree/3612d36e44bda5644dc3b353e2cade7fe442ba59) | typescript-language-server | 26.14 / 41.03 | 91.0 / 559.3 |
-| Python · [flask](https://github.com/pallets/flask/tree/49943b5a94413a530761350f04e896f76e8d620e) | Pyright + Ruff | 22.16 / 89.85 | 39.5 / 285.2 |
-| C · [cJSON](https://github.com/DaveGamble/cJSON/tree/6d9f2443ab071f86e5d9b43025a40929ec41c46c) | clangd | 81.50 / 138.36 | 44.1 / 173.5 |
-| C++ · [fmt](https://github.com/fmtlib/fmt/tree/9c5558403cd34cd812b3add6416bd9faec6f6fb6) | clangd | 67.28 / 1162.54 | 59.3 / 505.3 |
-| C# · [Dapper](https://github.com/DapperLib/Dapper/tree/a0407f36ec3feaeee5619b8aab4db7407646618e) | OmniSharp | 108.62 / 205.86 | 65.8 / 467.8 |
-| Java · [gson](https://github.com/google/gson/tree/e44a74aa314719656369f5f6773fe0d358f8a8cd) | Eclipse JDT LS | 17.21 / 54.06 | 67.8 / 1087.2 |
-| Kotlin · [Spring Petclinic](https://github.com/spring-petclinic/spring-petclinic-kotlin/tree/c8a715b8d1f4cf03b4fee687ea61eed0f3dd26ae) | fwcd Kotlin LS | 4.19 / 596.92 | 31.2 / 1144.0 |
-| Scala · [parser-combinators](https://github.com/scala/scala-parser-combinators/tree/1a1b2c0e79cb20039c03d08da07c851bc65f81de) | Dotty + Metals | 15.28 / 935.24 | 38.1 / 392.9 |
-| PHP · [monolog](https://github.com/Seldaek/monolog/tree/b68d165f6e9fe355967ea5d59da48cb0985b25bd) | Intelephense | 7.90 / 3.53 | 29.7 / 298.1 |
-| Shell · [bats-core](https://github.com/bats-core/bats-core/tree/76427d91811320feb57b36edb6107ef6791af692) | bash-language-server + shfmt | 16.54 / 25.86 | 29.8 / 578.5 |
+**One LSP 0.28.0** 在单项目冷启动对照中，有 **7/8** 组更早返回正确的定义，**7/8** 组进程树峰值 RSS 更低。在 Zig 项目上，ZLS 首次跳转更快，峰值 RSS 也更低。另有两组混合负载，比较一个多根工作区进程和四个并发原生服务。两侧都要在四个工程里各自命中正确目标才算就绪。
 
-测试在 Linux x86-64（4 核、32 GiB）上逐个启动服务，直接发送 LSP 请求。延迟从发送未保存修改算到返回正确补全，只统计双方都命中的位置，排除首个用例和无修改的重复请求。内存按进程树采样，另跑的 Ruff 和 Metals 格式化进程不计入。每个项目各跑一轮，各服务的后台索引和类型检查范围不同。
+![八个单项目和两组混合负载下的首次正确跳转时间、峰值和稳定期内存](bench/results/0.28.0/overview.svg)
 
-中位数不能反映最慢的请求。另一组 TypeScript 连续输入 100 次的测试中，One LSP 的 P95 为 35.87 ms，最慢一次为 358.50 ms。参照服务分别为 71.07 ms 和 90.33 ms。
+测试在 Linux x86-64 上直接发送 LSP 请求，资源上限为 4 核和 32 GiB。图中取三次运行的中位数。计时从发送 `initialize` 开始。冷启动使用新建的应用缓存，系统页缓存和编译器依赖可能已预热。RSS 包括子进程，共享页可能重复计入。
 
-[完整结果与限制](docs/editing-026.md) · [复现方法](integration/benchmark/editing.md) · [跳转性能](docs/language-performance.md) · [安装](#安装)
+<details>
+<summary>冷、热启动和编辑延迟</summary>
+
+每格按 One LSP / 对照服务排列，时间单位为毫秒。编辑延迟从未保存修改算到文档大纲出现新标记，仅统计冷启动组中结果正确的请求，每侧共发 150 次。破折号表示未取得完整结果。
+
+| 工程 | 首次跳转 · 冷 | 首次跳转 · 热 | 编辑 P95 | 通过的编辑数 |
+| --- | ---: | ---: | ---: | ---: |
+| Kubernetes · Go | 711.8 / 25,355.0 | 1,792.9 / 35,442.6 | 12.9 / 18.7 | 150 / 150 |
+| VS Code · TypeScript | 145.5 / 32,801.7 | 188.2 / 42,489.8 | 57.7 / 23.3 | 150 / 150 |
+| Tokio · Rust | 14,474.5 / 26,391.9 | 11,862.1 / 18,544.5 | 26.5 / 55.5 | 150 / 150 |
+| Django · Python | 119.0 / 3,250.0 | 165.8 / 2,934.8 | 89.6 / 66.0 | 150 / 150 |
+| ZLS · Zig | 198.9 / 109.5 | 75.0 / 165.5 | 31.2 / 17.0 | 150 / 150 |
+| Kong · Lua | 80.0 / 22,961.1 | 47.8 / 18,493.7 | 19.2 / 3,149.7 | 150 / 149 |
+| Pub · Dart | 240.8 / 5,204.7 | 54.4 / 968.5 | 57.8 / 1,615.9 | 150 / 150 |
+| CodeNarc · Groovy (PR 120) | 44.0 / 13,044.6 | 63.6 / 16,788.1 | 5.4 / 54.8 | 150 / 150 |
+| Go + TS + Rust + Python | 12,547.4 / 49,954.2 | 14,034.0 / 98,495.9 | 29.2 / 53.4 | 150 / 150 |
+| Zig + Lua + Dart + Groovy | 221.3 / 74,175.0 | 183.8 / 25,847.1 | 56.8 / 1,405.2 | 150 / 148 |
+
+</details>
+
+**工作区符号搜索**在 VS Code、Tokio 和 Kong 上[各回放 100 次](bench/results/0.28.0/REPORT.md#workspace-search-at-the-declaration)，目标声明均精确出现一次。三组分别轮询 11、13、13 处不同声明。计入两批 TypeScript 扩展样本及两种加载方式，共 1,000 次请求，涉及 206 处不同声明。允许同时返回其他重载和同名项。
+
+在 VS Code 源码中，每场模拟 50 次编辑，随后查询相同的 11 个名称。搜索按名称和目标文件计分。表中延迟仅统计验证通过的请求，单位为毫秒，包含并发排队时间。
+
+| 启动 | 服务 | 搜索命中 | 搜索 P95 | 搜索 P99 | 定义 P95 | 引用 P95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 冷 | One LSP | 300/300 | 283.8 | 5,459.6 | 3,560.2 | 13,359.2 |
+| 冷 | typescript-language-server | 300/300 | 6,332.2 | 7,591.9 | 1,999.2 | 3,034.1 |
+| 热 | One LSP | 300/300 | 214.8 | 1,508.9 | 2,668.8 | 10,500.1 |
+| 热 | typescript-language-server | 300/300 | 6,257.7 | 8,836.0 | 1,439.4 | 2,369.6 |
+
+冷启动组的搜索 P99 仍超过 5 秒。同一负载下，原生服务的定义和引用 P95 更低。引用检查要求包含已知调用点，完整集合另做[逐位置对照](bench/results/0.28.0/REPORT.md#cross-file-navigation)。
+
+**跳转怎样才算正确？** [480 条固定用例](bench/navigation/README.md)逐一核对目标集合，包含 90 条应为空和 102 条应有多个目标的情况。按需和预加载两种模式均通过。另有 [17 个上游工程的 246 项检查](bench/results/0.28.0/REPORT.md#real-projects-in-every-language)在两种模式下也全部通过。
+
+根据前两批引用结果的差异选出 VS Code 源码里的 [745 个 TypeScript 位置](bench/results/0.28.0/REPORT.md#checking-uses-found-through-typescript-references)，两种模式返回的工作区目标都符合预期。其中 59 处指向工作区外的标准库。这批样本用于回归。[更大的两轮抽样](bench/results/0.28.0/REPORT.md#cross-file-navigation)衡量与原生服务的一致性，各语言表现不同。各服务的类型分析、诊断和索引范围也不同。Groovy 使用 [PR 构建](bench/results/0.28.0/REPORT.md#groovy-controls)作对照。
+
+[旧版 13 项目补全实测](docs/editing-026.md) · [旧版复现方法](integration/benchmark/editing.md) · [跳转性能](docs/language-performance.md) · [安装](#安装)
 
 ## 安装
 

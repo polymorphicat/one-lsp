@@ -171,12 +171,17 @@ def run(args):
     if "alternatives" in select:
         invoke("navigation/replay_alternatives.py", "--sources", sources, "--one-lsp", binary,
                "--out", out / "alternatives", "--require-all")
+        invoke("navigation/replay_alternatives.py", "--sources", sources, "--one-lsp", binary,
+               "--out", out / "alternatives/receivers", "--require-all", "--receivers")
     if "soak" in select:
         invoke("contracts.py", "--one-lsp", binary, "--out", out / "soak",
                "--rounds", "12000", "--distinct-edits")
         invoke("contracts.py", "--one-lsp", binary, "--out", out / "long-soak",
                "--rounds", "120000", "--distinct-edits", "--languages", "typescript", "rust")
     navigation(invoke, select, binary, sources, out)
+    if "strict" in select:
+        invoke("performance/verify_symbols.py", "--sources", sources,
+               "--one-lsp", binary, "--out", out / "symbol-targets", "--projects", "ts", "rs", "lua")
     if "performance" in select:
         for i in range(1, args.repetitions + 1):
             for side in (["one", "native"] if i % 2 else ["native", "one"]):

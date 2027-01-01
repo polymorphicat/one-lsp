@@ -1,0 +1,808 @@
+{
+  "key": "c",
+  "revision": "75a2079d5c28debb2eaa848ca9430f1fe0d7844c",
+  "treeSha256": "dfd5d71e89c67cfe717ba0fe7ab1d3462588c5bc89def7b52fbe60acf03848b9",
+  "sitesSha256": "7cfedbfd8f9d6972b98284b44d0007aa237a177cd74d75bd4e16c56d9d6dcbc6",
+  "options": {
+    "languages": [
+      "c"
+    ],
+    "indexMode": "preload",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.h",
+            39,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.h",
+          39,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "implementation",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "implementation",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.h",
+            39,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.h",
+          39,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "implementation",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.h",
+            39,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.h",
+          39,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "implementation",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "implementation",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.h",
+            39,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.h",
+          39,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "implementation",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "implementation",
+      "stage": "original",
+      "method": "implementation",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "implementation",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "implementation",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.h",
+            39,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.h",
+          39,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "implementation",
+      "stage": "absent",
+      "method": "implementation",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "implementation",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "implementation",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "implementation",
+      "stage": "restored",
+      "method": "implementation",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "implementation",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.c",
+            128,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.c",
+          128,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/escape.c",
+        195,
+        16
+      ],
+      "first": "implementation",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/warnless.h",
+            39,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/warnless.h",
+          39,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 27,
+    "exact": 27,
+    "one": 18,
+    "expected": 18,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 9
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 6,
+      "exact": 6
+    },
+    "declaration/zero": {
+      "requests": 3,
+      "exact": 3
+    },
+    "definition/one": {
+      "requests": 6,
+      "exact": 6
+    },
+    "definition/zero": {
+      "requests": 3,
+      "exact": 3
+    },
+    "implementation/one": {
+      "requests": 6,
+      "exact": 6
+    },
+    "implementation/zero": {
+      "requests": 3,
+      "exact": 3
+    }
+  }
+}

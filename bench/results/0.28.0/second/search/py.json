@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "36d267d5fc632acfae1eb299c437792cb1e9a1fc2ca21d2cc1e5198f680e9b0a",
+  "planSha256": "9183e8e128d73d62e421e90c3c27e2ae490f0c6634ee00a40805a6b5f25a7974",
+  "onDemand": [
+    {
+      "query": "ValidationError",
+      "count": 4,
+      "hash": "1d04a78a3b9710d54b14d878de6b9748daca44840366c1f65a552c680c6e1e5f",
+      "loaded": 120,
+      "available": 2820,
+      "elapsedMs": 2924.963
+    },
+    {
+      "query": "CharField",
+      "count": 73,
+      "hash": "4064ae275ab8e676fff2a02b56ab3a1da09b495bbc4bbacb76507c4484c1d4ec",
+      "loaded": 477,
+      "available": 2820,
+      "elapsedMs": 3892.98
+    },
+    {
+      "query": "ngettext",
+      "count": 11,
+      "hash": "7ee502a5f0629c0c1837a02eda1e3cc468bf969988060cb91f4f4097b722278a",
+      "loaded": 490,
+      "available": 2820,
+      "elapsedMs": 186.969
+    },
+    {
+      "query": "ImproperlyConfigured",
+      "count": 3,
+      "hash": "df2de41577120826495b65f6ebe5cad7c2a11fcd03fec69454811d5e539ee5d8",
+      "loaded": 593,
+      "available": 2820,
+      "elapsedMs": 913.357
+    },
+    {
+      "query": "check_errors",
+      "count": 4,
+      "hash": "ee44648c9933f1d09aa4735f5e61958218fe9bd50c242a074c96667ca5ff0977",
+      "loaded": 595,
+      "available": 2820,
+      "elapsedMs": 86.635
+    },
+    {
+      "query": "IntegrityError",
+      "count": 3,
+      "hash": "2a780e272a86a481c69218cc2ed6fa00c8195dc4394cdc65a585957f238597b0",
+      "loaded": 618,
+      "available": 2820,
+      "elapsedMs": 358.036
+    },
+    {
+      "query": "re_path",
+      "count": 7,
+      "hash": "c72e4b7d8c919aa62fc908a4d95f2ed49922104a03f94a34cb9bc314682c9984",
+      "loaded": 658,
+      "available": 2820,
+      "elapsedMs": 86.067
+    },
+    {
+      "query": "format_html",
+      "count": 10,
+      "hash": "2aa8c54f3d452c65d1ad088cca5d687d6c5fceeedd95e986117064cdf336f33a",
+      "loaded": 665,
+      "available": 2820,
+      "elapsedMs": 289.937
+    },
+    {
+      "query": "flatatt",
+      "count": 3,
+      "hash": "380ab065c368be4e110af6680c8f53ada3122d2719cc6653f2136048a1963e05",
+      "loaded": 666,
+      "available": 2820,
+      "elapsedMs": 74.983
+    },
+    {
+      "query": "Exact",
+      "count": 79,
+      "hash": "c707b3d24794b6951ce6e7dc7ded73201ea5aaf6ed9ab98e34772262c6c4c965",
+      "loaded": 732,
+      "available": 2820,
+      "elapsedMs": 981.812
+    },
+    {
+      "query": "__init__",
+      "count": 925,
+      "hash": "7a6daf7e5886e47e502d638bcb3cd231caf2a2aef436cdca8b68d41273ae6967",
+      "loaded": 968,
+      "available": 2820,
+      "elapsedMs": 1694.406
+    },
+    {
+      "query": "GEOSCoordSeq",
+      "count": 3,
+      "hash": "8b1c40b0e5ec88e27b2b9e544916b8ff2eb74b461f66b89713997b10fab82e7b",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 26.995
+    },
+    {
+      "query": "vALIDATIONeRROR",
+      "count": 4,
+      "hash": "1d04a78a3b9710d54b14d878de6b9748daca44840366c1f65a552c680c6e1e5f",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 10.322
+    },
+    {
+      "query": "cHARfIELD",
+      "count": 73,
+      "hash": "4064ae275ab8e676fff2a02b56ab3a1da09b495bbc4bbacb76507c4484c1d4ec",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 10.837
+    },
+    {
+      "query": "NGETTEXT",
+      "count": 11,
+      "hash": "7ee502a5f0629c0c1837a02eda1e3cc468bf969988060cb91f4f4097b722278a",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 14.757
+    },
+    {
+      "query": "iMPROPERLYcONFIGURED",
+      "count": 3,
+      "hash": "df2de41577120826495b65f6ebe5cad7c2a11fcd03fec69454811d5e539ee5d8",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 12.034
+    },
+    {
+      "query": "CHECK_ERRORS",
+      "count": 4,
+      "hash": "ee44648c9933f1d09aa4735f5e61958218fe9bd50c242a074c96667ca5ff0977",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 10.975
+    },
+    {
+      "query": "iNTEGRITYeRROR",
+      "count": 3,
+      "hash": "2a780e272a86a481c69218cc2ed6fa00c8195dc4394cdc65a585957f238597b0",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 15.972
+    },
+    {
+      "query": "RE_PATH",
+      "count": 7,
+      "hash": "c72e4b7d8c919aa62fc908a4d95f2ed49922104a03f94a34cb9bc314682c9984",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 15.712
+    },
+    {
+      "query": "FORMAT_HTML",
+      "count": 10,
+      "hash": "2aa8c54f3d452c65d1ad088cca5d687d6c5fceeedd95e986117064cdf336f33a",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 13.625
+    },
+    {
+      "query": "FLATATT",
+      "count": 3,
+      "hash": "380ab065c368be4e110af6680c8f53ada3122d2719cc6653f2136048a1963e05",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 23.4
+    },
+    {
+      "query": "eXACT",
+      "count": 79,
+      "hash": "c707b3d24794b6951ce6e7dc7ded73201ea5aaf6ed9ab98e34772262c6c4c965",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 33.434
+    },
+    {
+      "query": "__INIT__",
+      "count": 925,
+      "hash": "7a6daf7e5886e47e502d638bcb3cd231caf2a2aef436cdca8b68d41273ae6967",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 17.722
+    },
+    {
+      "query": "geoscOORDsEQ",
+      "count": 3,
+      "hash": "8b1c40b0e5ec88e27b2b9e544916b8ff2eb74b461f66b89713997b10fab82e7b",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 11.794
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 969,
+      "available": 2820,
+      "elapsedMs": 14.785
+    },
+    {
+      "query": "Val",
+      "count": 1991,
+      "hash": "23ad44605caa4b1be88fe15bf6dc6f1baf5c683f4ed0344c76b60d74bc300cef",
+      "loaded": 1367,
+      "available": 2820,
+      "elapsedMs": 2184.311
+    },
+    {
+      "query": "Va",
+      "count": 2373,
+      "hash": "0990f0582b20980b823fbb2e72bf16762608e60403a0e5755b4803ed6091bfe8",
+      "loaded": 1450,
+      "available": 2820,
+      "elapsedMs": 333.711
+    },
+    {
+      "query": "_",
+      "count": 34601,
+      "hash": "59e71187c764c8ccc9e03b334943a4e40f4157e5cf36edf003c590c99ba28385",
+      "loaded": 2136,
+      "available": 2820,
+      "elapsedMs": 1794.645
+    },
+    {
+      "query": "vAL",
+      "count": 1991,
+      "hash": "23ad44605caa4b1be88fe15bf6dc6f1baf5c683f4ed0344c76b60d74bc300cef",
+      "loaded": 2136,
+      "available": 2820,
+      "elapsedMs": 98.719
+    }
+  ],
+  "preload": [
+    {
+      "query": "ValidationError",
+      "count": 4,
+      "hash": "1d04a78a3b9710d54b14d878de6b9748daca44840366c1f65a552c680c6e1e5f",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 19832.298
+    },
+    {
+      "query": "CharField",
+      "count": 73,
+      "hash": "4064ae275ab8e676fff2a02b56ab3a1da09b495bbc4bbacb76507c4484c1d4ec",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 22.709
+    },
+    {
+      "query": "ngettext",
+      "count": 11,
+      "hash": "7ee502a5f0629c0c1837a02eda1e3cc468bf969988060cb91f4f4097b722278a",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 30.895
+    },
+    {
+      "query": "ImproperlyConfigured",
+      "count": 3,
+      "hash": "df2de41577120826495b65f6ebe5cad7c2a11fcd03fec69454811d5e539ee5d8",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 27.567
+    },
+    {
+      "query": "check_errors",
+      "count": 4,
+      "hash": "ee44648c9933f1d09aa4735f5e61958218fe9bd50c242a074c96667ca5ff0977",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 33.784
+    },
+    {
+      "query": "IntegrityError",
+      "count": 3,
+      "hash": "2a780e272a86a481c69218cc2ed6fa00c8195dc4394cdc65a585957f238597b0",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 32.683
+    },
+    {
+      "query": "re_path",
+      "count": 7,
+      "hash": "c72e4b7d8c919aa62fc908a4d95f2ed49922104a03f94a34cb9bc314682c9984",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 15.737
+    },
+    {
+      "query": "format_html",
+      "count": 10,
+      "hash": "2aa8c54f3d452c65d1ad088cca5d687d6c5fceeedd95e986117064cdf336f33a",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 33.091
+    },
+    {
+      "query": "flatatt",
+      "count": 3,
+      "hash": "380ab065c368be4e110af6680c8f53ada3122d2719cc6653f2136048a1963e05",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 32.807
+    },
+    {
+      "query": "Exact",
+      "count": 79,
+      "hash": "c707b3d24794b6951ce6e7dc7ded73201ea5aaf6ed9ab98e34772262c6c4c965",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 38.754
+    },
+    {
+      "query": "__init__",
+      "count": 925,
+      "hash": "7a6daf7e5886e47e502d638bcb3cd231caf2a2aef436cdca8b68d41273ae6967",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 31.82
+    },
+    {
+      "query": "GEOSCoordSeq",
+      "count": 3,
+      "hash": "8b1c40b0e5ec88e27b2b9e544916b8ff2eb74b461f66b89713997b10fab82e7b",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 29.307
+    },
+    {
+      "query": "vALIDATIONeRROR",
+      "count": 4,
+      "hash": "1d04a78a3b9710d54b14d878de6b9748daca44840366c1f65a552c680c6e1e5f",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 33.044
+    },
+    {
+      "query": "cHARfIELD",
+      "count": 73,
+      "hash": "4064ae275ab8e676fff2a02b56ab3a1da09b495bbc4bbacb76507c4484c1d4ec",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 25.399
+    },
+    {
+      "query": "NGETTEXT",
+      "count": 11,
+      "hash": "7ee502a5f0629c0c1837a02eda1e3cc468bf969988060cb91f4f4097b722278a",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 38.259
+    },
+    {
+      "query": "iMPROPERLYcONFIGURED",
+      "count": 3,
+      "hash": "df2de41577120826495b65f6ebe5cad7c2a11fcd03fec69454811d5e539ee5d8",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 20.309
+    },
+    {
+      "query": "CHECK_ERRORS",
+      "count": 4,
+      "hash": "ee44648c9933f1d09aa4735f5e61958218fe9bd50c242a074c96667ca5ff0977",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 15.646
+    },
+    {
+      "query": "iNTEGRITYeRROR",
+      "count": 3,
+      "hash": "2a780e272a86a481c69218cc2ed6fa00c8195dc4394cdc65a585957f238597b0",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 26.389
+    },
+    {
+      "query": "RE_PATH",
+      "count": 7,
+      "hash": "c72e4b7d8c919aa62fc908a4d95f2ed49922104a03f94a34cb9bc314682c9984",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 16.063
+    },
+    {
+      "query": "FORMAT_HTML",
+      "count": 10,
+      "hash": "2aa8c54f3d452c65d1ad088cca5d687d6c5fceeedd95e986117064cdf336f33a",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 31.389
+    },
+    {
+      "query": "FLATATT",
+      "count": 3,
+      "hash": "380ab065c368be4e110af6680c8f53ada3122d2719cc6653f2136048a1963e05",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 16.742
+    },
+    {
+      "query": "eXACT",
+      "count": 79,
+      "hash": "c707b3d24794b6951ce6e7dc7ded73201ea5aaf6ed9ab98e34772262c6c4c965",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 19.051
+    },
+    {
+      "query": "__INIT__",
+      "count": 925,
+      "hash": "7a6daf7e5886e47e502d638bcb3cd231caf2a2aef436cdca8b68d41273ae6967",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 20.449
+    },
+    {
+      "query": "geoscOORDsEQ",
+      "count": 3,
+      "hash": "8b1c40b0e5ec88e27b2b9e544916b8ff2eb74b461f66b89713997b10fab82e7b",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 28.284
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 19.868
+    },
+    {
+      "query": "Val",
+      "count": 1991,
+      "hash": "23ad44605caa4b1be88fe15bf6dc6f1baf5c683f4ed0344c76b60d74bc300cef",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 39.444
+    },
+    {
+      "query": "Va",
+      "count": 2373,
+      "hash": "0990f0582b20980b823fbb2e72bf16762608e60403a0e5755b4803ed6091bfe8",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 205.799
+    },
+    {
+      "query": "_",
+      "count": 34601,
+      "hash": "59e71187c764c8ccc9e03b334943a4e40f4157e5cf36edf003c590c99ba28385",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 368.096
+    },
+    {
+      "query": "vAL",
+      "count": 1991,
+      "hash": "23ad44605caa4b1be88fe15bf6dc6f1baf5c683f4ed0344c76b60d74bc300cef",
+      "loaded": 2820,
+      "available": 2820,
+      "elapsedMs": 66.979
+    }
+  ]
+}

@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from navigation.alternatives import CASES, EXCLUDED, inputs, scored, summary, verify_record
+from navigation.alternatives import CASES, EXCLUDED, RECEIVERS, inputs, scored, summary, verify_record
 
 
 class AlternativeBindings(unittest.TestCase):
@@ -24,6 +24,28 @@ class AlternativeBindings(unittest.TestCase):
                     self.assertTrue(name)
         self.assertEqual([len(c["expected"]) for c in CASES["ts"]], [2] * 23)
         self.assertEqual(CASES["py"][0]["expected"], [["django/db/models/sql/query.py", 2118, 12, "lookup_class"]])
+
+    def test_typescript_receivers_have_independent_workspace_targets(self):
+        cases = RECEIVERS["ts"]
+        self.assertEqual(len({tuple(c["token"][:3]) for c in cases}), 745)
+        self.assertEqual([c["rank"] for c in cases], list(range(745)))
+        for case in cases:
+            self.assertEqual(len({tuple(t[:3]) for t in case["expected"]}), len(case["expected"]))
+            self.assertEqual(not case["expected"], case["rule"] == "bundledLibrary")
+            for path, line, col, name in [case["token"], *case["expected"]]:
+                self.assertTrue(path.startswith("src/") and ".." not in Path(path).parts)
+                self.assertGreaterEqual(min(line, col), 0)
+                self.assertTrue(name)
+        rows = [scored(c, {"locations": [t[:3] for t in c["expected"]]}) for c in cases]
+        record = {**inputs("ts", "onDemand", {}, RECEIVERS), "rows": rows, "summary": summary(rows)}
+        got = verify_record(record, "ts", "onDemand", {}, RECEIVERS)
+        self.assertEqual([got[k] for k in ("zero", "one", "many", "exact")], [59, 678, 8, 745])
+        with self.assertRaises(ValueError):
+            verify_record(record, "ts", "onDemand", {})
+        rejected = next(r for r in rows if not r["expected"])
+        rejected["reply"]["locations"] = [rejected["site"]]
+        with self.assertRaises(ValueError):
+            verify_record(record, "ts", "onDemand", {}, RECEIVERS)
 
     def test_all_original_kong_sites_are_accounted_for(self):
         reviewed, ungraded = CASES["lua"], EXCLUDED["lua"]

@@ -1,0 +1,288 @@
+{
+  "checks": {
+    "definition": true,
+    "valid": true,
+    "decoyIndexed": true,
+    "uniqueTarget": true,
+    "noMissingName": true,
+    "callerRestored": true,
+    "noDeletedTarget": true,
+    "targetRestored": true,
+    "references": true,
+    "outline": true,
+    "search": true,
+    "hover": true,
+    "prepareRename": true,
+    "renameCaller": true,
+    "renameDeclaration": true,
+    "rejectInvalidName": true,
+    "completion": true,
+    "format": true,
+    "idempotent": true,
+    "negative": true,
+    "recovered": true,
+    "repeat": true,
+    "stableIndex": true,
+    "diskUnchanged": true,
+    "oneProcess": true
+  },
+  "editCycles": 120,
+  "wrongTargets": 0,
+  "diagnostics": [
+    "jvm.argument"
+  ],
+  "samples": [
+    {
+      "iteration": 1,
+      "files": 4,
+      "index": 7753,
+      "rss": 29388800,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 4,
+      "files": 4,
+      "index": 7753,
+      "rss": 29466624,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 8,
+      "files": 4,
+      "index": 7754,
+      "rss": 29523968,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 12,
+      "files": 4,
+      "index": 7752,
+      "rss": 29560832,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 16,
+      "files": 4,
+      "index": 7753,
+      "rss": 29609984,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 20,
+      "files": 4,
+      "index": 7754,
+      "rss": 29650944,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 24,
+      "files": 4,
+      "index": 7752,
+      "rss": 29700096,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 28,
+      "files": 4,
+      "index": 7753,
+      "rss": 29724672,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 32,
+      "files": 4,
+      "index": 7754,
+      "rss": 29749248,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 36,
+      "files": 4,
+      "index": 7752,
+      "rss": 29761536,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 40,
+      "files": 4,
+      "index": 7753,
+      "rss": 29773824,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 44,
+      "files": 4,
+      "index": 7754,
+      "rss": 29798400,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 48,
+      "files": 4,
+      "index": 7752,
+      "rss": 29847552,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 52,
+      "files": 4,
+      "index": 7753,
+      "rss": 29896704,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 56,
+      "files": 4,
+      "index": 7754,
+      "rss": 29913088,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 60,
+      "files": 4,
+      "index": 7752,
+      "rss": 30003200,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 64,
+      "files": 4,
+      "index": 7753,
+      "rss": 30027776,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 68,
+      "files": 4,
+      "index": 7754,
+      "rss": 30085120,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 72,
+      "files": 4,
+      "index": 7752,
+      "rss": 30150656,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 76,
+      "files": 4,
+      "index": 7753,
+      "rss": 30216192,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 80,
+      "files": 4,
+      "index": 7754,
+      "rss": 30257152,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 84,
+      "files": 4,
+      "index": 7752,
+      "rss": 30269440,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 88,
+      "files": 4,
+      "index": 7753,
+      "rss": 30318592,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 92,
+      "files": 4,
+      "index": 7754,
+      "rss": 30363648,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 96,
+      "files": 4,
+      "index": 7752,
+      "rss": 30416896,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 100,
+      "files": 4,
+      "index": 7753,
+      "rss": 30478336,
+      "live": 1609152,
+      "gc": 1
+    },
+    {
+      "iteration": 104,
+      "files": 4,
+      "index": 7754,
+      "rss": 31051776,
+      "live": 1615608,
+      "gc": 2
+    },
+    {
+      "iteration": 108,
+      "files": 4,
+      "index": 7752,
+      "rss": 31068160,
+      "live": 1615608,
+      "gc": 2
+    },
+    {
+      "iteration": 112,
+      "files": 4,
+      "index": 7753,
+      "rss": 31080448,
+      "live": 1615608,
+      "gc": 2
+    },
+    {
+      "iteration": 116,
+      "files": 4,
+      "index": 7754,
+      "rss": 31088640,
+      "live": 1615608,
+      "gc": 2
+    },
+    {
+      "iteration": 120,
+      "files": 4,
+      "index": 7752,
+      "rss": 31096832,
+      "live": 1615608,
+      "gc": 2
+    }
+  ],
+  "peakProcesses": 1,
+  "peakRssMiB": 29.66,
+  "language": "scala",
+  "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+}

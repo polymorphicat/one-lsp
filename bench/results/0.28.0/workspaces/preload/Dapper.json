@@ -1,0 +1,380 @@
+{
+  "key": "Dapper",
+  "revision": "a0407f36ec3feaeee5619b8aab4db7407646618e",
+  "treeSha256": "61269f66f8a38d60e579374ad72e614786ba21f3218d1de2f87ada319d0bcded",
+  "sitesSha256": "c48c961e7670fee6103890a0ba5c74ca183549374288000faf35b53f78079ad4",
+  "options": {
+    "languages": [
+      "csharp"
+    ],
+    "indexMode": "preload",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "Dapper/SqlMapper.cs",
+            2439,
+            29
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "Dapper/SqlMapper.cs",
+          2439,
+          29
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "Dapper/SqlMapper.cs",
+            2439,
+            29
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "Dapper/SqlMapper.cs",
+          2439,
+          29
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "Dapper/SqlMapper.cs",
+            2439,
+            29
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "Dapper/SqlMapper.cs",
+          2439,
+          29
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "Dapper/SqlMapper.cs",
+            2439,
+            29
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "Dapper/SqlMapper.cs",
+          2439,
+          29
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "Dapper/SqlMapper.cs",
+            2439,
+            29
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "Dapper/SqlMapper.cs",
+          2439,
+          29
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "Dapper/SqlMapper.cs",
+            2439,
+            29
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "Dapper/SqlMapper.cs",
+          2439,
+          29
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "Dapper/SqlMapper.cs",
+            2439,
+            29
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "Dapper/SqlMapper.cs",
+          2439,
+          29
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "Dapper/DbString.cs",
+        88,
+        36
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "Dapper/SqlMapper.cs",
+            2439,
+            29
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "Dapper/SqlMapper.cs",
+          2439,
+          29
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 12,
+    "exact": 12,
+    "one": 8,
+    "expected": 8,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 4
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 2,
+      "exact": 2
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 2,
+      "exact": 2
+    }
+  }
+}

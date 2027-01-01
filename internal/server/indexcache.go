@@ -66,10 +66,10 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "lua-v14:" // captured Lua receivers with a single import source
 		}
 		if id == "javascript" {
-			ns = "javascript-v7:" // JSDoc parameters and namespace import aliases
+			ns = "javascript-v8:" // searchable class members
 		}
 		if id == "typescript" {
-			ns = "ecma-v5:" + id + ":" // namespace import aliases
+			ns = "ecma-v6:" + id + ":" // searchable type members
 		}
 		if id == "csharp" {
 			ns = "csharp-v9:" // declaration scopes and directed implementation metadata
@@ -87,7 +87,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "dart-v7:" // getter reads and references held by inferred values
 		}
 		if id == "rust" {
-			ns = "rust-v5:" // include explicit module declarations in import resolution
+			ns = "rust-v6:" // searchable impl and trait members
 		}
 		if id == "cpp" {
 			ns = "native-v8:cpp:" // integer aliases and feature predicates

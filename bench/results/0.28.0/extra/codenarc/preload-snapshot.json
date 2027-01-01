@@ -1,0 +1,3624 @@
+{
+  "indexMode": "preload",
+  "kind": "snapshot",
+  "revision": "3334d9410884e1504bf287feb9ce406cfa1aae2b",
+  "planSha256": "594bb8ab066fab259d8e3d46ad6d658358ae132233b779c296d55e5af94709eb",
+  "binary": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "counts": {
+    "baseline": 106,
+    "missingSymbol": 106,
+    "unbound": 106,
+    "callerRestored": 106,
+    "moved": 106,
+    "renamedTarget": 106,
+    "deletedTarget": 106,
+    "restored": 106
+  },
+  "failures": [],
+  "replies": [
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          115,
+          28
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          115,
+          28
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          116,
+          28
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          115,
+          28
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleset/MovedRules.groovy",
+          105,
+          18
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleset/MovedRules.groovy",
+          105,
+          18
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleset/MovedRules.groovy",
+          106,
+          18
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleset/MovedRules.groovy",
+          105,
+          18
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          72,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          72,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          73,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          72,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          66,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          66,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          67,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          66,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/serialization/SerializationUtil.groovy",
+          27,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/serialization/SerializationUtil.groovy",
+          27,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/serialization/SerializationUtil.groovy",
+          28,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/serialization/SerializationUtil.groovy",
+          27,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          127,
+          29
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          127,
+          29
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          128,
+          29
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          127,
+          29
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          32,
+          22
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          32,
+          22
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          33,
+          22
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          32,
+          22
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/tool/GenerateRuleSetAllRulesByCategory.groovy",
+          42,
+          16
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/tool/GenerateRuleSetAllRulesByCategory.groovy",
+          42,
+          16
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/tool/GenerateRuleSetAllRulesByCategory.groovy",
+          43,
+          16
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/tool/GenerateRuleSetAllRulesByCategory.groovy",
+          42,
+          16
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/logging/LogUtil.groovy",
+          25,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/logging/LogUtil.groovy",
+          25,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/logging/LogUtil.groovy",
+          26,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/logging/LogUtil.groovy",
+          25,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/report/XmlReportUtil.groovy",
+          22,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/report/XmlReportUtil.groovy",
+          22,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/report/XmlReportUtil.groovy",
+          23,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/report/XmlReportUtil.groovy",
+          22,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          33,
+          16
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          33,
+          16
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          34,
+          16
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          33,
+          16
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          92,
+          29
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          92,
+          29
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          93,
+          29
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          92,
+          29
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          46,
+          18
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          46,
+          18
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          47,
+          18
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          46,
+          18
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          26,
+          18
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          26,
+          18
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          27,
+          18
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          26,
+          18
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          34,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          34,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          35,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          34,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          138,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          138,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          139,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          138,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/report/XmlReportUtil.groovy",
+          30,
+          18
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/report/XmlReportUtil.groovy",
+          30,
+          18
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/report/XmlReportUtil.groovy",
+          31,
+          18
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/report/XmlReportUtil.groovy",
+          30,
+          18
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/tool/GenerateCodeNarcRulesProperties.groovy",
+          40,
+          16
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/tool/GenerateCodeNarcRulesProperties.groovy",
+          40,
+          16
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/tool/GenerateCodeNarcRulesProperties.groovy",
+          41,
+          16
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/tool/GenerateCodeNarcRulesProperties.groovy",
+          40,
+          16
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          70,
+          29
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          70,
+          29
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          71,
+          29
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          70,
+          29
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/io/ClassPathResource.groovy",
+          37,
+          23
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/io/ClassPathResource.groovy",
+          37,
+          23
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/io/ClassPathResource.groovy",
+          38,
+          23
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/io/ClassPathResource.groovy",
+          37,
+          23
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/GroovyVersion.groovy",
+          22,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/GroovyVersion.groovy",
+          22,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/GroovyVersion.groovy",
+          23,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/GroovyVersion.groovy",
+          22,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/jenkins/JenkinsUtil.groovy",
+          32,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/jenkins/JenkinsUtil.groovy",
+          32,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/jenkins/JenkinsUtil.groovy",
+          33,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/jenkins/JenkinsUtil.groovy",
+          32,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          41,
+          16
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          41,
+          16
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          42,
+          16
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          41,
+          16
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          49,
+          26
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          49,
+          26
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          50,
+          26
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          49,
+          26
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          105,
+          58
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          105,
+          58
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          106,
+          58
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          105,
+          58
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          120,
+          18
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          120,
+          18
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          121,
+          18
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          120,
+          18
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          112,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          112,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          113,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          112,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/ConsecutiveUtils.groovy",
+          27,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/ConsecutiveUtils.groovy",
+          27,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/ConsecutiveUtils.groovy",
+          28,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/ConsecutiveUtils.groovy",
+          27,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/dry/DryUtil.groovy",
+          96,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/dry/DryUtil.groovy",
+          96,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/dry/DryUtil.groovy",
+          97,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/dry/DryUtil.groovy",
+          96,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          46,
+          29
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          46,
+          29
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          47,
+          29
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          46,
+          29
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          28,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          28,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          29,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          28,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          36,
+          18
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          36,
+          18
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          37,
+          18
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          36,
+          18
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/tool/GenerateRuleSetAllRules.groovy",
+          39,
+          16
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/tool/GenerateRuleSetAllRules.groovy",
+          39,
+          16
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/tool/GenerateRuleSetAllRules.groovy",
+          40,
+          16
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/tool/GenerateRuleSetAllRules.groovy",
+          39,
+          16
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/jenkins/JenkinsUtil.groovy",
+          36,
+          21
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/jenkins/JenkinsUtil.groovy",
+          36,
+          21
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/jenkins/JenkinsUtil.groovy",
+          37,
+          21
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/jenkins/JenkinsUtil.groovy",
+          36,
+          21
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          44,
+          26
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          44,
+          26
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          45,
+          26
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          44,
+          26
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/tool/GenerateRuleIndexPages.groovy",
+          46,
+          16
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/tool/GenerateRuleIndexPages.groovy",
+          46,
+          16
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/tool/GenerateRuleIndexPages.groovy",
+          47,
+          16
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/tool/GenerateRuleIndexPages.groovy",
+          46,
+          16
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          125,
+          28
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          125,
+          28
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          126,
+          28
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          125,
+          28
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          40,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          40,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          41,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleset/RuleSetUtil.groovy",
+          40,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          42,
+          29
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          42,
+          29
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          43,
+          29
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          42,
+          29
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          50,
+          16
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          50,
+          16
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          51,
+          16
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/tool/GenerateUtil.groovy",
+          50,
+          16
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          90,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          90,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          91,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          90,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          94,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          94,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          95,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/SpockUtil.groovy",
+          94,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/InlineViolationsParser.groovy",
+          24,
+          28
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/InlineViolationsParser.groovy",
+          24,
+          28
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/InlineViolationsParser.groovy",
+          25,
+          28
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/InlineViolationsParser.groovy",
+          24,
+          28
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          99,
+          29
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          99,
+          29
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          100,
+          29
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/junit/JUnitUtil.groovy",
+          99,
+          29
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/dry/DryUtil.groovy",
+          29,
+          19
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/dry/DryUtil.groovy",
+          29,
+          19
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/dry/DryUtil.groovy",
+          30,
+          19
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/dry/DryUtil.groovy",
+          29,
+          19
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          40,
+          24
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          40,
+          24
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          41,
+          24
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          40,
+          24
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          59,
+          18
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          59,
+          18
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          60,
+          18
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          59,
+          18
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          56,
+          24
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          56,
+          24
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          57,
+          24
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          56,
+          24
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          28,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          28,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          29,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/ImportUtil.groovy",
+          28,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/results/Results.groovy",
+          24,
+          10
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/results/Results.groovy",
+          24,
+          10
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/results/Results.groovy",
+          25,
+          10
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/results/Results.groovy",
+          24,
+          10
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/AstVisitor.groovy",
+          25,
+          10
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/AstVisitor.groovy",
+          25,
+          10
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/AstVisitor.groovy",
+          26,
+          10
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/AstVisitor.groovy",
+          25,
+          10
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/analyzer/SourceAnalyzer.groovy",
+          26,
+          10
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/analyzer/SourceAnalyzer.groovy",
+          26,
+          10
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/analyzer/SourceAnalyzer.groovy",
+          27,
+          10
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/analyzer/SourceAnalyzer.groovy",
+          26,
+          10
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          26,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          26,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          27,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/SourceCodeUtil.groovy",
+          26,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleset/RuleSets.groovy",
+          22,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleset/RuleSets.groovy",
+          22,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleset/RuleSets.groovy",
+          23,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleset/RuleSets.groovy",
+          22,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleregistry/RuleRegistryHolder.groovy",
+          22,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleregistry/RuleRegistryHolder.groovy",
+          22,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleregistry/RuleRegistryHolder.groovy",
+          23,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleregistry/RuleRegistryHolder.groovy",
+          22,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/report/BaselineViolation.groovy",
+          23,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/report/BaselineViolation.groovy",
+          23,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/report/BaselineViolation.groovy",
+          24,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/report/BaselineViolation.groovy",
+          23,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/NullReturnTracker.groovy",
+          28,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/NullReturnTracker.groovy",
+          28,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/NullReturnTracker.groovy",
+          29,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/NullReturnTracker.groovy",
+          28,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/ConsecutiveUtils.groovy",
+          26,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/ConsecutiveUtils.groovy",
+          26,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/ConsecutiveUtils.groovy",
+          27,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/ConsecutiveUtils.groovy",
+          26,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/results/FileResults.groovy",
+          26,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/results/FileResults.groovy",
+          26,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/results/FileResults.groovy",
+          27,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/results/FileResults.groovy",
+          26,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/Violation.groovy",
+          22,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/Violation.groovy",
+          22,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/Violation.groovy",
+          23,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/Violation.groovy",
+          22,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/GroovyVersion.groovy",
+          20,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/GroovyVersion.groovy",
+          20,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/GroovyVersion.groovy",
+          21,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/GroovyVersion.groovy",
+          20,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/AbstractConstructorCallAstVisitor.groovy",
+          24,
+          15
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/AbstractConstructorCallAstVisitor.groovy",
+          24,
+          15
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/AbstractConstructorCallAstVisitor.groovy",
+          25,
+          15
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/AbstractConstructorCallAstVisitor.groovy",
+          24,
+          15
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/WildcardPattern.groovy",
+          36,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/WildcardPattern.groovy",
+          36,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/WildcardPattern.groovy",
+          37,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/WildcardPattern.groovy",
+          36,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleset/XmlFileRuleSet.groovy",
+          32,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleset/XmlFileRuleSet.groovy",
+          32,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleset/XmlFileRuleSet.groovy",
+          33,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleset/XmlFileRuleSet.groovy",
+          32,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/source/SourceCode.groovy",
+          28,
+          10
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/source/SourceCode.groovy",
+          28,
+          10
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/source/SourceCode.groovy",
+          29,
+          10
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/source/SourceCode.groovy",
+          28,
+          10
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          22,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          22,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          23,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          22,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/ClassReferenceAstVisitor.groovy",
+          33,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/ClassReferenceAstVisitor.groovy",
+          33,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/ClassReferenceAstVisitor.groovy",
+          34,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/ClassReferenceAstVisitor.groovy",
+          33,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/plugin/baseline/BaselineResultsPlugin.groovy",
+          33,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/plugin/baseline/BaselineResultsPlugin.groovy",
+          33,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/plugin/baseline/BaselineResultsPlugin.groovy",
+          34,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/plugin/baseline/BaselineResultsPlugin.groovy",
+          33,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleregistry/RuleRegistryInitializer.groovy",
+          22,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleregistry/RuleRegistryInitializer.groovy",
+          22,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleregistry/RuleRegistryInitializer.groovy",
+          23,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleregistry/RuleRegistryInitializer.groovy",
+          22,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/io/ClassPathResource.groovy",
+          26,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/io/ClassPathResource.groovy",
+          26,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/io/ClassPathResource.groovy",
+          27,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/io/ClassPathResource.groovy",
+          26,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/report/ReportWriter.groovy",
+          25,
+          10
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/report/ReportWriter.groovy",
+          25,
+          10
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/report/ReportWriter.groovy",
+          26,
+          10
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/report/ReportWriter.groovy",
+          25,
+          10
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/report/ReportWriterFactory.groovy",
+          29,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/report/ReportWriterFactory.groovy",
+          29,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/report/ReportWriterFactory.groovy",
+          30,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/report/ReportWriterFactory.groovy",
+          29,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/plugin/FileViolations.groovy",
+          25,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/plugin/FileViolations.groovy",
+          25,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/plugin/FileViolations.groovy",
+          26,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/plugin/FileViolations.groovy",
+          25,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/io/ResourceFactory.groovy",
+          24,
+          10
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/io/ResourceFactory.groovy",
+          24,
+          10
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/io/ResourceFactory.groovy",
+          25,
+          10
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/io/ResourceFactory.groovy",
+          24,
+          10
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/results/DirectoryResults.groovy",
+          24,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/results/DirectoryResults.groovy",
+          24,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/results/DirectoryResults.groovy",
+          25,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/results/DirectoryResults.groovy",
+          24,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/AnalysisContext.groovy",
+          24,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/AnalysisContext.groovy",
+          24,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/AnalysisContext.groovy",
+          25,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/AnalysisContext.groovy",
+          24,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/CodeNarcVersion.groovy",
+          24,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/CodeNarcVersion.groovy",
+          24,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/CodeNarcVersion.groovy",
+          25,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/CodeNarcVersion.groovy",
+          24,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          22,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          22,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          23,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/PathUtil.groovy",
+          22,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/analyzer/FilesystemSourceAnalyzer.groovy",
+          33,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/analyzer/FilesystemSourceAnalyzer.groovy",
+          33,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/analyzer/FilesystemSourceAnalyzer.groovy",
+          34,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/analyzer/FilesystemSourceAnalyzer.groovy",
+          33,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/plugin/AbstractCodeNarcPlugin.groovy",
+          25,
+          15
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/plugin/AbstractCodeNarcPlugin.groovy",
+          25,
+          15
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/plugin/AbstractCodeNarcPlugin.groovy",
+          26,
+          15
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/plugin/AbstractCodeNarcPlugin.groovy",
+          25,
+          15
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/report/JsonReportWriter.groovy",
+          28,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/report/JsonReportWriter.groovy",
+          28,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/report/JsonReportWriter.groovy",
+          29,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/report/JsonReportWriter.groovy",
+          28,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/io/DefaultResourceFactory.groovy",
+          24,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/io/DefaultResourceFactory.groovy",
+          24,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/io/DefaultResourceFactory.groovy",
+          25,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/io/DefaultResourceFactory.groovy",
+          24,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleset/RuleSet.groovy",
+          22,
+          10
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleset/RuleSet.groovy",
+          22,
+          10
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleset/RuleSet.groovy",
+          23,
+          10
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleset/RuleSet.groovy",
+          22,
+          10
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/FieldReferenceAstVisitor.groovy",
+          32,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/FieldReferenceAstVisitor.groovy",
+          32,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/FieldReferenceAstVisitor.groovy",
+          33,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/FieldReferenceAstVisitor.groovy",
+          32,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/generic/StatelessClassRule.groovy",
+          65,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/generic/StatelessClassRule.groovy",
+          65,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/generic/StatelessClassRule.groovy",
+          66,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/generic/StatelessClassRule.groovy",
+          65,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/MultilineCommentChecker.groovy",
+          25,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/MultilineCommentChecker.groovy",
+          25,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/MultilineCommentChecker.groovy",
+          26,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/MultilineCommentChecker.groovy",
+          25,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/CodeNarcRunner.groovy",
+          43,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/CodeNarcRunner.groovy",
+          43,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/CodeNarcRunner.groovy",
+          44,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/CodeNarcRunner.groovy",
+          43,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/report/BaselineXmlReportParser.groovy",
+          22,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/report/BaselineXmlReportParser.groovy",
+          22,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/report/BaselineXmlReportParser.groovy",
+          23,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/report/BaselineXmlReportParser.groovy",
+          22,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/results/VirtualResults.groovy",
+          24,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/results/VirtualResults.groovy",
+          24,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/results/VirtualResults.groovy",
+          25,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/results/VirtualResults.groovy",
+          24,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/plugin/CodeNarcPlugin.groovy",
+          23,
+          10
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/plugin/CodeNarcPlugin.groovy",
+          23,
+          10
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/plugin/CodeNarcPlugin.groovy",
+          24,
+          10
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/plugin/CodeNarcPlugin.groovy",
+          23,
+          10
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/analyzer/AnalyzerException.groovy",
+          22,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/analyzer/AnalyzerException.groovy",
+          22,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/analyzer/AnalyzerException.groovy",
+          23,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/analyzer/AnalyzerException.groovy",
+          22,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleregistry/PropertiesFileRuleRegistry.groovy",
+          28,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleregistry/PropertiesFileRuleRegistry.groovy",
+          28,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleregistry/PropertiesFileRuleRegistry.groovy",
+          29,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleregistry/PropertiesFileRuleRegistry.groovy",
+          28,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/source/SourceFile.groovy",
+          25,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/source/SourceFile.groovy",
+          25,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/source/SourceFile.groovy",
+          26,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/source/SourceFile.groovy",
+          25,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/test/AbstractTestCase.groovy",
+          29,
+          15
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/test/AbstractTestCase.groovy",
+          29,
+          15
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/test/AbstractTestCase.groovy",
+          30,
+          15
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/test/AbstractTestCase.groovy",
+          29,
+          15
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/source/SourceString.groovy",
+          25,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/source/SourceString.groovy",
+          25,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/source/SourceString.groovy",
+          26,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/source/SourceString.groovy",
+          25,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/analyzer/FilesSourceAnalyzer.groovy",
+          30,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/analyzer/FilesSourceAnalyzer.groovy",
+          30,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/analyzer/FilesSourceAnalyzer.groovy",
+          31,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/analyzer/FilesSourceAnalyzer.groovy",
+          30,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/analyzer/StringSourceAnalyzer.groovy",
+          27,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/analyzer/StringSourceAnalyzer.groovy",
+          27,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/analyzer/StringSourceAnalyzer.groovy",
+          28,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/analyzer/StringSourceAnalyzer.groovy",
+          27,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleset/ListRuleSet.groovy",
+          24,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleset/ListRuleSet.groovy",
+          24,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleset/ListRuleSet.groovy",
+          25,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleset/ListRuleSet.groovy",
+          24,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/source/CustomCompilerPhaseSourceDecorator.groovy",
+          28,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/source/CustomCompilerPhaseSourceDecorator.groovy",
+          28,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/source/CustomCompilerPhaseSourceDecorator.groovy",
+          29,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/source/CustomCompilerPhaseSourceDecorator.groovy",
+          28,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/ConstructorsSkippingFieldReferenceAstVisitor.groovy",
+          26,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/ConstructorsSkippingFieldReferenceAstVisitor.groovy",
+          26,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/ConstructorsSkippingFieldReferenceAstVisitor.groovy",
+          27,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/ConstructorsSkippingFieldReferenceAstVisitor.groovy",
+          26,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/serialization/SerializationUtil.groovy",
+          24,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/serialization/SerializationUtil.groovy",
+          24,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/serialization/SerializationUtil.groovy",
+          25,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/serialization/SerializationUtil.groovy",
+          24,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/util/io/Resource.groovy",
+          28,
+          10
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/util/io/Resource.groovy",
+          28,
+          10
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/util/io/Resource.groovy",
+          29,
+          10
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/util/io/Resource.groovy",
+          28,
+          10
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/report/HtmlReportWriter.groovy",
+          43,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/report/HtmlReportWriter.groovy",
+          43,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/report/HtmlReportWriter.groovy",
+          44,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/report/HtmlReportWriter.groovy",
+          43,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/ruleset/CompositeRuleSet.groovy",
+          24,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/ruleset/CompositeRuleSet.groovy",
+          24,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/ruleset/CompositeRuleSet.groovy",
+          25,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/ruleset/CompositeRuleSet.groovy",
+          24,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/plugin/disablerules/LookupTable.groovy",
+          22,
+          6
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/plugin/disablerules/LookupTable.groovy",
+          22,
+          6
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/plugin/disablerules/LookupTable.groovy",
+          23,
+          6
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/plugin/disablerules/LookupTable.groovy",
+          22,
+          6
+        ]
+      ]
+    },
+    {
+      "baseline": [
+        [
+          "org/codenarc/rule/groovyism/ExplicitTypeInstantiationAstVisitor.groovy",
+          26,
+          15
+        ]
+      ],
+      "missingSymbol": [],
+      "unbound": [],
+      "callerRestored": [
+        [
+          "org/codenarc/rule/groovyism/ExplicitTypeInstantiationAstVisitor.groovy",
+          26,
+          15
+        ]
+      ],
+      "moved": [
+        [
+          "org/codenarc/rule/groovyism/ExplicitTypeInstantiationAstVisitor.groovy",
+          27,
+          15
+        ]
+      ],
+      "renamedTarget": [],
+      "deletedTarget": [],
+      "restored": [
+        [
+          "org/codenarc/rule/groovyism/ExplicitTypeInstantiationAstVisitor.groovy",
+          26,
+          15
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "key": "py",
+  "revision": "8a0005cea04c3df104ca4d3e04c9e7664f2bffc7",
+  "treeSha256": "635738bc2c1fa3e38009acc3260908498aec77dd88577f54aea520439dec9e35",
+  "casesSha256": "c34f5881aad5d505a763e6e4b4b401d656020703f6b32ea89c9eb5cdaae5837c",
+  "profile": "preload",
+  "server": {
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "rows": [
+    {
+      "rank": 610,
+      "site": [
+        "django/db/models/sql/query.py",
+        2119,
+        21
+      ],
+      "rule": "reachingAssignment",
+      "reply": {
+        "locations": [
+          [
+            "django/db/models/sql/query.py",
+            2118,
+            12
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "django/db/models/sql/query.py",
+          2118,
+          12
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 1,
+    "exact": 1,
+    "one": 1,
+    "expected": 1,
+    "missingSites": 0,
+    "extraSites": 0
+  }
+}

@@ -7,9 +7,9 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
+const { openProject } = require('./typescript-project.cjs');
 
 assert.equal(process.argv.length, 3, 'Usage: node check-typescript-edits.cjs <vscode-root>');
-assert.equal(ts.version, '5.9.3');
 const root = fs.realpathSync(process.argv[2]);
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const raw = fs.readFileSync(path.join(__dirname, 'second/ts.json'));
@@ -29,32 +29,7 @@ assert.equal(sha256(first), 'f9c73a472310504041cf5f5be3bf82e154b4eb3fbe2d432f552
 const removed = { path: 'src/vs/editor/common/editorCommon.ts', line: 586, character: 1 };
 cases.push({ group: 'plans', index: 98, query: JSON.parse(first).queries[98], after: { removed } });
 
-const config = ts.getParsedCommandLineOfConfigFile(path.join(root, 'src/tsconfig.json'), { noEmit: true }, {
-  ...ts.sys,
-  onUnRecoverableConfigFileDiagnostic: d => { throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n')); }
-});
-assert.deepEqual(config.errors, []);
-delete config.options.plugins;
-
-const overlay = new Map();
-const read = file => overlay.get(file)?.text ?? ts.sys.readFile(file);
-function edit(file, text) {
-  overlay.set(file, { text, version: (overlay.get(file)?.version ?? 0) + 1 });
-}
-const service = ts.createLanguageService({
-  ...ts.sys,
-  readFile: read,
-  getCurrentDirectory: () => root,
-  getCompilationSettings: () => config.options,
-  getScriptFileNames: () => config.fileNames,
-  getDefaultLibFileName: ts.getDefaultLibFilePath,
-  useCaseSensitiveFileNames: () => ts.sys.useCaseSensitiveFileNames,
-  getScriptVersion: file => String(overlay.get(file)?.version ?? 0),
-  getScriptSnapshot(file) {
-    const text = read(file);
-    return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
-  }
-});
+const { service, edit } = openProject(root);
 
 for (const { group, index, query, after } of cases) {
   const caller = path.join(root, query.path);

@@ -1,0 +1,380 @@
+{
+  "key": "ts",
+  "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+  "treeSha256": "18bfc2e637309e010db99c2700dc550ad36bdc7a9121c67bb1f319c506b73c13",
+  "sitesSha256": "cfb5fff43c6a150c9d6d460241f4f649a98ea653612a6a895acc384c229eee20",
+  "options": {
+    "languages": [
+      "typescript"
+    ],
+    "indexMode": "preload",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/numbers.ts",
+            5,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/numbers.ts",
+          5,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/numbers.ts",
+            5,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/numbers.ts",
+          5,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/numbers.ts",
+            5,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/numbers.ts",
+          5,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/numbers.ts",
+            5,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/numbers.ts",
+          5,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/numbers.ts",
+            5,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/numbers.ts",
+          5,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/numbers.ts",
+            5,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/numbers.ts",
+          5,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/numbers.ts",
+            5,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/numbers.ts",
+          5,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/vs/editor/common/services/languageFeatureDebounce.ts",
+        109,
+        9
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/vs/base/common/numbers.ts",
+            5,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/vs/base/common/numbers.ts",
+          5,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 12,
+    "exact": 12,
+    "one": 8,
+    "expected": 8,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 4
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 2,
+      "exact": 2
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 2,
+      "exact": 2
+    }
+  }
+}

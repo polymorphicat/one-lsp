@@ -1,0 +1,3100 @@
+{
+  "planSha256": "19e8093502b8de3d1cdb0c1e536eb6d6a8c0d3e084f24a093a690cf8487e6c63",
+  "revision": "d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b",
+  "profileSha256": "11d24607d8dab09eba739d110c6525acd2394f64841619abc0f14cf1a7e3ecd1",
+  "version": "Debian clangd version 19.1.7 (3+b1)",
+  "inactiveRegions": {
+    "absl/strings/internal/str_format/output.cc": [],
+    "absl/strings/internal/cord_rep_btree_navigator.cc": [],
+    "absl/strings/internal/escaping.cc": [],
+    "absl/random/internal/seed_material.cc": [
+      {
+        "end": {
+          "character": 15,
+          "line": 21
+        },
+        "start": {
+          "character": 0,
+          "line": 21
+        }
+      },
+      {
+        "end": {
+          "character": 0,
+          "line": 50
+        },
+        "start": {
+          "character": 0,
+          "line": 38
+        }
+      },
+      {
+        "end": {
+          "character": 37,
+          "line": 62
+        },
+        "start": {
+          "character": 0,
+          "line": 60
+        }
+      },
+      {
+        "end": {
+          "character": 37,
+          "line": 72
+        },
+        "start": {
+          "character": 0,
+          "line": 66
+        }
+      },
+      {
+        "end": {
+          "character": 0,
+          "line": 134
+        },
+        "start": {
+          "character": 0,
+          "line": 85
+        }
+      }
+    ],
+    "absl/strings/internal/str_format/bind.cc": [],
+    "absl/flags/usage.cc": [],
+    "absl/crc/internal/crc_memcpy_fallback.cc": [],
+    "absl/synchronization/internal/stdcpp_waiter.cc": [
+      {
+        "end": {
+          "character": 37,
+          "line": 33
+        },
+        "start": {
+          "character": 0,
+          "line": 33
+        }
+      }
+    ],
+    "absl/crc/internal/crc_x86_arm_combined.cc": [
+      {
+        "end": {
+          "character": 41,
+          "line": 33
+        },
+        "start": {
+          "character": 0,
+          "line": 32
+        }
+      },
+      {
+        "end": {
+          "character": 0,
+          "line": 722
+        },
+        "start": {
+          "character": 0,
+          "line": 41
+        }
+      }
+    ],
+    "absl/base/internal/unscaledcycleclock.cc": [
+      {
+        "end": {
+          "character": 19,
+          "line": 19
+        },
+        "start": {
+          "character": 0,
+          "line": 19
+        }
+      },
+      {
+        "end": {
+          "character": 6,
+          "line": 33
+        },
+        "start": {
+          "character": 0,
+          "line": 23
+        }
+      },
+      {
+        "end": {
+          "character": 0,
+          "line": 53
+        },
+        "start": {
+          "character": 0,
+          "line": 43
+        }
+      },
+      {
+        "end": {
+          "character": 0,
+          "line": 122
+        },
+        "start": {
+          "character": 0,
+          "line": 61
+        }
+      }
+    ],
+    "absl/strings/internal/str_format/float_conversion.cc": [
+      {
+        "end": {
+          "character": 46,
+          "line": 1109
+        },
+        "start": {
+          "character": 0,
+          "line": 1106
+        }
+      }
+    ],
+    "absl/hash/internal/low_level_hash.cc": [],
+    "absl/strings/internal/stringify_sink.cc": [],
+    "absl/log/internal/log_format.cc": [
+      {
+        "end": {
+          "character": 37,
+          "line": 20
+        },
+        "start": {
+          "character": 0,
+          "line": 20
+        }
+      }
+    ],
+    "absl/strings/internal/charconv_bigint.cc": [],
+    "absl/strings/numbers.cc": [],
+    "absl/synchronization/barrier.cc": [],
+    "absl/status/status_payload_printer.cc": [],
+    "absl/log/internal/log_message.cc": [
+      {
+        "end": {
+          "character": 45,
+          "line": 131
+        },
+        "start": {
+          "character": 0,
+          "line": 131
+        }
+      },
+      {
+        "end": {
+          "character": 3,
+          "line": 299
+        },
+        "start": {
+          "character": 0,
+          "line": 295
+        }
+      },
+      {
+        "end": {
+          "character": 17,
+          "line": 377
+        },
+        "start": {
+          "character": 0,
+          "line": 376
+        }
+      },
+      {
+        "end": {
+          "character": 31,
+          "line": 680
+        },
+        "start": {
+          "character": 0,
+          "line": 679
+        }
+      },
+      {
+        "end": {
+          "character": 20,
+          "line": 735
+        },
+        "start": {
+          "character": 0,
+          "line": 735
+        }
+      }
+    ],
+    "absl/strings/internal/cord_rep_btree.cc": [
+      {
+        "end": {
+          "character": 44,
+          "line": 39
+        },
+        "start": {
+          "character": 0,
+          "line": 39
+        }
+      }
+    ],
+    "absl/random/seed_gen_exception.cc": [
+      {
+        "end": {
+          "character": 19,
+          "line": 38
+        },
+        "start": {
+          "character": 0,
+          "line": 37
+        }
+      }
+    ],
+    "absl/debugging/leak_check.cc": [
+      {
+        "end": {
+          "character": 0,
+          "line": 57
+        },
+        "start": {
+          "character": 0,
+          "line": 26
+        }
+      }
+    ],
+    "absl/profiling/internal/exponential_biased.cc": [],
+    "absl/time/internal/cctz/src/time_zone_format.cc": [
+      {
+        "end": {
+          "character": 18,
+          "line": 44
+        },
+        "start": {
+          "character": 0,
+          "line": 43
+        }
+      },
+      {
+        "end": {
+          "character": 1,
+          "line": 66
+        },
+        "start": {
+          "character": 0,
+          "line": 59
+        }
+      }
+    ],
+    "absl/strings/internal/cord_internal.cc": [],
+    "absl/flags/internal/program_name.cc": [],
+    "absl/log/internal/log_sink_set.cc": [
+      {
+        "end": {
+          "character": 20,
+          "line": 18
+        },
+        "start": {
+          "character": 0,
+          "line": 18
+        }
+      },
+      {
+        "end": {
+          "character": 24,
+          "line": 22
+        },
+        "start": {
+          "character": 0,
+          "line": 22
+        }
+      },
+      {
+        "end": {
+          "character": 20,
+          "line": 26
+        },
+        "start": {
+          "character": 0,
+          "line": 26
+        }
+      },
+      {
+        "end": {
+          "character": 32,
+          "line": 83
+        },
+        "start": {
+          "character": 0,
+          "line": 62
+        }
+      },
+      {
+        "end": {
+          "character": 2,
+          "line": 147
+        },
+        "start": {
+          "character": 0,
+          "line": 119
+        }
+      },
+      {
+        "end": {
+          "character": 2,
+          "line": 162
+        },
+        "start": {
+          "character": 0,
+          "line": 151
+        }
+      },
+      {
+        "end": {
+          "character": 59,
+          "line": 169
+        },
+        "start": {
+          "character": 0,
+          "line": 169
+        }
+      },
+      {
+        "end": {
+          "character": 39,
+          "line": 176
+        },
+        "start": {
+          "character": 0,
+          "line": 175
+        }
+      },
+      {
+        "end": {
+          "character": 40,
+          "line": 180
+        },
+        "start": {
+          "character": 0,
+          "line": 179
+        }
+      }
+    ],
+    "absl/strings/internal/str_format/extension.cc": [
+      {
+        "end": {
+          "character": 0,
+          "line": 54
+        },
+        "start": {
+          "character": 0,
+          "line": 36
+        }
+      }
+    ],
+    "absl/time/duration.cc": [
+      {
+        "end": {
+          "character": 37,
+          "line": 52
+        },
+        "start": {
+          "character": 0,
+          "line": 52
+        }
+      }
+    ],
+    "absl/log/internal/proto.cc": [],
+    "absl/time/internal/cctz/src/time_zone_if.cc": [],
+    "absl/debugging/internal/examine_stack.cc": [
+      {
+        "end": {
+          "character": 30,
+          "line": 27
+        },
+        "start": {
+          "character": 0,
+          "line": 27
+        }
+      },
+      {
+        "end": {
+          "character": 17,
+          "line": 64
+        },
+        "start": {
+          "character": 0,
+          "line": 63
+        }
+      },
+      {
+        "end": {
+          "character": 13,
+          "line": 73
+        },
+        "start": {
+          "character": 0,
+          "line": 72
+        }
+      },
+      {
+        "end": {
+          "character": 70,
+          "line": 192
+        },
+        "start": {
+          "character": 0,
+          "line": 161
+        }
+      },
+      {
+        "end": {
+          "character": 32,
+          "line": 201
+        },
+        "start": {
+          "character": 0,
+          "line": 197
+        }
+      },
+      {
+        "end": {
+          "character": 55,
+          "line": 232
+        },
+        "start": {
+          "character": 0,
+          "line": 205
+        }
+      }
+    ],
+    "absl/strings/ascii.cc": [],
+    "absl/synchronization/mutex.cc": [
+      {
+        "end": {
+          "character": 6,
+          "line": 20
+        },
+        "start": {
+          "character": 0,
+          "line": 17
+        }
+      },
+      {
+        "end": {
+          "character": 79,
+          "line": 86
+        },
+        "start": {
+          "character": 0,
+          "line": 86
+        }
+      },
+      {
+        "end": {
+          "character": 41,
+          "line": 729
+        },
+        "start": {
+          "character": 0,
+          "line": 729
+        }
+      },
+      {
+        "end": {
+          "character": 1,
+          "line": 737
+        },
+        "start": {
+          "character": 0,
+          "line": 735
+        }
+      },
+      {
+        "end": {
+          "character": 27,
+          "line": 744
+        },
+        "start": {
+          "character": 0,
+          "line": 741
+        }
+      },
+      {
+        "end": {
+          "character": 74,
+          "line": 1863
+        },
+        "start": {
+          "character": 0,
+          "line": 1862
+        }
+      },
+      {
+        "end": {
+          "character": 41,
+          "line": 2769
+        },
+        "start": {
+          "character": 0,
+          "line": 2769
+        }
+      }
+    ],
+    "absl/strings/internal/cordz_info.cc": [
+      {
+        "end": {
+          "character": 43,
+          "line": 37
+        },
+        "start": {
+          "character": 0,
+          "line": 37
+        }
+      }
+    ],
+    "absl/container/internal/raw_hash_set.cc": [
+      {
+        "end": {
+          "character": 31,
+          "line": 68
+        },
+        "start": {
+          "character": 0,
+          "line": 68
+        }
+      },
+      {
+        "end": {
+          "character": 65,
+          "line": 85
+        },
+        "start": {
+          "character": 0,
+          "line": 84
+        }
+      }
+    ],
+    "absl/log/internal/vlog_config.cc": [
+      {
+        "end": {
+          "character": 68,
+          "line": 49
+        },
+        "start": {
+          "character": 0,
+          "line": 49
+        }
+      },
+      {
+        "end": {
+          "character": 64,
+          "line": 140
+        },
+        "start": {
+          "character": 0,
+          "line": 138
+        }
+      }
+    ],
+    "absl/strings/str_replace.cc": [],
+    "absl/base/internal/raw_logging.cc": [
+      {
+        "end": {
+          "character": 31,
+          "line": 24
+        },
+        "start": {
+          "character": 0,
+          "line": 24
+        }
+      },
+      {
+        "end": {
+          "character": 28,
+          "line": 53
+        },
+        "start": {
+          "character": 0,
+          "line": 53
+        }
+      },
+      {
+        "end": {
+          "character": 30,
+          "line": 64
+        },
+        "start": {
+          "character": 0,
+          "line": 64
+        }
+      },
+      {
+        "end": {
+          "character": 40,
+          "line": 71
+        },
+        "start": {
+          "character": 0,
+          "line": 68
+        }
+      },
+      {
+        "end": {
+          "character": 23,
+          "line": 156
+        },
+        "start": {
+          "character": 0,
+          "line": 156
+        }
+      },
+      {
+        "end": {
+          "character": 3,
+          "line": 163
+        },
+        "start": {
+          "character": 0,
+          "line": 160
+        }
+      },
+      {
+        "end": {
+          "character": 29,
+          "line": 182
+        },
+        "start": {
+          "character": 0,
+          "line": 180
+        }
+      },
+      {
+        "end": {
+          "character": 6,
+          "line": 231
+        },
+        "start": {
+          "character": 0,
+          "line": 209
+        }
+      },
+      {
+        "end": {
+          "character": 12,
+          "line": 243
+        },
+        "start": {
+          "character": 0,
+          "line": 237
+        }
+      },
+      {
+        "end": {
+          "character": 15,
+          "line": 259
+        },
+        "start": {
+          "character": 0,
+          "line": 259
+        }
+      }
+    ],
+    "absl/strings/internal/str_format/arg.cc": [],
+    "absl/time/internal/cctz/src/time_zone_impl.cc": [],
+    "absl/flags/reflection.cc": [
+      {
+        "end": {
+          "character": 51,
+          "line": 224
+        },
+        "start": {
+          "character": 0,
+          "line": 223
+        }
+      },
+      {
+        "end": {
+          "character": 26,
+          "line": 286
+        },
+        "start": {
+          "character": 0,
+          "line": 286
+        }
+      }
+    ],
+    "absl/synchronization/internal/graphcycles.cc": [],
+    "absl/flags/internal/flag.cc": [],
+    "absl/flags/internal/usage.cc": [],
+    "absl/strings/cord.cc": [
+      {
+        "end": {
+          "character": 52,
+          "line": 166
+        },
+        "start": {
+          "character": 0,
+          "line": 166
+        }
+      }
+    ],
+    "absl/crc/internal/crc.cc": [
+      {
+        "end": {
+          "character": 40,
+          "line": 60
+        },
+        "start": {
+          "character": 0,
+          "line": 60
+        }
+      }
+    ],
+    "absl/strings/charconv.cc": [
+      {
+        "end": {
+          "character": 50,
+          "line": 38
+        },
+        "start": {
+          "character": 0,
+          "line": 38
+        }
+      },
+      {
+        "end": {
+          "character": 21,
+          "line": 132
+        },
+        "start": {
+          "character": 0,
+          "line": 129
+        }
+      },
+      {
+        "end": {
+          "character": 73,
+          "line": 154
+        },
+        "start": {
+          "character": 0,
+          "line": 151
+        }
+      },
+      {
+        "end": {
+          "character": 27,
+          "line": 205
+        },
+        "start": {
+          "character": 0,
+          "line": 202
+        }
+      },
+      {
+        "end": {
+          "character": 75,
+          "line": 214
+        },
+        "start": {
+          "character": 0,
+          "line": 211
+        }
+      },
+      {
+        "end": {
+          "character": 50,
+          "line": 368
+        },
+        "start": {
+          "character": 0,
+          "line": 368
+        }
+      },
+      {
+        "end": {
+          "character": 3,
+          "line": 837
+        },
+        "start": {
+          "character": 0,
+          "line": 827
+        }
+      }
+    ]
+  },
+  "overlay": {
+    "37": {
+      "initial": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/internal/kernel_timeout.h",
+              128,
+              27
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/internal/kernel_timeout.h",
+              128,
+              27
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "opened": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/internal/kernel_timeout.cc",
+              215,
+              40
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/internal/kernel_timeout.h",
+              128,
+              27
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "removed": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/internal/kernel_timeout.h",
+              128,
+              27
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/internal/kernel_timeout.h",
+              128,
+              27
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "restored": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/internal/kernel_timeout.cc",
+              215,
+              40
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/internal/kernel_timeout.h",
+              128,
+              27
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      }
+    },
+    "43": {
+      "initial": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/internal/waiter_base.h",
+              70,
+              14
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/internal/waiter_base.h",
+              70,
+              14
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "opened": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/internal/waiter_base.cc",
+              27,
+              17
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/internal/waiter_base.h",
+              70,
+              14
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "removed": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/internal/waiter_base.h",
+              70,
+              14
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/internal/waiter_base.h",
+              70,
+              14
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "restored": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/internal/waiter_base.cc",
+              27,
+              17
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/internal/waiter_base.h",
+              70,
+              14
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      }
+    },
+    "78": {
+      "initial": {
+        "definition": {
+          "locations": [
+            [
+              "absl/log/internal/proto.h",
+              178,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/log/internal/proto.h",
+              178,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "opened": {
+        "definition": {
+          "locations": [
+            [
+              "absl/log/internal/proto.cc",
+              141,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/log/internal/proto.h",
+              178,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "removed": {
+        "definition": {
+          "locations": [
+            [
+              "absl/log/internal/proto.h",
+              178,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/log/internal/proto.h",
+              178,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "restored": {
+        "definition": {
+          "locations": [
+            [
+              "absl/log/internal/proto.cc",
+              141,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/log/internal/proto.h",
+              178,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      }
+    },
+    "82": {
+      "initial": {
+        "definition": {
+          "locations": [
+            [
+              "absl/strings/internal/cord_rep_consume.h",
+              37,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/strings/internal/cord_rep_consume.h",
+              37,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "opened": {
+        "definition": {
+          "locations": [
+            [
+              "absl/strings/internal/cord_rep_consume.cc",
+              44,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/strings/internal/cord_rep_consume.h",
+              37,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "removed": {
+        "definition": {
+          "locations": [
+            [
+              "absl/strings/internal/cord_rep_consume.h",
+              37,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/strings/internal/cord_rep_consume.h",
+              37,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "restored": {
+        "definition": {
+          "locations": [
+            [
+              "absl/strings/internal/cord_rep_consume.cc",
+              44,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/strings/internal/cord_rep_consume.h",
+              37,
+              5
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      }
+    },
+    "93": {
+      "initial": {
+        "definition": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_info.h",
+              68,
+              39
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_info.h",
+              68,
+              39
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "opened": {
+        "definition": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_info.cc",
+              828,
+              44
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_info.h",
+              68,
+              39
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "removed": {
+        "definition": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_info.h",
+              68,
+              39
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_info.h",
+              68,
+              39
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "restored": {
+        "definition": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_info.cc",
+              828,
+              44
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_info.h",
+              68,
+              39
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      }
+    },
+    "108": {
+      "initial": {
+        "definition": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_if.h",
+              36,
+              37
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_if.h",
+              36,
+              37
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "opened": {
+        "definition": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_if.cc",
+              25,
+              40
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_if.h",
+              36,
+              37
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "removed": {
+        "definition": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_if.h",
+              36,
+              37
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_if.h",
+              36,
+              37
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "restored": {
+        "definition": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_if.cc",
+              25,
+              40
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/time/internal/cctz/src/time_zone_if.h",
+              36,
+              37
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      }
+    },
+    "118": {
+      "initial": {
+        "definition": {
+          "locations": [
+            [
+              "absl/strings/internal/charconv_parse.h",
+              87,
+              12
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/strings/internal/charconv_parse.h",
+              87,
+              12
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "opened": {
+        "definition": {
+          "locations": [
+            [
+              "absl/strings/internal/charconv_parse.cc",
+              354,
+              30
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/strings/internal/charconv_parse.h",
+              87,
+              12
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "removed": {
+        "definition": {
+          "locations": [
+            [
+              "absl/strings/internal/charconv_parse.h",
+              87,
+              12
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/strings/internal/charconv_parse.h",
+              87,
+              12
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "restored": {
+        "definition": {
+          "locations": [
+            [
+              "absl/strings/internal/charconv_parse.cc",
+              354,
+              30
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/strings/internal/charconv_parse.h",
+              87,
+              12
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      }
+    },
+    "69": {
+      "initial": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/mutex.h",
+              714,
+              6
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/mutex.h",
+              81,
+              6
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "opened": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/mutex.h",
+              714,
+              6
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/mutex.h",
+              714,
+              6
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "removed": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/mutex.h",
+              714,
+              6
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/mutex.h",
+              714,
+              6
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      },
+      "restored": {
+        "definition": {
+          "locations": [
+            [
+              "absl/synchronization/mutex.h",
+              714,
+              6
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        },
+        "declaration": {
+          "locations": [
+            [
+              "absl/synchronization/mutex.h",
+              714,
+              6
+            ]
+          ],
+          "external": 0,
+          "malformed": 0,
+          "duplicates": 0
+        }
+      }
+    }
+  },
+  "replies": [
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/output.h",
+          43,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/output.h",
+          58,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/cord_rep_btree.h",
+          395,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/cord_rep_btree.h",
+          614,
+          30
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/cord_rep_btree_navigator.h",
+          118,
+          11
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/cord_data_edge.h",
+          31,
+          12
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/cord_rep_btree_navigator.h",
+          112,
+          13
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/cord_rep_btree.h",
+          648,
+          35
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/cord_internal.h",
+          909,
+          25
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/raw_logging.h",
+          83,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/endian.h",
+          261,
+          16
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/endian.h",
+          253,
+          16
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/escaping.h",
+          31,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/escaping.h",
+          37,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/raw_logging.h",
+          43,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/types/span.h",
+          311,
+          20
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/types/span.h",
+          316,
+          22
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/types/span.h",
+          326,
+          17
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/extension.h",
+          300,
+          6
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/bind.h",
+          66,
+          47
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/constexpr_parser.h",
+          59,
+          19
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/bind.h",
+          42,
+          23
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/optimization.h",
+          190,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/arg.h",
+          417,
+          14
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/extension.h",
+          333,
+          14
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/extension.h",
+          323,
+          14
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/flags/usage.h",
+          34,
+          5
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/string_view.h",
+          52,
+          6
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/flags/usage.h",
+          37,
+          18
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/thread_annotations.h",
+          57,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/raw_logging.h",
+          74,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/crc/internal/crc_memcpy.h",
+          69,
+          29
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/crc/internal/crc_memcpy.h",
+          79,
+          11
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/crc/crc32c.h",
+          101,
+          16
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/crc/internal/crc_memcpy.h",
+          73,
+          6
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/internal/kernel_timeout.h",
+          133,
+          24
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/internal/stdcpp_waiter.h",
+          35,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/internal/kernel_timeout.h",
+          128,
+          27
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/internal/kernel_timeout.h",
+          68,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/internal/stdcpp_waiter.h",
+          43,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/internal/stdcpp_waiter.h",
+          47,
+          6
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/internal/stdcpp_waiter.h",
+          48,
+          6
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/internal/stdcpp_waiter.h",
+          33,
+          2
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/internal/waiter_base.h",
+          70,
+          14
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/internal/stdcpp_waiter.h",
+          37,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/crc/internal/crc_internal.h",
+          158,
+          15
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/sysinfo.h",
+          42,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/unscaledcycleclock.h",
+          81,
+          35
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/extension.h",
+          303,
+          6
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/extension.h",
+          76,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/extension.h",
+          284,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/extension.h",
+          336,
+          21
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/unaligned_access.h",
+          50,
+          16
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/hash/internal/low_level_hash.h",
+          46,
+          9
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/numeric/int128.h",
+          650,
+          19
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/stringify_sink.h",
+          31,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/types/span.h",
+          426,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/time/internal/cctz/include/cctz/civil_time_detail.h",
+          417,
+          18
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/log/internal/log_format.h",
+          46,
+          12
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/charconv_bigint.h",
+          305,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/charconv_bigint.h",
+          289,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/charconv_bigint.h",
+          332,
+          11
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/charconv_bigint.h",
+          226,
+          6
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/charconv_bigint.h",
+          279,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/numeric/int128.h",
+          566,
+          18
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/numeric/int128.h",
+          1086,
+          17
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/optimization.h",
+          269,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/raw_logging.h",
+          58,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/mutex.h",
+          714,
+          6
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/synchronization/mutex.h",
+          328,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/status/status_payload_printer.h",
+          45,
+          21
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/status/status_payload_printer.h",
+          42,
+          5
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/atomic_hook.h",
+          106,
+          7
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/atomic_hook.h",
+          128,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/log/internal/structured_proto.h",
+          66,
+          14
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/log/log_entry.h",
+          80,
+          6
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/log/log_entry.h",
+          93,
+          20
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/log/internal/proto.h",
+          178,
+          5
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/config.h",
+          185,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/cord_rep_btree.h",
+          293,
+          6
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/cord_rep_flat.h",
+          173,
+          9
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/cord_rep_consume.h",
+          37,
+          5
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/random/seed_gen_exception.h",
+          48,
+          18
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/debugging/leak_check.h",
+          72,
+          5
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/profiling/internal/exponential_biased.h",
+          116,
+          35
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/time/internal/cctz/src/time_zone_if.h",
+          63,
+          25
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/cord_internal.h",
+          66,
+          25
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/thread_annotations.h",
+          83,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/thread_annotations.h",
+          158,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/extension.h",
+          161,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/time/time.h",
+          1742,
+          32
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/types/span.h",
+          181,
+          26
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/time/internal/cctz/src/time_zone_info.h",
+          68,
+          39
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/time/internal/cctz/src/time_zone_if.h",
+          36,
+          37
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/macros.h",
+          44,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/config.h",
+          953,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/tsan_mutex_interface.h",
+          56,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/tsan_mutex_interface.h",
+          59,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/optimization.h",
+          191,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/macros.h",
+          108,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/dynamic_annotations.h",
+          254,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/thread_annotations.h",
+          139,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/str_replace.h",
+          195,
+          12
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/str_replace.h",
+          205,
+          4
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/attributes.h",
+          88,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/str_format/arg.h",
+          654,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/time/internal/cctz/src/time_zone_impl.h",
+          35,
+          19
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/time/internal/cctz/src/time_zone_if.h",
+          36,
+          37
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/thread_annotations.h",
+          223,
+          8
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/hide_ptr.h",
+          42,
+          10
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/internal/hide_ptr.h",
+          35,
+          17
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/base/casts.h",
+          162,
+          22
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/flags/commandlineflag.h",
+          81,
+          14
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/container/internal/compressed_tuple.h",
+          239,
+          22
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/crc/internal/crc_internal.h",
+          142,
+          2
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/crc/internal/crc_internal.h",
+          151,
+          2
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/crc/internal/crc_internal.h",
+          158,
+          15
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    },
+    {
+      "locations": [
+        [
+          "absl/strings/internal/charconv_parse.h",
+          87,
+          12
+        ]
+      ],
+      "external": 0,
+      "malformed": 0,
+      "duplicates": 0
+    }
+  ],
+  "drift": [
+    45,
+    46,
+    48,
+    108
+  ]
+}

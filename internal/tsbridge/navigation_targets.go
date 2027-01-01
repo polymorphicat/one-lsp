@@ -6,6 +6,7 @@ import (
 
 	"github.com/microsoft/typescript-go/internal/ast"
 	"github.com/microsoft/typescript-go/internal/astnav"
+	"github.com/microsoft/typescript-go/internal/bundled"
 	"github.com/microsoft/typescript-go/internal/checker"
 	"github.com/microsoft/typescript-go/internal/compiler"
 	"github.com/microsoft/typescript-go/internal/ls/lsconv"
@@ -87,11 +88,15 @@ func unionSites(ctx context.Context, prog *compiler.Program, f *ast.SourceFile, 
 		return nil
 	}
 	receiver := c.GetTypeAtLocation(id.Parent.Expression())
+	if receiver != nil && ast.IsOptionalChain(id.Parent) {
+		receiver = c.GetNonNullableType(receiver)
+	}
 	if receiver == nil || !receiver.IsUnion() {
 		return nil
 	}
 	conv := host.Converters()
 	var sites []Site
+	skippedLibrary := false
 	for _, part := range receiver.Types() {
 		if ctx.Err() != nil {
 			return nil
@@ -105,6 +110,12 @@ func unionSites(ctx context.Context, prog *compiler.Program, f *ast.SourceFile, 
 			return nil
 		}
 		src := ast.GetSourceFileOfNode(d)
+		// Built-in declarations are valid constituents, but their virtual
+		// files cannot be opened by clients. Keep the workspace alternatives.
+		if bundled.IsBundled(src.FileName()) {
+			skippedLibrary = true
+			continue
+		}
 		if !files.Contains(src.FileName()) || len(src.Diagnostics()) != 0 {
 			return nil
 		}
@@ -113,7 +124,7 @@ func unionSites(ctx context.Context, prog *compiler.Program, f *ast.SourceFile, 
 			sites = append(sites, site)
 		}
 	}
-	if len(sites) < 2 {
+	if len(sites) < 2 && !skippedLibrary {
 		return nil
 	}
 	return sites

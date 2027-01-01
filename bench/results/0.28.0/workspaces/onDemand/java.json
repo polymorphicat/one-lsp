@@ -1,0 +1,380 @@
+{
+  "key": "java",
+  "revision": "84caaa6e9da06435411510a81fa321d4f99c351f",
+  "treeSha256": "658700eb74feb6694aa8854bbeb4ed85592ff3dcd8a0478c83b1ecaa0de7a69a",
+  "sitesSha256": "086667a5acfab6e116e4806dac21f52b78d9cf85e8fc11ab460cf5506642b8bb",
+  "options": {
+    "languages": [
+      "java"
+    ],
+    "indexMode": "onDemand",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+            384,
+            23
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+          384,
+          23
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+            384,
+            23
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+          384,
+          23
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+            384,
+            23
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+          384,
+          23
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+            384,
+            23
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+          384,
+          23
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+            384,
+            23
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+          384,
+          23
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+            384,
+            23
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+          384,
+          23
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+            384,
+            23
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+          384,
+          23
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java",
+        45,
+        14
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+            384,
+            23
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "clients/src/main/java/org/apache/kafka/common/utils/Utils.java",
+          384,
+          23
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 12,
+    "exact": 12,
+    "one": 8,
+    "expected": 8,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 4
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 2,
+      "exact": 2
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 2,
+      "exact": 2
+    }
+  }
+}

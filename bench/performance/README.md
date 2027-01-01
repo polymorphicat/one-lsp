@@ -81,6 +81,41 @@ Install dependencies before timing. No editor is required.
   a two-second idle period following the workload. Only samples with every
   root process still alive count for that window. Shutdown is excluded.
 
+## Checking declaration locations
+
+The strict suite also runs a separate workspace search check. It opens the
+same 20 files, issues the same 100 searches in order and requires the
+expected name, file and exact UTF-16 token range **once** in each response.
+Overloads and same-name declarations at other locations are valid.
+The replay checks that exact names come before case variants and substring
+matches. Each record includes the target's one-based rank and the number
+of declarations in the exact-name group.
+The two TypeScript accuracy samples add 100 requests each. All three
+sequences run in both on-demand and preload mode with disk caching disabled.
+The test also requires an empty result for an absent name.
+
+```sh
+python3 -B bench/performance/verify_symbols.py --sources "$SOURCES" \
+  --one-lsp "$ONE_LSP" --out "$OUT/symbol-targets" --projects ts rs lua
+```
+
+This check records correctness separately from the timed workload. It runs
+without the preceding definition and reference bursts so that a lookup cannot
+depend on those requests to populate the index. Counts in the timing table
+continue to use the same name-and-file test for every server.
+
+Two examples show why workspace search and definition lookup have separate
+scores. In [Django](https://github.com/django/django/blob/8a0005cea04c3df104ca4d3e04c9e7664f2bffc7/django/contrib/auth/hashers.py#L631),
+the caller spells `gettext_noop` as `_`. Searching for `_` can return the
+function under its declared name. This fails the name-and-file check even
+when navigation from the caller succeeds. In
+[Pub](https://github.com/dart-lang/pub/blob/6e13d03a741ea3242dda7e7a3d25ad5acbbeae9e/lib/src/package_name.dart#L86),
+a class and its constructor appear in the same file. The name-and-file
+check can succeed on `PackageId` alone. The
+[protocol tests](../../integration/test/workspace-members.test.js) check
+`PackageId.new` at the constructor token and the class at its own token.
+They also exercise unsaved changes, file watcher events and SQLite reloads.
+
 ## Reading results
 
 `summary/<group>-<side>-<cache>.json` gives the headline metrics. Mixed group

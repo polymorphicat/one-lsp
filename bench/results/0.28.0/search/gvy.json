@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "888995f455831ffc06656e2e7cea838a4ac46bcdaaa8e64ecc4c06f55f2fe5d2",
+  "planSha256": "ed7a45ae4b75967649784e5c73bc7fe828fae4269a21d4bba71f5561b4036bfa",
+  "onDemand": [
+    {
+      "query": "getAllImports",
+      "count": 1,
+      "hash": "0c56ddeed2c68e02ed0fbe6f597ad5af8f1e982fbcf199d7a3dab9f35943980b",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 1364.177
+    },
+    {
+      "query": "ImportUtil",
+      "count": 9,
+      "hash": "224c831a9a9fd986ba170b7e36899f742dae9a3d8f8b10af3a3e4a066fd7c1a7",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 23.195
+    },
+    {
+      "query": "Results",
+      "count": 72,
+      "hash": "ca584fbd67d5025248b6b62a5ab14c75bbb4e99e0521fc85df5f1ac98c668b14",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 18.618
+    },
+    {
+      "query": "AstVisitor",
+      "count": 1998,
+      "hash": "7a926b80228a6adeaa57c2b5aa0e99da1dd213f2611e6aaa2fe675669c24a203",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 113.747
+    },
+    {
+      "query": "getMovedOrRenamedMessageForRuleName",
+      "count": 1,
+      "hash": "9c27d82417b4b2dbcf78f2866c0e471161cf65360c9671cad08125acf6d2cc42",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 7.897
+    },
+    {
+      "query": "SourceAnalyzer",
+      "count": 40,
+      "hash": "d44eff72564473fae9b31c68949ba4c8087e5fcfe610b2d2ca49722601421028",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 8.027
+    },
+    {
+      "query": "SourceCodeUtil",
+      "count": 6,
+      "hash": "110157f1337dc7b26034e366fc806cecc29b9d5a278784d77e6621426161ef25",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 6.797
+    },
+    {
+      "query": "RuleSets",
+      "count": 3,
+      "hash": "5196aed872335cb07703b14111e9557e82b628cc3064e7095e80303f1d8b6068",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 7.415
+    },
+    {
+      "query": "RuleRegistryHolder",
+      "count": 2,
+      "hash": "5ae0a970b6010e7e70d39359de55a57bf7ea4a9ce274b93fa34987dde64d01a4",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 7.785
+    },
+    {
+      "query": "BaselineViolation",
+      "count": 4,
+      "hash": "d83af9f86cb284df61584c8ce164947f432e6d374d93ce1ecbf1b9704e2901fd",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 12.428
+    },
+    {
+      "query": "NullReturnTracker",
+      "count": 6,
+      "hash": "3ec1628969dfaef6e450815cf80346c0c4360d8549248a65ea7599c0c36fffe4",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 17.605
+    },
+    {
+      "query": "ConsecutiveUtils",
+      "count": 3,
+      "hash": "d6d5fac6d946284b9f36f2f343c3ac7e7f480d685a7ff7f3cb0324df60c3bc20",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 11.612
+    },
+    {
+      "query": "GETaLLiMPORTS",
+      "count": 1,
+      "hash": "0c56ddeed2c68e02ed0fbe6f597ad5af8f1e982fbcf199d7a3dab9f35943980b",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 8.584
+    },
+    {
+      "query": "iMPORTuTIL",
+      "count": 9,
+      "hash": "224c831a9a9fd986ba170b7e36899f742dae9a3d8f8b10af3a3e4a066fd7c1a7",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 14.114
+    },
+    {
+      "query": "rESULTS",
+      "count": 72,
+      "hash": "ca584fbd67d5025248b6b62a5ab14c75bbb4e99e0521fc85df5f1ac98c668b14",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 16.199
+    },
+    {
+      "query": "aSTvISITOR",
+      "count": 1998,
+      "hash": "7a926b80228a6adeaa57c2b5aa0e99da1dd213f2611e6aaa2fe675669c24a203",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 53.296
+    },
+    {
+      "query": "GETmOVEDoRrENAMEDmESSAGEfORrULEnAME",
+      "count": 1,
+      "hash": "9c27d82417b4b2dbcf78f2866c0e471161cf65360c9671cad08125acf6d2cc42",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 11.298
+    },
+    {
+      "query": "sOURCEaNALYZER",
+      "count": 40,
+      "hash": "d44eff72564473fae9b31c68949ba4c8087e5fcfe610b2d2ca49722601421028",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 6.85
+    },
+    {
+      "query": "sOURCEcODEuTIL",
+      "count": 6,
+      "hash": "110157f1337dc7b26034e366fc806cecc29b9d5a278784d77e6621426161ef25",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 14.848
+    },
+    {
+      "query": "rULEsETS",
+      "count": 3,
+      "hash": "5196aed872335cb07703b14111e9557e82b628cc3064e7095e80303f1d8b6068",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 14.546
+    },
+    {
+      "query": "rULErEGISTRYhOLDER",
+      "count": 2,
+      "hash": "5ae0a970b6010e7e70d39359de55a57bf7ea4a9ce274b93fa34987dde64d01a4",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 7.526
+    },
+    {
+      "query": "bASELINEvIOLATION",
+      "count": 4,
+      "hash": "d83af9f86cb284df61584c8ce164947f432e6d374d93ce1ecbf1b9704e2901fd",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 6.192
+    },
+    {
+      "query": "nULLrETURNtRACKER",
+      "count": 6,
+      "hash": "3ec1628969dfaef6e450815cf80346c0c4360d8549248a65ea7599c0c36fffe4",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 10.712
+    },
+    {
+      "query": "cONSECUTIVEuTILS",
+      "count": 3,
+      "hash": "d6d5fac6d946284b9f36f2f343c3ac7e7f480d685a7ff7f3cb0324df60c3bc20",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 8.209
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 8.1
+    },
+    {
+      "query": "get",
+      "count": 296,
+      "hash": "777f1d9110538c88056d02edf21c7e93c477726aa0d6dd39e426ed8d90df4510",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 18.512
+    },
+    {
+      "query": "ge",
+      "count": 710,
+      "hash": "e9c1fa9e83f05dc91e569488dbe5da6673d305c5ad875bdb6941d96d104c42f0",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 17.573
+    },
+    {
+      "query": "_",
+      "count": 153,
+      "hash": "0a4220fd0a1e00b5e2cb6cc0e56126bdb29d538915d63e897ae650b04bb20a04",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 29.882
+    },
+    {
+      "query": "GET",
+      "count": 296,
+      "hash": "777f1d9110538c88056d02edf21c7e93c477726aa0d6dd39e426ed8d90df4510",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 18.895
+    }
+  ],
+  "preload": [
+    {
+      "query": "getAllImports",
+      "count": 1,
+      "hash": "0c56ddeed2c68e02ed0fbe6f597ad5af8f1e982fbcf199d7a3dab9f35943980b",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 1575.239
+    },
+    {
+      "query": "ImportUtil",
+      "count": 9,
+      "hash": "224c831a9a9fd986ba170b7e36899f742dae9a3d8f8b10af3a3e4a066fd7c1a7",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 3.406
+    },
+    {
+      "query": "Results",
+      "count": 72,
+      "hash": "ca584fbd67d5025248b6b62a5ab14c75bbb4e99e0521fc85df5f1ac98c668b14",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 4.908
+    },
+    {
+      "query": "AstVisitor",
+      "count": 1998,
+      "hash": "7a926b80228a6adeaa57c2b5aa0e99da1dd213f2611e6aaa2fe675669c24a203",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 48.361
+    },
+    {
+      "query": "getMovedOrRenamedMessageForRuleName",
+      "count": 1,
+      "hash": "9c27d82417b4b2dbcf78f2866c0e471161cf65360c9671cad08125acf6d2cc42",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 14.958
+    },
+    {
+      "query": "SourceAnalyzer",
+      "count": 40,
+      "hash": "d44eff72564473fae9b31c68949ba4c8087e5fcfe610b2d2ca49722601421028",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 18.222
+    },
+    {
+      "query": "SourceCodeUtil",
+      "count": 6,
+      "hash": "110157f1337dc7b26034e366fc806cecc29b9d5a278784d77e6621426161ef25",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 8.692
+    },
+    {
+      "query": "RuleSets",
+      "count": 3,
+      "hash": "5196aed872335cb07703b14111e9557e82b628cc3064e7095e80303f1d8b6068",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 8.419
+    },
+    {
+      "query": "RuleRegistryHolder",
+      "count": 2,
+      "hash": "5ae0a970b6010e7e70d39359de55a57bf7ea4a9ce274b93fa34987dde64d01a4",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 20.434
+    },
+    {
+      "query": "BaselineViolation",
+      "count": 4,
+      "hash": "d83af9f86cb284df61584c8ce164947f432e6d374d93ce1ecbf1b9704e2901fd",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 4.925
+    },
+    {
+      "query": "NullReturnTracker",
+      "count": 6,
+      "hash": "3ec1628969dfaef6e450815cf80346c0c4360d8549248a65ea7599c0c36fffe4",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 7.458
+    },
+    {
+      "query": "ConsecutiveUtils",
+      "count": 3,
+      "hash": "d6d5fac6d946284b9f36f2f343c3ac7e7f480d685a7ff7f3cb0324df60c3bc20",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 7.274
+    },
+    {
+      "query": "GETaLLiMPORTS",
+      "count": 1,
+      "hash": "0c56ddeed2c68e02ed0fbe6f597ad5af8f1e982fbcf199d7a3dab9f35943980b",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 4.83
+    },
+    {
+      "query": "iMPORTuTIL",
+      "count": 9,
+      "hash": "224c831a9a9fd986ba170b7e36899f742dae9a3d8f8b10af3a3e4a066fd7c1a7",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 15.173
+    },
+    {
+      "query": "rESULTS",
+      "count": 72,
+      "hash": "ca584fbd67d5025248b6b62a5ab14c75bbb4e99e0521fc85df5f1ac98c668b14",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 19.14
+    },
+    {
+      "query": "aSTvISITOR",
+      "count": 1998,
+      "hash": "7a926b80228a6adeaa57c2b5aa0e99da1dd213f2611e6aaa2fe675669c24a203",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 30.978
+    },
+    {
+      "query": "GETmOVEDoRrENAMEDmESSAGEfORrULEnAME",
+      "count": 1,
+      "hash": "9c27d82417b4b2dbcf78f2866c0e471161cf65360c9671cad08125acf6d2cc42",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 12.825
+    },
+    {
+      "query": "sOURCEaNALYZER",
+      "count": 40,
+      "hash": "d44eff72564473fae9b31c68949ba4c8087e5fcfe610b2d2ca49722601421028",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 9.854
+    },
+    {
+      "query": "sOURCEcODEuTIL",
+      "count": 6,
+      "hash": "110157f1337dc7b26034e366fc806cecc29b9d5a278784d77e6621426161ef25",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 5.367
+    },
+    {
+      "query": "rULEsETS",
+      "count": 3,
+      "hash": "5196aed872335cb07703b14111e9557e82b628cc3064e7095e80303f1d8b6068",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 10.604
+    },
+    {
+      "query": "rULErEGISTRYhOLDER",
+      "count": 2,
+      "hash": "5ae0a970b6010e7e70d39359de55a57bf7ea4a9ce274b93fa34987dde64d01a4",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 4.299
+    },
+    {
+      "query": "bASELINEvIOLATION",
+      "count": 4,
+      "hash": "d83af9f86cb284df61584c8ce164947f432e6d374d93ce1ecbf1b9704e2901fd",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 5.322
+    },
+    {
+      "query": "nULLrETURNtRACKER",
+      "count": 6,
+      "hash": "3ec1628969dfaef6e450815cf80346c0c4360d8549248a65ea7599c0c36fffe4",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 13.736
+    },
+    {
+      "query": "cONSECUTIVEuTILS",
+      "count": 3,
+      "hash": "d6d5fac6d946284b9f36f2f343c3ac7e7f480d685a7ff7f3cb0324df60c3bc20",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 12.5
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 8.666
+    },
+    {
+      "query": "get",
+      "count": 296,
+      "hash": "777f1d9110538c88056d02edf21c7e93c477726aa0d6dd39e426ed8d90df4510",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 25.615
+    },
+    {
+      "query": "ge",
+      "count": 710,
+      "hash": "e9c1fa9e83f05dc91e569488dbe5da6673d305c5ad875bdb6941d96d104c42f0",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 72.738
+    },
+    {
+      "query": "_",
+      "count": 153,
+      "hash": "0a4220fd0a1e00b5e2cb6cc0e56126bdb29d538915d63e897ae650b04bb20a04",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 156.704
+    },
+    {
+      "query": "GET",
+      "count": 296,
+      "hash": "777f1d9110538c88056d02edf21c7e93c477726aa0d6dd39e426ed8d90df4510",
+      "loaded": 529,
+      "available": 529,
+      "elapsedMs": 12.041
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "group": "ts",
+  "side": "native",
+  "cache": "warm",
+  "projects": [
+    "ts"
+  ],
+  "failure": null,
+  "inputs": {
+    "ts": {
+      "repo": "microsoft/vscode",
+      "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+      "planSha256": "f9c73a472310504041cf5f5be3bf82e154b4eb3fbe2d432f55227fd1ad9f4009",
+      "sourceSha256": "30ba4cb8b936949afe590466635327744032aae682e182036dc65ab066d429e3"
+    }
+  },
+  "servers": {
+    "ts": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "6.1.0",
+      "tsc": "Version 5.9.3"
+    }
+  },
+  "indexCache": null,
+  "planSha256": "30c5b150f047b03452c8106c84061b8a250d9172dc76aa7ee29cade90b5f5805",
+  "ttfrMs": 42489.814,
+  "ttfrByProjectMs": {
+    "ts": 42489.814
+  },
+  "textSync": {
+    "ts": "incremental"
+  },
+  "firstAttempts": {
+    "ts": 103
+  },
+  "openFiles": 20,
+  "durationMs": 194875.284,
+  "peakRssMiB": 3185.234,
+  "peakProcesses": 4,
+  "steadyRssMiB": 3092.871,
+  "steadySamples": 40,
+  "steadyWindowMs": [
+    192873.117,
+    194875.284
+  ],
+  "samples": 3151,
+  "sampleTargetMs": 50.0,
+  "settings": {
+    "files": 20,
+    "edits": 50,
+    "requests": 100,
+    "concurrency": 8,
+    "startup_timeout": 180,
+    "timeout": 90,
+    "edit_timeout": 5
+  },
+  "operations": {
+    "definition": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 264.119,
+      "p95Ms": 1408.374,
+      "p99Ms": 6002.937,
+      "validLatency": {
+        "p50Ms": 264.119,
+        "p95Ms": 1408.374,
+        "p99Ms": 6002.937
+      }
+    },
+    "references": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 452.117,
+      "p95Ms": 1846.885,
+      "p99Ms": 7697.487,
+      "validLatency": {
+        "p50Ms": 452.117,
+        "p95Ms": 1846.885,
+        "p99Ms": 7697.487
+      }
+    },
+    "documentSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 27.551,
+      "p95Ms": 115.327,
+      "p99Ms": 176.914,
+      "validLatency": {
+        "p50Ms": 27.551,
+        "p95Ms": 115.327,
+        "p99Ms": 176.914
+      }
+    },
+    "workspaceSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 2550.1,
+      "p95Ms": 5469.786,
+      "p99Ms": 6445.291,
+      "validLatency": {
+        "p50Ms": 2550.1,
+        "p95Ms": 5469.786,
+        "p99Ms": 6445.291
+      }
+    },
+    "edit": {
+      "n": 50,
+      "responses": 50,
+      "valid": 50,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 8.794,
+      "p95Ms": 26.125,
+      "p99Ms": 35.591,
+      "validLatency": {
+        "p50Ms": 8.794,
+        "p95Ms": 26.125,
+        "p99Ms": 35.591
+      }
+    }
+  }
+}

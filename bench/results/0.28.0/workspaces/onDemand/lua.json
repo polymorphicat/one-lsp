@@ -1,0 +1,380 @@
+{
+  "key": "lua",
+  "revision": "b8299857f4e3db3ab29cdcc7859b435909de43a1",
+  "treeSha256": "71d9536c56cfc4b20b6827c735d54ff1d6ea49573aaa004ced3fb5a2bc2f248c",
+  "sitesSha256": "6c3845192dd3943079450b6893261304395f018b8c7ffa9fe4de4d183a76e7c1",
+  "options": {
+    "languages": [
+      "lua"
+    ],
+    "indexMode": "onDemand",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "kong/plugins/jwt/jwt_parser.lua",
+            366,
+            12
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "kong/plugins/jwt/jwt_parser.lua",
+          366,
+          12
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "kong/plugins/jwt/jwt_parser.lua",
+            366,
+            12
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "kong/plugins/jwt/jwt_parser.lua",
+          366,
+          12
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "kong/plugins/jwt/jwt_parser.lua",
+            366,
+            12
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "kong/plugins/jwt/jwt_parser.lua",
+          366,
+          12
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "kong/plugins/jwt/jwt_parser.lua",
+            366,
+            12
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "kong/plugins/jwt/jwt_parser.lua",
+          366,
+          12
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "kong/plugins/jwt/jwt_parser.lua",
+            366,
+            12
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "kong/plugins/jwt/jwt_parser.lua",
+          366,
+          12
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "kong/plugins/jwt/jwt_parser.lua",
+            366,
+            12
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "kong/plugins/jwt/jwt_parser.lua",
+          366,
+          12
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "kong/plugins/jwt/jwt_parser.lua",
+            366,
+            12
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "kong/plugins/jwt/jwt_parser.lua",
+          366,
+          12
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "kong/plugins/jwt/handler.lua",
+        173,
+        31
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "kong/plugins/jwt/jwt_parser.lua",
+            366,
+            12
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "kong/plugins/jwt/jwt_parser.lua",
+          366,
+          12
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 12,
+    "exact": 12,
+    "one": 8,
+    "expected": 8,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 4
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 2,
+      "exact": 2
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 2,
+      "exact": 2
+    }
+  }
+}

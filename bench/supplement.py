@@ -248,9 +248,15 @@ def service_lifetime(path, server):
 
     def released(state, previous, clients, files):
         sample(state, clients, files)
-        if (state["gcCycles"] <= previous["gcCycles"] or state["sampleMs"] < 2000
-                or not state["goLastGCLiveBytes"]):
-            raise ValueError("missing post-collection sample")
+        early = state.get("early")
+        if not isinstance(early, dict):
+            raise ValueError("missing first post-collection sample")
+        sample(early, clients, files)
+        if (not previous["gcCycles"] < early["gcCycles"] <= state["gcCycles"]
+                or any(type(s["sampleMs"]) is not int for s in (early, state))
+                or not 2000 <= early["sampleMs"] <= state["sampleMs"] - 2000
+                or state["sampleMs"] >= 15000 or not state["goLastGCLiveBytes"]):
+            raise ValueError("invalid post-collection samples")
 
     sample(raw["before"], 1, 2)
     rows = raw["rounds"]

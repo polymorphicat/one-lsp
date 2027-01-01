@@ -1,0 +1,158 @@
+{
+  "group": "gvy",
+  "side": "one",
+  "cache": "cold",
+  "projects": [
+    "gvy"
+  ],
+  "failure": null,
+  "inputs": {
+    "gvy": {
+      "repo": "CodeNarc/CodeNarc",
+      "revision": "3334d9410884e1504bf287feb9ce406cfa1aae2b",
+      "planSha256": "ed7a45ae4b75967649784e5c73bc7fe828fae4269a21d4bba71f5561b4036bfa",
+      "sourceSha256": "888995f455831ffc06656e2e7cea838a4ac46bcdaaa8e64ecc4c06f55f2fe5d2"
+    }
+  },
+  "servers": {
+    "one": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "0.28.0",
+      "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+    }
+  },
+  "indexCache": {
+    "enabled": true,
+    "writes": 510,
+    "errors": 0,
+    "diskBytes": 1866176,
+    "restoreMs": 0,
+    "files": {
+      "hits": 0,
+      "misses": 510
+    }
+  },
+  "planSha256": "6721a47b96c0796858515ffd91ecf9e6e61a2be77b2507be5e8208316023c565",
+  "ttfrMs": 43.98,
+  "ttfrByProjectMs": {
+    "gvy": 43.98
+  },
+  "textSync": {
+    "gvy": "full"
+  },
+  "firstAttempts": {
+    "gvy": 1
+  },
+  "openFiles": 20,
+  "durationMs": 6577.027,
+  "peakRssMiB": 63.727,
+  "peakProcesses": 1,
+  "steadyRssMiB": 60.797,
+  "steadySamples": 40,
+  "steadyWindowMs": [
+    4574.654,
+    6577.027
+  ],
+  "samples": 127,
+  "sampleTargetMs": 50.0,
+  "settings": {
+    "files": 20,
+    "edits": 50,
+    "requests": 100,
+    "concurrency": 8,
+    "startup_timeout": 180,
+    "timeout": 90,
+    "edit_timeout": 5
+  },
+  "operations": {
+    "definition": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 10.526,
+      "p95Ms": 34.296,
+      "p99Ms": 388.204,
+      "validLatency": {
+        "p50Ms": 10.526,
+        "p95Ms": 34.296,
+        "p99Ms": 388.204
+      }
+    },
+    "references": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 16.608,
+      "p95Ms": 103.269,
+      "p99Ms": 391.981,
+      "validLatency": {
+        "p50Ms": 16.608,
+        "p95Ms": 103.269,
+        "p99Ms": 391.981
+      }
+    },
+    "documentSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 10.022,
+      "p95Ms": 70.762,
+      "p99Ms": 104.511,
+      "validLatency": {
+        "p50Ms": 10.022,
+        "p95Ms": 70.762,
+        "p99Ms": 104.511
+      }
+    },
+    "workspaceSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 16.85,
+      "p95Ms": 78.567,
+      "p99Ms": 104.53,
+      "validLatency": {
+        "p50Ms": 16.85,
+        "p95Ms": 78.567,
+        "p99Ms": 104.53
+      }
+    },
+    "edit": {
+      "n": 50,
+      "responses": 50,
+      "valid": 50,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 1.873,
+      "p95Ms": 6.179,
+      "p99Ms": 7.99,
+      "validLatency": {
+        "p50Ms": 1.873,
+        "p95Ms": 6.179,
+        "p99Ms": 7.99
+      }
+    }
+  }
+}

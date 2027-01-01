@@ -1,0 +1,24 @@
+{
+  "initial": 99,
+  "restored": 99,
+  "reopened": 99,
+  "absent": 100,
+  "removed": 100,
+  "wrong": 0,
+  "falseJump": 0,
+  "errors": 0,
+  "unresolved": 3,
+  "exactAll": 99,
+  "unstable": 0,
+  "total": 100,
+  "failed": [
+    {
+      "index": 1,
+      "stages": [
+        "initial",
+        "restored",
+        "reopened"
+      ]
+    }
+  ]
+}

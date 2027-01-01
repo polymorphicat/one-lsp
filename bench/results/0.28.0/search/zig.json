@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "40c54a2244d44ea739c4cd1cb22f0e5556916d35ac9755c1a7a7b9d726bbcc8d",
+  "planSha256": "37f87caa237d7085ae81d7d453bde5fca20bb115aa36300fee0cf57055e1af13",
+  "onDemand": [
+    {
+      "query": "docComments",
+      "count": 5,
+      "hash": "e50c57fead4df0e4ea619ff2122e599552fbf8fa928e7bd7e8e47b880f2e3574",
+      "loaded": 3,
+      "available": 90,
+      "elapsedMs": 287.07
+    },
+    {
+      "query": "paramLastToken",
+      "count": 1,
+      "hash": "7cc1b81578a4b4dae6cb90b8591b244887fd2bb20c70c9d8b30f2662e77fd7d7",
+      "loaded": 6,
+      "available": 90,
+      "elapsedMs": 71.051
+    },
+    {
+      "query": "ArrayHashMap",
+      "count": 1,
+      "hash": "1f2efeb8fbb6a863662c2f41ba70bff5d1c3e2e0236b01296889f359ea0ffe35",
+      "loaded": 14,
+      "available": 90,
+      "elapsedMs": 184.869
+    },
+    {
+      "query": "tokenToLoc",
+      "count": 2,
+      "hash": "389a617b1de2919f7a62f6214f7ad5bf82997755abc470f2598ca3095ce2213a",
+      "loaded": 21,
+      "available": 90,
+      "elapsedMs": 100.558
+    },
+    {
+      "query": "fullFor",
+      "count": 2,
+      "hash": "fd03db1d546e2c45d8839e3d7085fa95d60e584dda89b1e2f188913e73e2222b",
+      "loaded": 22,
+      "available": 90,
+      "elapsedMs": 51.426
+    },
+    {
+      "query": "deinit",
+      "count": 33,
+      "hash": "f151338f51752d7407a3ec206951b83c4b241cb0f5a7850d9ed8db591215b3c5",
+      "loaded": 55,
+      "available": 90,
+      "elapsedMs": 548.059
+    },
+    {
+      "query": "getIndexSlice",
+      "count": 1,
+      "hash": "6d89aabac7d4248ae010da5f1cbf4c5376b6fcff92fd03b375dbab3058a2bd6e",
+      "loaded": 55,
+      "available": 90,
+      "elapsedMs": 4.04
+    },
+    {
+      "query": "getOrPutString",
+      "count": 1,
+      "hash": "70853856a51bb0ab5c76acd2579e73beb3db163763a59faa7cd4c9342980c390",
+      "loaded": 55,
+      "available": 90,
+      "elapsedMs": 0.857
+    },
+    {
+      "query": "getHandle",
+      "count": 1,
+      "hash": "0a8541b65a9443fa9f5f91c8fa7ac3a6139a2e6d434977cf08ff1b872dec5a68",
+      "loaded": 55,
+      "available": 90,
+      "elapsedMs": 4.363
+    },
+    {
+      "query": "locInside",
+      "count": 1,
+      "hash": "3b05789fb21283ef36cac20b4ef918ae4b243772be7763f9cd4fc218ea593100",
+      "loaded": 55,
+      "available": 90,
+      "elapsedMs": 2.58
+    },
+    {
+      "query": "unwrap",
+      "count": 14,
+      "hash": "4e1f43fda565022bda5b7452eccae2be587fa3da2908f9037732ccb3f79f9add",
+      "loaded": 59,
+      "available": 90,
+      "elapsedMs": 14.283
+    },
+    {
+      "query": "isStatic",
+      "count": 1,
+      "hash": "63c50cac0e7c8573ee0ff24a5085d9dca64a604de260a4fd157c8a5cf02853ac",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 90.796
+    },
+    {
+      "query": "DOCcOMMENTS",
+      "count": 5,
+      "hash": "e50c57fead4df0e4ea619ff2122e599552fbf8fa928e7bd7e8e47b880f2e3574",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.345
+    },
+    {
+      "query": "PARAMlASTtOKEN",
+      "count": 1,
+      "hash": "7cc1b81578a4b4dae6cb90b8591b244887fd2bb20c70c9d8b30f2662e77fd7d7",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 8.394
+    },
+    {
+      "query": "aRRAYhASHmAP",
+      "count": 1,
+      "hash": "1f2efeb8fbb6a863662c2f41ba70bff5d1c3e2e0236b01296889f359ea0ffe35",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 2.527
+    },
+    {
+      "query": "TOKENtOlOC",
+      "count": 2,
+      "hash": "389a617b1de2919f7a62f6214f7ad5bf82997755abc470f2598ca3095ce2213a",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.342
+    },
+    {
+      "query": "FULLfOR",
+      "count": 2,
+      "hash": "fd03db1d546e2c45d8839e3d7085fa95d60e584dda89b1e2f188913e73e2222b",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 4.483
+    },
+    {
+      "query": "DEINIT",
+      "count": 33,
+      "hash": "f151338f51752d7407a3ec206951b83c4b241cb0f5a7850d9ed8db591215b3c5",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.311
+    },
+    {
+      "query": "GETiNDEXsLICE",
+      "count": 1,
+      "hash": "6d89aabac7d4248ae010da5f1cbf4c5376b6fcff92fd03b375dbab3058a2bd6e",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.414
+    },
+    {
+      "query": "GEToRpUTsTRING",
+      "count": 1,
+      "hash": "70853856a51bb0ab5c76acd2579e73beb3db163763a59faa7cd4c9342980c390",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 2.268
+    },
+    {
+      "query": "GEThANDLE",
+      "count": 1,
+      "hash": "0a8541b65a9443fa9f5f91c8fa7ac3a6139a2e6d434977cf08ff1b872dec5a68",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.122
+    },
+    {
+      "query": "LOCiNSIDE",
+      "count": 1,
+      "hash": "3b05789fb21283ef36cac20b4ef918ae4b243772be7763f9cd4fc218ea593100",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.019
+    },
+    {
+      "query": "UNWRAP",
+      "count": 14,
+      "hash": "4e1f43fda565022bda5b7452eccae2be587fa3da2908f9037732ccb3f79f9add",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 11.68
+    },
+    {
+      "query": "ISsTATIC",
+      "count": 1,
+      "hash": "63c50cac0e7c8573ee0ff24a5085d9dca64a604de260a4fd157c8a5cf02853ac",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.851
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 4.771
+    },
+    {
+      "query": "doc",
+      "count": 114,
+      "hash": "54ddc65325bed7838cbda7d8cfb47e4746a689f98e6aff73f25a1a57411e6306",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.35
+    },
+    {
+      "query": "do",
+      "count": 181,
+      "hash": "87bf0bcdaae76c1fd731abddcf1233bdab617c95b72e418d02f863742bdd127b",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.989
+    },
+    {
+      "query": "_",
+      "count": 1215,
+      "hash": "4c0f3e9736c9ec4d952c1f714bb43c6cd5244bfe346212a58e706e65d107bb8f",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 44.87
+    },
+    {
+      "query": "DOC",
+      "count": 114,
+      "hash": "54ddc65325bed7838cbda7d8cfb47e4746a689f98e6aff73f25a1a57411e6306",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 6.294
+    }
+  ],
+  "preload": [
+    {
+      "query": "docComments",
+      "count": 5,
+      "hash": "e50c57fead4df0e4ea619ff2122e599552fbf8fa928e7bd7e8e47b880f2e3574",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1683.338
+    },
+    {
+      "query": "paramLastToken",
+      "count": 1,
+      "hash": "7cc1b81578a4b4dae6cb90b8591b244887fd2bb20c70c9d8b30f2662e77fd7d7",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 4.134
+    },
+    {
+      "query": "ArrayHashMap",
+      "count": 1,
+      "hash": "1f2efeb8fbb6a863662c2f41ba70bff5d1c3e2e0236b01296889f359ea0ffe35",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.883
+    },
+    {
+      "query": "tokenToLoc",
+      "count": 2,
+      "hash": "389a617b1de2919f7a62f6214f7ad5bf82997755abc470f2598ca3095ce2213a",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 4.081
+    },
+    {
+      "query": "fullFor",
+      "count": 2,
+      "hash": "fd03db1d546e2c45d8839e3d7085fa95d60e584dda89b1e2f188913e73e2222b",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.689
+    },
+    {
+      "query": "deinit",
+      "count": 33,
+      "hash": "f151338f51752d7407a3ec206951b83c4b241cb0f5a7850d9ed8db591215b3c5",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.284
+    },
+    {
+      "query": "getIndexSlice",
+      "count": 1,
+      "hash": "6d89aabac7d4248ae010da5f1cbf4c5376b6fcff92fd03b375dbab3058a2bd6e",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 4.951
+    },
+    {
+      "query": "getOrPutString",
+      "count": 1,
+      "hash": "70853856a51bb0ab5c76acd2579e73beb3db163763a59faa7cd4c9342980c390",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 4.79
+    },
+    {
+      "query": "getHandle",
+      "count": 1,
+      "hash": "0a8541b65a9443fa9f5f91c8fa7ac3a6139a2e6d434977cf08ff1b872dec5a68",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.196
+    },
+    {
+      "query": "locInside",
+      "count": 1,
+      "hash": "3b05789fb21283ef36cac20b4ef918ae4b243772be7763f9cd4fc218ea593100",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 2.047
+    },
+    {
+      "query": "unwrap",
+      "count": 14,
+      "hash": "4e1f43fda565022bda5b7452eccae2be587fa3da2908f9037732ccb3f79f9add",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 2.681
+    },
+    {
+      "query": "isStatic",
+      "count": 1,
+      "hash": "63c50cac0e7c8573ee0ff24a5085d9dca64a604de260a4fd157c8a5cf02853ac",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.163
+    },
+    {
+      "query": "DOCcOMMENTS",
+      "count": 5,
+      "hash": "e50c57fead4df0e4ea619ff2122e599552fbf8fa928e7bd7e8e47b880f2e3574",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.227
+    },
+    {
+      "query": "PARAMlASTtOKEN",
+      "count": 1,
+      "hash": "7cc1b81578a4b4dae6cb90b8591b244887fd2bb20c70c9d8b30f2662e77fd7d7",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 0.868
+    },
+    {
+      "query": "aRRAYhASHmAP",
+      "count": 1,
+      "hash": "1f2efeb8fbb6a863662c2f41ba70bff5d1c3e2e0236b01296889f359ea0ffe35",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 0.915
+    },
+    {
+      "query": "TOKENtOlOC",
+      "count": 2,
+      "hash": "389a617b1de2919f7a62f6214f7ad5bf82997755abc470f2598ca3095ce2213a",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.228
+    },
+    {
+      "query": "FULLfOR",
+      "count": 2,
+      "hash": "fd03db1d546e2c45d8839e3d7085fa95d60e584dda89b1e2f188913e73e2222b",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.287
+    },
+    {
+      "query": "DEINIT",
+      "count": 33,
+      "hash": "f151338f51752d7407a3ec206951b83c4b241cb0f5a7850d9ed8db591215b3c5",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.068
+    },
+    {
+      "query": "GETiNDEXsLICE",
+      "count": 1,
+      "hash": "6d89aabac7d4248ae010da5f1cbf4c5376b6fcff92fd03b375dbab3058a2bd6e",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 0.92
+    },
+    {
+      "query": "GEToRpUTsTRING",
+      "count": 1,
+      "hash": "70853856a51bb0ab5c76acd2579e73beb3db163763a59faa7cd4c9342980c390",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.999
+    },
+    {
+      "query": "GEThANDLE",
+      "count": 1,
+      "hash": "0a8541b65a9443fa9f5f91c8fa7ac3a6139a2e6d434977cf08ff1b872dec5a68",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 5.599
+    },
+    {
+      "query": "LOCiNSIDE",
+      "count": 1,
+      "hash": "3b05789fb21283ef36cac20b4ef918ae4b243772be7763f9cd4fc218ea593100",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 2.987
+    },
+    {
+      "query": "UNWRAP",
+      "count": 14,
+      "hash": "4e1f43fda565022bda5b7452eccae2be587fa3da2908f9037732ccb3f79f9add",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 7.873
+    },
+    {
+      "query": "ISsTATIC",
+      "count": 1,
+      "hash": "63c50cac0e7c8573ee0ff24a5085d9dca64a604de260a4fd157c8a5cf02853ac",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 5.109
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 9.609
+    },
+    {
+      "query": "doc",
+      "count": 114,
+      "hash": "54ddc65325bed7838cbda7d8cfb47e4746a689f98e6aff73f25a1a57411e6306",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 5.237
+    },
+    {
+      "query": "do",
+      "count": 181,
+      "hash": "87bf0bcdaae76c1fd731abddcf1233bdab617c95b72e418d02f863742bdd127b",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 2.779
+    },
+    {
+      "query": "_",
+      "count": 1215,
+      "hash": "4c0f3e9736c9ec4d952c1f714bb43c6cd5244bfe346212a58e706e65d107bb8f",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 39.624
+    },
+    {
+      "query": "DOC",
+      "count": 114,
+      "hash": "54ddc65325bed7838cbda7d8cfb47e4746a689f98e6aff73f25a1a57411e6306",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 9.26
+    }
+  ]
+}

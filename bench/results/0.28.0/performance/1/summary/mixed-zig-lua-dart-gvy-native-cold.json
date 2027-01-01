@@ -1,0 +1,201 @@
+{
+  "group": "mixed-zig-lua-dart-gvy",
+  "side": "native",
+  "cache": "cold",
+  "projects": [
+    "zig",
+    "lua",
+    "dart",
+    "gvy"
+  ],
+  "failure": null,
+  "inputs": {
+    "zig": {
+      "repo": "zigtools/zls",
+      "revision": "7ca5d2f35aeb996c7ced24213145bdffa48dd2f1",
+      "planSha256": "37f87caa237d7085ae81d7d453bde5fca20bb115aa36300fee0cf57055e1af13",
+      "sourceSha256": "40c54a2244d44ea739c4cd1cb22f0e5556916d35ac9755c1a7a7b9d726bbcc8d"
+    },
+    "lua": {
+      "repo": "Kong/kong",
+      "revision": "b8299857f4e3db3ab29cdcc7859b435909de43a1",
+      "planSha256": "8fb6035aba22f8afc7f178d6f037a4aa2a71595a0448cd2f7358bd8ecdfbd9ab",
+      "sourceSha256": "acf77861bbe2f3d78ccac74475a31a7a79330ef7b2d8c9d39459a55c917409c1"
+    },
+    "dart": {
+      "repo": "dart-lang/pub",
+      "revision": "6e13d03a741ea3242dda7e7a3d25ad5acbbeae9e",
+      "planSha256": "e78b806ad8967d19d0a2825545a65076cc89a9c9d0bed57313e11a7e63e27b47",
+      "sourceSha256": "e702b79c5f841a6ef044833f1aa141954612be6b3e3d75bad58892b07b63409c"
+    },
+    "gvy": {
+      "repo": "CodeNarc/CodeNarc",
+      "revision": "3334d9410884e1504bf287feb9ce406cfa1aae2b",
+      "planSha256": "ed7a45ae4b75967649784e5c73bc7fe828fae4269a21d4bba71f5561b4036bfa",
+      "sourceSha256": "888995f455831ffc06656e2e7cea838a4ac46bcdaaa8e64ecc4c06f55f2fe5d2"
+    }
+  },
+  "servers": {
+    "zig": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "0.17.1"
+    },
+    "lua": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "3.19.4"
+    },
+    "dart": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "Dart SDK version: 3.14.5 (stable) (Tue Dec 22 00:00:35 2026 -0800) on \"linux_x64\""
+    },
+    "gvy": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "Groovy Language Server PR 120 5e8be95ce7867f0bfd21dac8c966faec8a4ea5be openjdk 21.0.13 2026-10-20"
+    }
+  },
+  "indexCache": null,
+  "planSha256": "d79ff5493c92fb7a068e367128f10bc34f83eea0ffd0f9255873fd4370e33cfb",
+  "ttfrMs": 96222.367,
+  "ttfrByProjectMs": {
+    "zig": 287.661,
+    "lua": 88630.136,
+    "dart": 22583.086,
+    "gvy": 96219.366
+  },
+  "textSync": {
+    "zig": "incremental",
+    "lua": "incremental",
+    "dart": "incremental",
+    "gvy": "full"
+  },
+  "firstAttempts": {
+    "zig": 1,
+    "lua": 1,
+    "dart": 1,
+    "gvy": 1
+  },
+  "openFiles": 20,
+  "durationMs": 144086.37,
+  "peakRssMiB": 2866.129,
+  "peakProcesses": 4,
+  "steadyRssMiB": 2866.129,
+  "steadySamples": 27,
+  "steadyWindowMs": [
+    142084.04,
+    144086.37
+  ],
+  "samples": 782,
+  "sampleTargetMs": 50.0,
+  "settings": {
+    "files": 20,
+    "edits": 50,
+    "requests": 100,
+    "concurrency": 8,
+    "startup_timeout": 180,
+    "timeout": 90,
+    "edit_timeout": 5
+  },
+  "operations": {
+    "definition": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 6.313,
+      "p95Ms": 163.939,
+      "p99Ms": 194.647,
+      "validLatency": {
+        "p50Ms": 6.313,
+        "p95Ms": 163.939,
+        "p99Ms": 194.647
+      }
+    },
+    "references": {
+      "n": 100,
+      "responses": 88,
+      "valid": 38,
+      "empty": 20,
+      "miss": 30,
+      "errors": 12,
+      "timeouts": 0,
+      "p50Ms": 20.084,
+      "p95Ms": 315.227,
+      "p99Ms": 4555.142,
+      "validLatency": {
+        "p50Ms": 30.952,
+        "p95Ms": 556.152,
+        "p99Ms": 4555.142
+      }
+    },
+    "documentSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 29.741,
+      "p95Ms": 983.124,
+      "p99Ms": 1042.136,
+      "validLatency": {
+        "p50Ms": 29.741,
+        "p95Ms": 983.124,
+        "p99Ms": 1042.136
+      }
+    },
+    "workspaceSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 93,
+      "empty": 5,
+      "miss": 2,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 41.952,
+      "p95Ms": 965.946,
+      "p99Ms": 1059.97,
+      "validLatency": {
+        "p50Ms": 47.026,
+        "p95Ms": 970.019,
+        "p99Ms": 2173.868
+      }
+    },
+    "edit": {
+      "n": 50,
+      "responses": 50,
+      "valid": 50,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 57.837,
+      "p95Ms": 834.919,
+      "p99Ms": 2284.494,
+      "validLatency": {
+        "p50Ms": 57.837,
+        "p95Ms": 834.919,
+        "p99Ms": 2284.494
+      }
+    }
+  }
+}

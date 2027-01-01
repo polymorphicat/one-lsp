@@ -1,0 +1,2429 @@
+{
+  "inputs": {
+    "trace": {
+      "repo": "Kong/kong",
+      "revision": "b8299857f4e3db3ab29cdcc7859b435909de43a1",
+      "planSha256": "8fb6035aba22f8afc7f178d6f037a4aa2a71595a0448cd2f7358bd8ecdfbd9ab",
+      "sourceSha256": "acf77861bbe2f3d78ccac74475a31a7a79330ef7b2d8c9d39459a55c917409c1"
+    }
+  },
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "replies": {
+    "onDemand": {
+      "trace": [
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        }
+      ]
+    },
+    "preload": {
+      "trace": [
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        },
+        {
+          "name": "each_method",
+          "target": {
+            "path": "kong/tools/grpc.lua",
+            "line": 131,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get_query",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 551,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "handle_websocket",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 377,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stash_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 49,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "new",
+          "target": {
+            "path": "kong/plugins/jwt/jwt_parser.lua",
+            "line": 366,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 276,
+          "rank": 90,
+          "exactNames": 139
+        },
+        {
+          "name": "apply_ref",
+          "target": {
+            "path": "kong/resty/ctx.lua",
+            "line": 76,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "encode",
+          "target": {
+            "path": "kong/tools/cjson.lua",
+            "line": 12,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 76,
+          "rank": 8,
+          "exactNames": 10
+        },
+        {
+          "name": "get_path",
+          "target": {
+            "path": "kong/pdk/request.lua",
+            "line": 414,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "get_workspace_name",
+          "target": {
+            "path": "kong/workspaces/init.lua",
+            "line": 36,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "kong/resty/mlcache/init.lua",
+            "line": 1002,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 101,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "declarative_config_flattened",
+          "target": {
+            "path": "kong/db/errors.lua",
+            "line": 1152,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "uuid",
+          "target": {
+            "path": "kong/tools/uuid.lua",
+            "line": 15,
+            "character": 3
+          },
+          "matches": 1,
+          "results": 125,
+          "rank": 25,
+          "exactNames": 90
+        },
+        {
+          "name": "init_worker",
+          "target": {
+            "path": "kong/clustering/rpc/manager.lua",
+            "line": 449,
+            "character": 12
+          },
+          "matches": 1,
+          "results": 46,
+          "rank": 4,
+          "exactNames": 37
+        }
+      ]
+    }
+  }
+}
