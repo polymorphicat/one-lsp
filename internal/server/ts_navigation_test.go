@@ -1,0 +1,274 @@
+package server
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
+)
+
+// Compare complete sets at UTF-16 token starts. Duplicate locations are errors.
+type tsNavigationPoint struct {
+	uri string
+	at  protocol.Position
+}
+
+func tsPoint(uri, src, snippet string) tsNavigationPoint {
+	start := strings.Index(src, snippet)
+	if start < 0 {
+		panic("test token not found: " + snippet)
+	}
+	return tsNavigationPoint{uri, syntax.Positions([]byte(src))(start)}
+}
+
+func checkTSNavigation(t *testing.T, s *session, method string, query tsNavigationPoint, expected ...tsNavigationPoint) {
+	t.Helper()
+	answer, err := s.query(request{Method: "textDocument/" + method}, params{Document: document{URI: query.uri}, Position: query.at})
+	if err != nil {
+		t.Fatalf("%s: %v", method, err)
+	}
+	got, _ := answer.([]protocol.Location)
+	want := map[tsNavigationPoint]bool{}
+	for _, p := range expected {
+		want[p] = true
+	}
+	for _, loc := range got {
+		point := tsNavigationPoint{loc.URI, loc.Range.Start}
+		if !want[point] {
+			t.Errorf("%s at %v returned unexpected %v, expected %v", method, query, point, expected)
+		}
+		delete(want, point)
+	}
+	if len(want) > 0 {
+		t.Errorf("%s at %v missing %v, got %v", method, query, want, got)
+	}
+}
+
+func TestTypeScriptNavigationTargets(t *testing.T) {
+	const palette = `export interface Painter { draw(n: number): number }
+export interface Empty { erase(): void }
+export interface Low { kind: 'low'; cost(): number; price: number }
+export interface High { kind: 'high'; cost(): number; price: number }
+export interface Decoy { cost(): number; price: number }
+export interface Swatch { code: string }
+export interface Swatch { rgb: number }
+export namespace Colors { export const red = 1 }
+export namespace Colors { export const blue = 2 }`
+	const main = `import {Painter, Low, High, Swatch, Colors} from './palette';
+function render(p: Painter) { return /* 🌳 */ p.draw(1) }
+function cost(x: Low | High) { return x.cost() + x.price }
+function read(x: Low | High) { return x.cost }
+function only(x: Low | High) { if (x.kind === 'high') return x.cost(); }
+function paint(value: Swatch) { return value.code }
+const item = Colors.red;`
+	const red = "import {Painter as Pen} from './palette'; export class Red implements Pen { draw(n: number) {return n} }"
+	const blue = "import {Painter} from './palette'; export class Blue implements Painter { draw(n: number) {return n+1} }"
+	for _, count := range []int{0, tsFileLimit} {
+		t.Run(fmt.Sprint(count), func(t *testing.T) {
+			root := t.TempDir()
+			write := tsGraphWriter(t, root)
+			write("tsconfig.json", `{"compilerOptions":{"strict":true,"target":"es2022","module":"commonjs"}}`)
+			for i := range count {
+				write(fmt.Sprintf("extra%d.ts", i), "export {}")
+			}
+			lib := write("palette.ts", palette)
+			app := write("main.ts", main)
+			one := write("red.ts", red)
+			two := write("blue.ts", blue)
+			write("unrelated.ts", `export interface Painter { draw(n: number): number }
+export class Red implements Painter { draw(n: number){return n} }
+export interface Swatch { code: string }
+export namespace Colors { export const red = 0 }`)
+			s := tsSession(t, root)
+			s.ctx = t.Context()
+			s.changeDocument("textDocument/didOpen", params{Document: document{URI: app, Version: 1, Text: main}})
+			a := func(text string) tsNavigationPoint { return tsPoint(app, main, text) }
+			d := func(text string) tsNavigationPoint { return tsPoint(lib, palette, text) }
+			second := func(src, uri, name string, n int) tsNavigationPoint {
+				i := 0
+				for range n {
+					at := strings.Index(src[i:], name)
+					if at < 0 {
+						t.Fatal("missing", name)
+					}
+					i += at + len(name)
+				}
+				return tsNavigationPoint{uri, syntax.Positions([]byte(src))(i - len(name))}
+			}
+			q := func(method string, at tsNavigationPoint, want ...tsNavigationPoint) {
+				t.Helper()
+				checkTSNavigation(t, s, method, at, want...)
+			}
+			q("declaration", a("p.draw"), a("p: Painter"))
+			q("typeDefinition", a("p.draw"), d("Painter"))
+			q("definition", a("draw(1)"), d("draw(n"))
+			q("declaration", a("draw(1)"), d("draw(n"))
+			for _, at := range []tsNavigationPoint{a("draw(1)"), d("draw(n")} {
+				q("implementation", at, tsPoint(one, red, "draw(n"), tsPoint(two, blue, "draw(n"))
+			}
+			q("implementation", d("Painter"), tsPoint(one, red, "Red"), tsPoint(two, blue, "Blue"))
+			q("implementation", d("Empty"))
+			low, high := d("cost()"), second(palette, lib, "cost()", 2)
+			q("definition", a("cost() +"), low, high)
+			q("definition", a("cost }"), low, high)
+			q("definition", a("price }"), d("price:"), second(palette, lib, "price:", 2))
+			q("definition", a("cost();"), high)
+			q("definition", a("Swatch)"), d("Swatch"), second(palette, lib, "Swatch", 2))
+			q("definition", a("Colors.red"), d("Colors"), second(palette, lib, "Colors", 2))
+			doc := document{URI: two, Version: 1, Text: "export class Blue {draw(n: number){return n}}"}
+			s.changeDocument("textDocument/didOpen", params{Document: doc})
+			q("implementation", a("draw(1)"), tsPoint(one, red, "draw(n"))
+			s.changeDocument("textDocument/didClose", params{Document: doc})
+			q("implementation", a("draw(1)"), tsPoint(one, red, "draw(n"), tsPoint(two, blue, "draw(n"))
+		})
+	}
+}
+
+func TestTypeScriptNavigationOverloadAndBoundaries(t *testing.T) {
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	const model = `export interface Service {
+  serve(x: number): number;
+  serve(x: string): string;
+}`
+	const main = `import {Service} from './service';
+function run(s: Service) {return s.serve("a")}`
+	lib := write("service.ts", model)
+	app := write("app.ts", main)
+	if err := os.Mkdir(filepath.Join(root, "other"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	write("other/tsconfig.json", "{}")
+	write("other/impl.ts", "import {Service} from '../service'; export class Wrong implements Service {serve(x:any){return x}}")
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	q := func(method string, at tsNavigationPoint, want ...tsNavigationPoint) {
+		t.Helper()
+		checkTSNavigation(t, s, method, at, want...)
+	}
+	call := tsPoint(app, main, "serve(")
+	q("definition", call, tsPoint(lib, model, "serve(x: string)"))
+	q("implementation", call)
+	for _, src := range []string{"", "export interface Service {", "export interface Gone {serve(): void}"} {
+		doc := document{URI: lib, Version: 1, Text: src}
+		s.changeDocument("textDocument/didOpen", params{Document: doc})
+		q("definition", call)
+		q("implementation", call)
+		q("typeDefinition", tsPoint(app, main, "s.serve"))
+		s.changeDocument("textDocument/didClose", params{Document: doc})
+	}
+	for _, method := range []string{"implementation", "typeDefinition", "definition", "declaration"} {
+		q(method, tsNavigationPoint{app, protocol.Position{Line: 999}})
+		q(method, tsNavigationPoint{fileURI(filepath.Join(root, "missing.ts")), protocol.Position{}})
+	}
+}
+
+func TestTypeScriptCallTypeDefinitions(t *testing.T) {
+	const model = `export interface Item { id: number }
+export function make(): Item { return {id: 1} }
+export function label(): string { return "" }
+export function fetch(): Promise<Item> { return Promise.resolve(make()) }
+export function read(): Promise<number> { return Promise.resolve(1) }
+export function choose(n: number): number;
+export function choose(s: string): string;
+export function choose(key: any){ return key }
+export interface Port {
+  select(n: number): number;
+  select(s: string): string;
+  use(n: number): void;
+  value(): Item;
+}`
+	const main = `import {make as newItem, label, fetch, read, choose, Port} from './model';
+function run(port: Port) { return [newItem(),label(),fetch(),read(),choose(1),port.select(1),port.use(1),port.value()] }`
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	lib := write("model.ts", model)
+	app := write("main.ts", main)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	for _, tc := range []struct{ call, want string }{
+		{"newItem()", "Item {"}, {"label()", "label()"}, {"fetch()", "Item {"},
+		{"read()", ""}, {"choose(1)", "choose(key:"}, {"select(1)", "select(s:"},
+		{"use(1)", "use(n:"}, {"value()", "Item {"},
+	} {
+		var want []tsNavigationPoint
+		if tc.want != "" {
+			want = append(want, tsPoint(lib, model, tc.want))
+		}
+		at := tsPoint(app, main, tc.call)
+		checkTSNavigation(t, s, "typeDefinition", at, want...)
+	}
+	for _, tc := range []struct{ call, selected string }{{"choose(1)", "choose(n:"}, {"select(1)", "select(n:"}} {
+		checkTSNavigation(t, s, "definition", tsPoint(app, main, tc.call), tsPoint(lib, model, tc.selected))
+	}
+}
+
+func TestTypeScriptImplementationCacheSeparation(t *testing.T) {
+	const contract = "export interface Worker { run(): void }"
+	const caller = "import {Worker} from './api'; function use(w:Worker) {w.run()}"
+	const active = "import {Worker} from './api'; export class Active implements Worker { run() {} }"
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	for i := range tsFileLimit {
+		write(fmt.Sprintf("noise%d.ts", i), "export {}")
+	}
+	lib := write("api.ts", contract)
+	app := write("client.ts", caller)
+	impl := write("worker.ts", active)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	query := tsPoint(lib, contract, "run()")
+	call := tsPoint(app, caller, "run()")
+	body := tsPoint(impl, active, "run()")
+	checkTSNavigation(t, s, "references", query, call, body)
+	saved := s.manifest.tsReferences
+	if saved == nil {
+		t.Fatal("missing reference cache")
+	}
+	checkTSNavigation(t, s, "implementation", query, body)
+	if s.manifest.tsReferences != saved {
+		t.Fatal("an implementation lookup replaced the references")
+	}
+	checkTSNavigation(t, s, "references", query, call, body)
+	doc := document{URI: app, Text: strings.Replace(caller, "w.run()", "w.missing()", 1), Version: 1}
+	s.changeDocument("textDocument/didOpen", params{Document: doc})
+	absent := tsPoint(app, doc.Text, "missing")
+	for _, method := range []string{"implementation", "typeDefinition", "definition", "declaration"} {
+		checkTSNavigation(t, s, method, absent)
+	}
+}
+
+func TestTypeScriptNavigationMissingModule(t *testing.T) {
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	const text = "import {Pen} from './missing'; function use(p:Pen){p.draw()}"
+	app := write("main.ts", text)
+	write("decoy.ts", "export class Pen {draw() {}}")
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	s.changeDocument("textDocument/didOpen", params{Document: document{URI: app, Text: text, Version: 1}})
+	for _, at := range []string{"Pen}", "draw()"} {
+		for _, method := range []string{"implementation", "typeDefinition", "definition", "declaration"} {
+			checkTSNavigation(t, s, method, tsPoint(app, text, at))
+		}
+	}
+}
+
+func TestJavaScriptNavigationTypeAndDeclaration(t *testing.T) {
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	const item = "export class Item { save(){ return 1 } }"
+	const main = "import {Item} from './item'; const current=new Item(); current.save()"
+	lib := write("item.js", item)
+	app := write("main.js", main)
+	write("decoy.js", item)
+	s := tsSession(t, root, "javascript")
+	s.ctx = t.Context()
+	s.changeDocument("textDocument/didOpen", params{Document: document{URI: app, Text: main, Version: 1}})
+	checkTSNavigation(t, s, "declaration", tsPoint(app, main, "current.save"), tsPoint(app, main, "current=new"))
+	checkTSNavigation(t, s, "typeDefinition", tsPoint(app, main, "current.save"), tsPoint(lib, item, "Item"))
+}

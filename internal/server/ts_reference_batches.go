@@ -100,11 +100,16 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 	if !valid || word == "" {
 		return initial.Sites
 	}
-	if cached := v.manifest.tsReferences; cached.valid(v, in, target, q.IncludeDeclaration) {
-		return mergeTSSites(append(initial.Sites, cached.sites...))
+	// Implementations need the same bounded caller search, but a different
+	// set of answers. Never read or replace the reference cache for them.
+	var pending *tsReferenceCache
+	if q.Method == "textDocument/references" {
+		if cached := v.manifest.tsReferences; cached.valid(v, in, target, q.IncludeDeclaration) {
+			return mergeTSSites(append(initial.Sites, cached.sites...))
+		}
+		v.manifest.tsReferences = nil
+		pending = newTSReferenceCache(target, in.config, active, q)
 	}
-	v.manifest.tsReferences = nil
-	pending := newTSReferenceCache(target, in.config, active, q)
 	q.At, q.Offset = target.Range.Start, offset
 	q.JavaScript = sourceLanguage(filepath.FromSlash(target.Path)) == "javascript"
 	var cache tsbridge.CompletionCache
