@@ -52,17 +52,17 @@ server="$HOME/.local/share/one-lsp/one-lsp"
 
 ## 客户端接入约定
 
-- 一个会话只接受一次成功的 `initialize`，只绑定一个只读根。收到 `initialized` 后可连续查询定义和引用。客户端只在授权范围、仓库、不可变修订、快照内容和服务配置全部一致时复用。不同版本可以并行使用独立连接，显示结果时请再次核对请求 ID、修订和 URI。
+- 一个会话只接受一次成功的 `initialize`，只绑定一个只读根。收到 `initialized` 后可连续查询定义、声明、类型定义、实现和引用。客户端只在授权范围、仓库、不可变修订、快照内容和服务配置全部一致时复用。不同版本可以并行使用独立连接，显示结果时请再次核对请求 ID、修订和 URI。
 - 同一连接可有多个在途请求，每个请求 ID 必须唯一。修改和查询由单个工作线程按顺序执行，队列容量为 64。取消或超时可能先于旧请求返回。客户端宜限制并发，避免队列满后新消息和取消通知排队。
 - 查询取消或超时只结束该请求，会话仍可复用。初始化失败、管道断开、进程退出、版本或授权变更时应放弃会话。闲置和撤权时由客户端主动关闭，并在本次连接关闭后清理临时目录。请传本机实际的 `processId`，即使管道被其他进程继承，服务端也能检测客户端退出。省略或传 `null` 时依赖标准输入关闭或正常退出协议。
 - 在套接字与 stdio 上使用相同的 LSP 3.17 消息格式。每条消息是 `Content-Length: <UTF-8 字节数>\r\n\r\n` 后接 JSON-RPC 2.0 内容。stdout 仅输出协议帧，日志到 stderr。位置是从零开始的行号和 UTF-16 码元列号。
 - 请求 `initialize` 时提供绝对本地 `file:///…` 根 URI。目录可以只读，无需 Git。初次扫描完成后返回能力，客户端再发送 `initialized` 通知。`textDocument/didOpen` 提供全文，包括仅在内存中存在的源文件。`didChange` 采用全文同步并递增 version。`didClose` 丢弃覆盖，恢复原快照文件。目录在会话期间应保持不变。
-- `textDocument/definition` 和 `textDocument/references` 返回 `Location[]`。查引用时显式给 `context.includeDeclaration`。用 `$/cancelRequest` 传原请求 id 取消。收到 `shutdown` 的空结果后再发 `exit`。
+- 使用 `textDocument/definition`、`textDocument/declaration`、`textDocument/typeDefinition`、`textDocument/implementation` 和 `textDocument/references`。这些查询可能返回多个位置。查引用时显式给 `context.includeDeclaration`。用 `$/cancelRequest` 传原请求 id 取消。收到 `shutdown` 的空结果后再发 `exit`。
 - 每个请求默认限时 30 秒，含队列等待和初始化扫描。使用独立 stdio 时可在 argv 末尾加 `"--request-timeout=90s"`。取消或超时会结束该请求的回复，正在解析的单个文件或类型检查可能仍需运行一段时间。初始化超时建议用更长时限重新初始化该修订的会话。
 
 | 情况 | 结果或 JSON-RPC error.code |
 | --- | --- |
-| 已查询，无匹配 | `[]` |
+| 已查询，无匹配 | `[]` 或 `null` |
 | 不支持的源码扩展名 | `-32004 unsupportedLanguage` |
 | 尚未初始化、未发 initialized 或初始扫描失败 | `-32002 indexNotReady` |
 | 取消 | `-32800 requestCancelled` |
@@ -76,9 +76,17 @@ server="$HOME/.local/share/one-lsp/one-lsp"
 
 在 `initializationOptions` 中设置 `{"indexMode":"onDemand","status":true,"indexStatusVersion":1}`。订阅、补读和覆盖的含义见[状态协议](on-demand-loading.md)。仅当服务确认 `experimental.oneLspSnapshotFiles`，且快照中的原文与本次修订一致，才可省略逐个发送的 `didOpen`。索引进度与文件读取能力独立协商。
 
-可选的 Native 适配器支持同时提供 `snapshotRootUri` 和 `gitBlobs`，其中 `gitBlobs` 是从相对路径到提交内 Git blob ID 的映射。只传入授权的普通源码和 `go.mod`、`go.work`。使用 `rootUri: null` 且不发送工作区目录，防止旧服务忽略约束。检查 `capabilities.experimental.oneLspGitBlobs`。服务端通过原目录句柄读取文件，核对 Git SHA-1 或 SHA-256 对象 ID。仅在匹配后解析。固定清单拒绝文档覆盖和清单外的查询。文件缺失或版本不匹配时返回 `-32003 snapshotVersionUnavailable`。不执行 Git、构建脚本或网络请求。
+可选的 Native 适配器支持同时提供 `snapshotRootUri` 和 `gitBlobs`，其中 `gitBlobs` 是从相对路径到提交内 Git blob ID 的映射。只传入授权的普通源码和需要的配置。可包含 `go.mod`、`go.work`、`Cargo.toml`、TypeScript 或 Dart 工程配置和根目录的 `compile_commands.json`。使用 `rootUri: null` 且不发送工作区目录，防止旧服务忽略约束。检查 `capabilities.experimental.oneLspGitBlobs`。服务端通过原目录句柄读取文件，核对 Git SHA-1 或 SHA-256 对象 ID。仅在匹配后解析。固定清单拒绝文档覆盖和清单外的查询。文件缺失或版本不匹配时返回 `-32003 snapshotVersionUnavailable`。不执行 Git、构建脚本或网络请求。
 
 本地适配器必须自行核对目录、提交、MR 修订和授权，限制可见路径，提供正确版本的原文，在授权到期时关闭连接。不可将宿主路径传给远程浏览器。该路径用于明确授权的本机 Git 工程，授权策略由宿主负责。
+
+### 跳转目标和版本
+
+接口调用处，转到定义通常指向接口方法，转到实现可返回多个具体方法。C/C++ 的声明和实现也可能分属头文件和源文件。不要将第一个命中当成完整结果。客户端应保留全部目标和对应的修订信息。固定清单不接受编辑。切换版本时应建立新会话，不能把新文本发给旧会话。若取得 `-32003`，应恢复清单指定的字节后重试，或用新的文件清单建立另一条连接。
+
+内置 Rust 分析启用时，快照只用本次提供的源码与 Cargo 清单构建会话内的分析数据。它不读取用户的 Rust SDK、Cargo 注册表缓存或其他工作区。引用清单外部依赖的类型可能没有可用目标。快照不自动取回外部 JAR 或源码，工作区中的 RPC 规则也不参与解析。
+
+[跳转用例](../bench/navigation/README.md)在普通工作区、允许内存覆盖的目录快照、固定 Git 清单的快照中分别验证按需加载和预加载。[版本校验测试](../internal/server/snapshot_navigation_test.go)覆盖未列入清单的实现、恢复不匹配的依赖、重试同一请求以及会话关闭。
 
 ### 可运行的双修订用例
 

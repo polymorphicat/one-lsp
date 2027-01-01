@@ -19,6 +19,7 @@ import (
 	"github.com/polymorphicat/one-lsp/internal/jvm"
 	"github.com/polymorphicat/one-lsp/internal/lexical"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/rust"
 )
 
 // One snapshot session owns exactly one immutable revision. Keep the source
@@ -37,12 +38,20 @@ type snapshot struct {
 	source               fs.FS
 	handle               *os.Root
 	syntax               *lexical.Index
+	rust                 rust.Engine
 	goIndex              *golang.Index
 	jvm                  *jvm.Index
 	open                 map[string]int
 	typeOverlays         map[string]string
 	disk                 map[string]bool
 	ready, shutdown      bool
+}
+
+func (s *snapshot) release() {
+	s.rust.Close()
+	if s.handle != nil {
+		s.handle.Close()
+	}
 }
 
 const snapshotLimit = 8 << 20
@@ -303,8 +312,8 @@ func (s *snapshot) initialize(ctx context.Context, p params) (any, *rpcError) {
 			"experimental":     p.indexCapabilities(s.manifest.mode, true),
 			"positionEncoding": "utf-16", "definitionProvider": provider, "referencesProvider": provider,
 			"diagnosticProvider":  diagnosticProvider(),
-			"declarationProvider": provider,
-			"textDocumentSync":    map[string]any{"openClose": true, "change": 1},
+			"declarationProvider": provider, "implementationProvider": provider, "typeDefinitionProvider": provider,
+			"textDocumentSync": map[string]any{"openClose": true, "change": 1},
 		},
 	}, nil
 }
@@ -335,7 +344,7 @@ func (s *snapshot) dispatch(ctx context.Context, req request) (any, *rpcError) {
 		}
 		return s.stats(), nil
 	case "shutdown":
-		s.handle.Close()
+		s.release()
 		*s = snapshot{shutdown: true}
 		return nil, nil
 	case "$/setTrace", "workspace/didChangeWatchedFiles":
@@ -344,7 +353,9 @@ func (s *snapshot) dispatch(ctx context.Context, req request) (any, *rpcError) {
 		if s.manifestID == "" {
 			return nil, &rpcError{-32601, "coverage requires a negotiated pinned manifest"}
 		}
-	case "textDocument/didOpen", "textDocument/didChange", "textDocument/didClose", "textDocument/declaration", "textDocument/definition", "textDocument/references", "textDocument/diagnostic":
+	case "textDocument/didOpen", "textDocument/didChange", "textDocument/didClose", "textDocument/diagnostic",
+		"textDocument/declaration", "textDocument/definition", "textDocument/references",
+		"textDocument/typeDefinition", "textDocument/implementation":
 	default:
 		return nil, &rpcError{-32601, "method not found in snapshot mode"}
 	}
@@ -412,7 +423,11 @@ func (s *snapshot) changeDocument(method, rel string, p params) (any, *rpcError)
 			return nil, &rpcError{-32602, "cannot index snapshot document"}
 		}
 		s.open[rel] = d.Version
-		if typedSource(rel) && language(rel) != "go" {
+		rustSource := strings.HasSuffix(rel, ".rs")
+		if rustSource {
+			s.rust.Change(filePath(d.URI), d.Text)
+		}
+		if rustSource || typedSource(rel) && language(rel) != "go" {
 			if s.typeOverlays == nil {
 				s.typeOverlays = map[string]string{}
 			}
@@ -423,6 +438,9 @@ func (s *snapshot) changeDocument(method, rel string, p params) (any, *rpcError)
 		if _, ok := s.open[rel]; ok {
 			delete(s.open, rel)
 			delete(s.typeOverlays, rel)
+			if strings.HasSuffix(rel, ".rs") {
+				s.rust.Close()
+			}
 			if tsConfig(rel) {
 				s.manifest.setTSConfig(filePath(d.URI), s.disk[rel])
 				return nil, nil
@@ -443,6 +461,17 @@ func (s *snapshot) changeDocument(method, rel string, p params) (any, *rpcError)
 func versionUnavailable() *rpcError { return &rpcError{-32003, "snapshotVersionUnavailable"} }
 
 func (s *snapshot) query(ctx context.Context, req request, rel string, p params) (any, *rpcError) {
+	// A provider may discover an input after query preparation. Retry
+	// outstanding reads here so restoring a blob unblocks the same request.
+	for name := range s.unavailable {
+		if ctx.Err() != nil {
+			return nil, requestCancelled()
+		}
+		s.load(filepath.Join(s.root, filepath.FromSlash(name)))
+		if s.unavailable[name] {
+			return nil, versionUnavailable()
+		}
+	}
 	uri := s.uri(rel)
 	path := filePath(uri)
 	var load *loadQuery
@@ -460,30 +489,66 @@ func (s *snapshot) query(ctx context.Context, req request, rel string, p params)
 	if len(s.unavailable) > 0 {
 		return nil, versionUnavailable()
 	}
-	if req.Method == "textDocument/definition" || req.Method == "textDocument/references" || req.Method == "textDocument/declaration" && sourceLanguage(path) == "cpp" {
-		members, failure := s.memberLocations(ctx, req.Method, uri, p, load)
+	switch req.Method {
+	case "oneLsp/referencesWithCoverage":
+		return s.referencesWithCoverage(ctx, req, uri, p)
+	case "textDocument/diagnostic":
+		return s.diagnostic(ctx, rel, p.PreviousResultID)
+	}
+	sites, failure := s.locations(ctx, load, req.Method, uri, p)
+	// Some providers continue the lazy scan during name resolution.
+	if len(s.unavailable) > 0 {
+		return nil, versionUnavailable()
+	}
+	if ctx.Err() != nil {
+		return nil, requestCancelled()
+	}
+	return sites, failure
+}
+
+func (s *snapshot) locations(ctx context.Context, load *loadQuery, method, uri string, p params) (any, *rpcError) {
+	path := filePath(uri)
+	family := language(path)
+	if family == "lexical" {
+		members, failure := s.memberLocations(ctx, method, uri, p, load)
 		if failure != nil {
 			return nil, failure
 		}
 		if members != nil {
 			return members.sites, nil
 		}
+		if sites, ok := sourceLocations(ctx, s.syntax, load, method, uri, p.Position); ok {
+			return sites, nil
+		}
 	}
-	switch req.Method {
-	case "oneLsp/referencesWithCoverage":
-		return s.referencesWithCoverage(ctx, req, uri, p)
-	case "textDocument/diagnostic":
-		return s.diagnostic(ctx, rel, p.PreviousResultID)
-	case "textDocument/declaration":
-		if sourceLanguage(path) == "c" {
-			return s.syntax.Declaration(uri, p.Position), nil
+	switch method {
+	case "textDocument/typeDefinition":
+		switch family {
+		case "go":
+			return s.goIndex.TypeDefinition(uri, p.Position), nil
+		case "jvm":
+			return s.jvm.TypeDefinition(uri, p.Position), nil
+		}
+		return nil, nil
+	case "textDocument/implementation":
+		switch family {
+		case "go":
+			return s.goIndex.Implementations(uri, p.Position), nil
+		case "jvm":
+			return s.jvm.Implementations(uri, p.Position), nil
 		}
 		return nil, nil
 	case "textDocument/references":
 		return s.references(ctx, uri, p.Position, p.Context.IncludeDeclaration), nil
-	default:
-		return s.definition(ctx, load, uri, p.Position)
+	case "textDocument/declaration":
+		switch sourceLanguage(path) {
+		case "c":
+			return s.syntax.Declaration(uri, p.Position), nil
+		case "cpp", "rust":
+			return nil, nil // Only a provider can identify the distinct declaration.
+		}
 	}
+	return s.definition(load, uri, p.Position), nil
 }
 
 func (q *loadQuery) prepareSnapshot(method, path string, at protocol.Position) {
@@ -497,6 +562,9 @@ func (q *loadQuery) prepareSnapshot(method, path string, at protocol.Position) {
 		return
 	}
 	if q.buildFiles(path, at) {
+		if method == "textDocument/typeDefinition" && q.jvm.LocalTypeNeedsSources(fileURI(path), at) {
+			q.dependencies(path, at)
+		}
 		return
 	}
 	switch method {
@@ -509,12 +577,30 @@ func (q *loadQuery) prepareSnapshot(method, path string, at protocol.Position) {
 		} else {
 			q.all(lang)
 		}
-	case "textDocument/declaration":
-		if sourceLanguage(path) == "c" {
-			q.cDeclaration(path, at)
-		} else if sourceLanguage(path) == "cpp" {
-			q.imports(path)
+	case "textDocument/implementation":
+		if lang == "lexical" {
+			q.load(path)
+			q.lexicalCallers(method, path, at)
+		} else {
+			q.all(lang)
 		}
+	case "textDocument/typeDefinition":
+		q.load(path)
+		if lang == "lexical" {
+			q.lexicalType(path)
+		} else {
+			q.dependencies(path, at)
+		}
+	case "textDocument/declaration":
+		switch sourceLanguage(path) {
+		case "c":
+			q.cDeclaration(path, at)
+			return
+		case "cpp":
+			q.imports(path)
+			return
+		}
+		fallthrough
 	case "textDocument/definition":
 		if lang != "jvm" || !q.directJVM(path, at) {
 			q.dependencies(path, at)
@@ -533,21 +619,14 @@ func (s *snapshot) references(ctx context.Context, uri string, at protocol.Posit
 	}
 }
 
-func (s *snapshot) definition(ctx context.Context, load *loadQuery, uri string, at protocol.Position) (any, *rpcError) {
+func (s *snapshot) definition(load *loadQuery, uri string, at protocol.Position) []protocol.Location {
 	switch language(filePath(uri)) {
 	case "lexical":
-		return s.syntax.Definition(uri, at), nil
+		return s.syntax.Definition(uri, at)
 	case "go":
-		return s.goIndex.Definition(uri, at), nil
+		return s.goIndex.Definition(uri, at)
 	}
-	defs := load.jvmDefinition(s.jvm, uri, at, s.peek)
-	if len(s.unavailable) > 0 {
-		return nil, versionUnavailable()
-	}
-	if ctx.Err() != nil {
-		return nil, requestCancelled()
-	}
-	return defs, nil
+	return load.jvmDefinition(s.jvm, uri, at, s.peek)
 }
 
 func (s *snapshot) diagnostic(ctx context.Context, rel, prev string) (any, *rpcError) {

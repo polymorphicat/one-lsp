@@ -45,6 +45,31 @@ func TestCargoGraphForwardsLateFeatures(t *testing.T) {
 	t.Fatal(p.Crates)
 }
 
+func TestStandaloneRustModuleScope(t *testing.T) {
+	root := t.TempDir()
+	full := func(name string) string { return filepath.Join(root, name) }
+	paths := []string{full("src/main.rs"), full("src/api/mod.rs"), full("src/api/detail.rs"), full("other/main.rs"), full("src/dep/Cargo.toml"), full("src/dep/src/lib.rs")}
+	for _, target := range []string{"src/main.rs", "src/api/detail.rs"} {
+		in, err := collectInputs(root, full(target), paths, func(string) ([]byte, error) { return []byte("[package]\nname='dep'\nversion='0.1.0'"), nil })
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, reason := in.resolve()
+		if reason != "standaloneRustFile" || len(p.Crates) != 1 || p.Crates[0].Root != "/src/src/main.rs" {
+			t.Fatal(p, reason)
+		}
+		for i, file := range paths {
+			if filepath.Ext(file) == ".rs" && in.selected(file) != (i < 3) {
+				t.Errorf("%v unexpectedly selected or excluded for %v", file, target)
+			}
+		}
+		in.paths[full("src/lib.rs")] = "/src/src/lib.rs"
+		if in.standaloneRoot() != full(target) {
+			t.Errorf("guessed an ambiguous project root for %s", target)
+		}
+	}
+}
+
 func featureGraph(t *testing.T, root string, files map[string]string, target string, opts Options) project {
 	t.Helper()
 	var paths []string

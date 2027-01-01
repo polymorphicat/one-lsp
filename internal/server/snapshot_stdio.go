@@ -120,9 +120,7 @@ func serveSnapshot(ctx context.Context, messages <-chan incoming, out io.Writer,
 				log.Printf("%s: %s", j.req.Method, failure.Message)
 			}
 		}
-		if s.handle != nil {
-			s.handle.Close()
-		}
+		s.release()
 	}()
 	exit := false
 	err := func() error {

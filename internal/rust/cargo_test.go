@@ -58,6 +58,12 @@ func TestRegistryRequiresLockEdgeAndUnmodifiedSource(t *testing.T) {
 	if dir, _, src := readRegistry(pkg, 1024); dir == "" || len(src) != 1 {
 		t.Fatal(dir, src)
 	}
+	// Even a valid local cache entry must be invisible to a revision
+	// restricted to the caller's source manifest.
+	review := &cargoInputs{options: Options{sourceOnly: true}, budget: 1024}
+	if dir := review.registryDir(pkg); dir != "" || len(review.registry) != 0 {
+		t.Fatal("unlisted registry package in a review session")
+	}
 	bad := pkg
 	bad.Checksum = fmt.Sprintf("%064d", 0)
 	if d, _, _ := readRegistry(bad, 1024); d != "" {
