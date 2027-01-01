@@ -353,6 +353,33 @@ def additional(summary):
             *abseil(cpp)]
 
 
+def service_lifetime(run):
+    if not run:
+        return []
+    rounds = run["rounds"]
+    first = rounds[0]
+    lines = ["## Keeping a second client connected", "",
+             f"Client A opens [Apache Kafka](https://github.com/apache/kafka/tree/{run['revision']}) "
+             "and a Java project Y. Client B keeps Y and Z open. In each round A follows a Scala import "
+             f"into Java and queries {first['references']:,} references. The test checks for the known "
+             "Scala use. This count describes the workload, not the accuracy of every reference.", "",
+             "The same daemon handles every round. RSS is sampled after the reply and again after the "
+             "service collects unused state. The client never requests a collection. Values are MiB and "
+             "exclude clients. Live heap refers to Go's last completed collection.", "",
+             *heading("Round", "A disconnects", "Resident files", "RSS before → after", "Live heap after", "Sample (s)")]
+    for r in rounds:
+        a, b = r["active"], r["released"]
+        reason = {"socket": "Socket lost", "shutdown": "Shutdown", "owner": "Owner exited"}[r["how"]]
+        lines.append(row(r["round"], reason, f"{a['files']:,} → {b['files']}",
+                         show(a["rssBytes"]/2**20) + " → " + show(b["rssBytes"]/2**20),
+                         show(b["goLastGCLiveBytes"]/2**20), show(b["sampleMs"]/1000)))
+    lines += ["", "After each disconnect both of B’s jumps still worked. Closing B released the remaining "
+              f"two scans. The service exited after {show(run['idleMs']/1000)} seconds. "
+              "These samples cannot exclude slower growth. [Raw counters](service/kafka.json) · "
+              "[Test and assertions](../../../integration/test/kafka-service.js)", ""]
+    return lines
+
+
 def churn(data):
     lines = ["## Repeated edits with distinct text", "",
              "Each language gets a separate two-file example and an unrelated declaration. "
@@ -488,7 +515,7 @@ def render(data):
            "to recheck the raw observations and regenerate this report.", ""]
     blocks = [intro, jump_sets(data), workspaces(data), alternatives(data), navigation(data),
               edits(data), second_sample(data), reference_context(data), additional(data["extra"]),
-              churn(data), footprint(data), performance(data), end]
+              churn(data), service_lifetime(data.get("service")), footprint(data), performance(data), end]
     return "\n\n".join("\n".join(block).rstrip() for block in blocks if block) + "\n"
 
 

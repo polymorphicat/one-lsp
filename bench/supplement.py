@@ -229,6 +229,54 @@ def abseil(folder, binary):
     return summary
 
 
+def service_lifetime(path, server):
+    """Validate an optional live daemon run independently of the editing soak."""
+    if not path.exists():
+        return None
+    raw = json.loads(path.read_bytes())
+    pins = Path(__file__).parents[1] / "integration/test/build-projects.json"
+    if (raw["revision"] != json.loads(pins.read_bytes())["apache/kafka"]
+            or any(raw[key] != server[key] for key in ("version", "sha256"))):
+        raise ValueError("wrong Kafka or server version")
+
+    def sample(state, clients, files, shared=0):
+        counters = ("clients", "files", "shared", "gcCycles", "goLastGCLiveBytes", "rssBytes")
+        if (any(type(state[k]) is not int or state[k] < 0 for k in counters)
+                or (state["clients"], state["files"], state["shared"]) != (clients, files, shared)
+                or state["rssBytes"] == 0):
+            raise ValueError("unexpected session or memory accounting")
+
+    def released(state, previous, clients, files):
+        sample(state, clients, files)
+        if (state["gcCycles"] <= previous["gcCycles"] or state["sampleMs"] < 2000
+                or not state["goLastGCLiveBytes"]):
+            raise ValueError("missing post-collection sample")
+
+    sample(raw["before"], 1, 2)
+    rows = raw["rounds"]
+    scenarios = ("shutdown", "socket", "owner")
+    if not rows or len(rows) % len(scenarios) or not 28000 <= raw["idleMs"] <= 65000:
+        raise ValueError("incomplete client lifecycle")
+    first, prior = rows[0]["released"], raw["before"]
+    for i, row in enumerate(rows):
+        active, after = row["active"], row["released"]
+        if (row["how"] != scenarios[i % len(scenarios)] or row["round"] != i + 1
+                or not 1 <= row["directFiles"] <= 6 or row["fullFiles"] <= 5000
+                or row["references"] <= 0 or row["references"] != rows[0]["references"]
+                or row["fullFiles"] != rows[0]["fullFiles"]):
+            raise ValueError("inconsistent Kafka workload")
+        sample(active, 2, row["fullFiles"] + 1, 1)
+        released(after, active, 1, 2)
+        if active["gcCycles"] < prior["gcCycles"]:
+            raise ValueError("non-monotonic collection count")
+        for key, mib in (("goLastGCLiveBytes", 8), ("rssBytes", 64)):
+            if after[key] >= active[key] or after[key] > first[key] + mib * 2**20:
+                raise ValueError(f"retained {key} after disconnect")
+        prior = after
+    released(raw["empty"], prior, 0, 0)
+    return raw
+
+
 def supplemental(folder, binary):
     if not folder.exists():
         return {}

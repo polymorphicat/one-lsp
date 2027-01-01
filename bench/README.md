@@ -101,6 +101,10 @@ No Gradle build or Groovy script is run by the harness.
 
 ## Extra checks and longer runs
 
+Use the same executable as the main run. If the suite built it on Linux,
+set `ONE_LSP="$work/results/bin/one-lsp"`. If you supplied `--one-lsp`,
+use its absolute path.
+
 The [additional replays](accuracy/README.md#additional-projects) exercise
 Groovy overlays and C++ call sites. An optional source-only Zig replay
 checks how workspace scope affects reference counts. Run it before the report
@@ -119,6 +123,24 @@ multiple of 12 for `--rounds`.
 ```sh
 python3 -B bench/contracts.py --one-lsp "$ONE_LSP" --out "$work/longer" \
   --rounds 120000 --distinct-edits --languages typescript rust
+```
+
+### Optional shared daemon run on Linux
+
+Fetch [the pinned Kafka checkout](../integration/test/build-projects.json)
+with `./scripts/fetch-build-samples.sh "$work/build-samples"` or use an
+existing clean checkout. This scenario uses two real socket clients.
+Run it separately from timed trials. The client leaves collection and idle exit
+to the server. Three disconnect paths run five times each. Include the saved
+counters before regenerating the report. The result file must be new.
+
+```sh
+npm ci --prefix integration
+mkdir -p "$work/results/service"
+LSP_BINARY="$ONE_LSP" ONE_LSP_TEST_KAFKA="$work/build-samples/kafka" \
+  ONE_LSP_TEST_KAFKA_CYCLES=5 ONE_LSP_TEST_KAFKA_RESULT="$work/results/service/kafka.json" \
+  timeout 2h node --test integration/test/kafka-service.js
+python3 -B bench/report.py --results "$work/results"
 ```
 
 ## Recheck the published data offline

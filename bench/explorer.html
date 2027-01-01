@@ -202,6 +202,15 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
   </tr></thead><tbody></tbody></table></div>
   <small data-zh="Go 堆读数取上一次回收后的存活字节，Rust 堆读数取内置引擎的存活分配。测试没有强制回收。RSS 包含分配器保留空间和映射。">Go live bytes refer to the last collection. Rust tracks live allocations in the embedded engine. The replay does not force garbage collection. RSS also includes retained allocator pages and mapped files.</small>
 </section>
+<section id="lifetime" hidden>
+  <h2 data-zh="关闭 Kafka 后另一个客户端继续工作">Closing Kafka with another client connected</h2>
+  <p data-zh="A 打开 Kafka 和工程 Y，B 保留 Y、Z。每轮 A 从 Scala 跳到 Java，查找全库引用后断开。两次采样之间由服务自己回收，B 的两个跳转都必须可用。RSS 只计服务进程。">A opens Kafka and project Y. B keeps Y and Z open. A follows a Scala import to Java, searches for references and leaves. The service collects unused state between samples. Both of B’s jumps must still work. RSS covers the daemon only.</p>
+  <div class="scroll"><table id="leases"><thead><tr>
+    <th data-zh="轮次">Round</th><th data-zh="A 离开方式">Disconnect</th><th data-zh="驻留文件">Resident files</th>
+    <th data-zh="RSS 前后 · MiB">RSS before → after · MiB</th><th data-zh="回收后 Go 存活堆 · MiB">Go live after · MiB</th><th data-zh="采样时刻 · 秒">Sample · s</th>
+  </tr></thead><tbody></tbody></table></div>
+  <small id="serviceSummary"></small>
+</section>
 <section id="system">
   <h2 data-zh="硬件与工具版本">Hardware and tools</h2>
   <pre id="versions"></pre>
@@ -431,7 +440,27 @@ function supplements() {
     'CodeNarc 的 '+c.sites+' 个位置通过了 '+num(c.checks)+' 次校验。Abseil 的 '+a.active+' 个生效位置中，基础参数命中 '+bare.activeExact+' 个，增加 '+a.flagCount+' 项实测的编译环境与宏初态后命中 '+measured.activeExact+' 个。'+a.inactive.length+' 个未启用位置始终为空，另测 '+a.bodies.length+' 个函数体和头文件声明。');
 }
 
+function leaseChecks() {
+  const run = data.service;
+  if (!run) return;
+  el('lifetime').hidden = false;
+  const table = rows('leases');
+  table.replaceChildren();
+  const reason = {shutdown:tr('Shutdown','正常退出'),socket:tr('Socket lost','断线'),owner:tr('Owner exited','所属进程退出')};
+  const mib = n => num(n/1048576), pair = (a,b) => a+' → '+b;
+  for (const {round,how,active:a,released:b} of run.rounds) {
+    const row = table.insertRow();
+    for (const v of [round,reason[how],pair(num(a.files),num(b.files)),pair(mib(a.rssBytes),mib(b.rssBytes)),
+      mib(b.goLastGCLiveBytes), num(b.sampleMs/1000)]) cell(row,v);
+  }
+  const seconds = num(run.idleMs/1000);
+  el('serviceSummary').textContent = tr(
+    'After B disconnected, resident files fell to zero. The daemon exited after '+seconds+' seconds. A bounded test cannot exclude a slow leak.',
+    'B 断开后驻留文件数归零，服务在 '+seconds+' 秒后退出。有限轮次不能排除缓慢泄漏。');
+}
+
 function editChecks() {
+  leaseChecks();
   rows('editing').replaceChildren();
   rows('retention').replaceChildren();
   rows('longer').replaceChildren();

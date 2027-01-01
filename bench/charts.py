@@ -117,7 +117,7 @@ def explorer(results, base, destination):
             "groups": {}, "runs": results["environment"]["repetitions"],
             "environment": results["environment"], "checks": results["checks"],
             "scores": [], "second": [], "overview": {}, "extra": results.get("extra", {}),
-            "soak": results["soak"], "longSoak": results["longSoak"]}
+            "soak": results["soak"], "longSoak": results["longSoak"], "service": results.get("service")}
     for key, sample in results["accuracy"].items():
         data["scores"].append(accuracy_payload(key, sample, results["strict"][key]))
         second = results["second"][key]

@@ -91,7 +91,7 @@ timeouts and unsupported operations remain visible in a completed run.
 
 | Operation | Requirement for the valid subset |
 | --- | --- |
-| Definition | The planned declaration file and exact UTF-16 start occur in the reply. |
+| Definition | The sole result matches the planned file and exact UTF-16 start. Extra, duplicate, malformed and external locations fail. |
 | References | A request from the declaration with `includeDeclaration=false` includes the independently known call site. This avoids counting a cursor echo. |
 | Document symbols | At least one symbol has a range for that document. |
 | Workspace symbols | The requested name appears in the expected declaration file. |
