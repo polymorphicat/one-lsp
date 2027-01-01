@@ -204,6 +204,18 @@ while True:
 
 
 class PairedReplayTests(unittest.TestCase):
+    def test_stability_includes_range_ends_across_all_trials(self):
+        from compare_navigation import unstable_queries
+        first = dict(definition={"rangesSha256": "a"}, references={"rangesSha256": "b"})
+        second = dict(definition={"rangesSha256": "d"}, references={"rangesSha256": "e"})
+        changed = {**second, "references": {"rangesSha256": "f"}}
+        self.assertEqual(unstable_queries([first, second] * 3, 2),
+                         {"definition": [], "references": []})
+        rows = [first, second, first, changed, first, second]
+        self.assertEqual(unstable_queries(rows, 2), {"definition": [], "references": [1]})
+        with self.assertRaises(ValueError):
+            unstable_queries(rows[:-1], 2)
+
     def test_serial_trials_cannot_shift_timings_or_mix_servers(self):
         from compare_navigation import pool_serial
         trial = dict(server={"version": "A"}, planSha256="p", sourceSha256="s", timeout=90,

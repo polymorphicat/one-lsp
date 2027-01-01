@@ -224,6 +224,12 @@ has 100 positions per trial. Reports pool their individual timings, keep
 the per-trial P95 values, and compare replies within each trial. All
 latency percentiles use nearest rank.
 
+For multiple serial trials, `unstableQueries` lists zero-based plan
+positions whose replies differ across fresh processes. This comparison
+includes the full local range digest. Variation in either control is
+reported. Variation in the candidate fails the check, even if a difference
+would qualify as a verified improvement relative to the paired release run.
+
 By default every local answer must be identical. For a candidate with a
 reference recall fix, pass `--verify-gains` along with `--serial`. The burst
 checks and all definitions remain exact. Each different serial reference

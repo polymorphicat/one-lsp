@@ -176,6 +176,18 @@ def pool_serial(traces, count):
     return combined
 
 
+def unstable_queries(replies, positions):
+    """List changed plan slots once, including any change of a range end."""
+    require(positions > 0 and replies and len(replies) % positions == 0,
+            "incomplete serial positions")
+    return {
+        op: [i for i in range(positions)
+             if any(replies[i][op] != replies[j][op]
+                    for j in range(i + positions, len(replies), positions))]
+        for op in METHODS
+    }
+
+
 def compare_serial(root, builds, *, verify_gains=False, repeats=()):
     roots = [root, *repeats]
     require(len({p.resolve() for p in roots}) == len(roots), "duplicate serial folder")
@@ -216,6 +228,7 @@ def compare_serial(root, builds, *, verify_gains=False, repeats=()):
                 samples[op].append({"ms": ms, "status": "valid" if row["locations"] else "empty"})
             result[sample][build] = {
                 "matchingBaseline": exact,
+                "unstableQueries": unstable_queries(run["replies"], positions),
                 "operations": {op: counts(rows) for op, rows in samples.items()},
                 "trialP95Ms": {
                     op: [counts(rows[i:i+positions])["p95Ms"] for i in range(0, n, positions)]
@@ -223,6 +236,8 @@ def compare_serial(root, builds, *, verify_gains=False, repeats=()):
                 },
             }
         after = result[sample]["after"]
+        require(not any(after["unstableQueries"].values()),
+                f"{sample}: candidate answers differ across serial trials: {after['unstableQueries']}")
         after["matchingNative"] = {
             op: sum(a[op] == b[op] for a, b in zip(runs["after"]["replies"],
                                                     runs["native"]["replies"], strict=True))
