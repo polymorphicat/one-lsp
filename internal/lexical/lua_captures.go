@@ -24,7 +24,7 @@ func (l *luaPass) noteCapture(s *scope, n, id *ts.Node, v *luaValue) {
 		return
 	}
 	block := n.Parent()
-	if block == nil || block.Kind() != "block" {
+	if block == nil || block.Kind() != "block" || block.Parent() == nil {
 		return
 	}
 	exprs := n.NamedChild(1)
@@ -132,7 +132,10 @@ func (q *luaCapturePass) node(at protocol.Range) *ts.Node {
 
 func (q *luaCapturePass) bindCaptured(id protocol.Range, write *ts.Node, t binding) {
 	decl := q.node(id)
-	if decl == nil || decl.Parent().Kind() != "variable_list" || decl.Parent().Parent().Kind() != "variable_declaration" {
+	if decl == nil || decl.Parent() == nil || decl.Parent().Kind() != "variable_list" {
+		return
+	}
+	if parent := decl.Parent().Parent(); parent == nil || parent.Kind() != "variable_declaration" {
 		return
 	}
 	block := write.Parent()
@@ -149,6 +152,9 @@ func (q *luaCapturePass) bindCaptured(id protocol.Range, write *ts.Node, t bindi
 			return
 		}
 		p := n.Parent()
+		if p == nil || p.Parent() == nil {
+			return
+		}
 		if p.Kind() == "variable_list" && p.Parent().Id() == write.Id() {
 			assigned = true
 			continue
@@ -280,10 +286,13 @@ func luaCalledDirectly(n *ts.Node) bool {
 // An argument closure must belong to a standalone call of an unshadowed
 // global. Do not follow callback variables or a computed registration target.
 func (q *luaCapturePass) callbackCall(fn *ts.Node) *ts.Node {
-	if fn == nil || fn.Kind() != "function_definition" || fn.Parent().Kind() != "arguments" {
+	if fn == nil || fn.Kind() != "function_definition" || fn.Parent() == nil || fn.Parent().Kind() != "arguments" {
 		return nil
 	}
 	call := fn.Parent().Parent()
+	if call == nil || call.Kind() != "function_call" || call.Parent() == nil {
+		return nil
+	}
 	name := call.ChildByFieldName("name")
 	if name == nil || name.Kind() != "identifier" || q.targets[q.span(name)] != (binding{module: qualified, name: q.text(name)}) {
 		return nil

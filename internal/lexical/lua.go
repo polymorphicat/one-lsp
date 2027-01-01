@@ -483,8 +483,8 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 	}
 	// Only a direct call of a local function with an explicit global
 	// source merits checking the function's full set of consumers.
-	if fn.kind == "function" && fn.anchor != (protocol.Range{}) && name.Kind() == "identifier" &&
-		first != nil && first.link.module == qualified && luaMemberName(first.link.name) && src.Kind() == "identifier" {
+	if fn.kind == "function" && fn.anchor != (protocol.Range{}) && name != nil && name.Kind() == "identifier" &&
+		first != nil && first.link.module == qualified && luaMemberName(first.link.name) && src != nil && src.Kind() == "identifier" {
 		l.forwarded = append(l.forwarded, l.span(name))
 	}
 	if name != nil && name.Kind() == "identifier" && len(l.factories) > 0 {

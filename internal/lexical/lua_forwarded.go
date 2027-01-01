@@ -13,24 +13,32 @@ func (q *luaCapturePass) stableArgument(alias, helper protocol.Range) bool {
 		if n == nil {
 			return false
 		}
-		if p := n.Parent(); p.Kind() == "arguments" && p.NamedChild(0).Id() == n.Id() {
-			name := p.Parent().ChildByFieldName("name")
-			if name != nil && q.targets[q.span(name)] == (binding{span: helper}) {
-				continue
-			}
-		}
-		for n.Parent().Kind() == "dot_index_expression" {
-			n = n.Parent()
-		}
 		expr := n.Parent()
+		if expr != nil && expr.Kind() == "arguments" {
+			arg, call := expr.NamedChild(0), expr.Parent()
+			if arg == nil || arg.Id() != n.Id() || call == nil {
+				return false
+			}
+			name := call.ChildByFieldName("name")
+			if name == nil || q.targets[q.span(name)] != (binding{span: helper}) {
+				return false
+			}
+			continue
+		}
+		for expr != nil && expr.Kind() == "dot_index_expression" {
+			expr = expr.Parent()
+		}
+		if expr == nil || expr.Kind() != "binary_expression" {
+			return false
+		}
 		op := expr.ChildByFieldName("operator")
-		if expr.Kind() != "binary_expression" || op == nil {
+		if op == nil {
 			return false
 		}
 		switch q.text(op) {
 		case "==", "~=":
 		case "and":
-			if expr.Parent().Kind() != "if_statement" {
+			if parent := expr.Parent(); parent == nil || parent.Kind() != "if_statement" {
 				return false
 			}
 		default:
@@ -44,11 +52,15 @@ func (q *luaCapturePass) stableArgument(alias, helper protocol.Range) bool {
 // hand the caller an unrelated object or a different module loader.
 func (q *luaCapturePass) directAlias(span protocol.Range) binding {
 	name := q.node(span)
-	if name == nil || name.Parent().Kind() != "variable_list" || name.Parent().NamedChildCount() != 1 {
+	if name == nil {
 		return binding{}
 	}
-	decl := name.Parent().Parent()
-	if decl.Kind() != "assignment_statement" || decl.Parent().Kind() != "variable_declaration" {
+	vars := name.Parent()
+	if vars == nil || vars.Kind() != "variable_list" || vars.NamedChildCount() != 1 {
+		return binding{}
+	}
+	decl := vars.Parent()
+	if decl == nil || decl.Kind() != "assignment_statement" || decl.Parent() == nil || decl.Parent().Kind() != "variable_declaration" {
 		return binding{}
 	}
 	rhs := decl.NamedChild(1)
@@ -129,7 +141,7 @@ func (q *luaCapturePass) bindForwarded(id protocol.Range, uses []protocol.Range)
 		}
 		path := root
 		var field *ts.Node
-		for p := n.Parent(); p.Kind() == "dot_index_expression"; p = n.Parent() {
+		for p := n.Parent(); p != nil && p.Kind() == "dot_index_expression"; p = n.Parent() {
 			field = p.ChildByFieldName("field")
 			if obj := p.ChildByFieldName("table"); obj == nil || obj.Id() != n.Id() || field == nil || len(path)+len(q.text(field)) >= 1024 {
 				return
