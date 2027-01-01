@@ -685,7 +685,13 @@ func (w *workspace) prepareDocument(q *loadQuery, method, uri string, at protoco
 	}
 	if language(path) == "jvm" {
 		w.ensureClasspath(q, path)
-		if q.buildFiles(path, at) || method == "textDocument/definition" && q.directJVM(path, at) {
+		if q.buildFiles(path, at) {
+			if method == "textDocument/typeDefinition" && q.jvm.LocalTypeNeedsSources(uri, at) {
+				q.dependencies(path, at)
+			}
+			return
+		}
+		if method == "textDocument/definition" && q.directJVM(path, at) {
 			return
 		}
 	}

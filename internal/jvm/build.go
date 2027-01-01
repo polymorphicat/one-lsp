@@ -212,6 +212,24 @@ func (idx *Index) buildTarget(f *file, r scriptRef) scriptTarget {
 	return scriptTarget{}
 }
 
+// A local name binds inside the script, but its type can be supplied by
+// buildSrc or a sibling source file. Keep ordinary F12 on locals cheap.
+func (idx *Index) LocalTypeNeedsSources(uri string, at Position) bool {
+	f := idx.files[uri]
+	if f == nil {
+		return false
+	}
+	r := f.at(at)
+	if r == nil {
+		return false
+	}
+	s := r.decl
+	if s == nil {
+		s = f.local(r.name, at)
+	}
+	return s != nil && (s.typ != "" || s.init != nil)
+}
+
 // NeedsSources keeps script links, comments, declarations and local bindings
 // out of the JVM-wide fallback. Both Gradle dialects can import classes.
 func (idx *Index) NeedsSources(uri string, at Position) bool {
