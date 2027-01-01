@@ -52,9 +52,9 @@ func (idx *Index) cppImplementations(ctx context.Context, uri string, at protoco
 	if loc.Range == (protocol.Range{}) || f == nil || f.nativeDirectives == nil {
 		return out
 	}
-	// A free function has one separate body, while a virtual method
-	// can have several overrides. Only the latter needs a class search.
-	if f.cppFreePrototype(loc) {
+	// Free functions and static members have one separate body. Only
+	// virtual methods and classes need an inheritance search.
+	singleBody := func() CPPResult {
 		caller := idx.files[protocol.FilePath(uri)]
 		use, ok := caller.refAt(at)
 		if !ok {
@@ -72,6 +72,9 @@ func (idx *Index) cppImplementations(ctx context.Context, uri string, at protoco
 		}
 		return out
 	}
+	if f.cppFreePrototype(loc) {
+		return singleBody()
+	}
 	v := newCPPView(ctx, idx, read)
 	v.hierarchy = true
 	defer v.close()
@@ -84,6 +87,9 @@ func (idx *Index) cppImplementations(ctx context.Context, uri string, at protoco
 	if u.owners[loc.Range] == "" {
 		for _, overloads := range u.funcs {
 			for _, fn := range overloads {
+				if fn.loc == loc && fn.static {
+					return singleBody()
+				}
 				if fn.loc == loc && fn.virtual && !fn.unsupported && fn.overrideKey != "" {
 					method, target.Range = fn, fn.record
 				}

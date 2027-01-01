@@ -25,13 +25,26 @@ func (h *file) cppFreePrototype(decl protocol.Location) bool {
 	})
 }
 
+// A class name may be relative to the namespace containing the call.
+// Compare lookup candidates to the complete owner, never just a suffix.
+func (f *file) cppQualifiedName(use ref, name string) bool {
+	for candidate := range f.nativeUse(use).names() {
+		if candidate == name {
+			return true
+		}
+	}
+	return false
+}
+
 // If the implementation cannot be proven unique, the visible prototype
 // remains a usable destination. Never substitute an unrelated translation
 // unit merely because it contains a matching spelling.
 func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl protocol.Location, definition bool, read func(string) []byte, load CPPBodySearch) protocol.Location {
 	path := protocol.FilePath(decl.URI)
 	h := idx.files[path]
-	if !h.cppFreePrototype(decl) {
+	direct := caller == h && use.span == decl.Range
+	free := h.cppFreePrototype(decl)
+	if h == nil || cppImplementation(path) || !free && !direct && !idx.cppClassQualifier(caller, use) {
 		return decl
 	}
 	u := &cppUnit{file: h, src: read(path)}
@@ -46,15 +59,27 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 	}
 	key := q.prototypeKey(u, id, false)
 	name, _, ok := strings.Cut(key, "\x00")
-	if !ok || id == nil || id.Kind() != "identifier" {
+	if !ok || id == nil || u.span(id) != decl.Range {
+		return decl
+	}
+	fn := u.signature(id.Parent())
+	if !free {
+		// The qualified call already passed member access and overload
+		// checks. A prototype by itself cannot prove the call's owner.
+		if id.Kind() != "field_identifier" || fn == nil || !fn.static || fn.virtual || fn.constMethod ||
+			fn.unsupported || fn.classTemplate || fn.parameter != "" || cppChildKind(id.Parent().Parent(), "delete_method_clause") ||
+			!direct && !caller.cppQualifiedName(use, name) {
+			return decl
+		}
+	} else if id.Kind() != "identifier" {
 		return decl
 	}
 	// At the prototype itself the declarator identifies the overload.
 	// A caller must independently supply the exact argument types.
-	exact := caller == h && use.span == decl.Range
+	exact := direct
 	var incompatible bool
 	if !exact {
-		exact, incompatible = q.bodyArguments(caller, use, u.signature(id.Parent()), read)
+		exact, incompatible = q.bodyArguments(caller, use, fn, read)
 	}
 	if incompatible {
 		// Ordinary C declarations have no competing overloads. Keep their
@@ -106,6 +131,11 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 		match = hit
 	}
 	if match.URI != "" {
+		// Multiple headers can declare classes with the same spelling.
+		// Check the reverse binding from the selected member definition.
+		if !free && idx.cppPrototype(ctx, idx.files[protocol.FilePath(match.URI)], match.Range.Start, read) != decl {
+			return decl
+		}
 		return match
 	}
 	return decl
@@ -115,7 +145,7 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 // exact argument types before proceeding to a separate body. When an edit
 // removes one overload, do not redirect the call to an incompatible one.
 func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read func(string) []byte) (exact, incompatible bool) {
-	if fn == nil || fn.unsupported || fn.unavailable || fn.owner != "" || fn.parameter != "" {
+	if fn == nil || fn.unsupported || !fn.static && (fn.unavailable || fn.owner != "") || fn.parameter != "" {
 		return false, false
 	}
 	v := newCPPView(q.ctx, q.Index, read)
@@ -147,7 +177,11 @@ func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read fu
 	if call.id == nil || call.name != fn.name || call.owner != "" || call.expansion != "" || len(call.args) != len(fn.types) {
 		return false, false
 	}
-	if call.namespace != fn.namespace {
+	if fn.static {
+		if strings.TrimPrefix(use.target.name, "::") != call.namespace+fn.name {
+			return false, false
+		}
+	} else if call.namespace != fn.namespace {
 		return false, false
 	}
 	if _, match := fn.match(call); match {
