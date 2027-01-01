@@ -1,0 +1,288 @@
+{
+  "checks": {
+    "definition": true,
+    "valid": true,
+    "decoyIndexed": true,
+    "uniqueTarget": true,
+    "noMissingName": true,
+    "callerRestored": true,
+    "noDeletedTarget": true,
+    "targetRestored": true,
+    "references": true,
+    "outline": true,
+    "search": true,
+    "hover": true,
+    "prepareRename": true,
+    "renameCaller": true,
+    "renameDeclaration": true,
+    "rejectInvalidName": true,
+    "completion": true,
+    "format": true,
+    "idempotent": true,
+    "negative": true,
+    "recovered": true,
+    "repeat": true,
+    "stableIndex": true,
+    "diskUnchanged": true,
+    "oneProcess": true
+  },
+  "editCycles": 120,
+  "wrongTargets": 0,
+  "diagnostics": [
+    "reportArgumentType"
+  ],
+  "samples": [
+    {
+      "iteration": 1,
+      "files": 3,
+      "index": 4159,
+      "rss": 28045312,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 4,
+      "files": 3,
+      "index": 4159,
+      "rss": 28119040,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 8,
+      "files": 3,
+      "index": 4160,
+      "rss": 28131328,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 12,
+      "files": 3,
+      "index": 4158,
+      "rss": 28155904,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 16,
+      "files": 3,
+      "index": 4159,
+      "rss": 28176384,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 20,
+      "files": 3,
+      "index": 4160,
+      "rss": 28192768,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 24,
+      "files": 3,
+      "index": 4158,
+      "rss": 28196864,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 28,
+      "files": 3,
+      "index": 4159,
+      "rss": 28200960,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 32,
+      "files": 3,
+      "index": 4160,
+      "rss": 28225536,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 36,
+      "files": 3,
+      "index": 4158,
+      "rss": 28229632,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 40,
+      "files": 3,
+      "index": 4159,
+      "rss": 28250112,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 44,
+      "files": 3,
+      "index": 4160,
+      "rss": 28303360,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 48,
+      "files": 3,
+      "index": 4158,
+      "rss": 28344320,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 52,
+      "files": 3,
+      "index": 4159,
+      "rss": 28405760,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 56,
+      "files": 3,
+      "index": 4160,
+      "rss": 28479488,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 60,
+      "files": 3,
+      "index": 4158,
+      "rss": 28553216,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 64,
+      "files": 3,
+      "index": 4159,
+      "rss": 28626944,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 68,
+      "files": 3,
+      "index": 4160,
+      "rss": 28725248,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 72,
+      "files": 3,
+      "index": 4158,
+      "rss": 28770304,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 76,
+      "files": 3,
+      "index": 4159,
+      "rss": 28856320,
+      "live": 1527488,
+      "gc": 1
+    },
+    {
+      "iteration": 80,
+      "files": 3,
+      "index": 4160,
+      "rss": 29233152,
+      "live": 1586760,
+      "gc": 2
+    },
+    {
+      "iteration": 84,
+      "files": 3,
+      "index": 4158,
+      "rss": 29470720,
+      "live": 1586760,
+      "gc": 2
+    },
+    {
+      "iteration": 88,
+      "files": 3,
+      "index": 4159,
+      "rss": 29556736,
+      "live": 1586760,
+      "gc": 2
+    },
+    {
+      "iteration": 92,
+      "files": 3,
+      "index": 4160,
+      "rss": 29597696,
+      "live": 1586760,
+      "gc": 2
+    },
+    {
+      "iteration": 96,
+      "files": 3,
+      "index": 4158,
+      "rss": 29630464,
+      "live": 1586760,
+      "gc": 2
+    },
+    {
+      "iteration": 100,
+      "files": 3,
+      "index": 4159,
+      "rss": 29704192,
+      "live": 1586760,
+      "gc": 2
+    },
+    {
+      "iteration": 104,
+      "files": 3,
+      "index": 4160,
+      "rss": 29761536,
+      "live": 1586760,
+      "gc": 2
+    },
+    {
+      "iteration": 108,
+      "files": 3,
+      "index": 4158,
+      "rss": 29798400,
+      "live": 1586760,
+      "gc": 2
+    },
+    {
+      "iteration": 112,
+      "files": 3,
+      "index": 4159,
+      "rss": 29810688,
+      "live": 1586760,
+      "gc": 2
+    },
+    {
+      "iteration": 116,
+      "files": 3,
+      "index": 4160,
+      "rss": 29818880,
+      "live": 1586760,
+      "gc": 2
+    },
+    {
+      "iteration": 120,
+      "files": 3,
+      "index": 4158,
+      "rss": 29835264,
+      "live": 1586760,
+      "gc": 2
+    }
+  ],
+  "peakProcesses": 1,
+  "peakRssMiB": 28.46,
+  "language": "python",
+  "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+}

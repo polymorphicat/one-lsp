@@ -182,6 +182,7 @@ binary identities, response sets, mutation outcomes and memory samples.
 ```sh
 python3 -B -W error -m unittest discover -s bench
 python3 -B -W error -m unittest discover -s bench/accuracy
+python3 -B -W error -m unittest discover -s bench/navigation
 python3 -B -W error -m unittest discover -s bench/performance
 copy="$(mktemp -d)"
 cp -R bench/results/0.28.0/. "$copy/"

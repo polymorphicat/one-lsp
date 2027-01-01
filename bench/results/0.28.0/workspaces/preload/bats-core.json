@@ -1,0 +1,380 @@
+{
+  "key": "bats-core",
+  "revision": "76427d91811320feb57b36edb6107ef6791af692",
+  "treeSha256": "510dab488b28417cedb7e19f78a693365cc60679b5de5d113b31b75c1bbc5e09",
+  "sitesSha256": "becad156ebb8d7a678642ebf338a503ef7e82a700464eedc5a3b93d0124b6e32",
+  "options": {
+    "languages": [
+      "shellscript"
+    ],
+    "indexMode": "preload",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/bats-core/warnings.bash",
+            29,
+            0
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/bats-core/warnings.bash",
+          29,
+          0
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/bats-core/warnings.bash",
+            29,
+            0
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/bats-core/warnings.bash",
+          29,
+          0
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/bats-core/warnings.bash",
+            29,
+            0
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/bats-core/warnings.bash",
+          29,
+          0
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/bats-core/warnings.bash",
+            29,
+            0
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/bats-core/warnings.bash",
+          29,
+          0
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/bats-core/warnings.bash",
+            29,
+            0
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/bats-core/warnings.bash",
+          29,
+          0
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/bats-core/warnings.bash",
+            29,
+            0
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/bats-core/warnings.bash",
+          29,
+          0
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/bats-core/warnings.bash",
+            29,
+            0
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/bats-core/warnings.bash",
+          29,
+          0
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/bats-core/test_functions.bash",
+        362,
+        4
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/bats-core/warnings.bash",
+            29,
+            0
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/bats-core/warnings.bash",
+          29,
+          0
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 12,
+    "exact": 12,
+    "one": 8,
+    "expected": 8,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 4
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 2,
+      "exact": 2
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 2,
+      "exact": 2
+    }
+  }
+}

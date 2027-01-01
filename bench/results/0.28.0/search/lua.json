@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "acf77861bbe2f3d78ccac74475a31a7a79330ef7b2d8c9d39459a55c917409c1",
+  "planSha256": "8fb6035aba22f8afc7f178d6f037a4aa2a71595a0448cd2f7358bd8ecdfbd9ab",
+  "onDemand": [
+    {
+      "query": "apply_ref",
+      "count": 1,
+      "hash": "3aa61ff1467cfcd78236e5fe5411ea70b8ea30f37d4f337d61e88539008a040f",
+      "loaded": 2,
+      "available": 1259,
+      "elapsedMs": 242.787
+    },
+    {
+      "query": "encode",
+      "count": 76,
+      "hash": "4926eaa0e6408fb318a534b70b0e07638d66410379987a44cfc7aa70bf999882",
+      "loaded": 214,
+      "available": 1259,
+      "elapsedMs": 2413.803
+    },
+    {
+      "query": "get_path",
+      "count": 8,
+      "hash": "15e147747752533d69c0f658ecc0fb657c82bb2279ec6b9a0199664a671e200b",
+      "loaded": 223,
+      "available": 1259,
+      "elapsedMs": 78.126
+    },
+    {
+      "query": "get_workspace_name",
+      "count": 2,
+      "hash": "335ad1bf783fdfef1eefef89e6382189d2edf83a07ef27660e98d4457e882fd3",
+      "loaded": 225,
+      "available": 1259,
+      "elapsedMs": 26.096
+    },
+    {
+      "query": "declarative_config_flattened",
+      "count": 1,
+      "hash": "78a347eb07b2c82a5b21f6a217c3a153f1102c2336392535299c1fab33348413",
+      "loaded": 228,
+      "available": 1259,
+      "elapsedMs": 26.16
+    },
+    {
+      "query": "uuid",
+      "count": 125,
+      "hash": "45d14d23490d239147cf954eebf12d86a45e6139daac8ba4eb6061e07eecba88",
+      "loaded": 390,
+      "available": 1259,
+      "elapsedMs": 1130.474
+    },
+    {
+      "query": "init_worker",
+      "count": 46,
+      "hash": "9bd0d5b7f0604e6b253a9f7cb516404f80517d2018f06664979d5a9fc544328e",
+      "loaded": 423,
+      "available": 1259,
+      "elapsedMs": 91.114
+    },
+    {
+      "query": "each_method",
+      "count": 2,
+      "hash": "c44f826b5860a2a0dc2588814d5ccd697baf257e071d2d78d31d54b0a239086b",
+      "loaded": 424,
+      "available": 1259,
+      "elapsedMs": 12.937
+    },
+    {
+      "query": "get_query",
+      "count": 11,
+      "hash": "32cdfde04c7b27b697e3b5f0a35543e40a10df6e731d85675776b462ec2b8525",
+      "loaded": 433,
+      "available": 1259,
+      "elapsedMs": 66.098
+    },
+    {
+      "query": "get_workspace_id",
+      "count": 3,
+      "hash": "ef7cdff6cc41b6f3b08f80d0f201588c8a51a4e82b1968ea9b18dddc91ec8235",
+      "loaded": 436,
+      "available": 1259,
+      "elapsedMs": 29.606
+    },
+    {
+      "query": "get_page_size",
+      "count": 3,
+      "hash": "c93d855efec73b3eae130150537942973a153da81b026d021f6fed0e0cbe2859",
+      "loaded": 437,
+      "available": 1259,
+      "elapsedMs": 16.96
+    },
+    {
+      "query": "gauge",
+      "count": 3,
+      "hash": "21ec155729402e3b905af77caa15512639d66c0f2dcf6ee33ce57f35d4fe3e5b",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 46.756
+    },
+    {
+      "query": "APPLY_REF",
+      "count": 1,
+      "hash": "3aa61ff1467cfcd78236e5fe5411ea70b8ea30f37d4f337d61e88539008a040f",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 2.7
+    },
+    {
+      "query": "ENCODE",
+      "count": 76,
+      "hash": "4926eaa0e6408fb318a534b70b0e07638d66410379987a44cfc7aa70bf999882",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 2.935
+    },
+    {
+      "query": "GET_PATH",
+      "count": 8,
+      "hash": "15e147747752533d69c0f658ecc0fb657c82bb2279ec6b9a0199664a671e200b",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 2.709
+    },
+    {
+      "query": "GET_WORKSPACE_NAME",
+      "count": 2,
+      "hash": "335ad1bf783fdfef1eefef89e6382189d2edf83a07ef27660e98d4457e882fd3",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 2.029
+    },
+    {
+      "query": "DECLARATIVE_CONFIG_FLATTENED",
+      "count": 1,
+      "hash": "78a347eb07b2c82a5b21f6a217c3a153f1102c2336392535299c1fab33348413",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 1.954
+    },
+    {
+      "query": "UUID",
+      "count": 125,
+      "hash": "45d14d23490d239147cf954eebf12d86a45e6139daac8ba4eb6061e07eecba88",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 8.131
+    },
+    {
+      "query": "INIT_WORKER",
+      "count": 46,
+      "hash": "9bd0d5b7f0604e6b253a9f7cb516404f80517d2018f06664979d5a9fc544328e",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 6.921
+    },
+    {
+      "query": "EACH_METHOD",
+      "count": 2,
+      "hash": "c44f826b5860a2a0dc2588814d5ccd697baf257e071d2d78d31d54b0a239086b",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 4.064
+    },
+    {
+      "query": "GET_QUERY",
+      "count": 11,
+      "hash": "32cdfde04c7b27b697e3b5f0a35543e40a10df6e731d85675776b462ec2b8525",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 7.352
+    },
+    {
+      "query": "GET_WORKSPACE_ID",
+      "count": 3,
+      "hash": "ef7cdff6cc41b6f3b08f80d0f201588c8a51a4e82b1968ea9b18dddc91ec8235",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 3.523
+    },
+    {
+      "query": "GET_PAGE_SIZE",
+      "count": 3,
+      "hash": "c93d855efec73b3eae130150537942973a153da81b026d021f6fed0e0cbe2859",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 2.779
+    },
+    {
+      "query": "GAUGE",
+      "count": 3,
+      "hash": "21ec155729402e3b905af77caa15512639d66c0f2dcf6ee33ce57f35d4fe3e5b",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 1.626
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 444,
+      "available": 1259,
+      "elapsedMs": 4.852
+    },
+    {
+      "query": "app",
+      "count": 66,
+      "hash": "2d3c3d7876d2bade69e36e7061d9221f60ddec0c0bce72c0ac4ba18069742797",
+      "loaded": 657,
+      "available": 1259,
+      "elapsedMs": 1014.329
+    },
+    {
+      "query": "ap",
+      "count": 298,
+      "hash": "1d64d254eafc8369c7803879cf8fd0646a319f88d74b7944cf0d89ed98e631da",
+      "loaded": 806,
+      "available": 1259,
+      "elapsedMs": 461.6
+    },
+    {
+      "query": "_",
+      "count": 8287,
+      "hash": "6260a923ad153e1685bd8ca376b94475bc8937e45692597e69e0a112326c8d2c",
+      "loaded": 1205,
+      "available": 1259,
+      "elapsedMs": 586.428
+    },
+    {
+      "query": "APP",
+      "count": 66,
+      "hash": "2d3c3d7876d2bade69e36e7061d9221f60ddec0c0bce72c0ac4ba18069742797",
+      "loaded": 1205,
+      "available": 1259,
+      "elapsedMs": 12.435
+    }
+  ],
+  "preload": [
+    {
+      "query": "apply_ref",
+      "count": 1,
+      "hash": "3aa61ff1467cfcd78236e5fe5411ea70b8ea30f37d4f337d61e88539008a040f",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 5629.02
+    },
+    {
+      "query": "encode",
+      "count": 76,
+      "hash": "4926eaa0e6408fb318a534b70b0e07638d66410379987a44cfc7aa70bf999882",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 2.704
+    },
+    {
+      "query": "get_path",
+      "count": 8,
+      "hash": "15e147747752533d69c0f658ecc0fb657c82bb2279ec6b9a0199664a671e200b",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 4.704
+    },
+    {
+      "query": "get_workspace_name",
+      "count": 2,
+      "hash": "335ad1bf783fdfef1eefef89e6382189d2edf83a07ef27660e98d4457e882fd3",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 9.484
+    },
+    {
+      "query": "declarative_config_flattened",
+      "count": 1,
+      "hash": "78a347eb07b2c82a5b21f6a217c3a153f1102c2336392535299c1fab33348413",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 11.742
+    },
+    {
+      "query": "uuid",
+      "count": 125,
+      "hash": "45d14d23490d239147cf954eebf12d86a45e6139daac8ba4eb6061e07eecba88",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 6.794
+    },
+    {
+      "query": "init_worker",
+      "count": 46,
+      "hash": "9bd0d5b7f0604e6b253a9f7cb516404f80517d2018f06664979d5a9fc544328e",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 6.019
+    },
+    {
+      "query": "each_method",
+      "count": 2,
+      "hash": "c44f826b5860a2a0dc2588814d5ccd697baf257e071d2d78d31d54b0a239086b",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 19.446
+    },
+    {
+      "query": "get_query",
+      "count": 11,
+      "hash": "32cdfde04c7b27b697e3b5f0a35543e40a10df6e731d85675776b462ec2b8525",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 10.491
+    },
+    {
+      "query": "get_workspace_id",
+      "count": 3,
+      "hash": "ef7cdff6cc41b6f3b08f80d0f201588c8a51a4e82b1968ea9b18dddc91ec8235",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 5.356
+    },
+    {
+      "query": "get_page_size",
+      "count": 3,
+      "hash": "c93d855efec73b3eae130150537942973a153da81b026d021f6fed0e0cbe2859",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 3.753
+    },
+    {
+      "query": "gauge",
+      "count": 3,
+      "hash": "21ec155729402e3b905af77caa15512639d66c0f2dcf6ee33ce57f35d4fe3e5b",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 3.38
+    },
+    {
+      "query": "APPLY_REF",
+      "count": 1,
+      "hash": "3aa61ff1467cfcd78236e5fe5411ea70b8ea30f37d4f337d61e88539008a040f",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 5.842
+    },
+    {
+      "query": "ENCODE",
+      "count": 76,
+      "hash": "4926eaa0e6408fb318a534b70b0e07638d66410379987a44cfc7aa70bf999882",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 6.129
+    },
+    {
+      "query": "GET_PATH",
+      "count": 8,
+      "hash": "15e147747752533d69c0f658ecc0fb657c82bb2279ec6b9a0199664a671e200b",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 5.946
+    },
+    {
+      "query": "GET_WORKSPACE_NAME",
+      "count": 2,
+      "hash": "335ad1bf783fdfef1eefef89e6382189d2edf83a07ef27660e98d4457e882fd3",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 6.261
+    },
+    {
+      "query": "DECLARATIVE_CONFIG_FLATTENED",
+      "count": 1,
+      "hash": "78a347eb07b2c82a5b21f6a217c3a153f1102c2336392535299c1fab33348413",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 8.797
+    },
+    {
+      "query": "UUID",
+      "count": 125,
+      "hash": "45d14d23490d239147cf954eebf12d86a45e6139daac8ba4eb6061e07eecba88",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 7.111
+    },
+    {
+      "query": "INIT_WORKER",
+      "count": 46,
+      "hash": "9bd0d5b7f0604e6b253a9f7cb516404f80517d2018f06664979d5a9fc544328e",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 8.895
+    },
+    {
+      "query": "EACH_METHOD",
+      "count": 2,
+      "hash": "c44f826b5860a2a0dc2588814d5ccd697baf257e071d2d78d31d54b0a239086b",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 7.313
+    },
+    {
+      "query": "GET_QUERY",
+      "count": 11,
+      "hash": "32cdfde04c7b27b697e3b5f0a35543e40a10df6e731d85675776b462ec2b8525",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 21.195
+    },
+    {
+      "query": "GET_WORKSPACE_ID",
+      "count": 3,
+      "hash": "ef7cdff6cc41b6f3b08f80d0f201588c8a51a4e82b1968ea9b18dddc91ec8235",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 21.861
+    },
+    {
+      "query": "GET_PAGE_SIZE",
+      "count": 3,
+      "hash": "c93d855efec73b3eae130150537942973a153da81b026d021f6fed0e0cbe2859",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 12.271
+    },
+    {
+      "query": "GAUGE",
+      "count": 3,
+      "hash": "21ec155729402e3b905af77caa15512639d66c0f2dcf6ee33ce57f35d4fe3e5b",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 15.477
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 20.492
+    },
+    {
+      "query": "app",
+      "count": 66,
+      "hash": "2d3c3d7876d2bade69e36e7061d9221f60ddec0c0bce72c0ac4ba18069742797",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 12.012
+    },
+    {
+      "query": "ap",
+      "count": 298,
+      "hash": "1d64d254eafc8369c7803879cf8fd0646a319f88d74b7944cf0d89ed98e631da",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 12.475
+    },
+    {
+      "query": "_",
+      "count": 8287,
+      "hash": "6260a923ad153e1685bd8ca376b94475bc8937e45692597e69e0a112326c8d2c",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 135.001
+    },
+    {
+      "query": "APP",
+      "count": 66,
+      "hash": "2d3c3d7876d2bade69e36e7061d9221f60ddec0c0bce72c0ac4ba18069742797",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 12.747
+    }
+  ]
+}

@@ -1,0 +1,2429 @@
+{
+  "inputs": {
+    "trace": {
+      "repo": "tokio-rs/tokio",
+      "revision": "556820ff84030b37e74e11b86b7733f5795770ea",
+      "planSha256": "d807bd99ee8ddf089cf9a8546e63bdcd1d3f58806afb04dd8393493d3c3fd6be",
+      "sourceSha256": "9c1eb63bf460132b481fdc6c11b88745bf266085484c9d290a17f60d60ea1a10"
+    }
+  },
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "replies": {
+    "onDemand": {
+      "trace": [
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        }
+      ]
+    },
+    "preload": {
+      "trace": [
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "poll_write_io",
+          "target": {
+            "path": "tokio/src/runtime/io/registration.rs",
+            "line": 131,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "assume_init",
+          "target": {
+            "path": "tokio/src/io/read_buf.rs",
+            "line": 235,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observed_tail_position",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 271,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "main",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 523,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 69,
+          "rank": 31,
+          "exactNames": 32
+        },
+        {
+          "name": "start_index",
+          "target": {
+            "path": "tokio/src/sync/mpsc/block.rs",
+            "line": 71,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "budget",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 131,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "poll_complete",
+          "target": {
+            "path": "tokio/src/io/async_seek.rs",
+            "line": 51,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "test",
+          "target": {
+            "path": "tokio-macros/src/entry.rs",
+            "line": 576,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 226,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "next",
+          "target": {
+            "path": "tokio/src/runtime/scheduler/inject/pop.rs",
+            "line": 25,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 149,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "read_buf",
+          "target": {
+            "path": "tokio/src/io/util/read_buf.rs",
+            "line": 10,
+            "character": 14
+          },
+          "matches": 1,
+          "results": 24,
+          "rank": 4,
+          "exactNames": 5
+        },
+        {
+          "name": "made_progress",
+          "target": {
+            "path": "tokio/src/task/coop/mod.rs",
+            "line": 272,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "insert",
+          "target": {
+            "path": "tokio-util/src/time/wheel/mod.rs",
+            "line": 91,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "acquire",
+          "target": {
+            "path": "tokio/src/sync/batch_semaphore.rs",
+            "line": 296,
+            "character": 18
+          },
+          "matches": 1,
+          "results": 49,
+          "rank": 2,
+          "exactNames": 6
+        }
+      ]
+    }
+  }
+}

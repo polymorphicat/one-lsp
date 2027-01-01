@@ -1,0 +1,380 @@
+{
+  "key": "gvy",
+  "revision": "3334d9410884e1504bf287feb9ce406cfa1aae2b",
+  "treeSha256": "76b9c2685b3cdbfc791d3b29a2f849ff0d23538596067ec5440abf963404eff6",
+  "sitesSha256": "60a10fd62c27c159c991af42acc441d357448b7051d3a155de2a5bda80d6fedc",
+  "options": {
+    "languages": [
+      "groovy"
+    ],
+    "indexMode": "preload",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "org/codenarc/util/PropertyUtil.groovy",
+            33,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          33,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "org/codenarc/util/PropertyUtil.groovy",
+            33,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          33,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "org/codenarc/util/PropertyUtil.groovy",
+            33,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          33,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "org/codenarc/util/PropertyUtil.groovy",
+            33,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          33,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "org/codenarc/util/PropertyUtil.groovy",
+            33,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          33,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "org/codenarc/util/PropertyUtil.groovy",
+            33,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          33,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "org/codenarc/util/PropertyUtil.groovy",
+            33,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          33,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy",
+        108,
+        25
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "org/codenarc/util/PropertyUtil.groovy",
+            33,
+            16
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "org/codenarc/util/PropertyUtil.groovy",
+          33,
+          16
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 12,
+    "exact": 12,
+    "one": 8,
+    "expected": 8,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 4
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 2,
+      "exact": 2
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 2,
+      "exact": 2
+    }
+  }
+}

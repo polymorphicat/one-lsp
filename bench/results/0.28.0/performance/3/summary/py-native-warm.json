@@ -1,0 +1,147 @@
+{
+  "group": "py",
+  "side": "native",
+  "cache": "warm",
+  "projects": [
+    "py"
+  ],
+  "failure": null,
+  "inputs": {
+    "py": {
+      "repo": "django/django",
+      "revision": "8a0005cea04c3df104ca4d3e04c9e7664f2bffc7",
+      "planSha256": "3c49acef9e491ea5777dc4b04577476cfe5d83a0a04c0b65a3c5977f7a9385ce",
+      "sourceSha256": "2d846b70f42aace9eab9b19d4e82bdeccd9bc860d47b823a443ceddcf9a19fa3"
+    }
+  },
+  "servers": {
+    "py": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "pyright 1.1.414"
+    }
+  },
+  "indexCache": null,
+  "planSha256": "a423efeb72057c157fa24d86ba71a07118ab22ed4c55dba5fe2648f209468771",
+  "ttfrMs": 1342.706,
+  "ttfrByProjectMs": {
+    "py": 1342.706
+  },
+  "textSync": {
+    "py": "incremental"
+  },
+  "firstAttempts": {
+    "py": 1
+  },
+  "openFiles": 20,
+  "durationMs": 211207.481,
+  "peakRssMiB": 2859.539,
+  "peakProcesses": 1,
+  "steadyRssMiB": 2826.414,
+  "steadySamples": 31,
+  "steadyWindowMs": [
+    209195.451,
+    211207.481
+  ],
+  "samples": 3660,
+  "sampleTargetMs": 50.0,
+  "settings": {
+    "files": 20,
+    "edits": 50,
+    "requests": 100,
+    "concurrency": 8,
+    "startup_timeout": 180,
+    "timeout": 90,
+    "edit_timeout": 5
+  },
+  "operations": {
+    "definition": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 2.371,
+      "p95Ms": 247.577,
+      "p99Ms": 1182.112,
+      "validLatency": {
+        "p50Ms": 2.371,
+        "p95Ms": 247.577,
+        "p99Ms": 1182.112
+      }
+    },
+    "references": {
+      "n": 100,
+      "responses": 100,
+      "valid": 91,
+      "empty": 0,
+      "miss": 9,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 389.351,
+      "p95Ms": 5273.755,
+      "p99Ms": 9847.365,
+      "validLatency": {
+        "p50Ms": 407.842,
+        "p95Ms": 5273.755,
+        "p99Ms": 14653.494
+      }
+    },
+    "documentSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 2993.105,
+      "p95Ms": 6413.448,
+      "p99Ms": 8456.966,
+      "validLatency": {
+        "p50Ms": 2993.105,
+        "p95Ms": 6413.448,
+        "p99Ms": 8456.966
+      }
+    },
+    "workspaceSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 91,
+      "empty": 0,
+      "miss": 9,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 4494.547,
+      "p95Ms": 7314.489,
+      "p99Ms": 9401.607,
+      "validLatency": {
+        "p50Ms": 4097.39,
+        "p95Ms": 7314.489,
+        "p99Ms": 10253.694
+      }
+    },
+    "edit": {
+      "n": 50,
+      "responses": 50,
+      "valid": 50,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 35.432,
+      "p95Ms": 491.441,
+      "p99Ms": 1782.94,
+      "validLatency": {
+        "p50Ms": 35.432,
+        "p95Ms": 491.441,
+        "p99Ms": 1782.94
+      }
+    }
+  }
+}

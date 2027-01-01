@@ -1,0 +1,202 @@
+{
+  "group": "mixed-go-ts-rs-py",
+  "side": "native",
+  "cache": "warm",
+  "projects": [
+    "go",
+    "ts",
+    "rs",
+    "py"
+  ],
+  "failure": null,
+  "inputs": {
+    "go": {
+      "repo": "kubernetes/kubernetes",
+      "revision": "70d3cc986aa8221cd1dfb1121852688902d3bf53",
+      "planSha256": "c20dbfaf21c4b0676b7d74ed2e41aebb5be02f7f003e22471572b3ccc0f0eb62",
+      "sourceSha256": "0a84e7c16c36043780bb3762f9e42d150dab01239b47f954101fcfdd1882fcee"
+    },
+    "ts": {
+      "repo": "microsoft/vscode",
+      "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+      "planSha256": "f9c73a472310504041cf5f5be3bf82e154b4eb3fbe2d432f55227fd1ad9f4009",
+      "sourceSha256": "30ba4cb8b936949afe590466635327744032aae682e182036dc65ab066d429e3"
+    },
+    "rs": {
+      "repo": "tokio-rs/tokio",
+      "revision": "556820ff84030b37e74e11b86b7733f5795770ea",
+      "planSha256": "d807bd99ee8ddf089cf9a8546e63bdcd1d3f58806afb04dd8393493d3c3fd6be",
+      "sourceSha256": "9c1eb63bf460132b481fdc6c11b88745bf266085484c9d290a17f60d60ea1a10"
+    },
+    "py": {
+      "repo": "django/django",
+      "revision": "8a0005cea04c3df104ca4d3e04c9e7664f2bffc7",
+      "planSha256": "3c49acef9e491ea5777dc4b04577476cfe5d83a0a04c0b65a3c5977f7a9385ce",
+      "sourceSha256": "2d846b70f42aace9eab9b19d4e82bdeccd9bc860d47b823a443ceddcf9a19fa3"
+    }
+  },
+  "servers": {
+    "go": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "golang.org/x/tools/gopls v0.25.0"
+    },
+    "ts": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "6.1.0",
+      "tsc": "Version 5.9.3"
+    },
+    "rs": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "rust-analyzer 1.100.1 (20ddd01 2026-11-25)"
+    },
+    "py": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "pyright 1.1.414"
+    }
+  },
+  "indexCache": null,
+  "planSha256": "a677c319ba9b71c5214ab6d4eb2ca22ffd59f4f2374160ece0dbd56ac8b00516",
+  "ttfrMs": 98495.9,
+  "ttfrByProjectMs": {
+    "go": 81549.648,
+    "ts": 98491.401,
+    "rs": 68683.185,
+    "py": 7608.243
+  },
+  "textSync": {
+    "go": "incremental",
+    "ts": "incremental",
+    "rs": "incremental",
+    "py": "incremental"
+  },
+  "firstAttempts": {
+    "go": 1,
+    "ts": 153,
+    "rs": 25,
+    "py": 1
+  },
+  "openFiles": 20,
+  "durationMs": 176349.568,
+  "peakRssMiB": 8430.188,
+  "peakProcesses": 13,
+  "steadyRssMiB": 8359.703,
+  "steadySamples": 24,
+  "steadyWindowMs": [
+    174326.544,
+    176349.568
+  ],
+  "samples": 1047,
+  "sampleTargetMs": 50.0,
+  "settings": {
+    "files": 20,
+    "edits": 50,
+    "requests": 100,
+    "concurrency": 8,
+    "startup_timeout": 180,
+    "timeout": 90,
+    "edit_timeout": 5
+  },
+  "operations": {
+    "definition": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 3.761,
+      "p95Ms": 64.018,
+      "p99Ms": 488.595,
+      "validLatency": {
+        "p50Ms": 3.761,
+        "p95Ms": 64.018,
+        "p99Ms": 488.595
+      }
+    },
+    "references": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 103.721,
+      "p95Ms": 853.252,
+      "p99Ms": 2442.179,
+      "validLatency": {
+        "p50Ms": 103.721,
+        "p95Ms": 853.252,
+        "p99Ms": 2442.179
+      }
+    },
+    "documentSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 14.592,
+      "p95Ms": 2168.761,
+      "p99Ms": 2840.17,
+      "validLatency": {
+        "p50Ms": 14.592,
+        "p95Ms": 2168.761,
+        "p99Ms": 2840.17
+      }
+    },
+    "workspaceSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 92,
+      "empty": 0,
+      "miss": 8,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 450.777,
+      "p95Ms": 2433.227,
+      "p99Ms": 4467.164,
+      "validLatency": {
+        "p50Ms": 474.495,
+        "p95Ms": 2476.472,
+        "p99Ms": 14270.819
+      }
+    },
+    "edit": {
+      "n": 50,
+      "responses": 50,
+      "valid": 50,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 16.379,
+      "p95Ms": 260.31,
+      "p99Ms": 2444.592,
+      "validLatency": {
+        "p50Ms": 16.379,
+        "p95Ms": 260.31,
+        "p99Ms": 2444.592
+      }
+    }
+  }
+}

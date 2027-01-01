@@ -1,0 +1,380 @@
+{
+  "key": "js",
+  "revision": "3612d36e44bda5644dc3b353e2cade7fe442ba59",
+  "treeSha256": "c3f43fd0f9caaeed631bcafaae00b6ae59c4b10f774830773f471722dddb578d",
+  "sitesSha256": "6651cb547e58febbf8ae2cb4b490fa1309d400884a61effadb6e245c7c4c52fd",
+  "options": {
+    "languages": [
+      "javascript"
+    ],
+    "indexMode": "preload",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/util/propertyAccess.js",
+            14,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/util/propertyAccess.js",
+          14,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/util/propertyAccess.js",
+            14,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/util/propertyAccess.js",
+          14,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/util/propertyAccess.js",
+            14,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/util/propertyAccess.js",
+          14,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/util/propertyAccess.js",
+            14,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/util/propertyAccess.js",
+          14,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/util/propertyAccess.js",
+            14,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/util/propertyAccess.js",
+          14,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/util/propertyAccess.js",
+            14,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/util/propertyAccess.js",
+          14,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "lib/util/propertyAccess.js",
+            14,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/util/propertyAccess.js",
+          14,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "lib/library/AssignLibraryPlugin.js",
+        68,
+        13
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "lib/util/propertyAccess.js",
+            14,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "lib/util/propertyAccess.js",
+          14,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 12,
+    "exact": 12,
+    "one": 8,
+    "expected": 8,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 4
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 2,
+      "exact": 2
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 2,
+      "exact": 2
+    }
+  }
+}

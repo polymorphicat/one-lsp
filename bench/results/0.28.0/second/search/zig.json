@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "6469987f9d625a01ad8cadf554a347ea45e452b8a88b0c0af1e855712e2d291f",
+  "planSha256": "30fe41496d7f32f2ce6f7bd716d8cb3b020a43426aabfa1340e54d14a3894fce",
+  "onDemand": [
+    {
+      "query": "getAllTypesWithHandlesArraySet",
+      "count": 1,
+      "hash": "b2821ac23625dcdb08af10e2875185f27cbba5bf5d0d151a68377a364bbd28e0",
+      "loaded": 3,
+      "available": 90,
+      "elapsedMs": 298.481
+    },
+    {
+      "query": "getDocumentScope",
+      "count": 1,
+      "hash": "ae0ec1abcfe380e2d2f237efed28fff8b60c786742c248dbe76bdc8bcb51188b",
+      "loaded": 7,
+      "available": 90,
+      "elapsedMs": 172.145
+    },
+    {
+      "query": "getCached",
+      "count": 1,
+      "hash": "e82a1cb809f309554d5e95ec49f85cf0dcff9ecb3958021278e3538c7952e798",
+      "loaded": 8,
+      "available": 90,
+      "elapsedMs": 46.815
+    },
+    {
+      "query": "deinit",
+      "count": 33,
+      "hash": "f151338f51752d7407a3ec206951b83c4b241cb0f5a7850d9ed8db591215b3c5",
+      "loaded": 55,
+      "available": 90,
+      "elapsedMs": 1344.065
+    },
+    {
+      "query": "fromPath",
+      "count": 2,
+      "hash": "b3122e87e43322bc1b397fa469445deb07abf9066674b9505fc288d933c0822e",
+      "loaded": 55,
+      "available": 90,
+      "elapsedMs": 5.442
+    },
+    {
+      "query": "fullFor",
+      "count": 2,
+      "hash": "fd03db1d546e2c45d8839e3d7085fa95d60e584dda89b1e2f188913e73e2222b",
+      "loaded": 55,
+      "available": 90,
+      "elapsedMs": 0.88
+    },
+    {
+      "query": "next",
+      "count": 13,
+      "hash": "62402d7c879e219c85c4f9227c96defb64e0383a7b2867cf75f59926ea10614f",
+      "loaded": 56,
+      "available": 90,
+      "elapsedMs": 37.336
+    },
+    {
+      "query": "resolveDeclLiteralResultType",
+      "count": 1,
+      "hash": "7473d67adc4b41fbe60684a7d2ab358787f87e5b97b78c7a126abfc48c8c44d1",
+      "loaded": 56,
+      "available": 90,
+      "elapsedMs": 3.441
+    },
+    {
+      "query": "getHandle",
+      "count": 1,
+      "hash": "0a8541b65a9443fa9f5f91c8fa7ac3a6139a2e6d434977cf08ff1b872dec5a68",
+      "loaded": 56,
+      "available": 90,
+      "elapsedMs": 0.941
+    },
+    {
+      "query": "getOrPutString",
+      "count": 1,
+      "hash": "70853856a51bb0ab5c76acd2579e73beb3db163763a59faa7cd4c9342980c390",
+      "loaded": 56,
+      "available": 90,
+      "elapsedMs": 0.515
+    },
+    {
+      "query": "getFieldAccessType",
+      "count": 1,
+      "hash": "bb922b1f7367ae9ecd33974c7f59f553f78a89fe4bb0393bc212c489f0840fb6",
+      "loaded": 56,
+      "available": 90,
+      "elapsedMs": 0.572
+    },
+    {
+      "query": "indexToKey",
+      "count": 2,
+      "hash": "1d1cf108fee29656fc8bba05b58b88d7fdd1e882f034d96c02707b68de60ec65",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 3.239
+    },
+    {
+      "query": "GETaLLtYPESwITHhANDLESaRRAYsET",
+      "count": 1,
+      "hash": "b2821ac23625dcdb08af10e2875185f27cbba5bf5d0d151a68377a364bbd28e0",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.404
+    },
+    {
+      "query": "GETdOCUMENTsCOPE",
+      "count": 1,
+      "hash": "ae0ec1abcfe380e2d2f237efed28fff8b60c786742c248dbe76bdc8bcb51188b",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.358
+    },
+    {
+      "query": "GETcACHED",
+      "count": 1,
+      "hash": "e82a1cb809f309554d5e95ec49f85cf0dcff9ecb3958021278e3538c7952e798",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.338
+    },
+    {
+      "query": "DEINIT",
+      "count": 33,
+      "hash": "f151338f51752d7407a3ec206951b83c4b241cb0f5a7850d9ed8db591215b3c5",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.689
+    },
+    {
+      "query": "FROMpATH",
+      "count": 2,
+      "hash": "b3122e87e43322bc1b397fa469445deb07abf9066674b9505fc288d933c0822e",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.48
+    },
+    {
+      "query": "FULLfOR",
+      "count": 2,
+      "hash": "fd03db1d546e2c45d8839e3d7085fa95d60e584dda89b1e2f188913e73e2222b",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.384
+    },
+    {
+      "query": "NEXT",
+      "count": 13,
+      "hash": "62402d7c879e219c85c4f9227c96defb64e0383a7b2867cf75f59926ea10614f",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.469
+    },
+    {
+      "query": "RESOLVEdECLlITERALrESULTtYPE",
+      "count": 1,
+      "hash": "7473d67adc4b41fbe60684a7d2ab358787f87e5b97b78c7a126abfc48c8c44d1",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.755
+    },
+    {
+      "query": "GEThANDLE",
+      "count": 1,
+      "hash": "0a8541b65a9443fa9f5f91c8fa7ac3a6139a2e6d434977cf08ff1b872dec5a68",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.483
+    },
+    {
+      "query": "GEToRpUTsTRING",
+      "count": 1,
+      "hash": "70853856a51bb0ab5c76acd2579e73beb3db163763a59faa7cd4c9342980c390",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.341
+    },
+    {
+      "query": "GETfIELDaCCESStYPE",
+      "count": 1,
+      "hash": "bb922b1f7367ae9ecd33974c7f59f553f78a89fe4bb0393bc212c489f0840fb6",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.325
+    },
+    {
+      "query": "INDEXtOkEY",
+      "count": 2,
+      "hash": "1d1cf108fee29656fc8bba05b58b88d7fdd1e882f034d96c02707b68de60ec65",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.398
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 0.578
+    },
+    {
+      "query": "get",
+      "count": 96,
+      "hash": "23dfcd94a1990d8c842daec83c0973b8d6ef7989e2455bfce26811b818e829e1",
+      "loaded": 57,
+      "available": 90,
+      "elapsedMs": 1.529
+    },
+    {
+      "query": "ge",
+      "count": 367,
+      "hash": "0e18593b5313a9c54d290af8e13b0625188b26d7bdcf201dd17fe0802b028b69",
+      "loaded": 74,
+      "available": 90,
+      "elapsedMs": 39.955
+    },
+    {
+      "query": "_",
+      "count": 1215,
+      "hash": "4c0f3e9736c9ec4d952c1f714bb43c6cd5244bfe346212a58e706e65d107bb8f",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 40.818
+    },
+    {
+      "query": "GET",
+      "count": 96,
+      "hash": "23dfcd94a1990d8c842daec83c0973b8d6ef7989e2455bfce26811b818e829e1",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 2.483
+    }
+  ],
+  "preload": [
+    {
+      "query": "getAllTypesWithHandlesArraySet",
+      "count": 1,
+      "hash": "b2821ac23625dcdb08af10e2875185f27cbba5bf5d0d151a68377a364bbd28e0",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1297.279
+    },
+    {
+      "query": "getDocumentScope",
+      "count": 1,
+      "hash": "ae0ec1abcfe380e2d2f237efed28fff8b60c786742c248dbe76bdc8bcb51188b",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.634
+    },
+    {
+      "query": "getCached",
+      "count": 1,
+      "hash": "e82a1cb809f309554d5e95ec49f85cf0dcff9ecb3958021278e3538c7952e798",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 0.835
+    },
+    {
+      "query": "deinit",
+      "count": 33,
+      "hash": "f151338f51752d7407a3ec206951b83c4b241cb0f5a7850d9ed8db591215b3c5",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 0.859
+    },
+    {
+      "query": "fromPath",
+      "count": 2,
+      "hash": "b3122e87e43322bc1b397fa469445deb07abf9066674b9505fc288d933c0822e",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.046
+    },
+    {
+      "query": "fullFor",
+      "count": 2,
+      "hash": "fd03db1d546e2c45d8839e3d7085fa95d60e584dda89b1e2f188913e73e2222b",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.402
+    },
+    {
+      "query": "next",
+      "count": 13,
+      "hash": "62402d7c879e219c85c4f9227c96defb64e0383a7b2867cf75f59926ea10614f",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 0.874
+    },
+    {
+      "query": "resolveDeclLiteralResultType",
+      "count": 1,
+      "hash": "7473d67adc4b41fbe60684a7d2ab358787f87e5b97b78c7a126abfc48c8c44d1",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.076
+    },
+    {
+      "query": "getHandle",
+      "count": 1,
+      "hash": "0a8541b65a9443fa9f5f91c8fa7ac3a6139a2e6d434977cf08ff1b872dec5a68",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.359
+    },
+    {
+      "query": "getOrPutString",
+      "count": 1,
+      "hash": "70853856a51bb0ab5c76acd2579e73beb3db163763a59faa7cd4c9342980c390",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 5.216
+    },
+    {
+      "query": "getFieldAccessType",
+      "count": 1,
+      "hash": "bb922b1f7367ae9ecd33974c7f59f553f78a89fe4bb0393bc212c489f0840fb6",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 5.065
+    },
+    {
+      "query": "indexToKey",
+      "count": 2,
+      "hash": "1d1cf108fee29656fc8bba05b58b88d7fdd1e882f034d96c02707b68de60ec65",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.003
+    },
+    {
+      "query": "GETaLLtYPESwITHhANDLESaRRAYsET",
+      "count": 1,
+      "hash": "b2821ac23625dcdb08af10e2875185f27cbba5bf5d0d151a68377a364bbd28e0",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 3.787
+    },
+    {
+      "query": "GETdOCUMENTsCOPE",
+      "count": 1,
+      "hash": "ae0ec1abcfe380e2d2f237efed28fff8b60c786742c248dbe76bdc8bcb51188b",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.415
+    },
+    {
+      "query": "GETcACHED",
+      "count": 1,
+      "hash": "e82a1cb809f309554d5e95ec49f85cf0dcff9ecb3958021278e3538c7952e798",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.17
+    },
+    {
+      "query": "DEINIT",
+      "count": 33,
+      "hash": "f151338f51752d7407a3ec206951b83c4b241cb0f5a7850d9ed8db591215b3c5",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.499
+    },
+    {
+      "query": "FROMpATH",
+      "count": 2,
+      "hash": "b3122e87e43322bc1b397fa469445deb07abf9066674b9505fc288d933c0822e",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 2.352
+    },
+    {
+      "query": "FULLfOR",
+      "count": 2,
+      "hash": "fd03db1d546e2c45d8839e3d7085fa95d60e584dda89b1e2f188913e73e2222b",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 0.823
+    },
+    {
+      "query": "NEXT",
+      "count": 13,
+      "hash": "62402d7c879e219c85c4f9227c96defb64e0383a7b2867cf75f59926ea10614f",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 0.939
+    },
+    {
+      "query": "RESOLVEdECLlITERALrESULTtYPE",
+      "count": 1,
+      "hash": "7473d67adc4b41fbe60684a7d2ab358787f87e5b97b78c7a126abfc48c8c44d1",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 4.485
+    },
+    {
+      "query": "GEThANDLE",
+      "count": 1,
+      "hash": "0a8541b65a9443fa9f5f91c8fa7ac3a6139a2e6d434977cf08ff1b872dec5a68",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 1.287
+    },
+    {
+      "query": "GEToRpUTsTRING",
+      "count": 1,
+      "hash": "70853856a51bb0ab5c76acd2579e73beb3db163763a59faa7cd4c9342980c390",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 0.842
+    },
+    {
+      "query": "GETfIELDaCCESStYPE",
+      "count": 1,
+      "hash": "bb922b1f7367ae9ecd33974c7f59f553f78a89fe4bb0393bc212c489f0840fb6",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 4.98
+    },
+    {
+      "query": "INDEXtOkEY",
+      "count": 2,
+      "hash": "1d1cf108fee29656fc8bba05b58b88d7fdd1e882f034d96c02707b68de60ec65",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 2.517
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 4.545
+    },
+    {
+      "query": "get",
+      "count": 96,
+      "hash": "23dfcd94a1990d8c842daec83c0973b8d6ef7989e2455bfce26811b818e829e1",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 5.781
+    },
+    {
+      "query": "ge",
+      "count": 367,
+      "hash": "0e18593b5313a9c54d290af8e13b0625188b26d7bdcf201dd17fe0802b028b69",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 10.783
+    },
+    {
+      "query": "_",
+      "count": 1215,
+      "hash": "4c0f3e9736c9ec4d952c1f714bb43c6cd5244bfe346212a58e706e65d107bb8f",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 25.075
+    },
+    {
+      "query": "GET",
+      "count": 96,
+      "hash": "23dfcd94a1990d8c842daec83c0973b8d6ef7989e2455bfce26811b818e829e1",
+      "loaded": 90,
+      "available": 90,
+      "elapsedMs": 5.369
+    }
+  ]
+}

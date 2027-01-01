@@ -1,0 +1,7245 @@
+{
+  "inputs": {
+    "trace": {
+      "repo": "microsoft/vscode",
+      "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+      "planSha256": "f9c73a472310504041cf5f5be3bf82e154b4eb3fbe2d432f55227fd1ad9f4009",
+      "sourceSha256": "30ba4cb8b936949afe590466635327744032aae682e182036dc65ab066d429e3"
+    },
+    "plans": {
+      "planSha256": "f9c73a472310504041cf5f5be3bf82e154b4eb3fbe2d432f55227fd1ad9f4009",
+      "sourceSha256": "30ba4cb8b936949afe590466635327744032aae682e182036dc65ab066d429e3"
+    },
+    "second": {
+      "planSha256": "2a7267faf8aa5887ea0b6b86c057d4c3c77b57407657821f2d59cfc4cac96a43",
+      "sourceSha256": "dadda5fd9e66b02187ad68886bc7a86ca9c25d45064f0d43a311aff9d4a9c2d4"
+    }
+  },
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "replies": {
+    "onDemand": {
+      "trace": [
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        }
+      ],
+      "plans": [
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "revive",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 399,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 109,
+          "rank": 4,
+          "exactNames": 13
+        },
+        {
+          "name": "affectsConfiguration",
+          "target": {
+            "path": "src/vs/platform/configuration/common/configuration.ts",
+            "line": 69,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 2,
+          "exactNames": 4
+        },
+        {
+          "name": "file",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 302,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 3525,
+          "rank": 15,
+          "exactNames": 35
+        },
+        {
+          "name": "setWholeWords",
+          "target": {
+            "path": "src/vs/base/browser/ui/findinput/findInput.ts",
+            "line": 361,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "read",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1740,
+          "rank": 1,
+          "exactNames": 60
+        },
+        {
+          "name": "localize",
+          "target": {
+            "path": "src/vs/nls.ts",
+            "line": 75,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 39,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "lookupKeybinding",
+          "target": {
+            "path": "src/vs/platform/keybinding/common/keybinding.ts",
+            "line": 87,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "getSourceActions",
+          "target": {
+            "path": "src/vs/workbench/contrib/notebook/common/notebookKernelService.ts",
+            "line": 153,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "resolve",
+          "target": {
+            "path": "src/vs/editor/contrib/snippet/browser/snippetParser.ts",
+            "line": 378,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1247,
+          "rank": 26,
+          "exactNames": 140
+        },
+        {
+          "name": "autorun",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/autorun.ts",
+            "line": 14,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 18,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "getAll",
+          "target": {
+            "path": "src/vs/workbench/services/workingCopy/common/workingCopyHistory.ts",
+            "line": 144,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 100,
+          "rank": 10,
+          "exactNames": 13
+        },
+        {
+          "name": "getGroups",
+          "target": {
+            "path": "src/vs/workbench/services/editor/common/editorGroupsService.ts",
+            "line": 293,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 9,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "transfer",
+          "target": {
+            "path": "src/vs/workbench/contrib/webviewPanel/browser/webviewWorkbenchService.ts",
+            "line": 152,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 89,
+          "rank": 4,
+          "exactNames": 4
+        },
+        {
+          "name": "tokenizeIfCheap",
+          "target": {
+            "path": "src/vs/editor/common/tokenizationTextModelPart.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "hasProvider",
+          "target": {
+            "path": "src/vs/platform/files/common/files.ts",
+            "line": 78,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 12,
+          "rank": 3,
+          "exactNames": 4
+        },
+        {
+          "name": "themeColorFromId",
+          "target": {
+            "path": "src/vs/platform/theme/common/themeService.ts",
+            "line": 18,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "and",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 607,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 5180,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "delete",
+          "target": {
+            "path": "src/vs/editor/common/model/pieceTreeTextBuffer/pieceTreeBase.ts",
+            "line": 946,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 496,
+          "rank": 39,
+          "exactNames": 118
+        },
+        {
+          "name": "parseArgs",
+          "target": {
+            "path": "src/vs/platform/environment/node/argv.ts",
+            "line": 231,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "clear",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 398,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 504,
+          "rank": 18,
+          "exactNames": 145
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/workbench/api/test/common/testRPCProtocol.ts",
+            "line": 114,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 89,
+          "exactNames": 121
+        },
+        {
+          "name": "visibleRangeForPosition",
+          "target": {
+            "path": "src/vs/editor/browser/view/renderingContext.ts",
+            "line": 85,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "registerActiveInstanceAction",
+          "target": {
+            "path": "src/vs/workbench/contrib/terminal/browser/terminalActions.ts",
+            "line": 245,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stub",
+          "target": {
+            "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+            "line": 45,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 25,
+          "rank": 5,
+          "exactNames": 8
+        },
+        {
+          "name": "TfIdfCalculator",
+          "target": {
+            "path": "src/vs/base/common/tfIdf.ts",
+            "line": 51,
+            "character": 13
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "elementHeight",
+          "target": {
+            "path": "src/vs/workbench/contrib/notebook/browser/view/notebookRenderingCommon.ts",
+            "line": 32,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 14,
+          "rank": 4,
+          "exactNames": 4
+        },
+        {
+          "name": "openEditor",
+          "target": {
+            "path": "src/vs/workbench/services/editor/browser/editorService.ts",
+            "line": 520,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 115,
+          "rank": 16,
+          "exactNames": 36
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/serviceCollection.ts",
+            "line": 18,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 70,
+          "exactNames": 121
+        },
+        {
+          "name": "maximizeView",
+          "target": {
+            "path": "src/vs/base/browser/ui/grid/grid.ts",
+            "line": 605,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "extractTreeDropData",
+          "target": {
+            "path": "src/vs/workbench/browser/dnd.ts",
+            "line": 52,
+            "character": 22
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "setZoomLevel",
+          "target": {
+            "path": "src/vs/editor/common/config/editorZoom.ts",
+            "line": 10,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 4,
+          "exactNames": 6
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiationService.ts",
+            "line": 116,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "getModel",
+          "target": {
+            "path": "src/vs/editor/browser/editorBrowser.ts",
+            "line": 1207,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 68,
+          "rank": 3,
+          "exactNames": 31
+        },
+        {
+          "name": "getValue",
+          "target": {
+            "path": "src/vs/editor/common/model/textModel.ts",
+            "line": 758,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 109,
+          "rank": 13,
+          "exactNames": 74
+        },
+        {
+          "name": "findInsertionIndex",
+          "target": {
+            "path": "src/vs/editor/common/viewLayout/linesLayout.ts",
+            "line": 117,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "getSelection",
+          "target": {
+            "path": "src/vs/editor/common/viewModel/viewModelImpl.ts",
+            "line": 1023,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 72,
+          "rank": 13,
+          "exactNames": 26
+        },
+        {
+          "name": "staticValue",
+          "target": {
+            "path": "src/vs/editor/contrib/find/browser/replacePattern.ts",
+            "line": 134,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "getGlyph",
+          "target": {
+            "path": "src/vs/editor/browser/gpu/atlas/textureAtlas.ts",
+            "line": 103,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "getSessions",
+          "target": {
+            "path": "src/vs/workbench/services/authentication/common/authentication.ts",
+            "line": 144,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 19,
+          "rank": 14,
+          "exactNames": 16
+        },
+        {
+          "name": "contains",
+          "target": {
+            "path": "src/vs/platform/files/common/files.ts",
+            "line": 1021,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 119,
+          "rank": 15,
+          "exactNames": 36
+        },
+        {
+          "name": "writeFile",
+          "target": {
+            "path": "src/vs/platform/files/common/files.ts",
+            "line": 155,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 56,
+          "rank": 14,
+          "exactNames": 36
+        },
+        {
+          "name": "getTestingConfiguration",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/configuration.ts",
+            "line": 225,
+            "character": 13
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "didChange",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 502,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2672,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "toNotebookDataDto",
+          "target": {
+            "path": "src/vs/workbench/api/browser/mainThreadNotebookDto.ts",
+            "line": 39,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "computeDiff",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 26,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 29,
+          "rank": 10,
+          "exactNames": 21
+        },
+        {
+          "name": "removeContentWidget",
+          "target": {
+            "path": "src/vs/editor/browser/editorBrowser.ts",
+            "line": 1096,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 1,
+          "exactNames": 4
+        },
+        {
+          "name": "memorize",
+          "target": {
+            "path": "src/vs/editor/contrib/suggest/browser/suggestMemory.ts",
+            "line": 55,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "toSingleEditOperation",
+          "target": {
+            "path": "src/vs/editor/common/core/textEdit.ts",
+            "line": 230,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "registerChannel",
+          "target": {
+            "path": "src/vs/base/parts/ipc/common/ipc.ts",
+            "line": 955,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 13
+        },
+        {
+          "name": "register",
+          "target": {
+            "path": "src/vs/base/common/codiconsUtil.ts",
+            "line": 10,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1877,
+          "rank": 42,
+          "exactNames": 93
+        },
+        {
+          "name": "createTerminal",
+          "target": {
+            "path": "src/vs/workbench/contrib/terminal/browser/terminal.ts",
+            "line": 283,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 40,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "isViewExpanded",
+          "target": {
+            "path": "src/vs/base/browser/ui/grid/grid.ts",
+            "line": 551,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "getId",
+          "target": {
+            "path": "src/vs/workbench/contrib/debug/common/debug.ts",
+            "line": 139,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 117,
+          "rank": 62,
+          "exactNames": 100
+        },
+        {
+          "name": "getLineContent",
+          "target": {
+            "path": "src/vs/editor/common/model/textModel.ts",
+            "line": 810,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 27,
+          "rank": 11,
+          "exactNames": 27
+        },
+        {
+          "name": "localize2",
+          "target": {
+            "path": "src/vs/nls.ts",
+            "line": 131,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "_register",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 492,
+            "character": 11
+          },
+          "matches": 1,
+          "results": 95,
+          "rank": 5,
+          "exactNames": 6
+        },
+        {
+          "name": "matchesCurrent",
+          "target": {
+            "path": "src/vs/workbench/contrib/interactive/browser/interactiveHistoryService.ts",
+            "line": 16,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 2018,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 67,
+          "exactNames": 121
+        },
+        {
+          "name": "stop",
+          "target": {
+            "path": "src/vs/base/browser/dom.ts",
+            "line": 1285,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 412,
+          "rank": 9,
+          "exactNames": 51
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 483,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 230,
+          "exactNames": 1120
+        },
+        {
+          "name": "setUserConfiguration",
+          "target": {
+            "path": "src/vs/platform/configuration/test/common/testConfigurationService.ts",
+            "line": 48,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observableValue",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 390,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 12,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "findFirstMonotonous",
+          "target": {
+            "path": "src/vs/base/common/arraysFind.ts",
+            "line": 64,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "localize",
+          "target": {
+            "path": "src/vs/nls.ts",
+            "line": 61,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 39,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/ternarySearchTree.ts",
+            "line": 356,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 35,
+          "exactNames": 121
+        },
+        {
+          "name": "fire",
+          "target": {
+            "path": "src/vs/base/common/event.ts",
+            "line": 1262,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 75,
+          "rank": 3,
+          "exactNames": 13
+        },
+        {
+          "name": "registerAction2",
+          "target": {
+            "path": "src/vs/platform/actions/common/actions.ts",
+            "line": 627,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "parse",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 266,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 471,
+          "rank": 25,
+          "exactNames": 55
+        },
+        {
+          "name": "getEndOffset",
+          "target": {
+            "path": "src/vs/editor/common/tokens/lineTokens.ts",
+            "line": 184,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 2,
+          "exactNames": 4
+        },
+        {
+          "name": "getResourceManifest",
+          "target": {
+            "path": "src/vs/platform/userDataSync/test/common/userDataSyncClient.ts",
+            "line": 152,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 27,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 10747,
+          "rank": 33,
+          "exactNames": 260
+        },
+        {
+          "name": "timeout",
+          "target": {
+            "path": "src/vs/base/common/async.ts",
+            "line": 513,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 160,
+          "rank": 8,
+          "exactNames": 18
+        },
+        {
+          "name": "getLastActiveWorkspaceRoot",
+          "target": {
+            "path": "src/vs/workbench/services/history/common/history.ts",
+            "line": 107,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "NullLogService",
+          "target": {
+            "path": "src/vs/platform/log/common/log.ts",
+            "line": 721,
+            "character": 13
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "preventDefault",
+          "target": {
+            "path": "src/vs/base/browser/keyboardEvent.ts",
+            "line": 161,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 9
+        },
+        {
+          "name": "confirm",
+          "target": {
+            "path": "src/vs/platform/dialogs/common/dialogs.ts",
+            "line": 466,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 147,
+          "rank": 4,
+          "exactNames": 15
+        },
+        {
+          "name": "getIconClasses",
+          "target": {
+            "path": "src/vs/editor/common/services/getIconClasses.ts",
+            "line": 16,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 32,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 10747,
+          "rank": 135,
+          "exactNames": 260
+        },
+        {
+          "name": "isSessionAttach",
+          "target": {
+            "path": "src/vs/workbench/contrib/debug/common/debugUtils.ts",
+            "line": 50,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "lineAt",
+          "target": {
+            "path": "src/vscode-dts/vscode.d.ts",
+            "line": 162,
+            "character": 2
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "getLineFirstNonWhitespaceColumn",
+          "target": {
+            "path": "src/vs/editor/common/model.ts",
+            "line": 836,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 2,
+          "exactNames": 8
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+            "line": 132,
+            "character": 10
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 512,
+          "exactNames": 1120
+        },
+        {
+          "name": "updateState",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testResult.ts",
+            "line": 422,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 34,
+          "rank": 15,
+          "exactNames": 17
+        },
+        {
+          "name": "contextMatchesRules",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 2051,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 3,
+          "exactNames": 5
+        },
+        {
+          "name": "fromString",
+          "target": {
+            "path": "src/vs/base/common/buffer.ts",
+            "line": 48,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 29,
+          "rank": 5,
+          "exactNames": 19
+        },
+        {
+          "name": "getVerticalOffsetForLineNumber",
+          "target": {
+            "path": "src/vs/editor/common/viewLayout/linesLayout.ts",
+            "line": 484,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 3,
+          "exactNames": 5
+        },
+        {
+          "name": "updateOptions",
+          "target": {
+            "path": "src/vs/editor/browser/widget/codeEditor/codeEditorWidget.ts",
+            "line": 415,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 72,
+          "rank": 21,
+          "exactNames": 64
+        },
+        {
+          "name": "trace",
+          "target": {
+            "path": "src/vs/platform/log/common/log.ts",
+            "line": 47,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 106,
+          "rank": 12,
+          "exactNames": 33
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/editor/contrib/find/browser/findController.ts",
+            "line": 164,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 377,
+          "exactNames": 1120
+        },
+        {
+          "name": "shorten",
+          "target": {
+            "path": "src/vs/base/common/labels.ts",
+            "line": 212,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 1,
+          "exactNames": 1
+        }
+      ],
+      "second": [
+        {
+          "name": "localize",
+          "target": {
+            "path": "src/vs/nls.ts",
+            "line": 61,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 39,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "indexAt",
+          "target": {
+            "path": "src/vs/base/browser/ui/list/rangeMap.ts",
+            "line": 157,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 12,
+          "rank": 5,
+          "exactNames": 6
+        },
+        {
+          "name": "$deregisterLogger",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHost.protocol.ts",
+            "line": 2569,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "_register",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 492,
+            "character": 11
+          },
+          "matches": 1,
+          "results": 95,
+          "rank": 5,
+          "exactNames": 6
+        },
+        {
+          "name": "appendChoice",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostTypes.ts",
+            "line": 1039,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "pick",
+          "target": {
+            "path": "src/vs/platform/quickinput/common/quickInput.ts",
+            "line": 868,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 578,
+          "rank": 9,
+          "exactNames": 20
+        },
+        {
+          "name": "parse",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 266,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 471,
+          "rank": 25,
+          "exactNames": 55
+        },
+        {
+          "name": "moveEditor",
+          "target": {
+            "path": "src/vs/workbench/services/editor/common/editorGroupsService.ts",
+            "line": 839,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 39,
+          "rank": 11,
+          "exactNames": 12
+        },
+        {
+          "name": "isString",
+          "target": {
+            "path": "src/vs/base/common/types.ts",
+            "line": 8,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "openEditor",
+          "target": {
+            "path": "src/vs/workbench/services/editor/browser/editorService.ts",
+            "line": 520,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 115,
+          "rank": 16,
+          "exactNames": 36
+        },
+        {
+          "name": "localize",
+          "target": {
+            "path": "src/vs/nls.ts",
+            "line": 75,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 39,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "file",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 302,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 3525,
+          "rank": 15,
+          "exactNames": 35
+        },
+        {
+          "name": "getVerticalOffsetForLineNumber",
+          "target": {
+            "path": "src/vs/editor/common/viewLayout/linesLayout.ts",
+            "line": 484,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 3,
+          "exactNames": 5
+        },
+        {
+          "name": "registerIcon",
+          "target": {
+            "path": "src/vs/platform/theme/common/iconRegistry.ts",
+            "line": 291,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 9,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "provideCompletionItems",
+          "target": {
+            "path": "src/vs/workbench/contrib/snippets/browser/snippetCompletionProvider.ts",
+            "line": 90,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 18,
+          "rank": 13,
+          "exactNames": 15
+        },
+        {
+          "name": "reloadConfiguration",
+          "target": {
+            "path": "src/vs/workbench/services/configuration/browser/configurationService.ts",
+            "line": 362,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 12,
+          "rank": 5,
+          "exactNames": 5
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 381,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 20,
+          "exactNames": 134
+        },
+        {
+          "name": "store",
+          "target": {
+            "path": "src/vs/platform/storage/common/storage.ts",
+            "line": 148,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 597,
+          "rank": 6,
+          "exactNames": 24
+        },
+        {
+          "name": "visibleColumnFromColumn",
+          "target": {
+            "path": "src/vs/editor/common/core/cursorColumns.ts",
+            "line": 40,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "ignoreTarget",
+          "target": {
+            "path": "src/vs/base/browser/touch.ts",
+            "line": 113,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "getStartPosition",
+          "target": {
+            "path": "src/vs/editor/common/core/range.ts",
+            "line": 299,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "setPosition",
+          "target": {
+            "path": "src/vs/base/browser/fastDomNode.ts",
+            "line": 236,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 16,
+          "rank": 1,
+          "exactNames": 14
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "get",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 32,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 10747,
+          "rank": 135,
+          "exactNames": 260
+        },
+        {
+          "name": "focusFirst",
+          "target": {
+            "path": "src/vs/base/browser/ui/list/listWidget.ts",
+            "line": 1835,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 12,
+          "rank": 3,
+          "exactNames": 9
+        },
+        {
+          "name": "clear",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 533,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 504,
+          "rank": 19,
+          "exactNames": 145
+        },
+        {
+          "name": "h",
+          "target": {
+            "path": "src/vs/base/browser/dom.ts",
+            "line": 2258,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 29673,
+          "rank": 7,
+          "exactNames": 18
+        },
+        {
+          "name": "fire",
+          "target": {
+            "path": "src/vs/base/common/event.ts",
+            "line": 1262,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 75,
+          "rank": 3,
+          "exactNames": 13
+        },
+        {
+          "name": "getTopStackFrame",
+          "target": {
+            "path": "src/vs/workbench/contrib/debug/common/debug.ts",
+            "line": 518,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiationService.ts",
+            "line": 116,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 2018,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 67,
+          "exactNames": 121
+        },
+        {
+          "name": "getSomeEditorContributions",
+          "target": {
+            "path": "src/vs/editor/browser/editorExtensions.ts",
+            "line": 560,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "getResourceManifest",
+          "target": {
+            "path": "src/vs/platform/userDataSync/test/common/userDataSyncClient.ts",
+            "line": 152,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "reload",
+          "target": {
+            "path": "src/vs/workbench/services/configuration/browser/configuration.ts",
+            "line": 664,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 165,
+          "rank": 20,
+          "exactNames": 35
+        },
+        {
+          "name": "open",
+          "target": {
+            "path": "src/vs/editor/browser/services/openerService.ts",
+            "line": 170,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 1563,
+          "rank": 15,
+          "exactNames": 86
+        },
+        {
+          "name": "findSubstr",
+          "target": {
+            "path": "src/vs/base/common/ternarySearchTree.ts",
+            "line": 631,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "activateByEvent",
+          "target": {
+            "path": "src/vs/workbench/services/extensions/common/extensions.ts",
+            "line": 461,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 18,
+          "rank": 7,
+          "exactNames": 9
+        },
+        {
+          "name": "triggerLocalChange",
+          "target": {
+            "path": "src/vs/platform/userDataSync/common/abstractSynchronizer.ts",
+            "line": 171,
+            "character": 11
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "deepClone",
+          "target": {
+            "path": "src/vs/base/common/objects.ts",
+            "line": 7,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 2,
+          "exactNames": 7
+        },
+        {
+          "name": "updateFoldingRanges",
+          "target": {
+            "path": "src/vs/workbench/contrib/notebook/browser/viewModel/notebookViewModelImpl.ts",
+            "line": 441,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "registerEditorContribution",
+          "target": {
+            "path": "src/vs/editor/browser/editorExtensions.ts",
+            "line": 534,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "and",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 607,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 5180,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getFileNamesMessage",
+          "target": {
+            "path": "src/vs/platform/dialogs/common/dialogs.ts",
+            "line": 593,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "gitPushSetUpstream",
+          "target": {
+            "path": "src/vs/workbench/contrib/terminalContrib/quickFix/browser/terminalQuickFixBuiltinActions.ts",
+            "line": 146,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "resolve",
+          "target": {
+            "path": "src/vs/workbench/services/workingCopy/common/storedFileWorkingCopyManager.ts",
+            "line": 99,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1247,
+          "rank": 115,
+          "exactNames": 140
+        },
+        {
+          "name": "parse",
+          "target": {
+            "path": "src/vs/workbench/contrib/notebook/common/notebookCommon.ts",
+            "line": 598,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 471,
+          "rank": 39,
+          "exactNames": 55
+        },
+        {
+          "name": "registerEditor",
+          "target": {
+            "path": "src/vs/workbench/services/editor/browser/editorResolverService.ts",
+            "line": 231,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 30,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "distinct",
+          "target": {
+            "path": "src/vs/base/common/objects.ts",
+            "line": 197,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "withProgress",
+          "target": {
+            "path": "src/vs/platform/progress/common/progress.ts",
+            "line": 21,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 2,
+          "exactNames": 9
+        },
+        {
+          "name": "setFocus",
+          "target": {
+            "path": "src/vs/base/browser/ui/list/listWidget.ts",
+            "line": 1725,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 45,
+          "rank": 2,
+          "exactNames": 18
+        },
+        {
+          "name": "optional",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostCommands.ts",
+            "line": 469,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 16,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "getFocusedElements",
+          "target": {
+            "path": "src/vs/base/browser/ui/list/listWidget.ts",
+            "line": 1889,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "hasModel",
+          "target": {
+            "path": "src/vs/editor/browser/editorBrowser.ts",
+            "line": 1169,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 1,
+          "exactNames": 7
+        },
+        {
+          "name": "createTextModel",
+          "target": {
+            "path": "src/vs/editor/test/common/testTextModel.ts",
+            "line": 78,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "appendMenuItem",
+          "target": {
+            "path": "src/vs/platform/actions/common/actions.ts",
+            "line": 375,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stubPromise",
+          "target": {
+            "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+            "line": 74,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 1,
+          "exactNames": 4
+        },
+        {
+          "name": "getContent",
+          "target": {
+            "path": "src/vs/workbench/services/userDataProfile/browser/settingsResource.ts",
+            "line": 139,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 83,
+          "rank": 20,
+          "exactNames": 27
+        },
+        {
+          "name": "isDirty",
+          "target": {
+            "path": "src/vs/workbench/services/textfile/common/textfiles.ts",
+            "line": 531,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 56,
+          "rank": 34,
+          "exactNames": 47
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/editor/contrib/find/browser/findModel.ts",
+            "line": 135,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 379,
+          "exactNames": 1120
+        },
+        {
+          "name": "getWordUntilPosition",
+          "target": {
+            "path": "src/vs/editor/common/model.ts",
+            "line": 1002,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 1,
+          "exactNames": 6
+        },
+        {
+          "name": "getChannel",
+          "target": {
+            "path": "src/vs/platform/ipc/common/services.ts",
+            "line": 11,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 36,
+          "rank": 16,
+          "exactNames": 29
+        },
+        {
+          "name": "registerEmbeddingsProvider",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostEmbedding.ts",
+            "line": 30,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "get",
+          "target": {
+            "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+            "line": 29,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 10747,
+          "rank": 137,
+          "exactNames": 260
+        },
+        {
+          "name": "findPrevBracket",
+          "target": {
+            "path": "src/vs/editor/common/textModelBracketPairs.ts",
+            "line": 45,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "writeFile",
+          "target": {
+            "path": "src/vs/platform/files/common/files.ts",
+            "line": 155,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 56,
+          "rank": 14,
+          "exactNames": 36
+        },
+        {
+          "name": "getAriaLabel",
+          "target": {
+            "path": "src/vs/base/common/keybindings.ts",
+            "line": 247,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 94,
+          "rank": 4,
+          "exactNames": 46
+        },
+        {
+          "name": "writeFile",
+          "target": {
+            "path": "src/vs/platform/files/common/fileService.ts",
+            "line": 367,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 56,
+          "rank": 13,
+          "exactNames": 36
+        },
+        {
+          "name": "addTrackedEditOperation",
+          "target": {
+            "path": "src/vs/editor/common/editorCommon.ts",
+            "line": 36,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 483,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 230,
+          "exactNames": 1120
+        },
+        {
+          "name": "open",
+          "target": {
+            "path": "src/vs/base/common/async.ts",
+            "line": 484,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1563,
+          "rank": 10,
+          "exactNames": 86
+        },
+        {
+          "name": "addPanes",
+          "target": {
+            "path": "src/vs/workbench/browser/parts/views/viewPaneContainer.ts",
+            "line": 667,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "copyCellOutput",
+          "target": {
+            "path": "src/vs/workbench/contrib/notebook/browser/contrib/clipboard/cellOutputClipboard.ts",
+            "line": 10,
+            "character": 22
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "getExtensionsControlManifest",
+          "target": {
+            "path": "src/vs/platform/extensionManagement/common/extensionManagement.ts",
+            "line": 571,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 4,
+          "exactNames": 7
+        },
+        {
+          "name": "asCSSSelector",
+          "target": {
+            "path": "src/vs/base/common/themables.ts",
+            "line": 56,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/base/common/buffer.ts",
+            "line": 113,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 6,
+          "exactNames": 134
+        },
+        {
+          "name": "complete",
+          "target": {
+            "path": "src/vs/base/common/async.ts",
+            "line": 1651,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 227,
+          "rank": 7,
+          "exactNames": 19
+        },
+        {
+          "name": "text",
+          "target": {
+            "path": "src/vs/workbench/services/search/common/queryBuilder.ts",
+            "line": 139,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4203,
+          "rank": 115,
+          "exactNames": 143
+        },
+        {
+          "name": "getViewLineMinColumn",
+          "target": {
+            "path": "src/vs/editor/common/viewModel/viewModelLines.ts",
+            "line": 732,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 6,
+          "exactNames": 7
+        },
+        {
+          "name": "tryGetCodeEditor",
+          "target": {
+            "path": "src/vs/editor/browser/widget/multiDiffEditor/multiDiffEditorWidgetImpl.ts",
+            "line": 281,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "registerAction2",
+          "target": {
+            "path": "src/vs/platform/actions/common/actions.ts",
+            "line": 627,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "setModelLineCount",
+          "target": {
+            "path": "src/vs/editor/common/config/editorConfiguration.ts",
+            "line": 53,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "stub",
+          "target": {
+            "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+            "line": 42,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 25,
+          "rank": 2,
+          "exactNames": 8
+        },
+        {
+          "name": "greater",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 613,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 20,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "hasInputFocus",
+          "target": {
+            "path": "src/vs/workbench/contrib/chat/browser/chat.ts",
+            "line": 192,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 378,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 229,
+          "exactNames": 1120
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/workbench/contrib/search/browser/searchTreeModel/textSearchHeading.ts",
+            "line": 84,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 83,
+          "exactNames": 106
+        },
+        {
+          "name": "get",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 27,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 10747,
+          "rank": 33,
+          "exactNames": 260
+        },
+        {
+          "name": "resolve",
+          "target": {
+            "path": "src/vs/workbench/services/textfile/common/textFileEditorModel.ts",
+            "line": 281,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1247,
+          "rank": 92,
+          "exactNames": 140
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 277,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 222,
+          "exactNames": 1120
+        },
+        {
+          "name": "pushElement",
+          "target": {
+            "path": "src/vs/platform/undoRedo/common/undoRedo.ts",
+            "line": 151,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "render",
+          "target": {
+            "path": "src/vs/base/browser/ui/actionbar/actionViewItems.ts",
+            "line": 291,
+            "character": 10
+          },
+          "matches": 1,
+          "results": 2058,
+          "rank": 6,
+          "exactNames": 200
+        },
+        {
+          "name": "read",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1740,
+          "rank": 1,
+          "exactNames": 60
+        },
+        {
+          "name": "provideInlayHints",
+          "target": {
+            "path": "src/vscode-dts/vscode.d.ts",
+            "line": 5648,
+            "character": 2
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 5,
+          "exactNames": 5
+        },
+        {
+          "name": "sync",
+          "target": {
+            "path": "src/vs/workbench/api/test/common/testRPCProtocol.ts",
+            "line": 76,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 776,
+          "rank": 14,
+          "exactNames": 16
+        },
+        {
+          "name": "fromStrict",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostTypeConverters.ts",
+            "line": 436,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "setPosition",
+          "target": {
+            "path": "src/vs/editor/common/editorCommon.ts",
+            "line": 320,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 16,
+          "rank": 7,
+          "exactNames": 14
+        },
+        {
+          "name": "createProfile",
+          "target": {
+            "path": "src/vs/platform/userDataProfile/common/userDataProfile.ts",
+            "line": 111,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "equals",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 589,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 214,
+          "rank": 81,
+          "exactNames": 123
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        }
+      ]
+    },
+    "preload": {
+      "trace": [
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "clamp",
+          "target": {
+            "path": "src/vs/base/common/numbers.ts",
+            "line": 5,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 1,
+          "exactNames": 2
+        }
+      ],
+      "plans": [
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testId.ts",
+            "line": 250,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 129,
+          "exactNames": 134
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 759,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 18,
+          "exactNames": 121
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "assertMapping",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 60,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "$acceptDocumentsAndEditorsDelta",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostDocumentsAndEditors.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getTitle",
+          "target": {
+            "path": "src/vs/workbench/common/editor/editorInput.ts",
+            "line": 163,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 37,
+          "rank": 16,
+          "exactNames": 31
+        },
+        {
+          "name": "findSectionHeaders",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 40,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "revive",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 399,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 109,
+          "rank": 4,
+          "exactNames": 13
+        },
+        {
+          "name": "affectsConfiguration",
+          "target": {
+            "path": "src/vs/platform/configuration/common/configuration.ts",
+            "line": 69,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 2,
+          "exactNames": 4
+        },
+        {
+          "name": "file",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 302,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 3525,
+          "rank": 15,
+          "exactNames": 35
+        },
+        {
+          "name": "setWholeWords",
+          "target": {
+            "path": "src/vs/base/browser/ui/findinput/findInput.ts",
+            "line": 361,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "read",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1740,
+          "rank": 1,
+          "exactNames": 60
+        },
+        {
+          "name": "localize",
+          "target": {
+            "path": "src/vs/nls.ts",
+            "line": 75,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 39,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "lookupKeybinding",
+          "target": {
+            "path": "src/vs/platform/keybinding/common/keybinding.ts",
+            "line": 87,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "getSourceActions",
+          "target": {
+            "path": "src/vs/workbench/contrib/notebook/common/notebookKernelService.ts",
+            "line": 153,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "resolve",
+          "target": {
+            "path": "src/vs/editor/contrib/snippet/browser/snippetParser.ts",
+            "line": 378,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1247,
+          "rank": 26,
+          "exactNames": 140
+        },
+        {
+          "name": "autorun",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/autorun.ts",
+            "line": 14,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 18,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "getAll",
+          "target": {
+            "path": "src/vs/workbench/services/workingCopy/common/workingCopyHistory.ts",
+            "line": 144,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 100,
+          "rank": 10,
+          "exactNames": 13
+        },
+        {
+          "name": "getGroups",
+          "target": {
+            "path": "src/vs/workbench/services/editor/common/editorGroupsService.ts",
+            "line": 293,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 9,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "transfer",
+          "target": {
+            "path": "src/vs/workbench/contrib/webviewPanel/browser/webviewWorkbenchService.ts",
+            "line": 152,
+            "character": 20
+          },
+          "matches": 1,
+          "results": 89,
+          "rank": 4,
+          "exactNames": 4
+        },
+        {
+          "name": "tokenizeIfCheap",
+          "target": {
+            "path": "src/vs/editor/common/tokenizationTextModelPart.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "hasProvider",
+          "target": {
+            "path": "src/vs/platform/files/common/files.ts",
+            "line": 78,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 12,
+          "rank": 3,
+          "exactNames": 4
+        },
+        {
+          "name": "themeColorFromId",
+          "target": {
+            "path": "src/vs/platform/theme/common/themeService.ts",
+            "line": 18,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "and",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 607,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 5180,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "delete",
+          "target": {
+            "path": "src/vs/editor/common/model/pieceTreeTextBuffer/pieceTreeBase.ts",
+            "line": 946,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 496,
+          "rank": 39,
+          "exactNames": 118
+        },
+        {
+          "name": "parseArgs",
+          "target": {
+            "path": "src/vs/platform/environment/node/argv.ts",
+            "line": 231,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "clear",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 398,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 504,
+          "rank": 18,
+          "exactNames": 145
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/workbench/api/test/common/testRPCProtocol.ts",
+            "line": 114,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 89,
+          "exactNames": 121
+        },
+        {
+          "name": "visibleRangeForPosition",
+          "target": {
+            "path": "src/vs/editor/browser/view/renderingContext.ts",
+            "line": 85,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 5,
+          "exactNames": 7
+        },
+        {
+          "name": "registerActiveInstanceAction",
+          "target": {
+            "path": "src/vs/workbench/contrib/terminal/browser/terminalActions.ts",
+            "line": 245,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stub",
+          "target": {
+            "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+            "line": 45,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 25,
+          "rank": 5,
+          "exactNames": 8
+        },
+        {
+          "name": "TfIdfCalculator",
+          "target": {
+            "path": "src/vs/base/common/tfIdf.ts",
+            "line": 51,
+            "character": 13
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "elementHeight",
+          "target": {
+            "path": "src/vs/workbench/contrib/notebook/browser/view/notebookRenderingCommon.ts",
+            "line": 32,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 14,
+          "rank": 4,
+          "exactNames": 4
+        },
+        {
+          "name": "openEditor",
+          "target": {
+            "path": "src/vs/workbench/services/editor/browser/editorService.ts",
+            "line": 520,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 115,
+          "rank": 16,
+          "exactNames": 36
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/serviceCollection.ts",
+            "line": 18,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 70,
+          "exactNames": 121
+        },
+        {
+          "name": "maximizeView",
+          "target": {
+            "path": "src/vs/base/browser/ui/grid/grid.ts",
+            "line": 605,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "extractTreeDropData",
+          "target": {
+            "path": "src/vs/workbench/browser/dnd.ts",
+            "line": 52,
+            "character": 22
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "setZoomLevel",
+          "target": {
+            "path": "src/vs/editor/common/config/editorZoom.ts",
+            "line": 10,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 4,
+          "exactNames": 6
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiationService.ts",
+            "line": 116,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "getModel",
+          "target": {
+            "path": "src/vs/editor/browser/editorBrowser.ts",
+            "line": 1207,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 68,
+          "rank": 3,
+          "exactNames": 31
+        },
+        {
+          "name": "getValue",
+          "target": {
+            "path": "src/vs/editor/common/model/textModel.ts",
+            "line": 758,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 109,
+          "rank": 13,
+          "exactNames": 74
+        },
+        {
+          "name": "findInsertionIndex",
+          "target": {
+            "path": "src/vs/editor/common/viewLayout/linesLayout.ts",
+            "line": 117,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "getSelection",
+          "target": {
+            "path": "src/vs/editor/common/viewModel/viewModelImpl.ts",
+            "line": 1023,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 72,
+          "rank": 13,
+          "exactNames": 26
+        },
+        {
+          "name": "staticValue",
+          "target": {
+            "path": "src/vs/editor/contrib/find/browser/replacePattern.ts",
+            "line": 134,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "getGlyph",
+          "target": {
+            "path": "src/vs/editor/browser/gpu/atlas/textureAtlas.ts",
+            "line": 103,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "getSessions",
+          "target": {
+            "path": "src/vs/workbench/services/authentication/common/authentication.ts",
+            "line": 144,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 19,
+          "rank": 14,
+          "exactNames": 16
+        },
+        {
+          "name": "contains",
+          "target": {
+            "path": "src/vs/platform/files/common/files.ts",
+            "line": 1021,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 119,
+          "rank": 15,
+          "exactNames": 36
+        },
+        {
+          "name": "writeFile",
+          "target": {
+            "path": "src/vs/platform/files/common/files.ts",
+            "line": 155,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 56,
+          "rank": 14,
+          "exactNames": 36
+        },
+        {
+          "name": "getTestingConfiguration",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/configuration.ts",
+            "line": 225,
+            "character": 13
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "didChange",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 502,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2672,
+          "rank": 2,
+          "exactNames": 5
+        },
+        {
+          "name": "toNotebookDataDto",
+          "target": {
+            "path": "src/vs/workbench/api/browser/mainThreadNotebookDto.ts",
+            "line": 39,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "computeDiff",
+          "target": {
+            "path": "src/vs/editor/common/services/editorWorker.ts",
+            "line": 26,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 29,
+          "rank": 10,
+          "exactNames": 21
+        },
+        {
+          "name": "removeContentWidget",
+          "target": {
+            "path": "src/vs/editor/browser/editorBrowser.ts",
+            "line": 1096,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 1,
+          "exactNames": 4
+        },
+        {
+          "name": "memorize",
+          "target": {
+            "path": "src/vs/editor/contrib/suggest/browser/suggestMemory.ts",
+            "line": 55,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 6
+        },
+        {
+          "name": "assertResolveKeybinding",
+          "target": {
+            "path": "src/vs/workbench/services/keybinding/test/node/keyboardMapperTestUtils.ts",
+            "line": 43,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "toSingleEditOperation",
+          "target": {
+            "path": "src/vs/editor/common/core/textEdit.ts",
+            "line": 230,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "registerChannel",
+          "target": {
+            "path": "src/vs/base/parts/ipc/common/ipc.ts",
+            "line": 955,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 17,
+          "rank": 3,
+          "exactNames": 13
+        },
+        {
+          "name": "register",
+          "target": {
+            "path": "src/vs/base/common/codiconsUtil.ts",
+            "line": 10,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1877,
+          "rank": 42,
+          "exactNames": 93
+        },
+        {
+          "name": "createTerminal",
+          "target": {
+            "path": "src/vs/workbench/contrib/terminal/browser/terminal.ts",
+            "line": 283,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 40,
+          "rank": 6,
+          "exactNames": 13
+        },
+        {
+          "name": "isViewExpanded",
+          "target": {
+            "path": "src/vs/base/browser/ui/grid/grid.ts",
+            "line": 551,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "getId",
+          "target": {
+            "path": "src/vs/workbench/contrib/debug/common/debug.ts",
+            "line": 139,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 117,
+          "rank": 62,
+          "exactNames": 100
+        },
+        {
+          "name": "getLineContent",
+          "target": {
+            "path": "src/vs/editor/common/model/textModel.ts",
+            "line": 810,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 27,
+          "rank": 11,
+          "exactNames": 27
+        },
+        {
+          "name": "localize2",
+          "target": {
+            "path": "src/vs/nls.ts",
+            "line": 131,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "_register",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 492,
+            "character": 11
+          },
+          "matches": 1,
+          "results": 95,
+          "rank": 5,
+          "exactNames": 6
+        },
+        {
+          "name": "matchesCurrent",
+          "target": {
+            "path": "src/vs/workbench/contrib/interactive/browser/interactiveHistoryService.ts",
+            "line": 16,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 2018,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 67,
+          "exactNames": 121
+        },
+        {
+          "name": "stop",
+          "target": {
+            "path": "src/vs/base/browser/dom.ts",
+            "line": 1285,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 412,
+          "rank": 9,
+          "exactNames": 51
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 483,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 230,
+          "exactNames": 1120
+        },
+        {
+          "name": "setUserConfiguration",
+          "target": {
+            "path": "src/vs/platform/configuration/test/common/testConfigurationService.ts",
+            "line": 48,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "observableValue",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 390,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 12,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "findFirstMonotonous",
+          "target": {
+            "path": "src/vs/base/common/arraysFind.ts",
+            "line": 64,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "localize",
+          "target": {
+            "path": "src/vs/nls.ts",
+            "line": 61,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 39,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/base/common/ternarySearchTree.ts",
+            "line": 356,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 35,
+          "exactNames": 121
+        },
+        {
+          "name": "fire",
+          "target": {
+            "path": "src/vs/base/common/event.ts",
+            "line": 1262,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 75,
+          "rank": 3,
+          "exactNames": 13
+        },
+        {
+          "name": "registerAction2",
+          "target": {
+            "path": "src/vs/platform/actions/common/actions.ts",
+            "line": 627,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "parse",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 266,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 471,
+          "rank": 25,
+          "exactNames": 55
+        },
+        {
+          "name": "getEndOffset",
+          "target": {
+            "path": "src/vs/editor/common/tokens/lineTokens.ts",
+            "line": 184,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 2,
+          "exactNames": 4
+        },
+        {
+          "name": "getResourceManifest",
+          "target": {
+            "path": "src/vs/platform/userDataSync/test/common/userDataSyncClient.ts",
+            "line": 152,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 27,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 10747,
+          "rank": 33,
+          "exactNames": 260
+        },
+        {
+          "name": "timeout",
+          "target": {
+            "path": "src/vs/base/common/async.ts",
+            "line": 513,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 160,
+          "rank": 8,
+          "exactNames": 18
+        },
+        {
+          "name": "getLastActiveWorkspaceRoot",
+          "target": {
+            "path": "src/vs/workbench/services/history/common/history.ts",
+            "line": 107,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "NullLogService",
+          "target": {
+            "path": "src/vs/platform/log/common/log.ts",
+            "line": 721,
+            "character": 13
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "preventDefault",
+          "target": {
+            "path": "src/vs/base/browser/keyboardEvent.ts",
+            "line": 161,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 4,
+          "exactNames": 9
+        },
+        {
+          "name": "confirm",
+          "target": {
+            "path": "src/vs/platform/dialogs/common/dialogs.ts",
+            "line": 466,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 147,
+          "rank": 4,
+          "exactNames": 15
+        },
+        {
+          "name": "getIconClasses",
+          "target": {
+            "path": "src/vs/editor/common/services/getIconClasses.ts",
+            "line": 16,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "get",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 32,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 10747,
+          "rank": 135,
+          "exactNames": 260
+        },
+        {
+          "name": "isSessionAttach",
+          "target": {
+            "path": "src/vs/workbench/contrib/debug/common/debugUtils.ts",
+            "line": 50,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "lineAt",
+          "target": {
+            "path": "src/vscode-dts/vscode.d.ts",
+            "line": 162,
+            "character": 2
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "getLineFirstNonWhitespaceColumn",
+          "target": {
+            "path": "src/vs/editor/common/model.ts",
+            "line": 836,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 2,
+          "exactNames": 8
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+            "line": 132,
+            "character": 10
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 512,
+          "exactNames": 1120
+        },
+        {
+          "name": "updateState",
+          "target": {
+            "path": "src/vs/workbench/contrib/testing/common/testResult.ts",
+            "line": 422,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 34,
+          "rank": 15,
+          "exactNames": 17
+        },
+        {
+          "name": "contextMatchesRules",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 2051,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 3,
+          "exactNames": 5
+        },
+        {
+          "name": "fromString",
+          "target": {
+            "path": "src/vs/base/common/buffer.ts",
+            "line": 48,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 29,
+          "rank": 5,
+          "exactNames": 19
+        },
+        {
+          "name": "getVerticalOffsetForLineNumber",
+          "target": {
+            "path": "src/vs/editor/common/viewLayout/linesLayout.ts",
+            "line": 484,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 3,
+          "exactNames": 5
+        },
+        {
+          "name": "updateOptions",
+          "target": {
+            "path": "src/vs/editor/browser/widget/codeEditor/codeEditorWidget.ts",
+            "line": 415,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 72,
+          "rank": 21,
+          "exactNames": 64
+        },
+        {
+          "name": "trace",
+          "target": {
+            "path": "src/vs/platform/log/common/log.ts",
+            "line": 47,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 106,
+          "rank": 12,
+          "exactNames": 33
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/editor/contrib/find/browser/findController.ts",
+            "line": 164,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 377,
+          "exactNames": 1120
+        },
+        {
+          "name": "shorten",
+          "target": {
+            "path": "src/vs/base/common/labels.ts",
+            "line": 212,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 1,
+          "exactNames": 1
+        }
+      ],
+      "second": [
+        {
+          "name": "localize",
+          "target": {
+            "path": "src/vs/nls.ts",
+            "line": 61,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 39,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "indexAt",
+          "target": {
+            "path": "src/vs/base/browser/ui/list/rangeMap.ts",
+            "line": 157,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 12,
+          "rank": 5,
+          "exactNames": 6
+        },
+        {
+          "name": "$deregisterLogger",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHost.protocol.ts",
+            "line": 2569,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "_register",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 492,
+            "character": 11
+          },
+          "matches": 1,
+          "results": 95,
+          "rank": 5,
+          "exactNames": 6
+        },
+        {
+          "name": "appendChoice",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostTypes.ts",
+            "line": 1039,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "pick",
+          "target": {
+            "path": "src/vs/platform/quickinput/common/quickInput.ts",
+            "line": 868,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 578,
+          "rank": 9,
+          "exactNames": 20
+        },
+        {
+          "name": "parse",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 266,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 471,
+          "rank": 25,
+          "exactNames": 55
+        },
+        {
+          "name": "moveEditor",
+          "target": {
+            "path": "src/vs/workbench/services/editor/common/editorGroupsService.ts",
+            "line": 839,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 39,
+          "rank": 11,
+          "exactNames": 12
+        },
+        {
+          "name": "isString",
+          "target": {
+            "path": "src/vs/base/common/types.ts",
+            "line": 8,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "openEditor",
+          "target": {
+            "path": "src/vs/workbench/services/editor/browser/editorService.ts",
+            "line": 520,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 115,
+          "rank": 16,
+          "exactNames": 36
+        },
+        {
+          "name": "localize",
+          "target": {
+            "path": "src/vs/nls.ts",
+            "line": 75,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 39,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "file",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 302,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 3525,
+          "rank": 15,
+          "exactNames": 35
+        },
+        {
+          "name": "getVerticalOffsetForLineNumber",
+          "target": {
+            "path": "src/vs/editor/common/viewLayout/linesLayout.ts",
+            "line": 484,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 3,
+          "exactNames": 5
+        },
+        {
+          "name": "registerIcon",
+          "target": {
+            "path": "src/vs/platform/theme/common/iconRegistry.ts",
+            "line": 291,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 9,
+          "rank": 3,
+          "exactNames": 3
+        },
+        {
+          "name": "provideCompletionItems",
+          "target": {
+            "path": "src/vs/workbench/contrib/snippets/browser/snippetCompletionProvider.ts",
+            "line": 90,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 18,
+          "rank": 13,
+          "exactNames": 15
+        },
+        {
+          "name": "reloadConfiguration",
+          "target": {
+            "path": "src/vs/workbench/services/configuration/browser/configurationService.ts",
+            "line": 362,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 12,
+          "rank": 5,
+          "exactNames": 5
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/base/common/uri.ts",
+            "line": 381,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 20,
+          "exactNames": 134
+        },
+        {
+          "name": "store",
+          "target": {
+            "path": "src/vs/platform/storage/common/storage.ts",
+            "line": 148,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 597,
+          "rank": 6,
+          "exactNames": 24
+        },
+        {
+          "name": "visibleColumnFromColumn",
+          "target": {
+            "path": "src/vs/editor/common/core/cursorColumns.ts",
+            "line": 40,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "ignoreTarget",
+          "target": {
+            "path": "src/vs/base/browser/touch.ts",
+            "line": 113,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "getStartPosition",
+          "target": {
+            "path": "src/vs/editor/common/core/range.ts",
+            "line": 299,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "setPosition",
+          "target": {
+            "path": "src/vs/base/browser/fastDomNode.ts",
+            "line": 236,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 16,
+          "rank": 1,
+          "exactNames": 14
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 413,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 28,
+          "exactNames": 106
+        },
+        {
+          "name": "get",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 32,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 10747,
+          "rank": 135,
+          "exactNames": 260
+        },
+        {
+          "name": "focusFirst",
+          "target": {
+            "path": "src/vs/base/browser/ui/list/listWidget.ts",
+            "line": 1835,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 12,
+          "rank": 3,
+          "exactNames": 9
+        },
+        {
+          "name": "clear",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 533,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 504,
+          "rank": 19,
+          "exactNames": 145
+        },
+        {
+          "name": "h",
+          "target": {
+            "path": "src/vs/base/browser/dom.ts",
+            "line": 2258,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 29673,
+          "rank": 7,
+          "exactNames": 18
+        },
+        {
+          "name": "fire",
+          "target": {
+            "path": "src/vs/base/common/event.ts",
+            "line": 1262,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 75,
+          "rank": 3,
+          "exactNames": 13
+        },
+        {
+          "name": "getTopStackFrame",
+          "target": {
+            "path": "src/vs/workbench/contrib/debug/common/debug.ts",
+            "line": 518,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiationService.ts",
+            "line": 116,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 4,
+          "exactNames": 10
+        },
+        {
+          "name": "set",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 2018,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4605,
+          "rank": 67,
+          "exactNames": 121
+        },
+        {
+          "name": "getSomeEditorContributions",
+          "target": {
+            "path": "src/vs/editor/browser/editorExtensions.ts",
+            "line": 560,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "getResourceManifest",
+          "target": {
+            "path": "src/vs/platform/userDataSync/test/common/userDataSyncClient.ts",
+            "line": 152,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "reload",
+          "target": {
+            "path": "src/vs/workbench/services/configuration/browser/configuration.ts",
+            "line": 664,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 165,
+          "rank": 20,
+          "exactNames": 35
+        },
+        {
+          "name": "open",
+          "target": {
+            "path": "src/vs/editor/browser/services/openerService.ts",
+            "line": 170,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 1563,
+          "rank": 15,
+          "exactNames": 86
+        },
+        {
+          "name": "findSubstr",
+          "target": {
+            "path": "src/vs/base/common/ternarySearchTree.ts",
+            "line": 631,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "activateByEvent",
+          "target": {
+            "path": "src/vs/workbench/services/extensions/common/extensions.ts",
+            "line": 461,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 18,
+          "rank": 7,
+          "exactNames": 9
+        },
+        {
+          "name": "triggerLocalChange",
+          "target": {
+            "path": "src/vs/platform/userDataSync/common/abstractSynchronizer.ts",
+            "line": 171,
+            "character": 11
+          },
+          "matches": 1,
+          "results": 5,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "deepClone",
+          "target": {
+            "path": "src/vs/base/common/objects.ts",
+            "line": 7,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 8,
+          "rank": 2,
+          "exactNames": 7
+        },
+        {
+          "name": "updateFoldingRanges",
+          "target": {
+            "path": "src/vs/workbench/contrib/notebook/browser/viewModel/notebookViewModelImpl.ts",
+            "line": 441,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "registerEditorContribution",
+          "target": {
+            "path": "src/vs/editor/browser/editorExtensions.ts",
+            "line": 534,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "and",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 607,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 5180,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "getFileNamesMessage",
+          "target": {
+            "path": "src/vs/platform/dialogs/common/dialogs.ts",
+            "line": 593,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "gitPushSetUpstream",
+          "target": {
+            "path": "src/vs/workbench/contrib/terminalContrib/quickFix/browser/terminalQuickFixBuiltinActions.ts",
+            "line": 146,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "resolve",
+          "target": {
+            "path": "src/vs/workbench/services/workingCopy/common/storedFileWorkingCopyManager.ts",
+            "line": 99,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1247,
+          "rank": 115,
+          "exactNames": 140
+        },
+        {
+          "name": "parse",
+          "target": {
+            "path": "src/vs/workbench/contrib/notebook/common/notebookCommon.ts",
+            "line": 598,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 471,
+          "rank": 39,
+          "exactNames": 55
+        },
+        {
+          "name": "registerEditor",
+          "target": {
+            "path": "src/vs/workbench/services/editor/browser/editorResolverService.ts",
+            "line": 231,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 30,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "distinct",
+          "target": {
+            "path": "src/vs/base/common/objects.ts",
+            "line": 197,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "withProgress",
+          "target": {
+            "path": "src/vs/platform/progress/common/progress.ts",
+            "line": 21,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 11,
+          "rank": 2,
+          "exactNames": 9
+        },
+        {
+          "name": "setFocus",
+          "target": {
+            "path": "src/vs/base/browser/ui/list/listWidget.ts",
+            "line": 1725,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 45,
+          "rank": 2,
+          "exactNames": 18
+        },
+        {
+          "name": "optional",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostCommands.ts",
+            "line": 469,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 16,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "createInstance",
+          "target": {
+            "path": "src/vs/platform/instantiation/common/instantiation.ts",
+            "line": 54,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 21,
+          "rank": 2,
+          "exactNames": 10
+        },
+        {
+          "name": "getFocusedElements",
+          "target": {
+            "path": "src/vs/base/browser/ui/list/listWidget.ts",
+            "line": 1889,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "hasModel",
+          "target": {
+            "path": "src/vs/editor/browser/editorBrowser.ts",
+            "line": 1169,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 1,
+          "exactNames": 7
+        },
+        {
+          "name": "createTextModel",
+          "target": {
+            "path": "src/vs/editor/test/common/testTextModel.ts",
+            "line": 78,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "appendMenuItem",
+          "target": {
+            "path": "src/vs/platform/actions/common/actions.ts",
+            "line": 375,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "stubPromise",
+          "target": {
+            "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+            "line": 74,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 1,
+          "exactNames": 4
+        },
+        {
+          "name": "getContent",
+          "target": {
+            "path": "src/vs/workbench/services/userDataProfile/browser/settingsResource.ts",
+            "line": 139,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 83,
+          "rank": 20,
+          "exactNames": 27
+        },
+        {
+          "name": "isDirty",
+          "target": {
+            "path": "src/vs/workbench/services/textfile/common/textfiles.ts",
+            "line": 531,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 56,
+          "rank": 34,
+          "exactNames": 47
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/editor/contrib/find/browser/findModel.ts",
+            "line": 135,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 379,
+          "exactNames": 1120
+        },
+        {
+          "name": "getWordUntilPosition",
+          "target": {
+            "path": "src/vs/editor/common/model.ts",
+            "line": 1002,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 6,
+          "rank": 1,
+          "exactNames": 6
+        },
+        {
+          "name": "getChannel",
+          "target": {
+            "path": "src/vs/platform/ipc/common/services.ts",
+            "line": 11,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 36,
+          "rank": 16,
+          "exactNames": 29
+        },
+        {
+          "name": "registerEmbeddingsProvider",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostEmbedding.ts",
+            "line": 30,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "get",
+          "target": {
+            "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+            "line": 29,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 10747,
+          "rank": 137,
+          "exactNames": 260
+        },
+        {
+          "name": "findPrevBracket",
+          "target": {
+            "path": "src/vs/editor/common/textModelBracketPairs.ts",
+            "line": 45,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "writeFile",
+          "target": {
+            "path": "src/vs/platform/files/common/files.ts",
+            "line": 155,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 56,
+          "rank": 14,
+          "exactNames": 36
+        },
+        {
+          "name": "getAriaLabel",
+          "target": {
+            "path": "src/vs/base/common/keybindings.ts",
+            "line": 247,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 94,
+          "rank": 4,
+          "exactNames": 46
+        },
+        {
+          "name": "writeFile",
+          "target": {
+            "path": "src/vs/platform/files/common/fileService.ts",
+            "line": 367,
+            "character": 7
+          },
+          "matches": 1,
+          "results": 56,
+          "rank": 13,
+          "exactNames": 36
+        },
+        {
+          "name": "addTrackedEditOperation",
+          "target": {
+            "path": "src/vs/editor/common/editorCommon.ts",
+            "line": 36,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 483,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 230,
+          "exactNames": 1120
+        },
+        {
+          "name": "open",
+          "target": {
+            "path": "src/vs/base/common/async.ts",
+            "line": 484,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1563,
+          "rank": 10,
+          "exactNames": 86
+        },
+        {
+          "name": "addPanes",
+          "target": {
+            "path": "src/vs/workbench/browser/parts/views/viewPaneContainer.ts",
+            "line": 667,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "copyCellOutput",
+          "target": {
+            "path": "src/vs/workbench/contrib/notebook/browser/contrib/clipboard/cellOutputClipboard.ts",
+            "line": 10,
+            "character": 22
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "getExtensionsControlManifest",
+          "target": {
+            "path": "src/vs/platform/extensionManagement/common/extensionManagement.ts",
+            "line": 571,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 4,
+          "exactNames": 7
+        },
+        {
+          "name": "asCSSSelector",
+          "target": {
+            "path": "src/vs/base/common/themables.ts",
+            "line": 56,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "toString",
+          "target": {
+            "path": "src/vs/base/common/buffer.ts",
+            "line": 113,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 180,
+          "rank": 6,
+          "exactNames": 134
+        },
+        {
+          "name": "complete",
+          "target": {
+            "path": "src/vs/base/common/async.ts",
+            "line": 1651,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 227,
+          "rank": 7,
+          "exactNames": 19
+        },
+        {
+          "name": "text",
+          "target": {
+            "path": "src/vs/workbench/services/search/common/queryBuilder.ts",
+            "line": 139,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4203,
+          "rank": 115,
+          "exactNames": 143
+        },
+        {
+          "name": "getViewLineMinColumn",
+          "target": {
+            "path": "src/vs/editor/common/viewModel/viewModelLines.ts",
+            "line": 732,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 6,
+          "exactNames": 7
+        },
+        {
+          "name": "tryGetCodeEditor",
+          "target": {
+            "path": "src/vs/editor/browser/widget/multiDiffEditor/multiDiffEditorWidgetImpl.ts",
+            "line": 281,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 3,
+          "rank": 2,
+          "exactNames": 3
+        },
+        {
+          "name": "registerAction2",
+          "target": {
+            "path": "src/vs/platform/actions/common/actions.ts",
+            "line": 627,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "setModelLineCount",
+          "target": {
+            "path": "src/vs/editor/common/config/editorConfiguration.ts",
+            "line": 53,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 2,
+          "exactNames": 2
+        },
+        {
+          "name": "stub",
+          "target": {
+            "path": "src/vs/platform/instantiation/test/common/instantiationServiceMock.ts",
+            "line": 42,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 25,
+          "rank": 2,
+          "exactNames": 8
+        },
+        {
+          "name": "greater",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 613,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 20,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "hasInputFocus",
+          "target": {
+            "path": "src/vs/workbench/contrib/chat/browser/chat.ts",
+            "line": 192,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 2,
+          "rank": 1,
+          "exactNames": 2
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 378,
+            "character": 8
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 229,
+          "exactNames": 1120
+        },
+        {
+          "name": "add",
+          "target": {
+            "path": "src/vs/workbench/contrib/search/browser/searchTreeModel/textSearchHeading.ts",
+            "line": 84,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1532,
+          "rank": 83,
+          "exactNames": 106
+        },
+        {
+          "name": "get",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 27,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 10747,
+          "rank": 33,
+          "exactNames": 260
+        },
+        {
+          "name": "resolve",
+          "target": {
+            "path": "src/vs/workbench/services/textfile/common/textFileEditorModel.ts",
+            "line": 281,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1247,
+          "rank": 92,
+          "exactNames": 140
+        },
+        {
+          "name": "dispose",
+          "target": {
+            "path": "src/vs/base/common/lifecycle.ts",
+            "line": 277,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1865,
+          "rank": 222,
+          "exactNames": 1120
+        },
+        {
+          "name": "pushElement",
+          "target": {
+            "path": "src/vs/platform/undoRedo/common/undoRedo.ts",
+            "line": 151,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 4,
+          "rank": 1,
+          "exactNames": 3
+        },
+        {
+          "name": "render",
+          "target": {
+            "path": "src/vs/base/browser/ui/actionbar/actionViewItems.ts",
+            "line": 291,
+            "character": 10
+          },
+          "matches": 1,
+          "results": 2058,
+          "rank": 6,
+          "exactNames": 200
+        },
+        {
+          "name": "read",
+          "target": {
+            "path": "src/vs/base/common/observableInternal/base.ts",
+            "line": 57,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 1740,
+          "rank": 1,
+          "exactNames": 60
+        },
+        {
+          "name": "provideInlayHints",
+          "target": {
+            "path": "src/vscode-dts/vscode.d.ts",
+            "line": 5648,
+            "character": 2
+          },
+          "matches": 1,
+          "results": 7,
+          "rank": 5,
+          "exactNames": 5
+        },
+        {
+          "name": "sync",
+          "target": {
+            "path": "src/vs/workbench/api/test/common/testRPCProtocol.ts",
+            "line": 76,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 776,
+          "rank": 14,
+          "exactNames": 16
+        },
+        {
+          "name": "fromStrict",
+          "target": {
+            "path": "src/vs/workbench/api/common/extHostTypeConverters.ts",
+            "line": 436,
+            "character": 17
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        },
+        {
+          "name": "setPosition",
+          "target": {
+            "path": "src/vs/editor/common/editorCommon.ts",
+            "line": 320,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 16,
+          "rank": 7,
+          "exactNames": 14
+        },
+        {
+          "name": "createProfile",
+          "target": {
+            "path": "src/vs/platform/userDataProfile/common/userDataProfile.ts",
+            "line": 111,
+            "character": 1
+          },
+          "matches": 1,
+          "results": 22,
+          "rank": 1,
+          "exactNames": 5
+        },
+        {
+          "name": "equals",
+          "target": {
+            "path": "src/vs/platform/contextkey/common/contextkey.ts",
+            "line": 589,
+            "character": 15
+          },
+          "matches": 1,
+          "results": 214,
+          "rank": 81,
+          "exactNames": 123
+        },
+        {
+          "name": "ensureNoDisposablesAreLeakedInTestSuite",
+          "target": {
+            "path": "src/vs/base/test/common/utils.ts",
+            "line": 52,
+            "character": 16
+          },
+          "matches": 1,
+          "results": 1,
+          "rank": 1,
+          "exactNames": 1
+        }
+      ]
+    }
+  }
+}

@@ -164,6 +164,7 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
       <th data-zh="不同声明">Distinct targets</th><th data-zh="按需">On demand</th><th data-zh="预加载">Preload</th>
     </tr></thead><tbody></tbody></table></div>
     <small data-zh="同一位置可能重复查询，两组 TypeScript 样本也有重叠。性能页采用两端统一的符号名与文件检查。">A location can appear more than once. The two TypeScript samples overlap. Timed comparisons use the same name-and-file check on both sides.</small>
+    <p data-zh="计时结果有两处需要留意。在 Django 里搜索导入别名 _，即使返回了函数 gettext_noop 的正确位置，名称也对不上。在 Dart 里搜到同文件的类 PackageId，还不能确定有没有找到构造函数 PackageId.new。">Two limits of the timing check matter here. In Django a search for the alias _ may reach the right function, gettext_noop, and still miss by name. In Dart a match for the class PackageId in the right file does not verify the constructor PackageId.new.</p>
   </div>
 </section>
 <section id="agreement">

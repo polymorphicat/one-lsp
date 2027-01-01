@@ -1,0 +1,53 @@
+{
+  "seed": 20270101,
+  "revision": "7ca5d2f35aeb996c7ced24213145bdffa48dd2f1",
+  "queries": 100,
+  "planSha256": "30fe41496d7f32f2ce6f7bd716d8cb3b020a43426aabfa1340e54d14a3894fce",
+  "srcSha256": "222145ec0574c6b38374a6a21f16c9c39d7a35f75089f202289dda417394c44c",
+  "rawSha256": "b8966f19ccc00f66ce7ff7f020662045b39b260cfd6bc8c4dcea3e61ccc4116c",
+  "documents": 41,
+  "native": {
+    "sha256": "813ce490ab1f531d346ef501d4cf815ddc5c7bbbddeeff664556b203b2e43b6c",
+    "version": "0.17.1"
+  },
+  "one": {
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "references": {
+    "native": 1597,
+    "one": 1599,
+    "matched": 1597,
+    "exact": 98
+  },
+  "otherFileReferences": {
+    "native": 1259,
+    "one": 1261,
+    "matched": 1259,
+    "exact": 98
+  },
+  "differences": [
+    {
+      "index": 1,
+      "nativeOnly": [],
+      "oneOnly": [
+        [
+          "src/features/completions.zig",
+          1506,
+          51
+        ]
+      ]
+    },
+    {
+      "index": 69,
+      "nativeOnly": [],
+      "oneOnly": [
+        [
+          "src/features/completions.zig",
+          1507,
+          39
+        ]
+      ]
+    }
+  ]
+}

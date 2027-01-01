@@ -1,0 +1,188 @@
+{
+  "group": "mixed-zig-lua-dart-gvy",
+  "side": "one",
+  "cache": "cold",
+  "projects": [
+    "zig",
+    "lua",
+    "dart",
+    "gvy"
+  ],
+  "failure": null,
+  "inputs": {
+    "zig": {
+      "repo": "zigtools/zls",
+      "revision": "7ca5d2f35aeb996c7ced24213145bdffa48dd2f1",
+      "planSha256": "37f87caa237d7085ae81d7d453bde5fca20bb115aa36300fee0cf57055e1af13",
+      "sourceSha256": "40c54a2244d44ea739c4cd1cb22f0e5556916d35ac9755c1a7a7b9d726bbcc8d"
+    },
+    "lua": {
+      "repo": "Kong/kong",
+      "revision": "b8299857f4e3db3ab29cdcc7859b435909de43a1",
+      "planSha256": "8fb6035aba22f8afc7f178d6f037a4aa2a71595a0448cd2f7358bd8ecdfbd9ab",
+      "sourceSha256": "acf77861bbe2f3d78ccac74475a31a7a79330ef7b2d8c9d39459a55c917409c1"
+    },
+    "dart": {
+      "repo": "dart-lang/pub",
+      "revision": "6e13d03a741ea3242dda7e7a3d25ad5acbbeae9e",
+      "planSha256": "e78b806ad8967d19d0a2825545a65076cc89a9c9d0bed57313e11a7e63e27b47",
+      "sourceSha256": "e702b79c5f841a6ef044833f1aa141954612be6b3e3d75bad58892b07b63409c"
+    },
+    "gvy": {
+      "repo": "CodeNarc/CodeNarc",
+      "revision": "3334d9410884e1504bf287feb9ce406cfa1aae2b",
+      "planSha256": "ed7a45ae4b75967649784e5c73bc7fe828fae4269a21d4bba71f5561b4036bfa",
+      "sourceSha256": "888995f455831ffc06656e2e7cea838a4ac46bcdaaa8e64ecc4c06f55f2fe5d2"
+    }
+  },
+  "servers": {
+    "one": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "0.28.0",
+      "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+    }
+  },
+  "indexCache": {
+    "enabled": true,
+    "writes": 2404,
+    "errors": 0,
+    "diskBytes": 14181296,
+    "restoreMs": 0,
+    "files": {
+      "hits": 10,
+      "misses": 2404
+    }
+  },
+  "planSha256": "d79ff5493c92fb7a068e367128f10bc34f83eea0ffd0f9255873fd4370e33cfb",
+  "ttfrMs": 200.665,
+  "ttfrByProjectMs": {
+    "zig": 68.712,
+    "lua": 75.839,
+    "dart": 196.841,
+    "gvy": 200.665
+  },
+  "textSync": {
+    "zig": "full",
+    "lua": "full",
+    "dart": "full",
+    "gvy": "full"
+  },
+  "firstAttempts": {
+    "zig": 1,
+    "lua": 1,
+    "dart": 1,
+    "gvy": 1
+  },
+  "openFiles": 20,
+  "durationMs": 24767.749,
+  "peakRssMiB": 268.535,
+  "peakProcesses": 1,
+  "steadyRssMiB": 268.535,
+  "steadySamples": 39,
+  "steadyWindowMs": [
+    22760.295,
+    24767.749
+  ],
+  "samples": 485,
+  "sampleTargetMs": 50.0,
+  "settings": {
+    "files": 20,
+    "edits": 50,
+    "requests": 100,
+    "concurrency": 8,
+    "startup_timeout": 180,
+    "timeout": 90,
+    "edit_timeout": 5
+  },
+  "operations": {
+    "definition": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 63.37,
+      "p95Ms": 622.607,
+      "p99Ms": 6863.43,
+      "validLatency": {
+        "p50Ms": 63.37,
+        "p95Ms": 622.607,
+        "p99Ms": 6863.43
+      }
+    },
+    "references": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 84.657,
+      "p95Ms": 1643.817,
+      "p99Ms": 7239.433,
+      "validLatency": {
+        "p50Ms": 84.657,
+        "p95Ms": 1643.817,
+        "p99Ms": 7239.433
+      }
+    },
+    "documentSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 57.354,
+      "p95Ms": 354.49,
+      "p99Ms": 3355.946,
+      "validLatency": {
+        "p50Ms": 57.354,
+        "p95Ms": 354.49,
+        "p99Ms": 3355.946
+      }
+    },
+    "workspaceSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 72.262,
+      "p95Ms": 395.678,
+      "p99Ms": 3361.915,
+      "validLatency": {
+        "p50Ms": 72.262,
+        "p95Ms": 395.678,
+        "p99Ms": 3361.915
+      }
+    },
+    "edit": {
+      "n": 50,
+      "responses": 50,
+      "valid": 50,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 7.869,
+      "p95Ms": 26.737,
+      "p99Ms": 33.633,
+      "validLatency": {
+        "p50Ms": 7.869,
+        "p95Ms": 26.737,
+        "p99Ms": 33.633
+      }
+    }
+  }
+}

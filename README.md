@@ -14,29 +14,52 @@ One process can serve several trusted VS Code windows and isolated, read-only re
 
 ## Benchmarks
 
-One LSP **0.26.0** had lower median completion latency after an edit on 12 of 13 projects in this run. Intelephense was faster on Monolog. Each pair below shows **One LSP / reference**. Lower values are better.
+[Full report](bench/results/0.28.0/REPORT.md) · [Navigation cases](bench/results/0.28.0/NAVIGATION.md) · [Download the offline explorer](bench/results/0.28.0/explorer.html?raw=1) · [Reproduce](bench/README.md)
 
-| Language · project | Reference | Edit to completion, P50 (ms) | Peak RSS (MiB) |
-| --- | --- | ---: | ---: |
-| Go · [chi](https://github.com/go-chi/chi/tree/71307f9b7e4e9527638bc951c42b782cd1560331) | gopls | 6.24 / 26.65 | 73.4 / 428.4 |
-| Rust · [tokio](https://github.com/tokio-rs/tokio/tree/556820ff84030b37e74e11b86b7733f5795770ea) | rust-analyzer | 65.99 / 77.28 | 537.3 / 1433.4 |
-| TypeScript · [VS Code](https://github.com/microsoft/vscode/tree/f1a4fb101478ce6ec82fe9627c43efbf9e98c813) | typescript-language-server | 20.59 / 61.72 | 84.5 / 2199.0 |
-| JavaScript · [webpack](https://github.com/webpack/webpack/tree/3612d36e44bda5644dc3b353e2cade7fe442ba59) | typescript-language-server | 26.14 / 41.03 | 91.0 / 559.3 |
-| Python · [flask](https://github.com/pallets/flask/tree/49943b5a94413a530761350f04e896f76e8d620e) | Pyright + Ruff | 22.16 / 89.85 | 39.5 / 285.2 |
-| C · [cJSON](https://github.com/DaveGamble/cJSON/tree/6d9f2443ab071f86e5d9b43025a40929ec41c46c) | clangd | 81.50 / 138.36 | 44.1 / 173.5 |
-| C++ · [fmt](https://github.com/fmtlib/fmt/tree/9c5558403cd34cd812b3add6416bd9faec6f6fb6) | clangd | 67.28 / 1162.54 | 59.3 / 505.3 |
-| C# · [Dapper](https://github.com/DapperLib/Dapper/tree/a0407f36ec3feaeee5619b8aab4db7407646618e) | OmniSharp | 108.62 / 205.86 | 65.8 / 467.8 |
-| Java · [gson](https://github.com/google/gson/tree/e44a74aa314719656369f5f6773fe0d358f8a8cd) | Eclipse JDT LS | 17.21 / 54.06 | 67.8 / 1087.2 |
-| Kotlin · [Spring Petclinic](https://github.com/spring-petclinic/spring-petclinic-kotlin/tree/c8a715b8d1f4cf03b4fee687ea61eed0f3dd26ae) | fwcd Kotlin LS | 4.19 / 596.92 | 31.2 / 1144.0 |
-| Scala · [parser-combinators](https://github.com/scala/scala-parser-combinators/tree/1a1b2c0e79cb20039c03d08da07c851bc65f81de) | Dotty + Metals | 15.28 / 935.24 | 38.1 / 392.9 |
-| PHP · [monolog](https://github.com/Seldaek/monolog/tree/b68d165f6e9fe355967ea5d59da48cb0985b25bd) | Intelephense | 7.90 / 3.53 | 29.7 / 298.1 |
-| Shell · [bats-core](https://github.com/bats-core/bats-core/tree/76427d91811320feb57b36edb6107ef6791af692) | bash-language-server + shfmt | 16.54 / 25.86 | 29.8 / 578.5 |
+**One LSP 0.28.0** reached the first verified definition sooner in **7/8** single-project cold comparisons and used less peak RSS in **7/8**. ZLS was faster and used less memory on the Zig project. The two mixed workloads compare one multi-root process with four concurrent native servers. Each side must find a correct target in every root.
 
-We ran each server separately on Linux x86-64 (4 cores, 32 GiB), sending LSP requests directly. Latency covers unsaved edits where both servers returned the expected completion, excluding the first case and unchanged repeats. RSS covers the sampled process tree. The separate Ruff and Metals formatting runs are excluded. Each project had one paired run, and servers differ in indexing and type coverage.
+![Cold time to the first correct definition and process-tree memory for eight projects and two mixed workloads](bench/results/0.28.0/overview.svg)
 
-Medians can hide slow requests. In a separate 100-edit TypeScript typing test, One LSP took 35.87 ms at P95 and 358.50 ms at worst. The reference took 71.07 ms and 90.33 ms respectively.
+Each point is the median of three runs on Linux x86-64 with 4 CPUs and 32 GiB. The client sends LSP requests directly, starting the clock at `initialize`. Cold runs use fresh application caches. OS pages and compiler dependencies may be warm. RSS includes child processes and may count shared pages twice.
 
-[Full results and limitations](docs/editing-026.md) · [Reproduce the benchmark](integration/benchmark/editing.md) · [Navigation benchmarks](docs/language-performance.md) · [Try the example](#try-the-cross-language-example)
+<details>
+<summary>Cold and warm starts, editing latency and sample sizes</summary>
+
+Each pair reads One LSP / native in milliseconds. Edit latency ends when the outline shows the new revision. The last two columns use verified edits from the cold trials, with 150 sent per side. A dash indicates an unavailable measurement.
+
+| Project | First hit, cold | First hit, warm | Edit P95 | Verified edits |
+| --- | ---: | ---: | ---: | ---: |
+| Kubernetes · Go | 711.8 / 25,355.0 | 1,792.9 / 35,442.6 | 12.9 / 18.7 | 150 / 150 |
+| VS Code · TypeScript | 145.5 / 32,801.7 | 188.2 / 42,489.8 | 57.7 / 23.3 | 150 / 150 |
+| Tokio · Rust | 14,474.5 / 26,391.9 | 11,862.1 / 18,544.5 | 26.5 / 55.5 | 150 / 150 |
+| Django · Python | 119.0 / 3,250.0 | 165.8 / 2,934.8 | 89.6 / 66.0 | 150 / 150 |
+| ZLS · Zig | 198.9 / 109.5 | 75.0 / 165.5 | 31.2 / 17.0 | 150 / 150 |
+| Kong · Lua | 80.0 / 22,961.1 | 47.8 / 18,493.7 | 19.2 / 3,149.7 | 150 / 149 |
+| Pub · Dart | 240.8 / 5,204.7 | 54.4 / 968.5 | 57.8 / 1,615.9 | 150 / 150 |
+| CodeNarc · Groovy (PR 120) | 44.0 / 13,044.6 | 63.6 / 16,788.1 | 5.4 / 54.8 | 150 / 150 |
+| Go + TS + Rust + Python | 12,547.4 / 49,954.2 | 14,034.0 / 98,495.9 | 29.2 / 53.4 | 150 / 150 |
+| Zig + Lua + Dart + Groovy | 221.3 / 74,175.0 | 183.8 / 25,847.1 | 56.8 / 1,405.2 | 150 / 148 |
+
+</details>
+
+**Workspace search.** In the [100-search replay](bench/results/0.28.0/REPORT.md#workspace-search-at-the-declaration), the exact declaration appeared once in every response for VS Code, Tokio and Kong. Searches repeat 11, 13 and 13 distinct targets respectively. With two additional TypeScript samples and both indexing modes, that covers 1,000 requests at 206 distinct positions. Other overloads may appear alongside the target.
+
+Each VS Code trial also searched for the same 11 names after 50 edits. The timed search requires the name and target file. Latencies below use verified responses in milliseconds, including queue time.
+
+| Start | Server | Search hits | Search P95 | Search P99 | Definition P95 | References P95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Cold | One LSP | 300/300 | 283.8 | 5,459.6 | 3,560.2 | 13,359.2 |
+| Cold | typescript-language-server | 300/300 | 6,332.2 | 7,591.9 | 1,999.2 | 3,034.1 |
+| Warm | One LSP | 300/300 | 214.8 | 1,508.9 | 2,668.8 | 10,500.1 |
+| Warm | typescript-language-server | 300/300 | 6,257.7 | 8,836.0 | 1,439.4 | 2,369.6 |
+
+Cold search P99 still exceeded five seconds. The native server had lower P95 for definitions and references. Reference timing requires a known caller. The [separate agreement test](bench/results/0.28.0/REPORT.md#cross-file-navigation) compares whole result sets.
+
+**What counts as correct?** All 480 [fixed cases](bench/navigation/README.md) matched the expected set in both loading modes, including 90 empty answers and 102 multi-target answers. A separate set of [246 checks on 17 upstream projects](bench/results/0.28.0/REPORT.md#real-projects-in-every-language) also passed in each mode.
+
+Both modes matched the expected sets of workspace targets at [745 TypeScript positions](bench/results/0.28.0/REPORT.md#checking-uses-found-through-typescript-references) selected from earlier disagreements in VS Code. Of these, 59 refer to bundled library definitions outside the project. This is a regression set. The [larger paired samples](bench/results/0.28.0/REPORT.md#cross-file-navigation) measure agreement, which varies by language. The servers differ in type coverage, diagnostics and indexing scope. Groovy uses a [PR build](bench/results/0.28.0/REPORT.md#groovy-controls).
+
+[Earlier completion tests on 13 projects](docs/editing-026.md) · [Earlier workload](integration/benchmark/editing.md) · [Navigation benchmarks](docs/language-performance.md) · [Try the example](#try-the-cross-language-example)
 
 ## Try the cross-language example
 

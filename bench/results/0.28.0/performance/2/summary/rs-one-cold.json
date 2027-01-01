@@ -1,0 +1,158 @@
+{
+  "group": "rs",
+  "side": "one",
+  "cache": "cold",
+  "projects": [
+    "rs"
+  ],
+  "failure": null,
+  "inputs": {
+    "rs": {
+      "repo": "tokio-rs/tokio",
+      "revision": "556820ff84030b37e74e11b86b7733f5795770ea",
+      "planSha256": "d807bd99ee8ddf089cf9a8546e63bdcd1d3f58806afb04dd8393493d3c3fd6be",
+      "sourceSha256": "9c1eb63bf460132b481fdc6c11b88745bf266085484c9d290a17f60d60ea1a10"
+    }
+  },
+  "servers": {
+    "one": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "0.28.0",
+      "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+    }
+  },
+  "indexCache": {
+    "enabled": true,
+    "writes": 713,
+    "errors": 0,
+    "diskBytes": 2047456,
+    "restoreMs": 0,
+    "files": {
+      "hits": 0,
+      "misses": 713
+    }
+  },
+  "planSha256": "20bb71178be80f1bc619fe2ddc05045006ac450564111816dd54d52c940fd194",
+  "ttfrMs": 14474.472,
+  "ttfrByProjectMs": {
+    "rs": 14474.472
+  },
+  "textSync": {
+    "rs": "full"
+  },
+  "firstAttempts": {
+    "rs": 1
+  },
+  "openFiles": 20,
+  "durationMs": 35751.661,
+  "peakRssMiB": 1013.777,
+  "peakProcesses": 1,
+  "steadyRssMiB": 1013.367,
+  "steadySamples": 40,
+  "steadyWindowMs": [
+    33749.447,
+    35751.661
+  ],
+  "samples": 702,
+  "sampleTargetMs": 50.0,
+  "settings": {
+    "files": 20,
+    "edits": 50,
+    "requests": 100,
+    "concurrency": 8,
+    "startup_timeout": 180,
+    "timeout": 90,
+    "edit_timeout": 5
+  },
+  "operations": {
+    "definition": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 23.84,
+      "p95Ms": 1275.128,
+      "p99Ms": 3823.035,
+      "validLatency": {
+        "p50Ms": 23.84,
+        "p95Ms": 1275.128,
+        "p99Ms": 3823.035
+      }
+    },
+    "references": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 55.924,
+      "p95Ms": 2601.753,
+      "p99Ms": 8409.945,
+      "validLatency": {
+        "p50Ms": 55.924,
+        "p95Ms": 2601.753,
+        "p99Ms": 8409.945
+      }
+    },
+    "documentSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 29.478,
+      "p95Ms": 61.155,
+      "p99Ms": 88.912,
+      "validLatency": {
+        "p50Ms": 29.478,
+        "p95Ms": 61.155,
+        "p99Ms": 88.912
+      }
+    },
+    "workspaceSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 30.346,
+      "p95Ms": 62.093,
+      "p99Ms": 89.802,
+      "validLatency": {
+        "p50Ms": 30.346,
+        "p95Ms": 62.093,
+        "p99Ms": 89.802
+      }
+    },
+    "edit": {
+      "n": 50,
+      "responses": 50,
+      "valid": 50,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 15.705,
+      "p95Ms": 40.202,
+      "p99Ms": 41.868,
+      "validLatency": {
+        "p50Ms": 15.705,
+        "p95Ms": 40.202,
+        "p99Ms": 41.868
+      }
+    }
+  }
+}

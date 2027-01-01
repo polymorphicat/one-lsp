@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "0a84e7c16c36043780bb3762f9e42d150dab01239b47f954101fcfdd1882fcee",
+  "planSha256": "c20dbfaf21c4b0676b7d74ed2e41aebb5be02f7f003e22471572b3ccc0f0eb62",
+  "onDemand": [
+    {
+      "query": "NewQuantity",
+      "count": 1,
+      "hash": "817bdf1db4d0c4a0f28e45a9c38c185ad4035221d46d549bab226aa93adf4648",
+      "loaded": 116,
+      "available": 15207,
+      "elapsedMs": 2281.659
+    },
+    {
+      "query": "NewKubeletAuth",
+      "count": 1,
+      "hash": "0ff3afa6d1daa8d6005ffa6115b395e3db9c190c3f0b1d10702364302e8ac8dd",
+      "loaded": 118,
+      "available": 15207,
+      "elapsedMs": 369.666
+    },
+    {
+      "query": "PreemptionPolicy",
+      "count": 23,
+      "hash": "82bfc5302b729d738fa9ad9f147b12d7912a65d4a6ec2314d8eb0dd7e9b6871d",
+      "loaded": 169,
+      "available": 15207,
+      "elapsedMs": 774.722
+    },
+    {
+      "query": "PersistentVolumeClaims",
+      "count": 179,
+      "hash": "a86116839a10d6202428b7bdd4c25bcde87df6f64c61207bcf05b996405f8000",
+      "loaded": 347,
+      "available": 15207,
+      "elapsedMs": 644.619
+    },
+    {
+      "query": "NewSyncResult",
+      "count": 1,
+      "hash": "7ab17bac2ebc77228b18785f454749a7b4ad9b7479a1e940f896908332bbccda",
+      "loaded": 351,
+      "available": 15207,
+      "elapsedMs": 544.168
+    },
+    {
+      "query": "MakePod",
+      "count": 50,
+      "hash": "d8aeb600875003c26d50f7b1bd9414e03fcc9f41efef10ef40d5787d2314e0f8",
+      "loaded": 452,
+      "available": 15207,
+      "elapsedMs": 539.108
+    },
+    {
+      "query": "ValidateUpdate",
+      "count": 118,
+      "hash": "c57acf0d23eda7653f4d8ec044435bf4a38266d71fff4b3c097456fbd555cdc1",
+      "loaded": 566,
+      "available": 15207,
+      "elapsedMs": 329.439
+    },
+    {
+      "query": "Child",
+      "count": 159,
+      "hash": "aaf92b123bd90128a65f8aefdd0a578dfcc2344b0a11ecf0e134536f429a6ee7",
+      "loaded": 949,
+      "available": 15207,
+      "elapsedMs": 896.5
+    },
+    {
+      "query": "ValidateVolumeAttachment",
+      "count": 6,
+      "hash": "e0835d2ded229ccfee777139d17b7a953ccc4f882982b3f299bc8a33b64dfe5d",
+      "loaded": 949,
+      "available": 15207,
+      "elapsedMs": 432.032
+    },
+    {
+      "query": "Install",
+      "count": 205,
+      "hash": "ab15af77f40d4f5d1481efc9962beaa6d35d4d892124832c8ca0f66e12d603a6",
+      "loaded": 1353,
+      "available": 15207,
+      "elapsedMs": 1682.721
+    },
+    {
+      "query": "Events",
+      "count": 1135,
+      "hash": "dd95de5292c72bac77c3ff357f77a87a665f99590b0b526945b61cb2586f2168",
+      "loaded": 2142,
+      "available": 15207,
+      "elapsedMs": 1786.98
+    },
+    {
+      "query": "Insert",
+      "count": 122,
+      "hash": "0bd036ff2084466fa9395a1ef09623c96e6554e6ea11b35f61b28f3fe37090ed",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 648.126
+    },
+    {
+      "query": "nEWqUANTITY",
+      "count": 1,
+      "hash": "817bdf1db4d0c4a0f28e45a9c38c185ad4035221d46d549bab226aa93adf4648",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 29.104
+    },
+    {
+      "query": "nEWkUBELETaUTH",
+      "count": 1,
+      "hash": "0ff3afa6d1daa8d6005ffa6115b395e3db9c190c3f0b1d10702364302e8ac8dd",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 35.255
+    },
+    {
+      "query": "pREEMPTIONpOLICY",
+      "count": 23,
+      "hash": "82bfc5302b729d738fa9ad9f147b12d7912a65d4a6ec2314d8eb0dd7e9b6871d",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 28.201
+    },
+    {
+      "query": "pERSISTENTvOLUMEcLAIMS",
+      "count": 179,
+      "hash": "a86116839a10d6202428b7bdd4c25bcde87df6f64c61207bcf05b996405f8000",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 21.142
+    },
+    {
+      "query": "nEWsYNCrESULT",
+      "count": 1,
+      "hash": "7ab17bac2ebc77228b18785f454749a7b4ad9b7479a1e940f896908332bbccda",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 17.069
+    },
+    {
+      "query": "mAKEpOD",
+      "count": 50,
+      "hash": "d8aeb600875003c26d50f7b1bd9414e03fcc9f41efef10ef40d5787d2314e0f8",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 43.095
+    },
+    {
+      "query": "vALIDATEuPDATE",
+      "count": 118,
+      "hash": "c57acf0d23eda7653f4d8ec044435bf4a38266d71fff4b3c097456fbd555cdc1",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 46.957
+    },
+    {
+      "query": "cHILD",
+      "count": 159,
+      "hash": "aaf92b123bd90128a65f8aefdd0a578dfcc2344b0a11ecf0e134536f429a6ee7",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 36.5
+    },
+    {
+      "query": "vALIDATEvOLUMEaTTACHMENT",
+      "count": 6,
+      "hash": "e0835d2ded229ccfee777139d17b7a953ccc4f882982b3f299bc8a33b64dfe5d",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 27.11
+    },
+    {
+      "query": "iNSTALL",
+      "count": 205,
+      "hash": "ab15af77f40d4f5d1481efc9962beaa6d35d4d892124832c8ca0f66e12d603a6",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 16.456
+    },
+    {
+      "query": "eVENTS",
+      "count": 1135,
+      "hash": "dd95de5292c72bac77c3ff357f77a87a665f99590b0b526945b61cb2586f2168",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 41.815
+    },
+    {
+      "query": "iNSERT",
+      "count": 122,
+      "hash": "0bd036ff2084466fa9395a1ef09623c96e6554e6ea11b35f61b28f3fe37090ed",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 42.353
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 2525,
+      "available": 15207,
+      "elapsedMs": 168.746
+    },
+    {
+      "query": "New",
+      "count": 8403,
+      "hash": "40f878ccf1b9db9ac24dbb02abc30edc2c7b37d7166c55731b8fe53d8172bf82",
+      "loaded": 9310,
+      "available": 15207,
+      "elapsedMs": 5222.373
+    },
+    {
+      "query": "Ne",
+      "count": 39673,
+      "hash": "ccd73884c6005a3c23ce1deeeb4b944d904191cb1a2fa9b434465e8a9c41b0b8",
+      "loaded": 14839,
+      "available": 15207,
+      "elapsedMs": 3737.944
+    },
+    {
+      "query": "_",
+      "count": 45616,
+      "hash": "f3eb9913be20024a5808bbf164feb275a47140d922446c577943ed7053bb925a",
+      "loaded": 14937,
+      "available": 15207,
+      "elapsedMs": 1344.155
+    },
+    {
+      "query": "nEW",
+      "count": 8403,
+      "hash": "40f878ccf1b9db9ac24dbb02abc30edc2c7b37d7166c55731b8fe53d8172bf82",
+      "loaded": 14937,
+      "available": 15207,
+      "elapsedMs": 211.047
+    }
+  ],
+  "preload": [
+    {
+      "query": "NewQuantity",
+      "count": 1,
+      "hash": "817bdf1db4d0c4a0f28e45a9c38c185ad4035221d46d549bab226aa93adf4648",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 10718.241
+    },
+    {
+      "query": "NewKubeletAuth",
+      "count": 1,
+      "hash": "0ff3afa6d1daa8d6005ffa6115b395e3db9c190c3f0b1d10702364302e8ac8dd",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 62.597
+    },
+    {
+      "query": "PreemptionPolicy",
+      "count": 23,
+      "hash": "82bfc5302b729d738fa9ad9f147b12d7912a65d4a6ec2314d8eb0dd7e9b6871d",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 96.2
+    },
+    {
+      "query": "PersistentVolumeClaims",
+      "count": 179,
+      "hash": "a86116839a10d6202428b7bdd4c25bcde87df6f64c61207bcf05b996405f8000",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 80.798
+    },
+    {
+      "query": "NewSyncResult",
+      "count": 1,
+      "hash": "7ab17bac2ebc77228b18785f454749a7b4ad9b7479a1e940f896908332bbccda",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 80.941
+    },
+    {
+      "query": "MakePod",
+      "count": 50,
+      "hash": "d8aeb600875003c26d50f7b1bd9414e03fcc9f41efef10ef40d5787d2314e0f8",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 70.401
+    },
+    {
+      "query": "ValidateUpdate",
+      "count": 118,
+      "hash": "c57acf0d23eda7653f4d8ec044435bf4a38266d71fff4b3c097456fbd555cdc1",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 78.138
+    },
+    {
+      "query": "Child",
+      "count": 159,
+      "hash": "aaf92b123bd90128a65f8aefdd0a578dfcc2344b0a11ecf0e134536f429a6ee7",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 65.032
+    },
+    {
+      "query": "ValidateVolumeAttachment",
+      "count": 6,
+      "hash": "e0835d2ded229ccfee777139d17b7a953ccc4f882982b3f299bc8a33b64dfe5d",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 105.14
+    },
+    {
+      "query": "Install",
+      "count": 205,
+      "hash": "ab15af77f40d4f5d1481efc9962beaa6d35d4d892124832c8ca0f66e12d603a6",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 158.768
+    },
+    {
+      "query": "Events",
+      "count": 1135,
+      "hash": "dd95de5292c72bac77c3ff357f77a87a665f99590b0b526945b61cb2586f2168",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 191.05
+    },
+    {
+      "query": "Insert",
+      "count": 122,
+      "hash": "0bd036ff2084466fa9395a1ef09623c96e6554e6ea11b35f61b28f3fe37090ed",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 349.104
+    },
+    {
+      "query": "nEWqUANTITY",
+      "count": 1,
+      "hash": "817bdf1db4d0c4a0f28e45a9c38c185ad4035221d46d549bab226aa93adf4648",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 111.994
+    },
+    {
+      "query": "nEWkUBELETaUTH",
+      "count": 1,
+      "hash": "0ff3afa6d1daa8d6005ffa6115b395e3db9c190c3f0b1d10702364302e8ac8dd",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 73.464
+    },
+    {
+      "query": "pREEMPTIONpOLICY",
+      "count": 23,
+      "hash": "82bfc5302b729d738fa9ad9f147b12d7912a65d4a6ec2314d8eb0dd7e9b6871d",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 98.981
+    },
+    {
+      "query": "pERSISTENTvOLUMEcLAIMS",
+      "count": 179,
+      "hash": "a86116839a10d6202428b7bdd4c25bcde87df6f64c61207bcf05b996405f8000",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 81.19
+    },
+    {
+      "query": "nEWsYNCrESULT",
+      "count": 1,
+      "hash": "7ab17bac2ebc77228b18785f454749a7b4ad9b7479a1e940f896908332bbccda",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 77.066
+    },
+    {
+      "query": "mAKEpOD",
+      "count": 50,
+      "hash": "d8aeb600875003c26d50f7b1bd9414e03fcc9f41efef10ef40d5787d2314e0f8",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 72.816
+    },
+    {
+      "query": "vALIDATEuPDATE",
+      "count": 118,
+      "hash": "c57acf0d23eda7653f4d8ec044435bf4a38266d71fff4b3c097456fbd555cdc1",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 63.544
+    },
+    {
+      "query": "cHILD",
+      "count": 159,
+      "hash": "aaf92b123bd90128a65f8aefdd0a578dfcc2344b0a11ecf0e134536f429a6ee7",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 70.073
+    },
+    {
+      "query": "vALIDATEvOLUMEaTTACHMENT",
+      "count": 6,
+      "hash": "e0835d2ded229ccfee777139d17b7a953ccc4f882982b3f299bc8a33b64dfe5d",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 73.348
+    },
+    {
+      "query": "iNSTALL",
+      "count": 205,
+      "hash": "ab15af77f40d4f5d1481efc9962beaa6d35d4d892124832c8ca0f66e12d603a6",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 73.867
+    },
+    {
+      "query": "eVENTS",
+      "count": 1135,
+      "hash": "dd95de5292c72bac77c3ff357f77a87a665f99590b0b526945b61cb2586f2168",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 88.362
+    },
+    {
+      "query": "iNSERT",
+      "count": 122,
+      "hash": "0bd036ff2084466fa9395a1ef09623c96e6554e6ea11b35f61b28f3fe37090ed",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 75.113
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 73.212
+    },
+    {
+      "query": "New",
+      "count": 8403,
+      "hash": "40f878ccf1b9db9ac24dbb02abc30edc2c7b37d7166c55731b8fe53d8172bf82",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 140.597
+    },
+    {
+      "query": "Ne",
+      "count": 39673,
+      "hash": "ccd73884c6005a3c23ce1deeeb4b944d904191cb1a2fa9b434465e8a9c41b0b8",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 505.17
+    },
+    {
+      "query": "_",
+      "count": 45616,
+      "hash": "f3eb9913be20024a5808bbf164feb275a47140d922446c577943ed7053bb925a",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 901.002
+    },
+    {
+      "query": "nEW",
+      "count": 8403,
+      "hash": "40f878ccf1b9db9ac24dbb02abc30edc2c7b37d7166c55731b8fe53d8172bf82",
+      "loaded": 15207,
+      "available": 15207,
+      "elapsedMs": 299.821
+    }
+  ]
+}

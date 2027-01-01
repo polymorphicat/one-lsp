@@ -1,0 +1,61 @@
+{
+  "key": "rs",
+  "revision": "556820ff84030b37e74e11b86b7733f5795770ea",
+  "treeSha256": "db4788137a2a78a5676d0ac86d39d3761726e6ef2381fe6a1583985b22650a61",
+  "casesSha256": "0884fc8c5c88a05b7a6f635f820e9b1526c9e036c694765c47e421cea7e63464",
+  "profile": "native",
+  "server": {
+    "version": "rust-analyzer 1.100.1 (20ddd01 2026-11-25)"
+  },
+  "rows": [
+    {
+      "rank": 47,
+      "site": [
+        "tokio/src/io/util/write_all_buf.rs",
+        48,
+        33
+      ],
+      "rule": "macroExpansion",
+      "reply": {
+        "locations": [
+          [
+            "tokio/src/io/async_write.rs",
+            202,
+            11
+          ],
+          [
+            "tokio/src/io/async_write.rs",
+            221,
+            4
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "tokio/src/io/async_write.rs",
+          202,
+          11
+        ],
+        [
+          "tokio/src/io/async_write.rs",
+          221,
+          4
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 1,
+    "exact": 1,
+    "many": 1,
+    "expected": 2,
+    "missingSites": 0,
+    "extraSites": 0
+  }
+}

@@ -1,0 +1,392 @@
+{
+  "key": "rs",
+  "revision": "556820ff84030b37e74e11b86b7733f5795770ea",
+  "treeSha256": "db4788137a2a78a5676d0ac86d39d3761726e6ef2381fe6a1583985b22650a61",
+  "sitesSha256": "82e5530d74ba042e43466d3e91c44c55acfe67e975c095a853bbb96df58c200f",
+  "options": {
+    "languages": [
+      "rust"
+    ],
+    "indexMode": "onDemand",
+    "cargo": {
+      "allFeatures": true,
+      "allTargets": true,
+      "cfgs": [
+        "debug_assertions",
+        "miri",
+        "rust_analyzer"
+      ]
+    },
+    "cfg": {
+      "setTest": true
+    },
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "tokio/src/sync/mpsc/block.rs",
+            71,
+            14
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "tokio/src/sync/mpsc/block.rs",
+          71,
+          14
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "tokio/src/sync/mpsc/block.rs",
+            71,
+            14
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "tokio/src/sync/mpsc/block.rs",
+          71,
+          14
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "tokio/src/sync/mpsc/block.rs",
+            71,
+            14
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "tokio/src/sync/mpsc/block.rs",
+          71,
+          14
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "tokio/src/sync/mpsc/block.rs",
+            71,
+            14
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "tokio/src/sync/mpsc/block.rs",
+          71,
+          14
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "tokio/src/sync/mpsc/block.rs",
+            71,
+            14
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "tokio/src/sync/mpsc/block.rs",
+          71,
+          14
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "tokio/src/sync/mpsc/block.rs",
+            71,
+            14
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "tokio/src/sync/mpsc/block.rs",
+          71,
+          14
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "tokio/src/sync/mpsc/block.rs",
+            71,
+            14
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "tokio/src/sync/mpsc/block.rs",
+          71,
+          14
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "tokio/src/sync/mpsc/list.rs",
+        97,
+        33
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "tokio/src/sync/mpsc/block.rs",
+            71,
+            14
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "tokio/src/sync/mpsc/block.rs",
+          71,
+          14
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 12,
+    "exact": 12,
+    "one": 8,
+    "expected": 8,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 4
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 2,
+      "exact": 2
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 2,
+      "exact": 2
+    }
+  }
+}

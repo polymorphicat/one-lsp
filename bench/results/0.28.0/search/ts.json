@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "30ba4cb8b936949afe590466635327744032aae682e182036dc65ab066d429e3",
+  "planSha256": "f9c73a472310504041cf5f5be3bf82e154b4eb3fbe2d432f55227fd1ad9f4009",
+  "onDemand": [
+    {
+      "query": "toString",
+      "count": 180,
+      "hash": "7cf44b36e91d9d15fff960795ca53f4a03372ea9d29b977584ceca0c94c57a74",
+      "loaded": 1220,
+      "available": 5042,
+      "elapsedMs": 3643.111
+    },
+    {
+      "query": "ensureNoDisposablesAreLeakedInTestSuite",
+      "count": 1,
+      "hash": "a7e94574e2511027f3c930d9c1db35b2224deedcb6d4813cda739e677935cf85",
+      "loaded": 1686,
+      "available": 5042,
+      "elapsedMs": 590.205
+    },
+    {
+      "query": "createInstance",
+      "count": 21,
+      "hash": "d90f9dfaa336cc623df6d34bba088468b9602394135b0e9feacae95dc512d041",
+      "loaded": 1991,
+      "available": 5042,
+      "elapsedMs": 900.031
+    },
+    {
+      "query": "assertMapping",
+      "count": 1,
+      "hash": "7db1913ae5d533e3a112c89d857693d55b0168a28cbfe6967b2c739a06f1b3f1",
+      "loaded": 1991,
+      "available": 5042,
+      "elapsedMs": 53.466
+    },
+    {
+      "query": "acceptDocumentsAndEditorsDelta",
+      "count": 3,
+      "hash": "2ceccd224157bbb45b7ac9beec0c40f313183c9cee1e307d7386e1a8801241c0",
+      "loaded": 1994,
+      "available": 5042,
+      "elapsedMs": 27.566
+    },
+    {
+      "query": "getTitle",
+      "count": 37,
+      "hash": "5ee4412583f045f9fb6463618a7a9e811b8ade311087f7c3a0122e63e9646c97",
+      "loaded": 2015,
+      "available": 5042,
+      "elapsedMs": 112.229
+    },
+    {
+      "query": "findSectionHeaders",
+      "count": 6,
+      "hash": "c19c7a16810e3027b6a397ce57e3ec02e7257afd0d4c595b3968e269ce83e702",
+      "loaded": 2019,
+      "available": 5042,
+      "elapsedMs": 15.126
+    },
+    {
+      "query": "revive",
+      "count": 109,
+      "hash": "891e7de382b3acc198ea53bc9ce0bf3f5eb1d85f7b3f4c54c2d17c83da640b1d",
+      "loaded": 2134,
+      "available": 5042,
+      "elapsedMs": 182.378
+    },
+    {
+      "query": "affectsConfiguration",
+      "count": 4,
+      "hash": "d6bfaac585350a3c14be3eb686cfb99329c155da8efb529b50ee4391e8e535ef",
+      "loaded": 2216,
+      "available": 5042,
+      "elapsedMs": 245.364
+    },
+    {
+      "query": "file",
+      "count": 3525,
+      "hash": "1d3f04295b512d124e97586d1a00bf854b42668b9f5473e017c62dc37dc0cce7",
+      "loaded": 3044,
+      "available": 5042,
+      "elapsedMs": 775.988
+    },
+    {
+      "query": "setWholeWords",
+      "count": 1,
+      "hash": "ccd99ba449392391e96e3c7fe625feaf727b97a2e5d6004842e722a8e77dc2f5",
+      "loaded": 3046,
+      "available": 5042,
+      "elapsedMs": 61.249
+    },
+    {
+      "query": "read",
+      "count": 1740,
+      "hash": "3823b662e17d3423bdc2d650501c2522271597d1ab3acc97da1e2069cb5a4022",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 851.532
+    },
+    {
+      "query": "TOsTRING",
+      "count": 180,
+      "hash": "7cf44b36e91d9d15fff960795ca53f4a03372ea9d29b977584ceca0c94c57a74",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 14.745
+    },
+    {
+      "query": "ENSUREnOdISPOSABLESaRElEAKEDiNtESTsUITE",
+      "count": 1,
+      "hash": "a7e94574e2511027f3c930d9c1db35b2224deedcb6d4813cda739e677935cf85",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 16.96
+    },
+    {
+      "query": "CREATEiNSTANCE",
+      "count": 21,
+      "hash": "d90f9dfaa336cc623df6d34bba088468b9602394135b0e9feacae95dc512d041",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 4.985
+    },
+    {
+      "query": "ASSERTmAPPING",
+      "count": 1,
+      "hash": "7db1913ae5d533e3a112c89d857693d55b0168a28cbfe6967b2c739a06f1b3f1",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 3.128
+    },
+    {
+      "query": "ACCEPTdOCUMENTSaNDeDITORSdELTA",
+      "count": 3,
+      "hash": "2ceccd224157bbb45b7ac9beec0c40f313183c9cee1e307d7386e1a8801241c0",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 2.33
+    },
+    {
+      "query": "GETtITLE",
+      "count": 37,
+      "hash": "5ee4412583f045f9fb6463618a7a9e811b8ade311087f7c3a0122e63e9646c97",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 3.711
+    },
+    {
+      "query": "FINDsECTIONhEADERS",
+      "count": 6,
+      "hash": "c19c7a16810e3027b6a397ce57e3ec02e7257afd0d4c595b3968e269ce83e702",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 4.272
+    },
+    {
+      "query": "REVIVE",
+      "count": 109,
+      "hash": "891e7de382b3acc198ea53bc9ce0bf3f5eb1d85f7b3f4c54c2d17c83da640b1d",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 8.697
+    },
+    {
+      "query": "AFFECTScONFIGURATION",
+      "count": 4,
+      "hash": "d6bfaac585350a3c14be3eb686cfb99329c155da8efb529b50ee4391e8e535ef",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 2.442
+    },
+    {
+      "query": "FILE",
+      "count": 3525,
+      "hash": "1d3f04295b512d124e97586d1a00bf854b42668b9f5473e017c62dc37dc0cce7",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 140.856
+    },
+    {
+      "query": "SETwHOLEwORDS",
+      "count": 1,
+      "hash": "ccd99ba449392391e96e3c7fe625feaf727b97a2e5d6004842e722a8e77dc2f5",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 7.725
+    },
+    {
+      "query": "READ",
+      "count": 1740,
+      "hash": "3823b662e17d3423bdc2d650501c2522271597d1ab3acc97da1e2069cb5a4022",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 87.289
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 4255,
+      "available": 5042,
+      "elapsedMs": 76.43
+    },
+    {
+      "query": "toS",
+      "count": 543,
+      "hash": "3a5e30f77c0a94aad44dbb5a686a80a9a762951ef205d0d2d262a7abf0f74d1e",
+      "loaded": 4301,
+      "available": 5042,
+      "elapsedMs": 232.261
+    },
+    {
+      "query": "to",
+      "count": 16022,
+      "hash": "e82af38f590ac3f2d9e262eedfabe5612035fff07a7200bafcc39771b59f9e65",
+      "loaded": 4822,
+      "available": 5042,
+      "elapsedMs": 956.875
+    },
+    {
+      "query": "_",
+      "count": 19524,
+      "hash": "3157ccd6cb8a20fdf6ec52d185a4b33b384dd16d33930f5a4d46d03a49fdaeb8",
+      "loaded": 4875,
+      "available": 5042,
+      "elapsedMs": 673.432
+    },
+    {
+      "query": "TOs",
+      "count": 543,
+      "hash": "3a5e30f77c0a94aad44dbb5a686a80a9a762951ef205d0d2d262a7abf0f74d1e",
+      "loaded": 4875,
+      "available": 5042,
+      "elapsedMs": 57.939
+    }
+  ],
+  "preload": [
+    {
+      "query": "toString",
+      "count": 180,
+      "hash": "7cf44b36e91d9d15fff960795ca53f4a03372ea9d29b977584ceca0c94c57a74",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 5004.295
+    },
+    {
+      "query": "ensureNoDisposablesAreLeakedInTestSuite",
+      "count": 1,
+      "hash": "a7e94574e2511027f3c930d9c1db35b2224deedcb6d4813cda739e677935cf85",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 3.585
+    },
+    {
+      "query": "createInstance",
+      "count": 21,
+      "hash": "d90f9dfaa336cc623df6d34bba088468b9602394135b0e9feacae95dc512d041",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 3.446
+    },
+    {
+      "query": "assertMapping",
+      "count": 1,
+      "hash": "7db1913ae5d533e3a112c89d857693d55b0168a28cbfe6967b2c739a06f1b3f1",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 2.838
+    },
+    {
+      "query": "acceptDocumentsAndEditorsDelta",
+      "count": 3,
+      "hash": "2ceccd224157bbb45b7ac9beec0c40f313183c9cee1e307d7386e1a8801241c0",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 2.452
+    },
+    {
+      "query": "getTitle",
+      "count": 37,
+      "hash": "5ee4412583f045f9fb6463618a7a9e811b8ade311087f7c3a0122e63e9646c97",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 22.128
+    },
+    {
+      "query": "findSectionHeaders",
+      "count": 6,
+      "hash": "c19c7a16810e3027b6a397ce57e3ec02e7257afd0d4c595b3968e269ce83e702",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 4.983
+    },
+    {
+      "query": "revive",
+      "count": 109,
+      "hash": "891e7de382b3acc198ea53bc9ce0bf3f5eb1d85f7b3f4c54c2d17c83da640b1d",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 8.012
+    },
+    {
+      "query": "affectsConfiguration",
+      "count": 4,
+      "hash": "d6bfaac585350a3c14be3eb686cfb99329c155da8efb529b50ee4391e8e535ef",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 3.781
+    },
+    {
+      "query": "file",
+      "count": 3525,
+      "hash": "1d3f04295b512d124e97586d1a00bf854b42668b9f5473e017c62dc37dc0cce7",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 33.663
+    },
+    {
+      "query": "setWholeWords",
+      "count": 1,
+      "hash": "ccd99ba449392391e96e3c7fe625feaf727b97a2e5d6004842e722a8e77dc2f5",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 6.853
+    },
+    {
+      "query": "read",
+      "count": 1740,
+      "hash": "3823b662e17d3423bdc2d650501c2522271597d1ab3acc97da1e2069cb5a4022",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 22.548
+    },
+    {
+      "query": "TOsTRING",
+      "count": 180,
+      "hash": "7cf44b36e91d9d15fff960795ca53f4a03372ea9d29b977584ceca0c94c57a74",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 11.489
+    },
+    {
+      "query": "ENSUREnOdISPOSABLESaRElEAKEDiNtESTsUITE",
+      "count": 1,
+      "hash": "a7e94574e2511027f3c930d9c1db35b2224deedcb6d4813cda739e677935cf85",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 3.784
+    },
+    {
+      "query": "CREATEiNSTANCE",
+      "count": 21,
+      "hash": "d90f9dfaa336cc623df6d34bba088468b9602394135b0e9feacae95dc512d041",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 3.657
+    },
+    {
+      "query": "ASSERTmAPPING",
+      "count": 1,
+      "hash": "7db1913ae5d533e3a112c89d857693d55b0168a28cbfe6967b2c739a06f1b3f1",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 3.087
+    },
+    {
+      "query": "ACCEPTdOCUMENTSaNDeDITORSdELTA",
+      "count": 3,
+      "hash": "2ceccd224157bbb45b7ac9beec0c40f313183c9cee1e307d7386e1a8801241c0",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 2.886
+    },
+    {
+      "query": "GETtITLE",
+      "count": 37,
+      "hash": "5ee4412583f045f9fb6463618a7a9e811b8ade311087f7c3a0122e63e9646c97",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 4.863
+    },
+    {
+      "query": "FINDsECTIONhEADERS",
+      "count": 6,
+      "hash": "c19c7a16810e3027b6a397ce57e3ec02e7257afd0d4c595b3968e269ce83e702",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 3.608
+    },
+    {
+      "query": "REVIVE",
+      "count": 109,
+      "hash": "891e7de382b3acc198ea53bc9ce0bf3f5eb1d85f7b3f4c54c2d17c83da640b1d",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 4.579
+    },
+    {
+      "query": "AFFECTScONFIGURATION",
+      "count": 4,
+      "hash": "d6bfaac585350a3c14be3eb686cfb99329c155da8efb529b50ee4391e8e535ef",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 9.365
+    },
+    {
+      "query": "FILE",
+      "count": 3525,
+      "hash": "1d3f04295b512d124e97586d1a00bf854b42668b9f5473e017c62dc37dc0cce7",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 46.154
+    },
+    {
+      "query": "SETwHOLEwORDS",
+      "count": 1,
+      "hash": "ccd99ba449392391e96e3c7fe625feaf727b97a2e5d6004842e722a8e77dc2f5",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 31.845
+    },
+    {
+      "query": "READ",
+      "count": 1740,
+      "hash": "3823b662e17d3423bdc2d650501c2522271597d1ab3acc97da1e2069cb5a4022",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 79.422
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 12.784
+    },
+    {
+      "query": "toS",
+      "count": 543,
+      "hash": "3a5e30f77c0a94aad44dbb5a686a80a9a762951ef205d0d2d262a7abf0f74d1e",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 21.365
+    },
+    {
+      "query": "to",
+      "count": 16022,
+      "hash": "e82af38f590ac3f2d9e262eedfabe5612035fff07a7200bafcc39771b59f9e65",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 222.358
+    },
+    {
+      "query": "_",
+      "count": 19524,
+      "hash": "3157ccd6cb8a20fdf6ec52d185a4b33b384dd16d33930f5a4d46d03a49fdaeb8",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 207.515
+    },
+    {
+      "query": "TOs",
+      "count": 543,
+      "hash": "3a5e30f77c0a94aad44dbb5a686a80a9a762951ef205d0d2d262a7abf0f74d1e",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 42.523
+    }
+  ]
+}

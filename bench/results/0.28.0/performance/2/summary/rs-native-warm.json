@@ -1,0 +1,147 @@
+{
+  "group": "rs",
+  "side": "native",
+  "cache": "warm",
+  "projects": [
+    "rs"
+  ],
+  "failure": null,
+  "inputs": {
+    "rs": {
+      "repo": "tokio-rs/tokio",
+      "revision": "556820ff84030b37e74e11b86b7733f5795770ea",
+      "planSha256": "d807bd99ee8ddf089cf9a8546e63bdcd1d3f58806afb04dd8393493d3c3fd6be",
+      "sourceSha256": "9c1eb63bf460132b481fdc6c11b88745bf266085484c9d290a17f60d60ea1a10"
+    }
+  },
+  "servers": {
+    "rs": {
+      "platform": [
+        "Linux",
+        "x86_64"
+      ],
+      "python": "3.12.14",
+      "version": "rust-analyzer 1.100.1 (20ddd01 2026-11-25)"
+    }
+  },
+  "indexCache": null,
+  "planSha256": "20bb71178be80f1bc619fe2ddc05045006ac450564111816dd54d52c940fd194",
+  "ttfrMs": 20738.348,
+  "ttfrByProjectMs": {
+    "rs": 20738.348
+  },
+  "textSync": {
+    "rs": "incremental"
+  },
+  "firstAttempts": {
+    "rs": 13
+  },
+  "openFiles": 20,
+  "durationMs": 39846.792,
+  "peakRssMiB": 1701.246,
+  "peakProcesses": 6,
+  "steadyRssMiB": 1701.246,
+  "steadySamples": 40,
+  "steadyWindowMs": [
+    37844.496,
+    39846.792
+  ],
+  "samples": 727,
+  "sampleTargetMs": 50.0,
+  "settings": {
+    "files": 20,
+    "edits": 50,
+    "requests": 100,
+    "concurrency": 8,
+    "startup_timeout": 180,
+    "timeout": 90,
+    "edit_timeout": 5
+  },
+  "operations": {
+    "definition": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 9.928,
+      "p95Ms": 248.381,
+      "p99Ms": 1203.049,
+      "validLatency": {
+        "p50Ms": 9.928,
+        "p95Ms": 248.381,
+        "p99Ms": 1203.049
+      }
+    },
+    "references": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 29.924,
+      "p95Ms": 1198.635,
+      "p99Ms": 1542.946,
+      "validLatency": {
+        "p50Ms": 29.924,
+        "p95Ms": 1198.635,
+        "p99Ms": 1542.946
+      }
+    },
+    "documentSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 100,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 10.146,
+      "p95Ms": 22.25,
+      "p99Ms": 30.154,
+      "validLatency": {
+        "p50Ms": 10.146,
+        "p95Ms": 22.25,
+        "p99Ms": 30.154
+      }
+    },
+    "workspaceSymbol": {
+      "n": 100,
+      "responses": 100,
+      "valid": 45,
+      "empty": 0,
+      "miss": 55,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 24.423,
+      "p95Ms": 54.47,
+      "p99Ms": 2095.482,
+      "validLatency": {
+        "p50Ms": 28.361,
+        "p95Ms": 65.551,
+        "p99Ms": 2095.821
+      }
+    },
+    "edit": {
+      "n": 50,
+      "responses": 50,
+      "valid": 50,
+      "empty": 0,
+      "miss": 0,
+      "errors": 0,
+      "timeouts": 0,
+      "p50Ms": 10.568,
+      "p95Ms": 59.607,
+      "p99Ms": 99.925,
+      "validLatency": {
+        "p50Ms": 10.568,
+        "p95Ms": 59.607,
+        "p99Ms": 99.925
+      }
+    }
+  }
+}

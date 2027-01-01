@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "9c1eb63bf460132b481fdc6c11b88745bf266085484c9d290a17f60d60ea1a10",
+  "planSha256": "d807bd99ee8ddf089cf9a8546e63bdcd1d3f58806afb04dd8393493d3c3fd6be",
+  "onDemand": [
+    {
+      "query": "budget",
+      "count": 17,
+      "hash": "630ad8ede45c93fc9d978cbf0285759fcee15b76c42df25d927df0dd6829bffe",
+      "loaded": 38,
+      "available": 733,
+      "elapsedMs": 526.731
+    },
+    {
+      "query": "poll_complete",
+      "count": 11,
+      "hash": "07d1534e55a89ba057fc8ed7f817e96911d151f81801320c1c71a813584221e3",
+      "loaded": 49,
+      "available": 733,
+      "elapsedMs": 94.454
+    },
+    {
+      "query": "test",
+      "count": 226,
+      "hash": "ca1da7f5e12c56ce943d29137229a248a819500d3397439c1a5220b6bfd30cf5",
+      "loaded": 403,
+      "available": 733,
+      "elapsedMs": 2010.02
+    },
+    {
+      "query": "next",
+      "count": 149,
+      "hash": "187529051e80238bd0c26eed6a08425de6112936258967d540cad92fbb2682ad",
+      "loaded": 490,
+      "available": 733,
+      "elapsedMs": 352.162
+    },
+    {
+      "query": "read_buf",
+      "count": 24,
+      "hash": "796623ecb926ba81e102dbf4c47e2cd283192642b310532beb9d6b5d454099e0",
+      "loaded": 506,
+      "available": 733,
+      "elapsedMs": 105.77
+    },
+    {
+      "query": "made_progress",
+      "count": 1,
+      "hash": "ad6621759e425df7beacc49c634ba2e8485cc0effb93e77346bc4d5a3372cebe",
+      "loaded": 507,
+      "available": 733,
+      "elapsedMs": 11.718
+    },
+    {
+      "query": "insert",
+      "count": 22,
+      "hash": "335599acb8d92bd815c5dc5d44789b1f5b98c7937094344de8c9c8e89532e3b0",
+      "loaded": 512,
+      "available": 733,
+      "elapsedMs": 7.1
+    },
+    {
+      "query": "acquire",
+      "count": 49,
+      "hash": "de9f00b9ed3e2ac7c6fe87c3f91c200674abae6a156f771ced41186dabf439ed",
+      "loaded": 521,
+      "available": 733,
+      "elapsedMs": 45.374
+    },
+    {
+      "query": "poll_write_io",
+      "count": 1,
+      "hash": "5eb89ec7c221855840be5d58a6d2009efddaed7876d52dcc26920582d785a81a",
+      "loaded": 523,
+      "available": 733,
+      "elapsedMs": 53.096
+    },
+    {
+      "query": "assume_init",
+      "count": 3,
+      "hash": "6548ca408896938aeeee33d1cba66777e2838ed5d8b8143b820ff232f822507b",
+      "loaded": 525,
+      "available": 733,
+      "elapsedMs": 11.241
+    },
+    {
+      "query": "header_ptr",
+      "count": 3,
+      "hash": "e4fbbddf083e33fcb57f3b77eab663dba502f42b1800eb24f3d453101560037b",
+      "loaded": 527,
+      "available": 733,
+      "elapsedMs": 10.558
+    },
+    {
+      "query": "block_on",
+      "count": 26,
+      "hash": "75909e12dcd0804954e5036b32f28cd308c9e3f12a4931b87edc8593c349183b",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 23.913
+    },
+    {
+      "query": "BUDGET",
+      "count": 17,
+      "hash": "630ad8ede45c93fc9d978cbf0285759fcee15b76c42df25d927df0dd6829bffe",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 1.519
+    },
+    {
+      "query": "POLL_COMPLETE",
+      "count": 11,
+      "hash": "07d1534e55a89ba057fc8ed7f817e96911d151f81801320c1c71a813584221e3",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 1.527
+    },
+    {
+      "query": "TEST",
+      "count": 226,
+      "hash": "ca1da7f5e12c56ce943d29137229a248a819500d3397439c1a5220b6bfd30cf5",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 3.554
+    },
+    {
+      "query": "NEXT",
+      "count": 149,
+      "hash": "187529051e80238bd0c26eed6a08425de6112936258967d540cad92fbb2682ad",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 2.966
+    },
+    {
+      "query": "READ_BUF",
+      "count": 24,
+      "hash": "796623ecb926ba81e102dbf4c47e2cd283192642b310532beb9d6b5d454099e0",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 7.681
+    },
+    {
+      "query": "MADE_PROGRESS",
+      "count": 1,
+      "hash": "ad6621759e425df7beacc49c634ba2e8485cc0effb93e77346bc4d5a3372cebe",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 0.866
+    },
+    {
+      "query": "INSERT",
+      "count": 22,
+      "hash": "335599acb8d92bd815c5dc5d44789b1f5b98c7937094344de8c9c8e89532e3b0",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 0.83
+    },
+    {
+      "query": "ACQUIRE",
+      "count": 49,
+      "hash": "de9f00b9ed3e2ac7c6fe87c3f91c200674abae6a156f771ced41186dabf439ed",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 1.031
+    },
+    {
+      "query": "POLL_WRITE_IO",
+      "count": 1,
+      "hash": "5eb89ec7c221855840be5d58a6d2009efddaed7876d52dcc26920582d785a81a",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 0.955
+    },
+    {
+      "query": "ASSUME_INIT",
+      "count": 3,
+      "hash": "6548ca408896938aeeee33d1cba66777e2838ed5d8b8143b820ff232f822507b",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 0.661
+    },
+    {
+      "query": "HEADER_PTR",
+      "count": 3,
+      "hash": "e4fbbddf083e33fcb57f3b77eab663dba502f42b1800eb24f3d453101560037b",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 0.56
+    },
+    {
+      "query": "BLOCK_ON",
+      "count": 26,
+      "hash": "75909e12dcd0804954e5036b32f28cd308c9e3f12a4931b87edc8593c349183b",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 0.699
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 1.115
+    },
+    {
+      "query": "bud",
+      "count": 17,
+      "hash": "630ad8ede45c93fc9d978cbf0285759fcee15b76c42df25d927df0dd6829bffe",
+      "loaded": 541,
+      "available": 733,
+      "elapsedMs": 5.247
+    },
+    {
+      "query": "bu",
+      "count": 283,
+      "hash": "d65797f693f43d7b488d166ca5182bccb2a2c9a0ff3f990f8a2c5afb7ad36b08",
+      "loaded": 655,
+      "available": 733,
+      "elapsedMs": 262.247
+    },
+    {
+      "query": "_",
+      "count": 4937,
+      "hash": "ed30bdb13f078a093369a234f34b9d7f8f692ec7ddb9352cc9b64dd794038931",
+      "loaded": 720,
+      "available": 733,
+      "elapsedMs": 91.526
+    },
+    {
+      "query": "BUD",
+      "count": 17,
+      "hash": "630ad8ede45c93fc9d978cbf0285759fcee15b76c42df25d927df0dd6829bffe",
+      "loaded": 720,
+      "available": 733,
+      "elapsedMs": 11.199
+    }
+  ],
+  "preload": [
+    {
+      "query": "budget",
+      "count": 17,
+      "hash": "630ad8ede45c93fc9d978cbf0285759fcee15b76c42df25d927df0dd6829bffe",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 3591.118
+    },
+    {
+      "query": "poll_complete",
+      "count": 11,
+      "hash": "07d1534e55a89ba057fc8ed7f817e96911d151f81801320c1c71a813584221e3",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 0.993
+    },
+    {
+      "query": "test",
+      "count": 226,
+      "hash": "ca1da7f5e12c56ce943d29137229a248a819500d3397439c1a5220b6bfd30cf5",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 2.18
+    },
+    {
+      "query": "next",
+      "count": 149,
+      "hash": "187529051e80238bd0c26eed6a08425de6112936258967d540cad92fbb2682ad",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 2.261
+    },
+    {
+      "query": "read_buf",
+      "count": 24,
+      "hash": "796623ecb926ba81e102dbf4c47e2cd283192642b310532beb9d6b5d454099e0",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 1.791
+    },
+    {
+      "query": "made_progress",
+      "count": 1,
+      "hash": "ad6621759e425df7beacc49c634ba2e8485cc0effb93e77346bc4d5a3372cebe",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 0.938
+    },
+    {
+      "query": "insert",
+      "count": 22,
+      "hash": "335599acb8d92bd815c5dc5d44789b1f5b98c7937094344de8c9c8e89532e3b0",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 0.874
+    },
+    {
+      "query": "acquire",
+      "count": 49,
+      "hash": "de9f00b9ed3e2ac7c6fe87c3f91c200674abae6a156f771ced41186dabf439ed",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 2.551
+    },
+    {
+      "query": "poll_write_io",
+      "count": 1,
+      "hash": "5eb89ec7c221855840be5d58a6d2009efddaed7876d52dcc26920582d785a81a",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 1.396
+    },
+    {
+      "query": "assume_init",
+      "count": 3,
+      "hash": "6548ca408896938aeeee33d1cba66777e2838ed5d8b8143b820ff232f822507b",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 1.416
+    },
+    {
+      "query": "header_ptr",
+      "count": 3,
+      "hash": "e4fbbddf083e33fcb57f3b77eab663dba502f42b1800eb24f3d453101560037b",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 2.89
+    },
+    {
+      "query": "block_on",
+      "count": 26,
+      "hash": "75909e12dcd0804954e5036b32f28cd308c9e3f12a4931b87edc8593c349183b",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 1.132
+    },
+    {
+      "query": "BUDGET",
+      "count": 17,
+      "hash": "630ad8ede45c93fc9d978cbf0285759fcee15b76c42df25d927df0dd6829bffe",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 7.055
+    },
+    {
+      "query": "POLL_COMPLETE",
+      "count": 11,
+      "hash": "07d1534e55a89ba057fc8ed7f817e96911d151f81801320c1c71a813584221e3",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 1.602
+    },
+    {
+      "query": "TEST",
+      "count": 226,
+      "hash": "ca1da7f5e12c56ce943d29137229a248a819500d3397439c1a5220b6bfd30cf5",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 2.183
+    },
+    {
+      "query": "NEXT",
+      "count": 149,
+      "hash": "187529051e80238bd0c26eed6a08425de6112936258967d540cad92fbb2682ad",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 5.491
+    },
+    {
+      "query": "READ_BUF",
+      "count": 24,
+      "hash": "796623ecb926ba81e102dbf4c47e2cd283192642b310532beb9d6b5d454099e0",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 3.335
+    },
+    {
+      "query": "MADE_PROGRESS",
+      "count": 1,
+      "hash": "ad6621759e425df7beacc49c634ba2e8485cc0effb93e77346bc4d5a3372cebe",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 1.435
+    },
+    {
+      "query": "INSERT",
+      "count": 22,
+      "hash": "335599acb8d92bd815c5dc5d44789b1f5b98c7937094344de8c9c8e89532e3b0",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 0.853
+    },
+    {
+      "query": "ACQUIRE",
+      "count": 49,
+      "hash": "de9f00b9ed3e2ac7c6fe87c3f91c200674abae6a156f771ced41186dabf439ed",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 1.24
+    },
+    {
+      "query": "POLL_WRITE_IO",
+      "count": 1,
+      "hash": "5eb89ec7c221855840be5d58a6d2009efddaed7876d52dcc26920582d785a81a",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 1.453
+    },
+    {
+      "query": "ASSUME_INIT",
+      "count": 3,
+      "hash": "6548ca408896938aeeee33d1cba66777e2838ed5d8b8143b820ff232f822507b",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 0.766
+    },
+    {
+      "query": "HEADER_PTR",
+      "count": 3,
+      "hash": "e4fbbddf083e33fcb57f3b77eab663dba502f42b1800eb24f3d453101560037b",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 1.733
+    },
+    {
+      "query": "BLOCK_ON",
+      "count": 26,
+      "hash": "75909e12dcd0804954e5036b32f28cd308c9e3f12a4931b87edc8593c349183b",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 1.258
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 11.665
+    },
+    {
+      "query": "bud",
+      "count": 17,
+      "hash": "630ad8ede45c93fc9d978cbf0285759fcee15b76c42df25d927df0dd6829bffe",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 2.734
+    },
+    {
+      "query": "bu",
+      "count": 283,
+      "hash": "d65797f693f43d7b488d166ca5182bccb2a2c9a0ff3f990f8a2c5afb7ad36b08",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 14.661
+    },
+    {
+      "query": "_",
+      "count": 4937,
+      "hash": "ed30bdb13f078a093369a234f34b9d7f8f692ec7ddb9352cc9b64dd794038931",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 59.29
+    },
+    {
+      "query": "BUD",
+      "count": 17,
+      "hash": "630ad8ede45c93fc9d978cbf0285759fcee15b76c42df25d927df0dd6829bffe",
+      "loaded": 733,
+      "available": 733,
+      "elapsedMs": 7.457
+    }
+  ]
+}

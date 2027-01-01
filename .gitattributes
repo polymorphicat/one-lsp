@@ -1,0 +1,6 @@
+# Keep generated benchmark data out of language totals and collapsed in reviews.
+# The summary and navigation reports stay visible.
+bench/results/**/*.json linguist-generated=true
+bench/results/**/*.json.gz -text linguist-generated=true
+bench/results/**/explorer.html linguist-generated=true
+bench/results/**/overview.svg linguist-generated=true

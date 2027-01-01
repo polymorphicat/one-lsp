@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "dadda5fd9e66b02187ad68886bc7a86ca9c25d45064f0d43a311aff9d4a9c2d4",
+  "planSha256": "2a7267faf8aa5887ea0b6b86c057d4c3c77b57407657821f2d59cfc4cac96a43",
+  "onDemand": [
+    {
+      "query": "localize",
+      "count": 39,
+      "hash": "f5621092efee0d6a4fe3042810ea053252dc66b092d3aeb9ab3ce3cc3f95835d",
+      "loaded": 1282,
+      "available": 5042,
+      "elapsedMs": 4268.257
+    },
+    {
+      "query": "indexAt",
+      "count": 12,
+      "hash": "222c1d71a637150f3484fdf13200dc3a22817ff1bcaf4e3e8581d715e150eadb",
+      "loaded": 1309,
+      "available": 5042,
+      "elapsedMs": 152.645
+    },
+    {
+      "query": "deregisterLogger",
+      "count": 10,
+      "hash": "1d5f5117fa085ffc5519dea8ea5c3fa8217afd6b9b3f5e43b78658972c0df4b0",
+      "loaded": 1316,
+      "available": 5042,
+      "elapsedMs": 51.665
+    },
+    {
+      "query": "_register",
+      "count": 95,
+      "hash": "359f0cbfb211b283975d3016407575fb335c557a5cdbfd2f5e18baa5123aecc8",
+      "loaded": 1985,
+      "available": 5042,
+      "elapsedMs": 1966.1
+    },
+    {
+      "query": "appendChoice",
+      "count": 2,
+      "hash": "023c686e1faa5995e46ae6c733a3d0f5ff7038437f01be044e882a86ba7c0a1a",
+      "loaded": 1987,
+      "available": 5042,
+      "elapsedMs": 63.927
+    },
+    {
+      "query": "pick",
+      "count": 578,
+      "hash": "4300ea09e7cb0aad08e5b23f8b573f445428861350ebe55b622f76596efa0ee6",
+      "loaded": 2152,
+      "available": 5042,
+      "elapsedMs": 261.894
+    },
+    {
+      "query": "parse",
+      "count": 471,
+      "hash": "f4d63b55fc81ba96719a81d0cc81c9b41e377350c9ac2656a0560556850daa16",
+      "loaded": 2672,
+      "available": 5042,
+      "elapsedMs": 473.158
+    },
+    {
+      "query": "moveEditor",
+      "count": 39,
+      "hash": "9a0e28959fbcb85e4e9f44faa3e0fff5cf657d4a00b4e39900f9a9e896a763c2",
+      "loaded": 2677,
+      "available": 5042,
+      "elapsedMs": 68.895
+    },
+    {
+      "query": "isString",
+      "count": 7,
+      "hash": "ac2f135b7f0345ab4e768c831ab9e69bc32c6a73ca7fcc6dce34e1bce1873238",
+      "loaded": 2688,
+      "available": 5042,
+      "elapsedMs": 37.787
+    },
+    {
+      "query": "openEditor",
+      "count": 115,
+      "hash": "1c2e4e961e9defa45c95660af6161e75b9b4c80835e60cf8358bebf12a52a595",
+      "loaded": 2701,
+      "available": 5042,
+      "elapsedMs": 45.564
+    },
+    {
+      "query": "file",
+      "count": 3525,
+      "hash": "1d3f04295b512d124e97586d1a00bf854b42668b9f5473e017c62dc37dc0cce7",
+      "loaded": 3349,
+      "available": 5042,
+      "elapsedMs": 559.649
+    },
+    {
+      "query": "getVerticalOffsetForLineNumber",
+      "count": 5,
+      "hash": "ee85700aefb4e9922f1c77b76afcda7f97ca2aad56d597034e000e10249886a9",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 725.586
+    },
+    {
+      "query": "LOCALIZE",
+      "count": 39,
+      "hash": "f5621092efee0d6a4fe3042810ea053252dc66b092d3aeb9ab3ce3cc3f95835d",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 48.668
+    },
+    {
+      "query": "INDEXaT",
+      "count": 12,
+      "hash": "222c1d71a637150f3484fdf13200dc3a22817ff1bcaf4e3e8581d715e150eadb",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 7.65
+    },
+    {
+      "query": "DEREGISTERlOGGER",
+      "count": 10,
+      "hash": "1d5f5117fa085ffc5519dea8ea5c3fa8217afd6b9b3f5e43b78658972c0df4b0",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 2.845
+    },
+    {
+      "query": "_REGISTER",
+      "count": 95,
+      "hash": "359f0cbfb211b283975d3016407575fb335c557a5cdbfd2f5e18baa5123aecc8",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 18.637
+    },
+    {
+      "query": "APPENDcHOICE",
+      "count": 2,
+      "hash": "023c686e1faa5995e46ae6c733a3d0f5ff7038437f01be044e882a86ba7c0a1a",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 3.228
+    },
+    {
+      "query": "PICK",
+      "count": 578,
+      "hash": "4300ea09e7cb0aad08e5b23f8b573f445428861350ebe55b622f76596efa0ee6",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 20.219
+    },
+    {
+      "query": "PARSE",
+      "count": 471,
+      "hash": "f4d63b55fc81ba96719a81d0cc81c9b41e377350c9ac2656a0560556850daa16",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 29.051
+    },
+    {
+      "query": "MOVEeDITOR",
+      "count": 39,
+      "hash": "9a0e28959fbcb85e4e9f44faa3e0fff5cf657d4a00b4e39900f9a9e896a763c2",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 9.504
+    },
+    {
+      "query": "ISsTRING",
+      "count": 7,
+      "hash": "ac2f135b7f0345ab4e768c831ab9e69bc32c6a73ca7fcc6dce34e1bce1873238",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 10.891
+    },
+    {
+      "query": "OPENeDITOR",
+      "count": 115,
+      "hash": "1c2e4e961e9defa45c95660af6161e75b9b4c80835e60cf8358bebf12a52a595",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 5.387
+    },
+    {
+      "query": "FILE",
+      "count": 3525,
+      "hash": "1d3f04295b512d124e97586d1a00bf854b42668b9f5473e017c62dc37dc0cce7",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 43.42
+    },
+    {
+      "query": "GETvERTICALoFFSETfORlINEnUMBER",
+      "count": 5,
+      "hash": "ee85700aefb4e9922f1c77b76afcda7f97ca2aad56d597034e000e10249886a9",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 9.533
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 3355,
+      "available": 5042,
+      "elapsedMs": 15.038
+    },
+    {
+      "query": "loc",
+      "count": 1503,
+      "hash": "654002cf5392ac15367ffd1f20b45c60bb8837c6bfc5800ffd3d3b61a77639a5",
+      "loaded": 3621,
+      "available": 5042,
+      "elapsedMs": 275.07
+    },
+    {
+      "query": "lo",
+      "count": 6697,
+      "hash": "bea5666fde02676539f9ff0e78618c1bb8c279e4b50f2665d9ae28d989ee1a76",
+      "loaded": 4232,
+      "available": 5042,
+      "elapsedMs": 514.686
+    },
+    {
+      "query": "_",
+      "count": 19524,
+      "hash": "3157ccd6cb8a20fdf6ec52d185a4b33b384dd16d33930f5a4d46d03a49fdaeb8",
+      "loaded": 4575,
+      "available": 5042,
+      "elapsedMs": 1699.152
+    },
+    {
+      "query": "LOC",
+      "count": 1503,
+      "hash": "654002cf5392ac15367ffd1f20b45c60bb8837c6bfc5800ffd3d3b61a77639a5",
+      "loaded": 4575,
+      "available": 5042,
+      "elapsedMs": 50.707
+    }
+  ],
+  "preload": [
+    {
+      "query": "localize",
+      "count": 39,
+      "hash": "f5621092efee0d6a4fe3042810ea053252dc66b092d3aeb9ab3ce3cc3f95835d",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 7918.091
+    },
+    {
+      "query": "indexAt",
+      "count": 12,
+      "hash": "222c1d71a637150f3484fdf13200dc3a22817ff1bcaf4e3e8581d715e150eadb",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 9.798
+    },
+    {
+      "query": "deregisterLogger",
+      "count": 10,
+      "hash": "1d5f5117fa085ffc5519dea8ea5c3fa8217afd6b9b3f5e43b78658972c0df4b0",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 6.346
+    },
+    {
+      "query": "_register",
+      "count": 95,
+      "hash": "359f0cbfb211b283975d3016407575fb335c557a5cdbfd2f5e18baa5123aecc8",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 9.263
+    },
+    {
+      "query": "appendChoice",
+      "count": 2,
+      "hash": "023c686e1faa5995e46ae6c733a3d0f5ff7038437f01be044e882a86ba7c0a1a",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 11.004
+    },
+    {
+      "query": "pick",
+      "count": 578,
+      "hash": "4300ea09e7cb0aad08e5b23f8b573f445428861350ebe55b622f76596efa0ee6",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 10.41
+    },
+    {
+      "query": "parse",
+      "count": 471,
+      "hash": "f4d63b55fc81ba96719a81d0cc81c9b41e377350c9ac2656a0560556850daa16",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 13.206
+    },
+    {
+      "query": "moveEditor",
+      "count": 39,
+      "hash": "9a0e28959fbcb85e4e9f44faa3e0fff5cf657d4a00b4e39900f9a9e896a763c2",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 8.617
+    },
+    {
+      "query": "isString",
+      "count": 7,
+      "hash": "ac2f135b7f0345ab4e768c831ab9e69bc32c6a73ca7fcc6dce34e1bce1873238",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 6.715
+    },
+    {
+      "query": "openEditor",
+      "count": 115,
+      "hash": "1c2e4e961e9defa45c95660af6161e75b9b4c80835e60cf8358bebf12a52a595",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 13.927
+    },
+    {
+      "query": "file",
+      "count": 3525,
+      "hash": "1d3f04295b512d124e97586d1a00bf854b42668b9f5473e017c62dc37dc0cce7",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 60.092
+    },
+    {
+      "query": "getVerticalOffsetForLineNumber",
+      "count": 5,
+      "hash": "ee85700aefb4e9922f1c77b76afcda7f97ca2aad56d597034e000e10249886a9",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 18.17
+    },
+    {
+      "query": "LOCALIZE",
+      "count": 39,
+      "hash": "f5621092efee0d6a4fe3042810ea053252dc66b092d3aeb9ab3ce3cc3f95835d",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 48.669
+    },
+    {
+      "query": "INDEXaT",
+      "count": 12,
+      "hash": "222c1d71a637150f3484fdf13200dc3a22817ff1bcaf4e3e8581d715e150eadb",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 11.122
+    },
+    {
+      "query": "DEREGISTERlOGGER",
+      "count": 10,
+      "hash": "1d5f5117fa085ffc5519dea8ea5c3fa8217afd6b9b3f5e43b78658972c0df4b0",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 5.699
+    },
+    {
+      "query": "_REGISTER",
+      "count": 95,
+      "hash": "359f0cbfb211b283975d3016407575fb335c557a5cdbfd2f5e18baa5123aecc8",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 37.248
+    },
+    {
+      "query": "APPENDcHOICE",
+      "count": 2,
+      "hash": "023c686e1faa5995e46ae6c733a3d0f5ff7038437f01be044e882a86ba7c0a1a",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 23.577
+    },
+    {
+      "query": "PICK",
+      "count": 578,
+      "hash": "4300ea09e7cb0aad08e5b23f8b573f445428861350ebe55b622f76596efa0ee6",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 31.53
+    },
+    {
+      "query": "PARSE",
+      "count": 471,
+      "hash": "f4d63b55fc81ba96719a81d0cc81c9b41e377350c9ac2656a0560556850daa16",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 25.862
+    },
+    {
+      "query": "MOVEeDITOR",
+      "count": 39,
+      "hash": "9a0e28959fbcb85e4e9f44faa3e0fff5cf657d4a00b4e39900f9a9e896a763c2",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 19.298
+    },
+    {
+      "query": "ISsTRING",
+      "count": 7,
+      "hash": "ac2f135b7f0345ab4e768c831ab9e69bc32c6a73ca7fcc6dce34e1bce1873238",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 12.229
+    },
+    {
+      "query": "OPENeDITOR",
+      "count": 115,
+      "hash": "1c2e4e961e9defa45c95660af6161e75b9b4c80835e60cf8358bebf12a52a595",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 15.058
+    },
+    {
+      "query": "FILE",
+      "count": 3525,
+      "hash": "1d3f04295b512d124e97586d1a00bf854b42668b9f5473e017c62dc37dc0cce7",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 317.357
+    },
+    {
+      "query": "GETvERTICALoFFSETfORlINEnUMBER",
+      "count": 5,
+      "hash": "ee85700aefb4e9922f1c77b76afcda7f97ca2aad56d597034e000e10249886a9",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 10.258
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 5.748
+    },
+    {
+      "query": "loc",
+      "count": 1503,
+      "hash": "654002cf5392ac15367ffd1f20b45c60bb8837c6bfc5800ffd3d3b61a77639a5",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 15.801
+    },
+    {
+      "query": "lo",
+      "count": 6697,
+      "hash": "bea5666fde02676539f9ff0e78618c1bb8c279e4b50f2665d9ae28d989ee1a76",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 76.633
+    },
+    {
+      "query": "_",
+      "count": 19524,
+      "hash": "3157ccd6cb8a20fdf6ec52d185a4b33b384dd16d33930f5a4d46d03a49fdaeb8",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 356.553
+    },
+    {
+      "query": "LOC",
+      "count": 1503,
+      "hash": "654002cf5392ac15367ffd1f20b45c60bb8837c6bfc5800ffd3d3b61a77639a5",
+      "loaded": 5042,
+      "available": 5042,
+      "elapsedMs": 181.644
+    }
+  ]
+}

@@ -1,0 +1,529 @@
+{
+  "version": "0.28.0",
+  "revision": "84caaa6e9da06435411510a81fa321d4f99c351f",
+  "before": {
+    "clients": 1,
+    "files": 2,
+    "shared": 0,
+    "rssBytes": 26333184,
+    "goLastGCLiveBytes": 0,
+    "gcCycles": 0
+  },
+  "empty": {
+    "clients": 0,
+    "files": 0,
+    "shared": 0,
+    "rssBytes": 87486464,
+    "goLastGCLiveBytes": 2107792,
+    "gcCycles": 252,
+    "sampleMs": 4359,
+    "early": {
+      "clients": 0,
+      "files": 0,
+      "shared": 0,
+      "rssBytes": 87482368,
+      "goLastGCLiveBytes": 2107792,
+      "gcCycles": 252,
+      "sampleMs": 2031
+    }
+  },
+  "idleMs": 30459,
+  "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rounds": [
+    {
+      "round": 1,
+      "how": "shutdown",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 979808256,
+        "goLastGCLiveBytes": 537393680,
+        "gcCycles": 39
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 89395200,
+        "goLastGCLiveBytes": 4880712,
+        "gcCycles": 40,
+        "sampleMs": 4479,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 89395200,
+          "goLastGCLiveBytes": 4880712,
+          "gcCycles": 40,
+          "sampleMs": 2184
+        }
+      }
+    },
+    {
+      "round": 2,
+      "how": "socket",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 917344256,
+        "goLastGCLiveBytes": 563007056,
+        "gcCycles": 54
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 91803648,
+        "goLastGCLiveBytes": 4881544,
+        "gcCycles": 55,
+        "sampleMs": 4283,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 91799552,
+          "goLastGCLiveBytes": 4881544,
+          "gcCycles": 55,
+          "sampleMs": 2169
+        }
+      }
+    },
+    {
+      "round": 3,
+      "how": "owner",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 976355328,
+        "goLastGCLiveBytes": 717945856,
+        "gcCycles": 69
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 90529792,
+        "goLastGCLiveBytes": 4876312,
+        "gcCycles": 70,
+        "sampleMs": 5042,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 519159808,
+          "goLastGCLiveBytes": 4876312,
+          "gcCycles": 70,
+          "sampleMs": 2177
+        }
+      }
+    },
+    {
+      "round": 4,
+      "how": "shutdown",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 935628800,
+        "goLastGCLiveBytes": 681120144,
+        "gcCycles": 84
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 90546176,
+        "goLastGCLiveBytes": 4873840,
+        "gcCycles": 85,
+        "sampleMs": 5351,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 90546176,
+          "goLastGCLiveBytes": 4873840,
+          "gcCycles": 85,
+          "sampleMs": 2024
+        }
+      }
+    },
+    {
+      "round": 5,
+      "how": "socket",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 893292544,
+        "goLastGCLiveBytes": 614248384,
+        "gcCycles": 99
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 90501120,
+        "goLastGCLiveBytes": 4880920,
+        "gcCycles": 100,
+        "sampleMs": 4663,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 90492928,
+          "goLastGCLiveBytes": 4880920,
+          "gcCycles": 100,
+          "sampleMs": 2581
+        }
+      }
+    },
+    {
+      "round": 6,
+      "how": "owner",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 922791936,
+        "goLastGCLiveBytes": 615959448,
+        "gcCycles": 114
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 90456064,
+        "goLastGCLiveBytes": 4881904,
+        "gcCycles": 115,
+        "sampleMs": 4150,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 90451968,
+          "goLastGCLiveBytes": 4881904,
+          "gcCycles": 115,
+          "sampleMs": 2139
+        }
+      }
+    },
+    {
+      "round": 7,
+      "how": "shutdown",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 978989056,
+        "goLastGCLiveBytes": 711643960,
+        "gcCycles": 129
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 89194496,
+        "goLastGCLiveBytes": 2128696,
+        "gcCycles": 130,
+        "sampleMs": 5312,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 89186304,
+          "goLastGCLiveBytes": 2128696,
+          "gcCycles": 130,
+          "sampleMs": 2257
+        }
+      }
+    },
+    {
+      "round": 8,
+      "how": "socket",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 884502528,
+        "goLastGCLiveBytes": 622106680,
+        "gcCycles": 145
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 91885568,
+        "goLastGCLiveBytes": 4882624,
+        "gcCycles": 146,
+        "sampleMs": 5520,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 91873280,
+          "goLastGCLiveBytes": 4882624,
+          "gcCycles": 146,
+          "sampleMs": 2222
+        }
+      }
+    },
+    {
+      "round": 9,
+      "how": "owner",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 954339328,
+        "goLastGCLiveBytes": 504181496,
+        "gcCycles": 160
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 90353664,
+        "goLastGCLiveBytes": 4883792,
+        "gcCycles": 161,
+        "sampleMs": 4130,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 90353664,
+          "goLastGCLiveBytes": 4883792,
+          "gcCycles": 161,
+          "sampleMs": 2032
+        }
+      }
+    },
+    {
+      "round": 10,
+      "how": "shutdown",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 944521216,
+        "goLastGCLiveBytes": 692580216,
+        "gcCycles": 175
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 90501120,
+        "goLastGCLiveBytes": 4884168,
+        "gcCycles": 176,
+        "sampleMs": 4442,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 90501120,
+          "goLastGCLiveBytes": 4884168,
+          "gcCycles": 176,
+          "sampleMs": 2371
+        }
+      }
+    },
+    {
+      "round": 11,
+      "how": "socket",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 923521024,
+        "goLastGCLiveBytes": 683374544,
+        "gcCycles": 190
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 90570752,
+        "goLastGCLiveBytes": 4883792,
+        "gcCycles": 191,
+        "sampleMs": 4898,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 90570752,
+          "goLastGCLiveBytes": 4883792,
+          "gcCycles": 191,
+          "sampleMs": 2254
+        }
+      }
+    },
+    {
+      "round": 12,
+      "how": "owner",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 917016576,
+        "goLastGCLiveBytes": 674669792,
+        "gcCycles": 205
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 90271744,
+        "goLastGCLiveBytes": 4879880,
+        "gcCycles": 206,
+        "sampleMs": 4645,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 90402816,
+          "goLastGCLiveBytes": 4879880,
+          "gcCycles": 206,
+          "sampleMs": 2125
+        }
+      }
+    },
+    {
+      "round": 13,
+      "how": "shutdown",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 916901888,
+        "goLastGCLiveBytes": 565722912,
+        "gcCycles": 220
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 90238976,
+        "goLastGCLiveBytes": 4885240,
+        "gcCycles": 221,
+        "sampleMs": 4640,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 90226688,
+          "goLastGCLiveBytes": 4885240,
+          "gcCycles": 221,
+          "sampleMs": 2593
+        }
+      }
+    },
+    {
+      "round": 14,
+      "how": "socket",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 984055808,
+        "goLastGCLiveBytes": 725165888,
+        "gcCycles": 235
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 90329088,
+        "goLastGCLiveBytes": 4884504,
+        "gcCycles": 236,
+        "sampleMs": 4389,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 90329088,
+          "goLastGCLiveBytes": 4884504,
+          "gcCycles": 236,
+          "sampleMs": 2307
+        }
+      }
+    },
+    {
+      "round": 15,
+      "how": "owner",
+      "references": 11784,
+      "directFiles": 3,
+      "fullFiles": 5583,
+      "active": {
+        "clients": 2,
+        "files": 5584,
+        "shared": 1,
+        "rssBytes": 897716224,
+        "goLastGCLiveBytes": 648686904,
+        "gcCycles": 250
+      },
+      "released": {
+        "clients": 1,
+        "files": 2,
+        "shared": 0,
+        "rssBytes": 90443776,
+        "goLastGCLiveBytes": 4885808,
+        "gcCycles": 251,
+        "sampleMs": 4256,
+        "early": {
+          "clients": 1,
+          "files": 2,
+          "shared": 0,
+          "rssBytes": 90443776,
+          "goLastGCLiveBytes": 4885808,
+          "gcCycles": 251,
+          "sampleMs": 2190
+        }
+      }
+    }
+  ]
+}

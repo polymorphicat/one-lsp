@@ -98,7 +98,12 @@ def workspace_search(results):
                              stats["targets"], f"{stats['onDemand']}/100", f"{stats['preload']}/100"))
     lines += ["", "The two additional TypeScript samples overlap. The "
               "[search replay](../../performance/verify_symbols.py) also checks an absent name. "
-              "These are target-inclusion checks. They do not measure the relevance of every other search result."]
+              "These are target-inclusion checks. They do not measure the relevance of every other search result.", "",
+              "The timed name-and-file check has two [known limitations](../../performance/README.md). "
+              "In Django a search for the import alias `_` can return `gettext_noop` at its declaration "
+              "and still miss the requested name. In Dart, matching the class `PackageId` in the right file "
+              "does not by itself verify the constructor `PackageId.new`. The "
+              "[protocol tests](../../../integration/test/workspace-members.test.js) check the locations separately."]
     return lines
 
 

@@ -1,0 +1,380 @@
+{
+  "key": "go",
+  "revision": "70d3cc986aa8221cd1dfb1121852688902d3bf53",
+  "treeSha256": "893a6a233f30646c3b3ab87609ce8d66b0fe96b51f2a6c10c76762c33fbd3604",
+  "sitesSha256": "9caabcbce49311ad8cce3a6382b86297f10794e14be20b0299e5cf5f865b9cc7",
+  "options": {
+    "languages": [
+      "go"
+    ],
+    "indexMode": "onDemand",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+            301,
+            5
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+          301,
+          5
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+            301,
+            5
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+          301,
+          5
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+            301,
+            5
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+          301,
+          5
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+            301,
+            5
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+          301,
+          5
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+            301,
+            5
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+          301,
+          5
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+            301,
+            5
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+          301,
+          5
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+            301,
+            5
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+          301,
+          5
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "pkg/apis/networking/validation/validation.go",
+        75,
+        34
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+            301,
+            5
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go",
+          301,
+          5
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 12,
+    "exact": 12,
+    "one": 8,
+    "expected": 8,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 4
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 2,
+      "exact": 2
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 2,
+      "exact": 2
+    }
+  }
+}

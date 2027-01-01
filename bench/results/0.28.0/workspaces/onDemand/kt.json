@@ -1,0 +1,380 @@
+{
+  "key": "kt",
+  "revision": "7b5e3138f10d6353ec589fd5fa643bcd23df9c6a",
+  "treeSha256": "83ab47bd7f9d7629315eb30c58b3f4fa49e69378074ab7f5eb3434e6e2c9a72d",
+  "sitesSha256": "4956deb6c60a7303bc8864b4454dd0ac3916fa8abe1eaa2316244e4d3383796c",
+  "options": {
+    "languages": [
+      "kotlin"
+    ],
+    "indexMode": "onDemand",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+            84,
+            11
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+          84,
+          11
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+            84,
+            11
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+          84,
+          11
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+            84,
+            11
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+          84,
+          11
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+            84,
+            11
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+          84,
+          11
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+            84,
+            11
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+          84,
+          11
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+            84,
+            11
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+          84,
+          11
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+            84,
+            11
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+          84,
+          11
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt",
+        69,
+        30
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+            84,
+            11
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt",
+          84,
+          11
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 12,
+    "exact": 12,
+    "one": 8,
+    "expected": 8,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 4
+  },
+  "byOperation": {
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 2,
+      "exact": 2
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 2,
+      "exact": 2
+    }
+  }
+}

@@ -1,0 +1,805 @@
+{
+  "key": "scala",
+  "revision": "3f6bdaeafde17d790023cc3f299b81eaaf876ca3",
+  "treeSha256": "de33cebc3fc536ca877885e44d54f031efbed6ff3649972ad08821fdb7706cb4",
+  "sitesSha256": "ed1aacc047da8515d7e045da58ccd65820c9b3b5e3cd45e2daa88ab9e0a105ad",
+  "options": {
+    "languages": [
+      "scala"
+    ],
+    "indexMode": "onDemand",
+    "disableIndexCache": true
+  },
+  "version": "0.28.0",
+  "executableSha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f",
+  "rows": [
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ],
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            412,
+            7
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ],
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          412,
+          7
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ],
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            412,
+            7
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ],
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          412,
+          7
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ],
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            412,
+            7
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ],
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          412,
+          7
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ],
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            412,
+            7
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ],
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          412,
+          7
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ],
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            412,
+            7
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ],
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          412,
+          7
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ],
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            412,
+            7
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ],
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          412,
+          7
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ],
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            412,
+            7
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ],
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          412,
+          7
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        17,
+        32
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ],
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            412,
+            7
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ],
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          412,
+          7
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "definition",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "definition",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "definition",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "declaration",
+      "stage": "original",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "declaration",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "declaration",
+      "stage": "absent",
+      "method": "definition",
+      "reply": {
+        "locations": [],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "declaration",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    },
+    {
+      "site": [
+        "src/library/scala/App.scala",
+        75,
+        35
+      ],
+      "first": "declaration",
+      "stage": "restored",
+      "method": "definition",
+      "reply": {
+        "locations": [
+          [
+            "src/library/scala/collection/mutable/ListBuffer.scala",
+            39,
+            6
+          ]
+        ],
+        "external": 0,
+        "malformed": 0,
+        "duplicates": 0
+      },
+      "status": "exact",
+      "expected": [
+        [
+          "src/library/scala/collection/mutable/ListBuffer.scala",
+          39,
+          6
+        ]
+      ],
+      "missing": [],
+      "extra": []
+    }
+  ],
+  "summary": {
+    "requests": 24,
+    "exact": 24,
+    "many": 8,
+    "expected": 24,
+    "missingSites": 0,
+    "extraSites": 0,
+    "zero": 8,
+    "one": 8
+  },
+  "byOperation": {
+    "declaration/many": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "declaration/zero": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/many": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/one": {
+      "requests": 4,
+      "exact": 4
+    },
+    "definition/zero": {
+      "requests": 4,
+      "exact": 4
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "host": {
+    "platform": "Linux",
+    "arch": "x86_64",
+    "kernel": "6.18.64",
+    "distribution": "Debian GNU/Linux 13 (trixie)",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "affinity": 5,
+    "cpuQuota": 4.0,
+    "memoryBytes": 35743723520,
+    "memoryQuota": 34359738368,
+    "goMaxProcs": 4
+  },
+  "tools": {
+    "python": "3.12.14",
+    "psutil": "7.2.2",
+    "node": "v24.22.3",
+    "go": "go1.27.5",
+    "rustc": "1.100.1",
+    "zig": "0.17.1",
+    "typescript": "5.9.3",
+    "native": {
+      "go": "golang.org/x/tools/gopls v0.25.0",
+      "ts": "6.1.0",
+      "rs": "rust-analyzer 1.100.1 (20ddd01 2026-11-25)",
+      "py": "pyright 1.1.414",
+      "zig": "0.17.1",
+      "lua": "3.19.4",
+      "dart": "Dart SDK version: 3.14.5 (stable) (Tue Dec 22 00:00:35 2026 -0800) on \"linux_x64\"",
+      "gvy": "Groovy Language Server PR 120 5e8be95ce7867f0bfd21dac8c966faec8a4ea5be openjdk 21.0.13 2026-10-20"
+    }
+  },
+  "one": {
+    "revision": "78e15541a8b14268015267513fc46710487e3ef84aa5c93fd350b235aa5d0a1c",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "repetitions": 3
+}

@@ -1,0 +1,481 @@
+{
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "1be2f3344fc4b7c27140ab820333a6db778fbb0fc0f71ae52f8e7777af33614f"
+  },
+  "sourceSha256": "d319a05cc9837b18b8ad7216929b11debdd9b5248ee301fd7793f9753526f1b1",
+  "planSha256": "6eea58e46c4d129ea46b133e910d64a4a42e04c58d341db0484d236d0e74328b",
+  "onDemand": [
+    {
+      "query": "load",
+      "count": 213,
+      "hash": "608c9f3ab88e02fdc5660fbaea0e651e8eae2ccf91dbe71cac4532416d78a587",
+      "loaded": 325,
+      "available": 1259,
+      "elapsedMs": 2864.684
+    },
+    {
+      "query": "stop",
+      "count": 31,
+      "hash": "6b3abe94b44604a608920f361d56977d8753c6d33661c9d8b9ff2c66a6372598",
+      "loaded": 553,
+      "available": 1259,
+      "elapsedMs": 1354.201
+    },
+    {
+      "query": "get_plugin_params",
+      "count": 3,
+      "hash": "465d79eb0bb5e5d76f85ce9ce46bd9ffbe41505c33984bf0e8f8936e449fbfaf",
+      "loaded": 561,
+      "available": 1259,
+      "elapsedMs": 38.159
+    },
+    {
+      "query": "set_namespaced_log",
+      "count": 1,
+      "hash": "de5c383e608318a72077e623d2ecac7092e8b5aa060c0c9fe332c795e328f793",
+      "loaded": 561,
+      "available": 1259,
+      "elapsedMs": 3.432
+    },
+    {
+      "query": "with_worker_mutex",
+      "count": 1,
+      "hash": "25a491d0a2caa6edb96f98efb01d0cdfd1f7a5b2b116a7512bfe107500d7d260",
+      "loaded": 563,
+      "available": 1259,
+      "elapsedMs": 23.647
+    },
+    {
+      "query": "add_getter",
+      "count": 1,
+      "hash": "cbba0891797b765b0c244f3e92fe3c12a8e775db40ca3484f0c257938c35c9f7",
+      "loaded": 564,
+      "available": 1259,
+      "elapsedMs": 6.197
+    },
+    {
+      "query": "hook",
+      "count": 76,
+      "hash": "879886d24f73cf45b0926a6f5783d7a0f8712e5df7580455c0083be9f8dfe5e3",
+      "loaded": 590,
+      "available": 1259,
+      "elapsedMs": 120.563
+    },
+    {
+      "query": "enqueue",
+      "count": 25,
+      "hash": "d6df32fe8c0352c2dad7a8a29140c6bf7bb50143ad6c35cdf521cc8a56f36b8a",
+      "loaded": 590,
+      "available": 1259,
+      "elapsedMs": 5.853
+    },
+    {
+      "query": "is_compatible",
+      "count": 3,
+      "hash": "1dae2a8116d1693b3347241ee42f8ebd4a6fa3436e6f9b94cda6f5df23edeafb",
+      "loaded": 591,
+      "available": 1259,
+      "elapsedMs": 7.727
+    },
+    {
+      "query": "get_header",
+      "count": 46,
+      "hash": "b6676b53b211e16b44e9304c449764e3b6bbce9efdf8c9860cdfd32a6ff190f9",
+      "loaded": 617,
+      "available": 1259,
+      "elapsedMs": 91.366
+    },
+    {
+      "query": "broadcast",
+      "count": 10,
+      "hash": "c38bd28205a393c5cf1d0e76ef132f8b3a10c19220ae23ef4601811d3453fb2d",
+      "loaded": 628,
+      "available": 1259,
+      "elapsedMs": 44.881
+    },
+    {
+      "query": "normalize_ip",
+      "count": 7,
+      "hash": "5194d4f1cb496a0666f618de5b38cb04a6c0aa8d5cc3adcee505ff6ab0a3a369",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 15.257
+    },
+    {
+      "query": "LOAD",
+      "count": 213,
+      "hash": "608c9f3ab88e02fdc5660fbaea0e651e8eae2ccf91dbe71cac4532416d78a587",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 6.541
+    },
+    {
+      "query": "STOP",
+      "count": 31,
+      "hash": "6b3abe94b44604a608920f361d56977d8753c6d33661c9d8b9ff2c66a6372598",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 2.836
+    },
+    {
+      "query": "GET_PLUGIN_PARAMS",
+      "count": 3,
+      "hash": "465d79eb0bb5e5d76f85ce9ce46bd9ffbe41505c33984bf0e8f8936e449fbfaf",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 3.027
+    },
+    {
+      "query": "SET_NAMESPACED_LOG",
+      "count": 1,
+      "hash": "de5c383e608318a72077e623d2ecac7092e8b5aa060c0c9fe332c795e328f793",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 1.695
+    },
+    {
+      "query": "WITH_WORKER_MUTEX",
+      "count": 1,
+      "hash": "25a491d0a2caa6edb96f98efb01d0cdfd1f7a5b2b116a7512bfe107500d7d260",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 1.528
+    },
+    {
+      "query": "ADD_GETTER",
+      "count": 1,
+      "hash": "cbba0891797b765b0c244f3e92fe3c12a8e775db40ca3484f0c257938c35c9f7",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 1.273
+    },
+    {
+      "query": "HOOK",
+      "count": 76,
+      "hash": "879886d24f73cf45b0926a6f5783d7a0f8712e5df7580455c0083be9f8dfe5e3",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 3.798
+    },
+    {
+      "query": "ENQUEUE",
+      "count": 25,
+      "hash": "d6df32fe8c0352c2dad7a8a29140c6bf7bb50143ad6c35cdf521cc8a56f36b8a",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 2.778
+    },
+    {
+      "query": "IS_COMPATIBLE",
+      "count": 3,
+      "hash": "1dae2a8116d1693b3347241ee42f8ebd4a6fa3436e6f9b94cda6f5df23edeafb",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 2.655
+    },
+    {
+      "query": "GET_HEADER",
+      "count": 46,
+      "hash": "b6676b53b211e16b44e9304c449764e3b6bbce9efdf8c9860cdfd32a6ff190f9",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 1.998
+    },
+    {
+      "query": "BROADCAST",
+      "count": 10,
+      "hash": "c38bd28205a393c5cf1d0e76ef132f8b3a10c19220ae23ef4601811d3453fb2d",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 2.073
+    },
+    {
+      "query": "NORMALIZE_IP",
+      "count": 7,
+      "hash": "5194d4f1cb496a0666f618de5b38cb04a6c0aa8d5cc3adcee505ff6ab0a3a369",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 1.672
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 630,
+      "available": 1259,
+      "elapsedMs": 6.535
+    },
+    {
+      "query": "loa",
+      "count": 214,
+      "hash": "1a95cd96c032376c82a503e03fe0394b9beee5da8cbb9cc9c75a3127f3f97c4a",
+      "loaded": 632,
+      "available": 1259,
+      "elapsedMs": 26.737
+    },
+    {
+      "query": "lo",
+      "count": 868,
+      "hash": "24190656458293bb1d7890475f21e27bca10d33ad88c06768545d482c83e2cfc",
+      "loaded": 1137,
+      "available": 1259,
+      "elapsedMs": 1046.037
+    },
+    {
+      "query": "_",
+      "count": 8287,
+      "hash": "6260a923ad153e1685bd8ca376b94475bc8937e45692597e69e0a112326c8d2c",
+      "loaded": 1226,
+      "available": 1259,
+      "elapsedMs": 110.618
+    },
+    {
+      "query": "LOA",
+      "count": 214,
+      "hash": "1a95cd96c032376c82a503e03fe0394b9beee5da8cbb9cc9c75a3127f3f97c4a",
+      "loaded": 1226,
+      "available": 1259,
+      "elapsedMs": 20.022
+    }
+  ],
+  "preload": [
+    {
+      "query": "load",
+      "count": 213,
+      "hash": "608c9f3ab88e02fdc5660fbaea0e651e8eae2ccf91dbe71cac4532416d78a587",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 6868.843
+    },
+    {
+      "query": "stop",
+      "count": 31,
+      "hash": "6b3abe94b44604a608920f361d56977d8753c6d33661c9d8b9ff2c66a6372598",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 15.478
+    },
+    {
+      "query": "get_plugin_params",
+      "count": 3,
+      "hash": "465d79eb0bb5e5d76f85ce9ce46bd9ffbe41505c33984bf0e8f8936e449fbfaf",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 8.909
+    },
+    {
+      "query": "set_namespaced_log",
+      "count": 1,
+      "hash": "de5c383e608318a72077e623d2ecac7092e8b5aa060c0c9fe332c795e328f793",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 6.04
+    },
+    {
+      "query": "with_worker_mutex",
+      "count": 1,
+      "hash": "25a491d0a2caa6edb96f98efb01d0cdfd1f7a5b2b116a7512bfe107500d7d260",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 4.776
+    },
+    {
+      "query": "add_getter",
+      "count": 1,
+      "hash": "cbba0891797b765b0c244f3e92fe3c12a8e775db40ca3484f0c257938c35c9f7",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 4.589
+    },
+    {
+      "query": "hook",
+      "count": 76,
+      "hash": "879886d24f73cf45b0926a6f5783d7a0f8712e5df7580455c0083be9f8dfe5e3",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 24.268
+    },
+    {
+      "query": "enqueue",
+      "count": 25,
+      "hash": "d6df32fe8c0352c2dad7a8a29140c6bf7bb50143ad6c35cdf521cc8a56f36b8a",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 9.86
+    },
+    {
+      "query": "is_compatible",
+      "count": 3,
+      "hash": "1dae2a8116d1693b3347241ee42f8ebd4a6fa3436e6f9b94cda6f5df23edeafb",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 11.067
+    },
+    {
+      "query": "get_header",
+      "count": 46,
+      "hash": "b6676b53b211e16b44e9304c449764e3b6bbce9efdf8c9860cdfd32a6ff190f9",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 11.759
+    },
+    {
+      "query": "broadcast",
+      "count": 10,
+      "hash": "c38bd28205a393c5cf1d0e76ef132f8b3a10c19220ae23ef4601811d3453fb2d",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 16.445
+    },
+    {
+      "query": "normalize_ip",
+      "count": 7,
+      "hash": "5194d4f1cb496a0666f618de5b38cb04a6c0aa8d5cc3adcee505ff6ab0a3a369",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 6.63
+    },
+    {
+      "query": "LOAD",
+      "count": 213,
+      "hash": "608c9f3ab88e02fdc5660fbaea0e651e8eae2ccf91dbe71cac4532416d78a587",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 11.545
+    },
+    {
+      "query": "STOP",
+      "count": 31,
+      "hash": "6b3abe94b44604a608920f361d56977d8753c6d33661c9d8b9ff2c66a6372598",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 14.68
+    },
+    {
+      "query": "GET_PLUGIN_PARAMS",
+      "count": 3,
+      "hash": "465d79eb0bb5e5d76f85ce9ce46bd9ffbe41505c33984bf0e8f8936e449fbfaf",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 7.972
+    },
+    {
+      "query": "SET_NAMESPACED_LOG",
+      "count": 1,
+      "hash": "de5c383e608318a72077e623d2ecac7092e8b5aa060c0c9fe332c795e328f793",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 9.881
+    },
+    {
+      "query": "WITH_WORKER_MUTEX",
+      "count": 1,
+      "hash": "25a491d0a2caa6edb96f98efb01d0cdfd1f7a5b2b116a7512bfe107500d7d260",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 10.372
+    },
+    {
+      "query": "ADD_GETTER",
+      "count": 1,
+      "hash": "cbba0891797b765b0c244f3e92fe3c12a8e775db40ca3484f0c257938c35c9f7",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 6.338
+    },
+    {
+      "query": "HOOK",
+      "count": 76,
+      "hash": "879886d24f73cf45b0926a6f5783d7a0f8712e5df7580455c0083be9f8dfe5e3",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 27.451
+    },
+    {
+      "query": "ENQUEUE",
+      "count": 25,
+      "hash": "d6df32fe8c0352c2dad7a8a29140c6bf7bb50143ad6c35cdf521cc8a56f36b8a",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 50.122
+    },
+    {
+      "query": "IS_COMPATIBLE",
+      "count": 3,
+      "hash": "1dae2a8116d1693b3347241ee42f8ebd4a6fa3436e6f9b94cda6f5df23edeafb",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 112.717
+    },
+    {
+      "query": "GET_HEADER",
+      "count": 46,
+      "hash": "b6676b53b211e16b44e9304c449764e3b6bbce9efdf8c9860cdfd32a6ff190f9",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 31.174
+    },
+    {
+      "query": "BROADCAST",
+      "count": 10,
+      "hash": "c38bd28205a393c5cf1d0e76ef132f8b3a10c19220ae23ef4601811d3453fb2d",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 67.257
+    },
+    {
+      "query": "NORMALIZE_IP",
+      "count": 7,
+      "hash": "5194d4f1cb496a0666f618de5b38cb04a6c0aa8d5cc3adcee505ff6ab0a3a369",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 26.362
+    },
+    {
+      "query": "oneLspMissingWorkspaceName",
+      "count": 0,
+      "hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 66.134
+    },
+    {
+      "query": "loa",
+      "count": 214,
+      "hash": "1a95cd96c032376c82a503e03fe0394b9beee5da8cbb9cc9c75a3127f3f97c4a",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 18.761
+    },
+    {
+      "query": "lo",
+      "count": 868,
+      "hash": "24190656458293bb1d7890475f21e27bca10d33ad88c06768545d482c83e2cfc",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 32.641
+    },
+    {
+      "query": "_",
+      "count": 8287,
+      "hash": "6260a923ad153e1685bd8ca376b94475bc8937e45692597e69e0a112326c8d2c",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 175.663
+    },
+    {
+      "query": "LOA",
+      "count": 214,
+      "hash": "1a95cd96c032376c82a503e03fe0394b9beee5da8cbb9cc9c75a3127f3f97c4a",
+      "loaded": 1259,
+      "available": 1259,
+      "elapsedMs": 33.966
+    }
+  ]
+}
