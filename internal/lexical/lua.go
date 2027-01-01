@@ -110,7 +110,7 @@ func (l *luaPass) visit(n *ts.Node, s *scope) *luaValue {
 		// Preserve it only when the left side has no static identity.
 		left := l.visit(n.ChildByFieldName("left"), s)
 		right := l.visit(n.ChildByFieldName("right"), s)
-		if op := n.ChildByFieldName("operator"); op != nil && op.Kind() == "or" && left == nil {
+		if op := n.ChildByFieldName("operator"); op != nil && op.Kind() == "or" && (left == nil || left.kind == "globalFactory") {
 			return right
 		}
 	case "table_constructor":
@@ -247,6 +247,9 @@ func (l *luaPass) assign(n *ts.Node, s *scope, local bool) {
 			}
 			if !l.lazyPatch(s, n, id, key, obj, v) && !l.factoryField(n, s, obj, key, v) {
 				l.setField(obj, key, v)
+				if v != nil && v.kind == "function" && v.result != nil && v.result.kind == "globalFactory" {
+					l.wrapperFields(n, id, key, obj, v.result)
+				}
 			}
 			if len(rhs) == 1 && key != nil && v != nil && v.kind == "function" && v.anchor == l.span(key) {
 				l.documented(n, key)
@@ -453,6 +456,13 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 			}
 		case "assert":
 			return first
+		}
+		if name.Kind() == "identifier" {
+			if _, _, ok := luaInstalledPath(fn.link.name); ok {
+				if saved, local := s.lookup(l.text(name)); local && !l.reassigned[saved.span] {
+					return &luaValue{kind: "globalFactory", link: binding{module: qualified, name: fn.link.name + "()", span: saved.span}}
+				}
+			}
 		}
 		return nil
 	}

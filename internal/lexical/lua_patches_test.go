@@ -107,3 +107,74 @@ return run`
 	update(setup, setupText)
 	check()
 }
+
+func TestLuaInstalledFactoryUsesItsOwnReturnedObject(t *testing.T) {
+	const patch = "file:///src/decorate.lua"
+	const install = "file:///src/bootstrap.lua"
+	const caller = "file:///src/client.lua"
+	const wrapper = `return function()
+  local original = engine.device.open
+  local function flush() end
+  _G.engine.device.open = function(...)
+    local dev = original(...)
+    local saved = dev.flush
+    dev.flush = flush
+    return dev
+  end
+end`
+	const calls = `local open = engine.device.open
+local other = engine.archive.open
+local cursor = assert(open())
+local second = other()
+cursor:flush()
+second:flush()
+cursor:read()`
+	idx := New("/src")
+	put := func(uri, text string) {
+		t.Helper()
+		if err := idx.Update(uri, []byte(text)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(caller, calls)
+	put(patch, wrapper)
+	at := luaAt(t, calls, "cursor:|flush")
+	if target := idx.Definition(caller, at); len(target) != 0 {
+		t.Fatalf("no installation: %v", target)
+	}
+	if name := idx.LuaPatchInput("/src/client.lua", at); name != "decorate" {
+		t.Fatalf("possible installer %q", name)
+	}
+	if name := idx.LookupName("/src/client.lua", at); name != "open" {
+		t.Fatalf("factory search name %q", name)
+	}
+	put(install, `require("decorate")()`)
+	got := idx.Definition(caller, at)
+	if len(got) != 1 || got[0].URI != patch || got[0].Range.Start != luaAt(t, wrapper, "dev.|flush = flush") {
+		t.Fatalf("wrapper %v", got)
+	}
+	uses := idx.References(context.Background(), patch, got[0].Range.Start, false)
+	if len(uses) != 1 || uses[0].URI != caller || uses[0].Range.Start != at {
+		t.Fatalf("uses %v", uses)
+	}
+	for _, q := range []string{"second:|flush", "cursor:|read"} {
+		if got := idx.Definition(caller, luaAt(t, calls, q)); len(got) != 0 {
+			t.Errorf("%s: %v", q, got)
+		}
+	}
+	for _, src := range []string{
+		strings.Replace(wrapper, "original = engine.device.open", "original = engine.archive.open", 1),
+		strings.Replace(wrapper, "return dev", "return original(...)", 1),
+		strings.Replace(wrapper, "dev.flush = flush", "if enabled then dev.flush = flush end", 1),
+		strings.Replace(wrapper, "dev.flush = flush", "dev.flush = flush; dev.flush = other", 1),
+		strings.Replace(wrapper, "dev.flush = flush", "dev.flush = flush; dev[key] = unknown", 1),
+		strings.Replace(wrapper, "dev.flush = flush", "dev.flush = unknown", 1),
+		strings.Replace(wrapper, "return function()", "local function fake()", 1),
+		strings.Replace(wrapper, "local dev = original(...)", "local dev = engine.device.open(...)", 1),
+	} {
+		put(patch, src)
+		if got := idx.Definition(caller, at); len(got) != 0 {
+			t.Errorf("unsupported wrapper %s: %v", src, got)
+		}
+	}
+}

@@ -146,7 +146,7 @@ func (idx *Index) luaInitializedMember(f *file, key string, imported func(*file,
 // the installation and a documented full path.
 func luaInstalledPath(name string) (string, string, bool) {
 	last := strings.LastIndexByte(name, '.')
-	if last <= 0 || !strings.Contains(name[:last], ".") || strings.ContainsAny(name, "()\x00") {
+	if last <= 0 || !strings.Contains(name[:last], ".") || !luaMemberName(name[last+1:]) || strings.ContainsAny(strings.TrimSuffix(name[:last], "()"), "()\x00") {
 		return "", "", false
 	}
 	return name[:last], name[last+1:], true

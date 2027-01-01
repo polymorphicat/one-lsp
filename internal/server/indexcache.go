@@ -63,7 +63,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 	} else if language(path) == "lexical" {
 		ns = "lexical-v1:" + id + ":"
 		if id == "lua" {
-			ns = "lua-v11:" // guarded lazy global installers
+			ns = "lua-v12:" // fields on the returned object of an installed factory
 		}
 		if id == "javascript" {
 			ns = "javascript-v7:" // JSDoc parameters and namespace import aliases
