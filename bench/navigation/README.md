@@ -1,5 +1,7 @@
 # Navigation by command and target count
 
+[Measured requests](../results/0.28.0/NAVIGATION.md) · [Source projects](testdata) · [Full benchmark](../results/0.28.0/REPORT.md)
+
 A symbol has no fixed result count. Pin the command, cursor, workspace,
 build configuration and unsaved revision first. Check *all* resulting
 locations. A list with one good answer and ten unrelated symbols fails.
@@ -55,6 +57,19 @@ caching disabled. Use `--cases go go-receivers` to select just those fixtures.
 Without `--require-all`, unsupported requests still appear in the totals
 and never earn a pass, but the exit code allows unsupported methods if
 at least one method was exercised and every exercised request passed.
+
+To verify the published navigation records without starting a server, use
+Python from the `bench` directory. No network or editor is required.
+
+```sh
+cd bench
+python3 -B -m navigation.record results/0.28.0
+```
+
+This reads the normalized LSP replies, recomputes the expected sets from
+source, checks both index modes and compares the rendered report to the
+published Markdown. Table coordinates are one-based. The source manifests
+and JSON replies use zero-based UTF-16 positions.
 
 The [standard suite](../README.md) includes both One LSP runs under
 `--phase jumps`. It checks the hash of each fixture source and the

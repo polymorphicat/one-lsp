@@ -1,5 +1,6 @@
 """Pinned requests and offline verification independent of server output."""
 from hashlib import sha256
+import gzip
 import json
 from pathlib import Path
 
@@ -90,25 +91,48 @@ def totals(rows):
     return {"summary": summary(rows), "byOperation": by_operation(rows)}
 
 
+def record_names():
+    for mode in MODES:
+        yield f"{mode}/summary.json"
+        yield f"{mode}/first/summary.json"
+        for key in CASES:
+            yield f"{mode}/{key}.json"
+        for key in PROJECTS:
+            for method in METHODS:
+                yield f"{mode}/first/{method}/{key}.json"
+
+
+def records(base):
+    """Read only known files. Portable archives are JSON maps, never extracted."""
+    if base.is_dir():
+        return {name: json.loads((base / name).read_bytes()) for name in record_names()}
+    with gzip.open(base.with_suffix(".json.gz"), "rt", encoding="utf-8") as stream:
+        return json.load(stream)
+
+
 def verified(base, server):
+    return verify_records(records(base), server)
+
+
+def verify_records(runs, server):
+    if set(runs) != set(record_names()):
+        raise ValueError("missing or unexpected navigation records")
     result = {}
     for mode in MODES:
-        folder = base / mode
         rows, initial, projects = [], [], {}
         for key in CASES:
-            data = json.loads((folder / f"{key}.json").read_bytes())
-            cases = check_rows(data, key, mode, server)
+            cases = check_rows(runs[f"{mode}/{key}.json"], key, mode, server)
             rows.extend(cases)
             if key not in PROJECTS:
                 continue
             fresh = []
             for method in METHODS:
-                single = json.loads((folder / "first" / method / f"{key}.json").read_bytes())
+                single = runs[f"{mode}/first/{method}/{key}.json"]
                 fresh.extend(check_rows(single, key, mode, server, method))
             projects[key] = {**totals(cases), "first": summary(fresh)}
             initial.extend(fresh)
-        for group, directory in ((rows, folder), (initial, folder / "first")):
-            if totals(group) != json.loads((directory / "summary.json").read_bytes()):
+        for group, directory in ((rows, mode), (initial, f"{mode}/first")):
+            if totals(group) != runs[f"{directory}/summary.json"]:
                 raise ValueError(f"{mode}: totals disagree with request records")
         result[mode] = {**totals(rows), "first": totals(initial), "projects": projects}
     return result

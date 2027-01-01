@@ -6,6 +6,7 @@ from pathlib import Path
 from analysis import CACHES, GROUP_NAMES, METHODS, NAMES, PROJECTS, SIDES, analyze
 from charts import LABELS, explorer, label, overview
 from suite import PINS
+from navigation.record import intro as navigation_intro, publish as publish_jumps
 
 OPS = {"edit": "Edit → outline", "workspaceSymbol": "Workspace symbols",
        "documentSymbol": "Outline", "definition": "Definition", "references": "References"}
@@ -39,23 +40,9 @@ def project(key):
 
 
 def jump_sets(data):
-    counts = data["jumpSets"]
-    lines = ["## Handwritten navigation contracts", "",
-             "These small fixtures specify the exact set before the server runs. A command can expect "
-             "zero, one or several locations. For the same interface call, definition goes to the "
-             "contract while implementation follows the eligible bodies. A name on an unrelated type "
-             "is a false target. No partial credit is given.", "",
-             *heading("Request", "Expected sites", "On demand", "Preload")]
-    for key in counts["onDemand"]["byOperation"]:
-        method, expected = key.split("/")
-        cells = []
-        for mode in ("onDemand", "preload"):
-            values = counts[mode]["byOperation"][key]
-            cells.append(f"{values.get('exact', 0)} / {values['requests']}")
-        lines.append(row(f"`{method}`", expected, *cells))
-    return lines + ["", "Both modes use the same cases. These counts include unsaved changes and restorations. "
-                    "The [navigation rules](../../navigation/README.md) distinguish project expectations from "
-                    "language server conventions. The two real-project samples below are scored separately.", ""]
+    return ["## Exact navigation targets", "",
+            "[All requests and linked source code](NAVIGATION.md) · "
+            "[Normalized responses](jumps.json.gz)", "", *navigation_intro(data["jumpSets"])]
 
 
 def navigation(data):
@@ -357,6 +344,7 @@ def render(data):
 
 def build(base):
     result = analyze(base)
+    publish_jumps(base, result["environment"]["one"])
     overview(result, base / "overview.svg")
     explorer(result, base, base / "explorer.html")
     (base / "results.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")

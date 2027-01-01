@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from analysis import CACHES, GROUP_NAMES, NAMES, PROJECTS, SIDES, read
+from navigation.record import examples
 
 COLORS = ["#00695f", "#8745bd"]
 LABELS = {"one": "One LSP", "native": "Native"}
@@ -82,7 +83,8 @@ def envelope(points, bins=540):
 
 
 def explorer(results, base, destination):
-    data = {"groups": {}, "runs": results["environment"]["repetitions"],
+    data = {**examples(base), "jumpSets": results["jumpSets"],
+            "groups": {}, "runs": results["environment"]["repetitions"],
             "environment": results["environment"], "checks": results["checks"],
             "scores": [], "overview": {}, "extra": results.get("extra", {}),
             "soak": results["soak"], "longSoak": results["longSoak"]}
