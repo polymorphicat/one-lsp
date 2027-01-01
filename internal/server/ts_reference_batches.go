@@ -18,6 +18,23 @@ type tsCaller struct {
 	size int
 }
 
+// A TypeScript method or field declaration cannot be the right-hand
+// identifier of a dotted access. Skip these before parsing call-heavy files.
+func tsNonAccessIndex(text, word []byte) int {
+	for start := 0; start < len(text); {
+		at := bytes.Index(text[start:], word)
+		if at < 0 {
+			break
+		}
+		at += start
+		if at == 0 || text[at-1] != '.' {
+			return at
+		}
+		start = at + len(word)
+	}
+	return -1
+}
+
 // Candidate spellings never establish a binding. Check the session's current
 // source, including overlays, and never mix two tsconfig resolution contexts.
 func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementingMember bool) []tsCaller {
@@ -71,7 +88,11 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementi
 			data = v.read(p)
 		}
 		v.manifest.rememberTSWords(p, data)
-		if !containsIdentifier(data, needle) {
+		index := bytes.Index
+		if implementingMember && !key.js {
+			index = tsNonAccessIndex
+		}
+		if !containsSpelling(data, needle, index) {
 			continue
 		}
 		// Obvious accesses need no speculative parse. For other spellings
@@ -175,7 +196,7 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 			continue
 		}
 		q.ReserveImports = func(inspect tsbridge.ReceiverImports) {
-			v.tsBatchImports(graph, roots, word, inspect)
+			v.tsBatchImports(graph, roots, word, inspect, q.Method == "textDocument/implementation")
 		}
 		queryRoots := roots
 		if keepActive {
@@ -215,8 +236,11 @@ func mergeTSSites(sites []tsbridge.Site) []tsbridge.Site {
 
 // Scope each batch to the declarations that can describe a receiver.
 // Common imports and modules beside the target break ties deterministically.
-func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, inspect tsbridge.ReceiverImports) {
+func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, inspect tsbridge.ReceiverImports, implementation bool) {
 	dir := path.Dir(roots[0])
+	hasHeritage := func(text string) bool {
+		return strings.Contains(text, "extends") || implementation && strings.Contains(text, "implements")
+	}
 	scores := map[string]int{}
 	var modules []string
 	prioritize := func(name string, weight int) {
@@ -245,7 +269,7 @@ func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, insp
 		if i == 0 {
 			member = ""
 		}
-		if strings.Contains(text, "extends") || member != "" && strings.Contains(text, "."+member) {
+		if hasHeritage(text) || member != "" && strings.Contains(text, "."+member) {
 			resolve := v.syntax.ECMAImportResolver(caller)
 			for _, spec := range inspect(root, member) {
 				prioritize(filepath.ToSlash(resolve(spec)), len(roots))
@@ -262,7 +286,7 @@ func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, insp
 		if in.ctx.Err() != nil || in.limited || len(in.loaded) >= tsFileLimit*11/16 || scores[name] < len(roots) {
 			break
 		}
-		if text, ok := in.read(name); ok && strings.Contains(text, "extends") {
+		if text, ok := in.read(name); ok && hasHeritage(text) {
 			inherited = append(inherited, name)
 		}
 	}
@@ -278,7 +302,7 @@ func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, insp
 			}
 			dep := filepath.ToSlash(resolve(spec))
 			if _, loaded := in.loaded[dep]; !loaded && dep != "" {
-				if text, ok := in.read(dep); ok && strings.Contains(text, "extends") {
+				if text, ok := in.read(dep); ok && hasHeritage(text) {
 					inherited = append(inherited, dep)
 				}
 			}

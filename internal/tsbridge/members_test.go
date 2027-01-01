@@ -1,6 +1,7 @@
 package tsbridge
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -81,6 +82,26 @@ func TestMayImplementMember(t *testing.T) {
 	} {
 		if got := MayImplementMember("/client.ts", test.source, "get"); got != test.want {
 			t.Errorf("%q: got %t, want %t", test.source, got, test.want)
+		}
+	}
+}
+
+func TestTypeScriptImplementationHeritageImports(t *testing.T) {
+	const text = `import {Base} from "./base";
+import {Special} from "./special";
+import {Unrelated} from "./other";
+class Active extends Base implements Special { trace() {} }`
+	f := parseBuffer("/impl.ts", text)
+	for _, test := range []struct {
+		implementation bool
+		want           []string
+	}{
+		{false, []string{"./base"}},
+		{true, []string{"./base", "./special"}},
+	} {
+		got := receiverImports(t.Context(), f, "trace", test.implementation)
+		if !slices.Equal(got, test.want) {
+			t.Errorf("implementation %t: imports %q, want %q", test.implementation, got, test.want)
 		}
 	}
 }
