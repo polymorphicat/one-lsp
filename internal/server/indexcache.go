@@ -63,7 +63,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 	} else if language(path) == "lexical" {
 		ns = "lexical-v1:" + id + ":"
 		if id == "lua" {
-			ns = "lua-v2:" // explicit global table aliases and initialized namespaces
+			ns = "lua-v3:" // table identities and explicit metatable inheritance
 		}
 		if id == "javascript" {
 			ns = "javascript-v6:" // CommonJS export preambles and property imports

@@ -242,6 +242,18 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 			return r.Locations, true
 		}
 	}
+	if lang == "lua" && s.accepts(path) && s.inScope(path) {
+		switch method {
+		case "textDocument/typeDefinition":
+			var read func(string)
+			if load != nil {
+				read = load.load
+			}
+			return s.syntax.LuaTypeDefinition(uri, p.Position, read), true
+		case "textDocument/implementation":
+			return s.syntax.LuaImplementations(s.ctx, uri, p.Position), true
+		}
+	}
 	if lang == "rust" && rust.Available {
 		if raw, ok := s.rustNavigation(method, uri, p); ok {
 			return raw, true

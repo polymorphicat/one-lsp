@@ -18,11 +18,17 @@ type luaPass struct {
 	variadic   bool
 	depth      int
 	installing *luaInitializer
+	reassigned map[protocol.Range]bool
 }
 
 type luaValue struct {
 	table  *scope
 	global string
+	// A table's first binding names it. A later alias keeps that identity.
+	anchor   protocol.Range
+	literal  protocol.Range
+	base     *luaValue
+	instance bool
 	// An imported factory assigned to the global table may be extended by
 	// the same module in a subsequent initializer in this block.
 	assigned    *scope
@@ -35,7 +41,9 @@ type luaValue struct {
 
 func (b *builder) lua(root *ts.Node) {
 	l := luaPass{builder: b, values: make(map[protocol.Range]*luaValue), variadic: true}
+	b.file.lua = newLuaFile()
 	value := l.block(root, b.top)
+	l.navigation(value)
 	l.export(value)
 }
 
@@ -128,6 +136,9 @@ func (l *luaPass) local(s *scope, id *ts.Node, v *luaValue, kind int) binding {
 	name := l.text(id)
 	l.declareBinding(s, name, span, to)
 	l.reference(id, to)
+	if v != nil && (v.table != nil || v.kind == "function") && v.anchor == (protocol.Range{}) {
+		v.anchor = span
+	}
 	l.values[span] = v
 	if s == l.top || kind == 6 || kind == 12 {
 		l.outline = append(l.outline, symbol{name, kind, span})
@@ -217,7 +228,7 @@ func (l *luaPass) setName(s *scope, id *ts.Node, v *luaValue, local bool) bindin
 				l.problem(id, "lua.const", "Cannot assign to a constant local")
 			}
 			l.reference(id, to)
-			l.values[to.span] = v
+			l.reassign(to.span, v)
 			return to
 		}
 		s = l.top

@@ -44,6 +44,9 @@ func (idx *Index) Save(uri string, cache *indexcache.Cache, key indexcache.Key) 
 		if f.zig != nil {
 			f.zig.save(e)
 		}
+		if f.lua != nil {
+			f.lua.save(e, write)
+		}
 		e.Bool(f.partial)
 		if cacheProblems(f.partial, f.lang) {
 			f.problems.Save(e)
@@ -117,6 +120,9 @@ func (idx *Index) Restore(uri string, cache *indexcache.Cache, key indexcache.Ke
 		}
 		if Language(protocol.FilePath(uri)) == "zig" {
 			f.zig = restoreZig(d)
+		}
+		if Language(protocol.FilePath(uri)) == "lua" {
+			f.lua = restoreLua(d, read)
 		}
 		f.partial = d.Bool()
 		if cacheProblems(f.partial, Language(protocol.FilePath(uri))) {

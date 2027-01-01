@@ -88,6 +88,9 @@ func (l *luaPass) member(obj *luaValue, id *ts.Node) *luaValue {
 
 func (l *luaPass) table(n *ts.Node, s *scope) *luaValue {
 	obj := &luaValue{kind: "table", table: &scope{}}
+	if brace := n.Child(0); brace != nil && !brace.IsMissing() {
+		obj.literal = l.span(brace)
+	}
 	for i, count := uint(0), n.NamedChildCount(); i < count; i++ {
 		field := n.NamedChild(i)
 		if field.Kind() != "field" {
@@ -109,9 +112,12 @@ func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
 		return
 	}
 	if obj.table != nil {
+		if obj == v && l.text(id) == "__index" {
+			obj.instance = false
+		}
 		if prior, ok := obj.table.names[l.text(id)]; ok {
 			l.reference(id, prior)
-			l.values[prior.span] = v
+			l.reassign(prior.span, v)
 			return
 		}
 		kind := 8
@@ -143,14 +149,19 @@ func (l *luaPass) metatable(first, second *luaValue) *luaValue {
 		return first
 	}
 	index := l.values[target.span]
-	if index == nil || index.table == nil {
+	if index == nil || (index.table == nil && !luaImported(index.link)) {
 		return first
 	}
 	if first == nil || first.table == nil {
-		return &luaValue{kind: "table", table: &scope{parent: index.table}}
+		return &luaValue{kind: "table", table: &scope{parent: index.table}, base: index, instance: true}
 	}
-	// A separate view avoids introducing cycles in the lexical parent chain.
-	return &luaValue{kind: "table", table: &scope{names: first.table.names, parent: index.table}}
+	// Retain the explicit edge even when setmetatable is used for its side
+	// effect. A separate lexical view prevents cycles in scope.lookup.
+	first.base = index
+	first.instance = index == second
+	view := *first
+	view.table = &scope{names: first.table.names, parent: index.table}
+	return &view
 }
 
 func luaMemberName(key string) bool {
@@ -213,6 +224,12 @@ func (l *luaPass) export(v *luaValue) {
 		}
 		active[value] = true
 		defer delete(active, value)
+		if target := value.typeSource(); target != (binding{}) {
+			l.file.lua.exported[prefix] = target
+		}
+		if value.base != nil && luaImported(value.base.link) {
+			l.exports[luaForward+prefix] = value.base.link
+		}
 		if value.link.module != "" && value.link.module != qualified {
 			l.exports[luaForward+prefix] = value.link
 		}
@@ -241,6 +258,7 @@ func (l *luaPass) export(v *luaValue) {
 	// Never publish a random subset of a pathological graph.
 	if budget < 0 {
 		clear(l.exports)
+		clear(l.file.lua.exported)
 	}
 }
 
@@ -263,7 +281,9 @@ func luaForwarded(dep *file, key string) (binding, bool) {
 			}
 			return origin, true
 		}
-		if prefix == "" {
+		// A subclass field replaces the inherited value, including its
+		// nested fields. Do not look underneath that local declaration.
+		if _, own := dep.exports[prefix]; own || prefix == "" {
 			break
 		}
 		prefix = prefix[:max(0, strings.LastIndexAny(prefix, ".("))]

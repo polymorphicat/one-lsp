@@ -101,6 +101,9 @@ func (idx *Index) install(uri string, f *file) {
 	if f.zig != nil {
 		f.bytes += f.zig.size()
 	}
+	if f.lua != nil {
+		f.bytes += f.lua.size()
+	}
 	f.bytes += footprint.Slice([]protocol.Diagnostic(f.problems))
 	if f.nativeDirectives != nil {
 		f.bytes += f.nativeDirectives.size()
@@ -194,6 +197,7 @@ type symbol struct {
 	span protocol.Range
 }
 type file struct {
+	lua         *luaFile
 	zig         *zigFile
 	c           *cFile
 	cs          *csFile
