@@ -27,7 +27,7 @@ func (q *loadQuery) rustReferences(path string, at protocol.Position) bool {
 			return true
 		}
 		var spellings [][]byte
-		for spelling := range q.syntax.RustReferenceNames(def) {
+		for spelling := range q.syntax.RustReferenceNames(def, q.load) {
 			if !seen[spelling] {
 				seen[spelling] = true
 				spellings = append(spellings, []byte(spelling))
