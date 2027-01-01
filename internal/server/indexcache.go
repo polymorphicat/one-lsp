@@ -66,10 +66,10 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "lua-v14:" // captured Lua receivers with a single import source
 		}
 		if id == "javascript" {
-			ns = "javascript-v7:" // JSDoc parameters and namespace import aliases
+			ns = "javascript-v8:" // searchable class members
 		}
 		if id == "typescript" {
-			ns = "ecma-v5:" + id + ":" // namespace import aliases
+			ns = "ecma-v6:" + id + ":" // searchable type members
 		}
 		if id == "csharp" {
 			ns = "csharp-v9:" // declaration scopes and directed implementation metadata

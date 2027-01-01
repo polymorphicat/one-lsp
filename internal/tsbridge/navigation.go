@@ -22,6 +22,7 @@ type Bindings interface {
 	Enter()
 	Leave()
 	Declare(id Token, kind int, export string, up int)
+	OutlineMember(container string, id Token, kind int)
 	ExportValue(id Token, kind int, name string)
 	ClearExports()
 	ExportSlot(id Token)
@@ -98,6 +99,53 @@ func (w *walker) declare(n *ast.Node, kind int) {
 	w.Declare(id, kind, export, w.hoist(n))
 }
 
+// Only direct members of named types belong in workspace search. In
+// particular, do not introduce a lexical binding for a method or descend
+// into its body, object literals, or computed property expressions.
+func (w *walker) outlineMembers(n *ast.Node) {
+	if w.depth != 0 {
+		return
+	}
+	owner, body := n.Name(), n
+	switch n.Kind {
+	case ast.KindTypeAliasDeclaration:
+		body = n.AsTypeAliasDeclaration().Type
+		if !ast.IsTypeLiteralNode(body) {
+			return
+		}
+	case ast.KindClassExpression:
+		if !ast.IsVariableDeclaration(n.Parent) {
+			return
+		}
+		owner = n.Parent.Name()
+	}
+	if owner == nil || !ast.IsIdentifier(owner) {
+		return
+	}
+	body.ForEachChild(func(member *ast.Node) bool {
+		var kind int
+		switch member.Kind {
+		case ast.KindMethodDeclaration, ast.KindMethodSignature:
+			kind = 6
+		case ast.KindGetAccessor, ast.KindSetAccessor, ast.KindPropertySignature:
+			kind = 7
+		case ast.KindPropertyDeclaration:
+			kind = 8
+		case ast.KindEnumMember:
+			kind = 22
+		default:
+			return false
+		}
+		name := member.Name()
+		if name != nil && (ast.IsIdentifier(name) || ast.IsPrivateIdentifier(name)) {
+			id := w.token(name)
+			id.Text = name.Text() // Search the decoded name, select the source spelling.
+			w.OutlineMember(owner.Text(), id, kind)
+		}
+		return false
+	})
+}
+
 func (w *walker) anonymousDefault(n, arrow *ast.Node) {
 	keyword := astnav.FindChildOfKind(n, ast.KindDefaultKeyword, ast.GetSourceFileOfNode(n))
 	if keyword != nil {
@@ -163,11 +211,15 @@ func (w *walker) visit(n *ast.Node) bool {
 		nested = true
 	case ast.KindInterfaceDeclaration, ast.KindTypeAliasDeclaration:
 		w.declare(n, 11)
+		w.outlineMembers(n)
 	case ast.KindEnumDeclaration:
 		w.declare(n, 10)
+		w.outlineMembers(n)
 	case ast.KindClassDeclaration:
 		w.declare(n, 5)
+		w.outlineMembers(n)
 	case ast.KindClassExpression:
+		w.outlineMembers(n)
 		nested = true
 	case ast.KindVariableDeclaration:
 		if w.js && w.require(n) {
