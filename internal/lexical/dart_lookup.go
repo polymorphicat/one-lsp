@@ -247,6 +247,10 @@ func (q *dartLookup) parent(class dartNode) dartNode {
 }
 
 func (q *dartLookup) class(n dartNode) dartNode {
+	return q.classOf(n, false)
+}
+
+func (q *dartLookup) classOf(n dartNode, valueType bool) dartNode {
 	for n.file != nil && q.steps > 0 {
 		decl := n.decl()
 		switch decl.kind {
@@ -269,6 +273,18 @@ func (q *dartLookup) class(n dartNode) dartNode {
 		}
 		src := n.file
 		n = q.resolve(src, decl.typ)
+		if valueType && decl.inferredReference {
+			// A constructor tear-off, a method tear-off and a class literal
+			// do not produce an instance of the declared result type.
+			switch target := n.decl(); target.kind {
+			case dartClass, dartConstructor:
+				return dartNode{}
+			case dartFunction, dartMethod:
+				if !target.getter {
+					return dartNode{}
+				}
+			}
+		}
 		if n.file == nil && q.steps > 0 {
 			if parent, steps := dartProjectionSource(decl.typ, "", true); parent != decl.typ && steps != "" {
 				return q.project(q.resolve(src, parent), steps)
@@ -413,11 +429,37 @@ func (idx *Index) DartTypeDefinition(uri string, at protocol.Position, load func
 	f := idx.files[path]
 	if r, ok := f.refAt(at); ok {
 		q := newDartLookup(imported)
-		if owner := q.class(q.resolve(f, r.target)); owner.file != nil {
+		if owner := q.typeAt(f, r); owner.file != nil {
 			return []protocol.Location{owner.location()}
 		}
 	}
 	return []protocol.Location{}
+}
+
+// A callable name denotes the function itself. The result class belongs to
+// the value obtained by a call, or to a getter read. A constructor's class
+// token still names that class, while its optional suffix names a callable.
+func (q *dartLookup) typeAt(f *file, r ref) dartNode {
+	n := q.resolve(f, r.target)
+	if n.file == nil {
+		return dartNode{}
+	}
+	declaration := n.file == f && n.span == r.span
+	switch d := n.decl(); d.kind {
+	case dartFunction, dartMethod:
+		if !d.getter || declaration {
+			return dartNode{}
+		}
+	case dartConstructor:
+		if strings.Contains(d.key, ".new.") || dartLeaf(r.target.name) == "new" {
+			return dartNode{}
+		}
+	case dartClass:
+		if declaration || n.file.dart.bases[n.span].alias {
+			return dartNode{}
+		}
+	}
+	return q.nominal(q.classOf(n, true))
 }
 
 // Module identities live only for one request. A package_config edit, a new

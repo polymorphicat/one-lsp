@@ -9,3 +9,11 @@
 此功能依赖源码中能解析的类型关系，不会运行 Dart SDK。它不会展开任意类型表达式，也不验证所有重写签名是否满足 Dart 的类型规则。
 
 可以查看[跨文件跳转与未保存编辑的 stdio 测试](../../integration/test/dart-implementation.test.js)和[类型关系、缓存与多根工作区测试](../../internal/lexical/dart_implementation_test.go)。
+
+## 转到类型定义
+
+在 `final painted = brush.paint();` 中，对 `painted` 查询类型定义可定位到工作区内的结果类型。对方法名 `paint` 本身查询类型定义会返回空结果。若把 `brush.paint` 赋给变量而没有调用该方法，变量保存的是函数引用。
+
+读取 getter 时可以定位到属性值的类型。对 `Brush.named()` 使用转到类型定义时，类名 `Brush` 可定位到类声明，命名构造函数的后缀 `named` 没有单独的类型位置。转到定义仍可定位到构造函数声明。SDK 中的类型没有工作区位置。
+
+[函数、构造函数、getter 与调用结果的 stdio 测试](../../integration/test/dart-type-definition.test.js)

@@ -22,7 +22,7 @@ func (d *dartScanner) function(n, sig *ts.Node, s *scope) {
 	nested := &scope{parent: s}
 	id := sig.ChildByFieldName("name")
 	args := dartChild(sig, "formal_parameter_list")
-	decl := dartDecl{kind: dartFunction}
+	decl := dartDecl{kind: dartFunction, getter: sig.Kind() == "getter_signature"}
 	if sig.EndByte()-sig.StartByte() <= 2048 {
 		decl.label = d.text(sig)
 	}

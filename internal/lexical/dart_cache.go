@@ -63,6 +63,8 @@ func (f *dartFile) save(e *indexcache.Encoder, write func(binding)) {
 		e.Text(decl.label)
 		e.Int(decl.kind)
 		e.Bool(decl.static)
+		e.Bool(decl.getter)
+		e.Bool(decl.inferredReference)
 		write(decl.typ)
 		e.Count(len(decl.params))
 		for _, p := range decl.params {
@@ -129,9 +131,10 @@ func restoreDart(d *indexcache.Decoder, read func() binding) *dartFile {
 	for range d.Count(6) {
 		f.addEdge(dartEdge{spec: d.Text(), prefix: d.Text(), export: d.Bool(), limited: d.Bool(), show: d.Strings(), hide: d.Strings()})
 	}
-	for range d.Count(15) {
+	for range d.Count(17) {
 		span := d.Range()
-		decl := dartDecl{key: d.Text(), label: d.Text(), kind: d.Int(), static: d.Bool(), typ: read()}
+		decl := dartDecl{key: d.Text(), label: d.Text(), kind: d.Int(), static: d.Bool(),
+			getter: d.Bool(), inferredReference: d.Bool(), typ: read()}
 		for range d.Count(9) {
 			decl.params = append(decl.params, dartParam{name: d.Text(), label: d.Text(), typ: d.Text(), named: d.Bool(), required: d.Bool(), span: d.Range()})
 		}
