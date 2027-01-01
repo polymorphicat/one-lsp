@@ -115,3 +115,51 @@ const text = "@param {number} value"`
 	checkTSNavigation(t, s, "references", at("actual)"), at("actual}"))
 	checkTSNavigation(t, s, "definition", at("actual\nconst text"))
 }
+
+func TestJavaScriptClassAliasesAndAccessors(t *testing.T) {
+	const api = `export class Base {
+  constructor(n) { this.n = n }
+  run() { return 1 }
+  get count() {return this.n}
+  set count(n) {this.n = n}
+  get readonly() {return this.n}
+}
+export class Other {run() {return 3} get count() {return 9}}
+export function read() {return 1}
+export const increment = () => 2`
+	const caller = `import {Base as Brush} from "./api.js"
+export class Leaf extends Brush { run() {return 2} }
+const item = new Brush(1)
+const leaf = new Leaf(2)
+item.count = item.readonly
+item.run()
+leaf.run()`
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	lib := write("api.js", api)
+	app := write("caller.js", caller)
+	write("decoy.js", `export class Base { constructor() {} run() {} get count() {return 0} }`)
+	s := tsSession(t, root, "javascript")
+	s.ctx = t.Context()
+	s.changeDocument("textDocument/didOpen", params{Document: document{URI: app, Version: 1, Text: caller}})
+	a := func(text string) tsNavigationPoint { return tsPoint(app, caller, text) }
+	d := func(text string) tsNavigationPoint { return tsPoint(lib, api, text) }
+	base, ctor := d("Base {"), d("constructor(n)")
+	for _, method := range []string{"definition", "declaration"} {
+		checkTSNavigation(t, s, method, a("Brush(1)"), base, ctor)
+		checkTSNavigation(t, s, method, a("Leaf(2)"), a("Leaf extends"), ctor)
+		checkTSNavigation(t, s, method, a("count ="), d("count()"), d("count(n)"))
+		checkTSNavigation(t, s, method, a("readonly\n"), d("readonly()"))
+		checkTSNavigation(t, s, method, a("Brush} from"), base)
+	}
+	checkTSNavigation(t, s, "typeDefinition", a("Brush(1)"), ctor)
+	checkTSNavigation(t, s, "typeDefinition", a("Leaf(2)"), a("Leaf extends"))
+	for _, token := range []string{"constructor(n)", "run()", "read()", "increment ="} {
+		checkTSNavigation(t, s, "typeDefinition", d(token), d(token))
+	}
+	// Import declarations and imported alias identifiers have no body.
+	checkTSNavigation(t, s, "implementation", base, base, a("Leaf extends"))
+	checkTSNavigation(t, s, "implementation", d("run()"), d("run()"), a("run() {"))
+	checkTSNavigation(t, s, "implementation", a("Brush} from"), a("Leaf extends"))
+	checkTSNavigation(t, s, "implementation", a("Brush(1)"), a("Leaf extends"))
+}

@@ -552,3 +552,26 @@ func TestJavaScriptSuperRequireBinding(t *testing.T) {
 		})
 	}
 }
+
+func TestTypeScriptConstructorDeclarationTargets(t *testing.T) {
+	const source = `export class Example {
+  constructor(value: string)
+  constructor(value: number)
+  constructor(value: number | string) {}
+}
+export declare class External {
+  constructor(name: string)
+  constructor(id: number)
+}`
+	root := t.TempDir()
+	app := tsGraphWriter(t, root)("model.ts", source)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	pos := func(text string) tsNavigationPoint { return tsPoint(app, source, text) }
+	for _, method := range []string{"definition", "declaration", "typeDefinition"} {
+		for _, token := range []string{"constructor(value: string)", "constructor(value: number)"} {
+			checkTSNavigation(t, s, method, pos(token), pos("constructor(value: number |"))
+		}
+		checkTSNavigation(t, s, method, pos("constructor(name:"), pos("constructor(id:"))
+	}
+}

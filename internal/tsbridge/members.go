@@ -182,12 +182,24 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		return out, false
 	}
 	super := node.Kind == ast.KindSuperKeyword && (extra || q.Method == "textDocument/definition")
-	if !ast.IsIdentifier(node) && !super {
+	constructor := node.Kind == ast.KindConstructorKeyword && ast.IsConstructorDeclaration(node.Parent) &&
+		(q.Method == "textDocument/definition" || q.Method == "textDocument/typeDefinition")
+	if !ast.IsIdentifier(node) && !super && !constructor {
 		return out, false
 	}
 	superMember := ast.IsPropertyAccessExpression(node.Parent) && node.Parent.Name() == node && ast.IsSuperProperty(node.Parent)
-	if (extra || super || q.MergedDeclaration || q.CallableBinding) && (len(file.Diagnostics()) != 0 || len(file.JSDiagnostics()) != 0) {
+	if (extra || super || constructor || q.MergedDeclaration || q.CallableBinding) && (len(file.Diagnostics()) != 0 || len(file.JSDiagnostics()) != 0) {
 		return out, false
+	}
+	if constructor {
+		// On an overload declaration, both commands select the body or
+		// the last signature of an ambient constructor.
+		_, done := prog.GetTypeCheckerForFile(ctx, file)
+		defer done()
+		if symbol := node.Parent.Symbol(); symbol != nil {
+			out.Sites, _ = checkedDeclarationSites(ctx, host, files, signatureDeclarations(symbol))
+		}
+		return out, len(out.Sites) > 0
 	}
 	if q.JavaScript && (super || superMember) && (extra || q.Method == "textDocument/definition") && invalidSuperRequire(file, node) {
 		return out, false
@@ -202,7 +214,11 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	if q.CallableBinding && !ast.IsCallOrNewExpressionTarget(node, true, true) {
 		return out, false
 	}
-	accessor := q.Method == "textDocument/definition" && !q.JavaScript && ast.IsAccessor(node.Parent) && node.Parent.Name() == node
+	if q.JavaScript && q.CallableBinding {
+		out.Sites = jsConstructorSites(ctx, prog, file, node, host, files)
+		return out, len(out.Sites) == 2
+	}
+	accessor := q.Method == "textDocument/definition" && ast.IsAccessor(node.Parent) && node.Parent.Name() == node
 	if !extra && !super && !call && !q.CallableBinding && !accessor && !isMember(node) && !namespace {
 		return out, false
 	}

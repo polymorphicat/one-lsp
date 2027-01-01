@@ -9,11 +9,12 @@ import (
 	"github.com/microsoft/typescript-go/internal/compiler"
 )
 
-// At a call, the return type is useful only if it has a declaration.
+// At a call or declaration, the return type is useful only if it has a declaration.
 // A primitive result falls back to the callable, and overloads point at
 // their implementation or their final signature in an ambient interface.
 func callTypeSites(ctx context.Context, prog *compiler.Program, f *ast.SourceFile, id *ast.Node, host memberHost, files *FileSet) ([]Site, bool) {
-	if !ast.IsCallOrNewExpressionTarget(id, true, true) {
+	declared := ast.IsDeclarationName(id) && (ast.IsFunctionLike(id.Parent) || ast.IsVariableDeclaration(id.Parent))
+	if !declared && !ast.IsCallOrNewExpressionTarget(id, true, true) {
 		return nil, false
 	}
 	c, done := prog.GetTypeCheckerForFile(ctx, f)

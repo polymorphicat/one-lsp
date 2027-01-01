@@ -314,12 +314,16 @@ func (idx *Index) TSFunction(def protocol.Location) (function, overloaded bool) 
 // one definition. Only the checker can confirm a merge or call signature.
 func (idx *Index) TSDefinitionCheck(def protocol.Location) (merged, callable bool) {
 	f := idx.files[protocol.FilePath(def.URI)]
-	if f == nil || f.lang != "typescript" {
+	if f == nil || f.lang != "typescript" && f.lang != "javascript" {
 		return false, false
 	}
 	for _, sym := range f.outline {
 		if sym.span != def.Range {
 			continue
+		}
+		if f.lang == "javascript" {
+			// A new expression can select both a class and its constructor.
+			return false, sym.kind == 5
 		}
 		switch sym.kind {
 		case 11: // interface or type
