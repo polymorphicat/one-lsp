@@ -61,6 +61,9 @@ func (q *loadQuery) namedReferences(path string, at protocol.Position) bool {
 
 func (q *loadQuery) pythonReferences(path string, at protocol.Position) bool {
 	q.load(path)
+	if q.syntax.PythonFunctionLocal(path, at) {
+		return true
+	}
 	def := q.syntax.FollowImport(path, at, q.load)
 	target := filePath(def.URI)
 	if target == "" {

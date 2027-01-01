@@ -34,6 +34,11 @@ func (p *pyFile) size() uint64 {
 			n += pathSize(path)
 		}
 	}
+	n += footprint.Slice(p.localBindings)
+	n += footprint.Entries(p.reaching)
+	for _, spans := range p.reaching {
+		n += footprint.Slice(spans)
+	}
 	n += footprint.Entries(p.primary)
 	for _, primary := range p.primary {
 		n += uint64(len(primary.module) + len(primary.name))
@@ -120,6 +125,18 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 		e.Count(len(arms))
 		for _, t := range arms {
 			write(t)
+		}
+	}
+	e.Count(len(p.localBindings))
+	for _, span := range p.localBindings {
+		e.Range(span)
+	}
+	e.Count(len(p.reaching))
+	for at, spans := range p.reaching {
+		e.Range(at)
+		e.Count(len(spans))
+		for _, span := range spans {
+			e.Range(span)
 		}
 	}
 	e.Count(len(p.primary))
@@ -236,6 +253,20 @@ func restorePython(d *indexcache.Decoder, read func() binding) *pyFile {
 		for range d.Count(6) {
 			p.unions[id] = append(p.unions[id], read())
 		}
+	}
+	for range d.Count(4) {
+		p.localBindings = append(p.localBindings, d.Range())
+	}
+	for range d.Count(5) {
+		if p.reaching == nil {
+			p.reaching = make(map[protocol.Range][]protocol.Range)
+		}
+		at := d.Range()
+		var spans []protocol.Range
+		for range d.Count(4) {
+			spans = append(spans, d.Range())
+		}
+		p.reaching[at] = spans
 	}
 	for range d.Count(10) {
 		if p.primary == nil {

@@ -221,6 +221,7 @@ type builder struct {
 	luaQuery    *luaCompletion
 	phpQuery    *phpRequest
 	pyCursor    *protocol.Position
+	pyFlow      *pyFlow
 	pyReturn    pyHint
 	pyExits     int
 	pyPaths     map[protocol.Range]pyPath
@@ -518,6 +519,9 @@ func (idx *Index) Highlights(ctx context.Context, uri string, at protocol.Positi
 }
 func (idx *Index) references(ctx context.Context, uri string, at protocol.Position, include, local bool) []protocol.Location {
 	defs := idx.Definition(uri, at)
+	if len(defs) == 1 && !local && Language(protocol.FilePath(uri)) == "python" && idx.PythonFunctionLocal(protocol.FilePath(uri), at) {
+		local = true
+	}
 	if len(defs) == 1 && !local && Language(protocol.FilePath(uri)) == "c" {
 		defs = idx.cReferenceGroup(ctx, defs)
 	}

@@ -112,6 +112,29 @@ func (idx *Index) PythonDefinition(uri string, at protocol.Position, load func(s
 	if !ok || f.py == nil || f.partial {
 		return nil
 	}
+	if r.target.module == "" {
+		if writes, tracked := f.py.reaching[r.span]; tracked {
+			sites := make([]protocol.Location, 0, len(writes))
+			for _, span := range writes {
+				sites = append(sites, protocol.Location{URI: f.uri, Range: span})
+			}
+			return sites
+		}
+	}
+	return idx.pyDeclaration(f, r, load)
+}
+
+// A declaration identifies the lexical variable across all its writes.
+func (idx *Index) PythonDeclaration(uri string, at protocol.Position, load func(string)) []protocol.Location {
+	f := idx.files[protocol.FilePath(uri)]
+	r, ok := f.refAt(at)
+	if !ok || f.py == nil || f.partial {
+		return nil
+	}
+	return idx.pyDeclaration(f, r, load)
+}
+
+func (idx *Index) pyDeclaration(f *file, r ref, load func(string)) []protocol.Location {
 	q := idx.pyNavigator(load)
 	if t := r.target; t.module == pythonMember && len(f.py.unions[t.span]) != 0 {
 		return q.unionSites(f, f.py.unions[t.span], t.name)

@@ -8,7 +8,39 @@ func (b *builder) python(n *ts.Node, s *scope) {
 	if n == nil {
 		return
 	}
-	switch n.Kind() {
+	nodeKind := n.Kind()
+	if f := b.pyFlow; f != nil && f.scope == s {
+		switch nodeKind {
+		case "for_statement", "while_statement", "match_statement", "try_statement", "with_statement":
+			f.suspended++
+			defer func() { f.suspended-- }()
+		case "if_statement":
+			b.pyStep(s, pyIf)
+			defer b.pyStep(s, pyEnd)
+		case "elif_clause":
+			b.pyStep(s, pyElif)
+		case "else_clause":
+			if n.Parent().Kind() == "if_statement" {
+				b.pyStep(s, pyElse)
+			}
+		case "return_statement", "raise_statement":
+			defer b.pyStep(s, pyExit)
+		case "global_statement", "nonlocal_statement", "delete_statement":
+			for i := uint(0); i < n.NamedChildCount(); i++ {
+				id := n.NamedChild(i)
+				b.pyFlowWrite(id, s, nil)
+				if nodeKind != "delete_statement" && id.Kind() == "identifier" {
+					// An inner directive can change how a captured name binds.
+					for outer := f.outer; outer != nil; outer = outer.outer {
+						outer.escape(b.text(id))
+					}
+				}
+			}
+		case "augmented_assignment":
+			b.pyFlowWrite(n.ChildByFieldName("left"), s, nil)
+		}
+	}
+	switch nodeKind {
 	case "import_from_statement", "import_statement":
 		module := n.ChildByFieldName("module_name")
 		spec := b.text(module)
@@ -110,13 +142,20 @@ func (b *builder) python(n *ts.Node, s *scope) {
 		if b.pyCursor == nil && n.Parent().Kind() != "decorated_definition" {
 			b.pyReturn = b.pyHint(n.ChildByFieldName("return_type"), s)
 		}
-		b.python(n.ChildByFieldName("body"), inner)
 		if kind == 12 {
+			b.pyFunctionBody(n.ChildByFieldName("body"), inner)
 			b.pyInferReturn(n, name, s, inner)
+		} else {
+			b.python(n.ChildByFieldName("body"), inner)
 		}
 		b.pyReturn, b.pyExits = previous, exits
 		return
-	case "parameters":
+	case "lambda":
+		inner := &scope{parent: s}
+		b.python(n.ChildByFieldName("parameters"), inner)
+		b.python(n.ChildByFieldName("body"), inner)
+		return
+	case "parameters", "lambda_parameters":
 		for i := uint(0); i < n.NamedChildCount(); i++ {
 			c := n.NamedChild(i)
 			id := c.ChildByFieldName("name")
@@ -198,6 +237,7 @@ func (b *builder) python(n *ts.Node, s *scope) {
 				readScope.put(b.text(id), previous)
 			}
 			b.python(rhs, readScope)
+			b.pyFlowWrite(id, s, n)
 			pyInvalidateGuard(s, b.text(id))
 			if s == b.top {
 				delete(s.names, pyFactory+b.text(id))
@@ -269,6 +309,7 @@ func (b *builder) pyTarget(n *ts.Node, s *scope) {
 	}
 	switch n.Kind() {
 	case "identifier":
+		b.pyFlowWrite(n, s, nil)
 		name := b.text(n)
 		pyInvalidateGuard(s, name)
 		if prior, exists := s.names[name]; exists && prior.module == "" {
