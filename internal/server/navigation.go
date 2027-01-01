@@ -57,9 +57,9 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 		switch sourceLanguage(path) {
 		case "c":
 			return s.syntax.Declaration(uri, p.Position), nil
-		case "go", "java", "kotlin":
+		case "go", "java", "kotlin", "scala", "groovy":
 			return s.sourceDefinition(req.ID, uri, p, load)
-		case "csharp":
+		case "csharp", "dart", "lua", "php", "shellscript", "zig":
 			return s.syntax.Definition(uri, p.Position), nil
 		}
 		return nil, nil

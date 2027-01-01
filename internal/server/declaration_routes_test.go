@@ -17,6 +17,13 @@ func TestLanguageDeclarationRoutes(t *testing.T) {
 		{"java", "Colors.java", "class Colors {\n int color(int brush) { return brush; }\n}"},
 		{"kotlin", "Colors.kt", "package colors\nfun color(brush: Int): Int { return brush }"},
 		{"csharp", "Colors.cs", "class Colors {\n int Color(int brush) { return brush; }\n}"},
+		{"scala", "Colors.scala", "object Colors {\n def color(brush: Int): Int = brush\n}"},
+		{"groovy", "Colors.groovy", "class Colors {\n int color(int brush) { return brush }\n}"},
+		{"php", "colors.php", "<?php\nfunction color(int $brush) { return $brush; }"},
+		{"zig", "colors.zig", "// color\nfn color(brush: i32) i32 { return brush; }"},
+		{"dart", "colors.dart", "// color\nint color(int brush) { return brush; }"},
+		{"lua", "colors.lua", "-- color\nlocal function color(brush) return brush end"},
+		{"shellscript", "colors.sh", "#!/bin/bash\nbrush=1; echo \"$brush\""},
 	} {
 		t.Run(tc.lang, func(t *testing.T) {
 			root := t.TempDir()
@@ -31,10 +38,14 @@ func TestLanguageDeclarationRoutes(t *testing.T) {
 			var p params
 			p.Document.URI = fileURI(path)
 			line := strings.Split(tc.src, "\n")[1]
-			p.Position = protocol.Position{Line: 1, Character: uint32(strings.LastIndex(line, "brush"))}
+			target := "brush"
+			if tc.lang == "php" {
+				target = "$brush"
+			}
+			p.Position = protocol.Position{Line: 1, Character: uint32(strings.LastIndex(line, target))}
 			result, failure := s.query(request{Method: "textDocument/declaration"}, p)
 			got, ok := result.([]protocol.Location)
-			want := protocol.Position{Line: 1, Character: uint32(strings.Index(line, "brush"))}
+			want := protocol.Position{Line: 1, Character: uint32(strings.Index(line, target))}
 			if failure != nil || !ok || len(got) != 1 || got[0].URI != p.Document.URI || got[0].Range.Start != want {
 				t.Fatalf("got %v %v, want %v", result, failure, want)
 			}
@@ -44,7 +55,7 @@ func TestLanguageDeclarationRoutes(t *testing.T) {
 			}
 		})
 	}
-	if s := tsSession(t, t.TempDir(), "shellscript"); s.providesDeclaration() {
+	if s := tsSession(t, t.TempDir(), "cmake"); s.providesDeclaration() {
 		t.Error("declaration advertised outside its language set")
 	}
 }
