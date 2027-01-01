@@ -101,8 +101,16 @@ No Gradle build or Groovy script is run by the harness.
 
 ## Extra checks and longer runs
 
-The [two additional replays](accuracy/README.md#additional-projects) exercise
-Groovy overlays and C++ call sites. They are optional and scored separately.
+The [additional replays](accuracy/README.md#additional-projects) exercise
+Groovy overlays and C++ call sites. An optional source-only Zig replay
+checks how workspace scope affects reference counts. Run it before the report
+phase with the same inputs and binary. The original scores remain unchanged.
+
+```sh
+timeout 2h python3 -B bench/accuracy/zig_source.py --sources "$work/sources" \
+  --one-lsp "$ONE_LSP" --out "$work/results/zig-source"
+```
+
 Run `--phase soak` to repeat 12,000 edits for each language and 120,000 each
 for TypeScript and Rust. The longer series follows an early increase in RSS in
 short tests with these two engines. To inspect a series separately, choose any

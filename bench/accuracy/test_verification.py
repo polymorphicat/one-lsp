@@ -2,7 +2,8 @@
 from copy import deepcopy
 import unittest
 
-from verification import NEGATIVE, POSITIVE, assess, assess_outline, exact, mutation, reference_probes, review_probes, roundtrip_probes, safe
+from verification import (NEGATIVE, POSITIVE, assess, assess_outline, exact, mutation, reference_probes,
+                          review_probes, roundtrip_probes, safe, shifted_starts)
 
 
 class VerificationTest(unittest.TestCase):
@@ -12,6 +13,20 @@ class VerificationTest(unittest.TestCase):
     def setUp(self):
         self.row = {k: {"locations": [["types/api.ts", 3, 1]]} for k in POSITIVE}
         self.row.update({k: {"locations": []} for k in NEGATIVE})
+
+    def test_shifted_reference_starts_preserve_query_file_and_line(self):
+        def rows(*positions):
+            return [{"references": {"locations": sites}} for sites in positions]
+
+        dot, name = ("caller.dart", 0, 2), ("caller.dart", 0, 3)
+        self.assertEqual(shifted_starts(rows([dot]), rows([name])), 1)
+        for candidate in [rows([dot, name]), rows([("other.dart", 0, 3)]),
+                          rows([("caller.dart", 1, 3)]), rows([("caller.dart", 0, 4)])]:
+            self.assertEqual(shifted_starts(rows([dot]), candidate), 0)
+        self.assertEqual(shifted_starts(rows([dot], []), rows([], [name])), 0)
+        broken = rows([dot])
+        broken[0]["references"]["error"] = "timeout"
+        self.assertEqual(shifted_starts(broken, rows([name])), 0)
 
     def test_outline_requires_exact_token_and_repeatable_body(self):
         # The target of an alias can have a different name than the use.
