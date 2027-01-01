@@ -604,6 +604,10 @@ func (w *workspace) prepareCallers(q *loadQuery, method, path string, at protoco
 		if method == "textDocument/implementation" && w.accepts(path) {
 			switch lexical.Family(path) {
 			case "native", "lua", "php":
+				if filepath.Ext(path) == ".c" {
+					q.dependencies(path, at)
+					return
+				}
 				q.lexicalReferences(path)
 				return
 			case "python", "zig":
@@ -651,7 +655,9 @@ func (w *workspace) prepareDocument(q *loadQuery, method, uri string, at protoco
 		case "textDocument/definition", "textDocument/documentHighlight", "textDocument/hover":
 			q.dependencies(path, at)
 		case "textDocument/typeDefinition":
-			switch sourceLanguage(path) {
+			switch lexical.Family(path) {
+			case "native":
+				q.imports(path)
 			case "python", "lua", "php", "zig":
 				q.load(path)
 			}

@@ -173,6 +173,12 @@ func (idx *Index) cppVisibleQuery(ctx context.Context, uri string, at protocol.P
 	if ctx != nil && ctx.Err() != nil {
 		return out, true
 	}
+	declaration := method == "textDocument/declaration"
+	if declaration {
+		// A member call and a declaration request share overload resolution.
+		// Only a definition may continue from that member to a separate body.
+		method = "textDocument/definition"
+	}
 	if method == "textDocument/definition" && f.lang == "cpp" {
 		if loc, handled := idx.cppFeatureDefinition(ctx, f, at, read); handled {
 			if loc.URI != "" {
@@ -182,7 +188,7 @@ func (idx *Index) cppVisibleQuery(ctx context.Context, uri string, at protocol.P
 			return out, true
 		}
 	}
-	if method == "textDocument/definition" || method == "textDocument/declaration" {
+	if method == "textDocument/definition" {
 		if r, ok := f.refAt(at); ok && f.cppBody(path, r) {
 			if loc := idx.cppPrototype(ctx, f, r.span.Start, read); loc.URI != "" {
 				out.Locations = append(out.Locations, loc)
@@ -234,6 +240,11 @@ func (idx *Index) cppVisibleQuery(ctx context.Context, uri string, at protocol.P
 	switch method {
 	case "textDocument/definition":
 		if !overloaded && !idx.CPPMember(path, at) {
+			if declaration {
+				out.Locations = idx.Definition(uri, at)
+				out.Resolved = len(out.Locations) == 1
+				return out, true
+			}
 			return out, false
 		}
 	case "textDocument/references":
@@ -253,12 +264,22 @@ func (idx *Index) cppVisibleQuery(ctx context.Context, uri string, at protocol.P
 		return out, true
 	}
 	if fn == nil || !overloaded && fn.owner == "" {
+		if method == "textDocument/implementation" {
+			if defs := idx.Definition(uri, at); len(defs) == 1 {
+				out.Locations = v.derivedRecords(defs[0])
+				return out, true
+			}
+		}
 		return direct()
 	}
 	out.Resolved = true
 	switch method {
 	case "textDocument/definition":
-		if loc := v.definitionLocation(fn); loc.URI != "" {
+		loc := fn.loc
+		if !declaration {
+			loc = v.definitionLocation(fn)
+		}
+		if loc.URI != "" {
 			out.Locations = append(out.Locations, loc)
 		} else {
 			out.Resolved = false
@@ -334,15 +355,34 @@ func (idx *Index) cppImplicitCall(ctx context.Context, f *file, r ref, at protoc
 	return out, true
 }
 
-// Only a translation unit that reaches this declaration can refer to it.
-// A same-named function from an unrelated header must remain independent.
 func (v *cppView) related(target *cppFunction, implementations, include bool, next string) []protocol.Location {
-	path := protocol.FilePath(target.loc.URI)
+	return v.relatedUnits(target.loc, include, func(s cppScope) []protocol.Location {
+		if implementations {
+			var hits []protocol.Location
+			for _, fn := range s.local.funcs[target.name] {
+				if s.overrides(fn, target) {
+					hits = append(hits, fn.loc)
+				}
+			}
+			return hits
+		}
+		hits, safe := s.callers(target, next)
+		if next != "" && !safe {
+			v.incomplete = true
+		}
+		return hits
+	})
+}
+
+// Only a translation unit that reaches this declaration can refer to it.
+// A same-named declaration from an unrelated header must remain independent.
+func (v *cppView) relatedUnits(target protocol.Location, include bool, visit func(cppScope) []protocol.Location) []protocol.Location {
+	path := protocol.FilePath(target.URI)
 	dst := v.files[path]
 	related := v.RelatedFiles(path)
 	out := []protocol.Location{}
 	if include {
-		out = append(out, target.loc)
+		out = append(out, target)
 	}
 	parents := map[*file][]*file{}
 	budget := 65536
@@ -373,20 +413,10 @@ func (v *cppView) related(target *cppFunction, implementations, include bool, ne
 		if v.incomplete {
 			return nil
 		}
-		if implementations {
-			for _, fn := range s.local.funcs[target.name] {
-				if s.overrides(fn, target) {
-					out = append(out, fn.loc)
-				}
-			}
-			continue
-		}
-		hits, safe := s.callers(target, next)
-		if next != "" && !safe {
-			v.incomplete = true
+		out = append(out, visit(s)...)
+		if v.incomplete {
 			return nil
 		}
-		out = append(out, hits...)
 	}
 	slices.SortFunc(out, func(a, b protocol.Location) int {
 		if order := strings.Compare(a.URI, b.URI); order != 0 {

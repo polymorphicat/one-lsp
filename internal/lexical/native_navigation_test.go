@@ -1,0 +1,180 @@
+package lexical
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+)
+
+func nativeNavigationIndex(t *testing.T, files map[string]string, flags ...string) (*Index, func(string) []byte) {
+	t.Helper()
+	idx := New("/app", "/other")
+	if err := idx.SetFallbackFlags(flags); err != nil {
+		t.Fatal(err)
+	}
+	for path, text := range files {
+		uri := protocol.FileURI(path)
+		if err := idx.Update(uri, []byte(text)); err != nil || idx.Partial(uri) {
+			t.Fatalf("parse %s: %v", path, err)
+		}
+	}
+	return idx, func(path string) []byte { return []byte(files[path]) }
+}
+
+func nativePosition(t *testing.T, text, fragment string) protocol.Position {
+	t.Helper()
+	before, _, ok := strings.Cut(text, fragment)
+	if !ok {
+		t.Fatalf("missing fragment %q", fragment)
+	}
+	return renamePosition(before)
+}
+
+func TestCBodyRequiresVisibleUniquePrototype(t *testing.T) {
+	const inc = "#include \"stream.h\"\n"
+	const header = "typedef struct Packet { int size; } Packet;\nint length(Packet input);\n"
+	const source = inc + "int run(Packet value) { return /* 😀 */ length(value); }"
+	const body = "int length(Packet data) { return data.size; }\n"
+	files := map[string]string{
+		"/app/stream.h": header, "/app/run.c": source,
+		"/app/impl.c": inc + body, "/app/private.c": "static " + body,
+		"/app/other.c": body, "/app/late.c": body + inc,
+		"/app/unrelated/stream.h": header, "/app/unrelated/impl.c": inc + body,
+		"/other/impl.c": "#include \"../app/stream.h\"\n" + body,
+	}
+	idx, _ := nativeNavigationIndex(t, files)
+	requests := map[string]protocol.Position{
+		"file:///app/run.c":    nativePosition(t, source, "length"),
+		"file:///app/stream.h": nativePosition(t, header, "length"),
+	}
+	check := func(want bool) {
+		t.Helper()
+		for uri, at := range requests {
+			loc, ok := idx.CBody(t.Context(), uri, at, nil)
+			if ok != want || ok && (loc.URI != "file:///app/impl.c" || loc.Range.Start != nativePosition(t, inc+body, "length")) {
+				t.Fatalf("body from %s = %v, want match %t", uri, loc, want)
+			}
+			if _, ok := idx.CBody(t.Context(), uri, at, func(string, string) bool { return false }); ok {
+				t.Fatal("incomplete search selected a body")
+			}
+			if decl := idx.Declaration(uri, at); len(decl) != 1 || decl[0].URI != "file:///app/stream.h" {
+				t.Fatalf("declaration changed: %v", decl)
+			}
+		}
+	}
+	check(true)
+	for _, tc := range []struct{ path, text string }{
+		{"dup.c", inc + body}, {"impl.c", inc + "int length(double x){ return 0; }"},
+		{"impl.c", inc + "static " + body}, {"impl.c", "#if UNKNOWN\n" + inc + "#endif\n" + body},
+		{"impl.c", inc + "#ifdef UNKNOWN\n" + body + "#endif\n"},
+	} {
+		if err := idx.Update("file:///app/"+tc.path, []byte(tc.text)); err != nil {
+			t.Fatal(err)
+		}
+		check(false)
+		if err := idx.Update("file:///app/"+tc.path, []byte(files["/app/"+tc.path])); err != nil {
+			t.Fatal(err)
+		}
+		check(true)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, ok := idx.CBody(ctx, "file:///app/run.c", requests["file:///app/run.c"], nil); ok {
+		t.Fatal("cancelled body search returned a candidate")
+	}
+}
+
+func TestNativeTypesAtDeclaration(t *testing.T) {
+	const types = "typedef struct Packet { int size; } Packet;\nstruct Item { Packet value; };\nPacket make(void);"
+	const source = "#include \"stream.h\"\nint run(struct Packet *p, Packet q, int count, struct Item obj) { return p->size + /*😀*/ q.size + count + obj.value.size + make().size; }"
+	const classes = "namespace io { struct Packet { int size; }; using Alias = Packet; }\nnamespace alt { struct Packet {}; }"
+	const cpp = "#include \"stream.hpp\"\nint test(io::Packet &q, io::Alias *p) { { alt::Packet q; (void)q; } return q.size + p->size; }"
+	files := map[string]string{
+		"/app/stream.h": types, "/app/reader.c": source,
+		"/app/stream.hpp": classes, "/app/reader.cpp": cpp,
+		"/app/missing.c":    "int bad(Packet x) {return x.size;}\n#include \"stream.h\"\n",
+		"/app/hidden.cpp":   "#if OPTION\n#include \"stream.hpp\"\n#endif\nint get(io::Packet x){return x.size;}",
+		"/other/stream.hpp": classes,
+	}
+	idx, read := nativeNavigationIndex(t, files)
+	for _, tc := range []struct{ at, from, dst, target string }{
+		{"reader.c", "p->", "stream.h", "Packet {"},
+		{"reader.c", "q.size", "stream.h", "Packet;"},
+		{"reader.c", "q, int", "stream.h", "Packet;"},
+		{"reader.c", "value.size", "stream.h", "Packet;"},
+		{"reader.c", "make()", "stream.h", "Packet;"},
+		{"reader.c", "count +", "", ""},
+		{"reader.c", "size +", "", ""},
+		{"reader.cpp", "q.size", "stream.hpp", "Packet { int"},
+		{"reader.cpp", "p->", "stream.hpp", "Alias ="},
+		{"reader.cpp", "q; }", "stream.hpp", "Packet {}"},
+		{"missing.c", "x.size", "", ""},
+		{"hidden.cpp", "x.size", "", ""},
+	} {
+		path := "/app/" + tc.at
+		hits := idx.NativeTypeDefinition(t.Context(), protocol.FileURI(path), nativePosition(t, files[path], tc.from), read)
+		if tc.dst == "" {
+			if len(hits) != 0 {
+				t.Errorf("%s %s: unexpected %v", tc.at, tc.from, hits)
+			}
+			continue
+		}
+		dst := "/app/" + tc.dst
+		if len(hits) != 1 || hits[0].URI != protocol.FileURI(dst) || hits[0].Range.Start != nativePosition(t, files[dst], tc.target) {
+			t.Errorf("%s %s: want %s %q, got %v", tc.at, tc.from, tc.dst, tc.target, hits)
+		}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if got := idx.NativeTypeDefinition(ctx, "file:///app/reader.cpp", nativePosition(t, cpp, "q.size"), func(string) []byte { t.Fatal("read after cancellation"); return nil }); len(got) > 0 {
+		t.Fatal(got)
+	}
+}
+
+func TestCPPImplementationFollowsDeclaredBase(t *testing.T) {
+	const inc = "#include \"output.hpp\"\n"
+	const base = "namespace io { struct Output { virtual int write(int count) const = 0; int flush(); }; }"
+	const src = inc + "int save(const io::Output &dst){ return dst.write(2); }"
+	files := map[string]string{
+		"/app/output.hpp": base, "/app/use.cpp": src,
+		"/app/sink.hpp":     inc + "namespace io { struct Sink : Output { int write(int x) const override {return x;} }; }",
+		"/app/file.cpp":     "#include \"sink.hpp\"\nstruct File : io::Sink { int write(int y) const override {return y;} };",
+		"/app/socket.cpp":   inc + "namespace net { struct Socket : public ::io::Output { int write(int z) const override {return z;} }; }",
+		"/app/wrong.cpp":    inc + "namespace alt { struct Output {}; struct Different : Output {int write(int n) const {return n;}}; }",
+		"/app/late.cpp":     "struct Early : io::Output {int write(int n) const {return n;}};\n" + inc,
+		"/app/optional.cpp": "#if MAYBE\n" + inc + "#endif\nstruct Disabled : io::Output {int write(int n) const {return n;}};",
+		"/app/unknown.cpp":  inc + "#if MAYBE\nstruct Unknown : io::Output {int write(int n) const {return n;}};\n#endif",
+		"/other/socket.cpp": "#include \"../app/output.hpp\"\nstruct D : io::Output {int write(int n) const {return n;}};",
+	}
+	idx, read := nativeNavigationIndex(t, files)
+	check := func(path, from string, want ...string) {
+		t.Helper()
+		out, _ := idx.CPPQuery(t.Context(), protocol.FileURI(path), nativePosition(t, files[path], from), "textDocument/implementation", false, read)
+		var got []string
+		for _, loc := range out.Locations {
+			name := protocol.FilePath(loc.URI)
+			start, _ := protocol.Offset(files[name], loc.Range.Start)
+			end, _ := protocol.Offset(files[name], loc.Range.End)
+			got = append(got, name+" "+files[name][start:end])
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("%s %s: %v, want %v", path, from, got, want)
+		}
+	}
+	methods := []string{"/app/file.cpp write", "/app/sink.hpp write", "/app/socket.cpp write"}
+	check("/app/use.cpp", "write(2)", methods...)
+	check("/app/output.hpp", "write(int", methods...)
+	check("/app/output.hpp", "flush")
+	check("/app/use.cpp", "Output", "/app/file.cpp File", "/app/sink.hpp Sink", "/app/socket.cpp Socket")
+	check("/app/use.cpp", "dst.write")
+	for _, bad := range []string{"int write(double x) const", "int write(int x)", "double write(int x) const", "int write(const int &x) const", "static int write(int x) const"} {
+		files["/app/bad.cpp"] = inc + "struct Bad : io::Output { " + bad + " {return x;} };"
+		if err := idx.Update("file:///app/bad.cpp", read("/app/bad.cpp")); err != nil {
+			t.Fatal(err)
+		}
+		check("/app/use.cpp", "write(2)", methods...)
+	}
+}

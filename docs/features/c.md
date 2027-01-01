@@ -1,5 +1,24 @@
 # C · 头文件原型、同名字段与宏
 
+## 声明、定义、实现、类型与引用
+
+假设头文件声明了 `typedef struct Row { int length; } Row;` 和 `int width(Row);`。调用者和实现文件都在使用或定义 `width` 前包含该头文件。
+
+| 查询位置 | 请求 | 目标 |
+|---|---|---|
+| `width(value)` 的函数名 | `definition` | 唯一可验证的函数体，无法确认时保留可见原型 |
+| 调用处或函数体的函数名 | `declaration` | 头文件原型 |
+| 原型或调用处的函数名 | `implementation` | 匹配的函数体，没有唯一匹配时为空 |
+| 参数 `Row value` 的使用处 | `typeDefinition` | `typedef` 的别名 `Row` |
+| 参数 `struct Row *ptr` 的使用处 | `typeDefinition` | `struct` 后的标签 `Row` |
+| 原型、函数体或调用处 | `references` | 绑定到这组声明的使用位置，按请求决定是否包含声明 |
+
+跨文件配对要求同一根目录、确定的包含路径、外部链接和一致的返回及参数类型。后置包含、另一份同名头文件、`static` 函数和不匹配的签名不能提供函数体。复杂函数指针、可变参数和旧式声明不参与跨文件配对。类型查询按声明位置解析显式类型，基本类型没有源码目标。
+
+### 导航验证记录
+
+Linux x86_64、Go 1.27.5、Node.js 24.22.3。新增 [C stdio 用例](../../integration/test/c-navigation.test.js) 的四个组合均通过，覆盖 `onDemand` 与 `preload` 的工作区和只读快照。工作区验证五种请求，快照验证其支持的声明和定义。用例切换编译数据库、取消宏配置、临时改错调用名，再关闭文件或恢复原文，逐一核对目标位置。[Go 回归测试](../../internal/lexical/native_navigation_test.go) 另覆盖跨根隔离、重复函数体、类型遮蔽和取消请求。
+
 ## 选择 C 和 C++ 的头文件与条件分支
 
 启用 `c` 或 `cpp` 后，One LSP 优先读取工作区根目录的 `compile_commands.json`，其次是 `build/compile_commands.json`。CMake 的 Ninja 和 Makefile 生成器可通过 `cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` 导出。仅在你信任工程时自行运行 CMake。One LSP 不执行这些命令。

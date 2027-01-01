@@ -4,7 +4,6 @@ import (
 	"context"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -32,7 +31,8 @@ type cppUnit struct {
 	funcs    map[string][]*cppFunction
 	inferred map[uintptr]string
 	macros   map[string]cppMacro
-	bases    map[string]string
+	bases    map[protocol.Range]protocol.Position
+	owners   map[protocol.Range]string
 	calls    []*ts.Node
 	vars     map[protocol.Range]cppVariable
 	locals   map[protocol.Range]protocol.Range
@@ -48,6 +48,8 @@ type cppVariable struct {
 
 type cppFunction struct {
 	loc                                             protocol.Location
+	record                                          protocol.Range
+	overrideKey                                     string
 	name, namespace, owner, parameter, result, args string
 	types                                           []string
 	constMethod, virtual, classTemplate             bool
@@ -109,7 +111,7 @@ func (v *cppView) load(f *file) *cppUnit {
 	u := &cppUnit{
 		file: f, src: src, tree: tree, pos: syntax.Positions(src),
 		funcs: map[string][]*cppFunction{}, inferred: map[uintptr]string{},
-		macros: map[string]cppMacro{}, bases: map[string]string{},
+		macros: map[string]cppMacro{}, bases: map[protocol.Range]protocol.Position{}, owners: map[protocol.Range]string{},
 		records: map[string]int{}, access: map[uintptr]bool{}, vars: map[protocol.Range]cppVariable{}, locals: map[protocol.Range]protocol.Range{},
 	}
 	v.units[f] = u
@@ -166,7 +168,11 @@ func (u *cppUnit) collect(n *ts.Node) {
 			if id.Kind() == "template_type" {
 				id = id.ChildByFieldName("name")
 			}
-			u.records[u.enclosingScope(n, true)+u.text(id)]++
+			if id != nil {
+				key := u.enclosingScope(n, true) + u.text(id)
+				u.records[key]++
+				u.owners[u.span(id)] = key
+			}
 		}
 	case "access_specifier":
 		if body := n.Parent(); body != nil && body.Kind() == "field_declaration_list" {
@@ -192,20 +198,7 @@ func (u *cppUnit) collect(n *ts.Node) {
 			u.vars[u.span(id)] = cppVariable{typ: typ, value: d.ChildByFieldName("value")}
 		}
 	case "base_class_clause":
-		// One named base; multiple inheritance needs ambiguity resolution.
-		var base string
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			child := n.NamedChild(i)
-			if child.Kind() == "access_specifier" {
-				continue
-			}
-			if base != "" || child.Kind() != "type_identifier" {
-				return
-			}
-			base = u.text(child)
-		}
-		ns := u.enclosingNamespace(n)
-		u.bases[ns+u.text(n.Parent().ChildByFieldName("name"))] = ns + base
+		u.collectBase(n)
 	case "preproc_function_def":
 		u.forwardMacro(n)
 	}
@@ -274,7 +267,13 @@ func (u *cppUnit) signature(n *ts.Node) *cppFunction {
 			public = record.Kind() != "class_specifier"
 		}
 		fn.unavailable = fn.unavailable || !public
-		fn.virtual = cppChildKind(parent, "virtual")
+		fn.record = u.span(record.ChildByFieldName("name"))
+		fn.virtual = cppChildKind(parent, "virtual") || cppChildKind(n, "virtual_specifier")
+		if !u.storageClass(parent, "static") {
+			// A call can accept a value for a const reference. An override
+			// must instead have exactly the same parameter declarators.
+			_, fn.overrideKey, _ = strings.Cut(u.prototype(id, parent.Kind() == "function_definition"), "\x00")
+		}
 		fn.constMethod = u.qualifier(n, "const")
 		if t := record.Parent(); t != nil && t.Kind() == "template_declaration" {
 			fn.classTemplate = true
@@ -395,30 +394,4 @@ func (s cppScope) macro(name string) (cppMacro, bool) {
 		}
 	}
 	return found, found.target != ""
-}
-
-func (s cppScope) overrides(fn, base *cppFunction) bool {
-	if fn.unsupported || fn.owner == "" || fn.owner == base.owner || fn.name != base.name || fn.constMethod != base.constMethod || !slices.Equal(fn.types, base.types) {
-		return false
-	}
-	owner := fn.owner
-	for i := 0; i < 32; i++ {
-		var parent string
-		for _, u := range s.units {
-			if p := u.bases[owner]; p != "" {
-				if parent != "" {
-					return false
-				}
-				parent = p
-			}
-		}
-		if parent == "" {
-			return false
-		}
-		if parent == base.owner {
-			return true
-		}
-		owner = parent
-	}
-	return false
 }
