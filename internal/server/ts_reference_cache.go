@@ -99,8 +99,7 @@ func (m *manifest) storeTSReferences(fresh *tsReferenceCache) {
 // every file. Keep one scratch buffer for this request only. Check the
 // submitted version and the actual bytes, including same-size disk edits.
 // Snapshots use their version-bound reader instead.
-func (s *session) checkScriptInput() func(string, [sha256.Size]byte) bool {
-	read := candidateReader()
+func (s *session) checkScriptInput(read func(string) ([]byte, error)) func(string, [sha256.Size]byte) bool {
 	return func(path string, digest [sha256.Size]byte) bool {
 		config := tsConfig(path)
 		if !config {

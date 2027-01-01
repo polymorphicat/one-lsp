@@ -27,8 +27,10 @@ type typeView struct {
 	hasConfig      func(string) bool
 	isOpen         func(string) bool
 	openSources    iter.Seq2[string, string]
-	read           func(string) []byte
-	checkDigest    func(string, [sha256.Size]byte) bool
+	// Script bytes are borrowed until the next input read. The compiler
+	// graph owns its string copies before any imports can be resolved.
+	read        func(string) []byte
+	checkDigest func(string, [sha256.Size]byte) bool
 }
 
 func (s *session) sourceDiagnostics(uri string) (protocol.Check, []protocol.Diagnostic, bool) {
@@ -42,7 +44,8 @@ func (s *session) sourceDiagnostics(uri string) (protocol.Check, []protocol.Diag
 
 func (s *session) typeView() typeView {
 	v := typeView{betweenBatches: s.betweenBatches, ctx: s.ctx, roots: s.roots, manifest: s.manifest, index: s.index, syntax: s.syntax}
-	v.checkDigest = s.checkScriptInput()
+	scratch := candidateReader()
+	v.checkDigest = s.checkScriptInput(scratch)
 	v.isOpen = func(path string) bool { _, ok := s.open[fileURI(path)]; return ok }
 	v.openSources = func(yield func(string, string) bool) {
 		for uri, doc := range s.open {
@@ -67,7 +70,13 @@ func (s *session) typeView() typeView {
 			}
 			return nil
 		}
-		data, _ := s.syntaxInput(name)
+		// Checking a common member can scan thousands of files. Only
+		// the selected roots need their contents after the next read.
+		read := readInput
+		if lang := sourceLanguage(p); lang == "javascript" || lang == "typescript" {
+			read = scratch
+		}
+		data, _ := s.syntaxSource(p, name, read)
 		return data
 	}
 	return v

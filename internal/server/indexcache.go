@@ -213,9 +213,9 @@ func readInput(path string) ([]byte, error) {
 	return os.ReadFile(path)
 }
 
-// candidateReader lends a buffer until the next read. It is safe to hash
-// these bytes synchronously. Use an owned or revision-bound input for
-// parsing, retained data and snapshot blob validation.
+// candidateReader lends a buffer until the next read. Hash or scan these
+// bytes synchronously. Copy data before parsing or retaining it. Snapshot
+// blob validation uses its own revision-bound input.
 func candidateReader() func(string) ([]byte, error) {
 	var buf []byte
 	return func(path string) ([]byte, error) {

@@ -21,7 +21,7 @@ const other = {data: true};
 void other.data;
 `
 
-func tsSession(t *testing.T, root string, languages ...string) *session {
+func tsSession(t testing.TB, root string, languages ...string) *session {
 	t.Helper()
 	s := &session{workspace: *memoryWorkspace(&Pool{})}
 	t.Cleanup(s.close)

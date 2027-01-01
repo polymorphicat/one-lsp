@@ -145,7 +145,7 @@ model.applyTransform().asBlock().finish();`
 	check("")
 }
 
-func tsGraphWriter(t *testing.T, root string) func(string, string) string {
+func tsGraphWriter(t testing.TB, root string) func(string, string) string {
 	return func(name, source string) string {
 		t.Helper()
 		path := filepath.Join(root, name)

@@ -13,7 +13,10 @@ import (
 )
 
 func (s *session) syntaxInput(uri string) ([]byte, *ts.Language) {
-	path := filePath(uri)
+	return s.syntaxSource(filePath(uri), uri, readInput)
+}
+
+func (s *session) syntaxSource(path, uri string, read func(string) ([]byte, error)) ([]byte, *ts.Language) {
 	grammar, ok := s.inputGrammar(path)
 	if !ok {
 		return nil, nil
@@ -21,7 +24,7 @@ func (s *session) syntaxInput(uri string) ([]byte, *ts.Language) {
 	if d, open := s.open[uri]; open {
 		return []byte(d.Text), grammar
 	}
-	data, err := readInput(path)
+	data, err := read(path)
 	key, indexed := s.seen[uri]
 	if err != nil || (indexed && key != fileKey(path, data)) {
 		return nil, nil
