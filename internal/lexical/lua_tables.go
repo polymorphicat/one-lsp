@@ -71,12 +71,16 @@ func (l *luaPass) member(obj *luaValue, id *ts.Node) *luaValue {
 	}
 	link := obj.link
 	link.name = luaJoin(link.name, key)
+	if obj.initializer != "" {
+		return l.initializedMember(obj, id, link)
+	}
 	l.reference(id, link)
 	if link.module == qualified {
-		if to, ok := l.exports[luaGlobal+link.name]; ok && to.module == "" {
-			if value := l.values[to.span]; value != nil {
-				return value
+		if to, ok := l.exports[luaGlobal+link.name]; ok {
+			if to.module != "" {
+				return nil
 			}
+			return l.values[to.span]
 		}
 	}
 	return &luaValue{link: link}
@@ -191,6 +195,7 @@ func (l *luaPass) documented(n, id *ts.Node) {
 		name = strings.ReplaceAll(strings.TrimSpace(name), ":", ".")
 		if strings.HasSuffix(name, "."+l.text(id)) && !strings.ContainsAny(name, " \t\n") {
 			l.public(name, id)
+			l.exports[luaDocumented+name] = binding{span: l.span(id)}
 		}
 		return
 	}

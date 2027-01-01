@@ -12,16 +12,21 @@ import (
 // scopes are transient; only declarations, references and import paths survive.
 type luaPass struct {
 	*builder
-	values    map[protocol.Range]*luaValue
-	constants map[protocol.Range]bool
-	loops     int
-	variadic  bool
-	depth     int
+	values     map[protocol.Range]*luaValue
+	constants  map[protocol.Range]bool
+	loops      int
+	variadic   bool
+	depth      int
+	installing *luaInitializer
 }
 
 type luaValue struct {
 	table  *scope
 	global string
+	// An imported factory assigned to the global table may be extended by
+	// the same module in a subsequent initializer in this block.
+	assigned    *scope
+	initializer string
 	// A relative require or a documented global. The name is a member path.
 	link   binding
 	result *luaValue
@@ -139,9 +144,17 @@ func (l *luaPass) read(id *ts.Node, s *scope) *luaValue {
 		}
 		return l.values[to.span]
 	}
+	if _, rebound := s.lookup("_ENV"); rebound {
+		return nil
+	}
 	// Global names are only linked to a matching declared/documented namespace.
 	link := binding{module: qualified, name: name}
 	l.reference(id, link)
+	if name == "_G" {
+		// A lexical _G took the local branch above. Only the unshadowed
+		// environment table shares its member paths with bare globals.
+		link.name = ""
+	}
 	return &luaValue{link: link}
 }
 
@@ -187,6 +200,9 @@ func (l *luaPass) assign(n *ts.Node, s *scope, local bool) {
 		j++
 		if id.Kind() != "identifier" {
 			obj, key := l.selector(id, s)
+			if obj != nil && obj.link.module == qualified && obj.link.name == "" && key != nil && v != nil {
+				v = l.globalValue(s, l.text(key), v)
+			}
 			l.setField(obj, key, v)
 			continue
 		}
@@ -296,7 +312,10 @@ func (l *luaPass) function(n *ts.Node, s *scope, receiver *luaValue) *luaValue {
 			}
 		}
 	}
+	prior := l.installing
+	l.installing = l.initializer(n, params, inner)
 	result := l.block(n.ChildByFieldName("body"), inner)
+	l.installing = prior
 	l.loops, l.variadic = loops, varargs
 	return &luaValue{kind: "function", result: result}
 }
@@ -324,6 +343,9 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 			continue
 		}
 		value := l.visit(arg, s)
+		if l.installing != nil && l.installing.scope == s && arg.Kind() == "identifier" && fn != nil {
+			l.noteInitializerCall(arg, fn.link)
+		}
 		switch argc {
 		case 0:
 			first, src = value, arg
@@ -353,6 +375,7 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 		return nil
 	}
 	if fn.link.module != "" {
+		l.initializeGlobal(s, fn.link, first)
 		return &luaValue{link: binding{module: fn.link.module, name: fn.link.name + "()"}}
 	}
 	return fn.result

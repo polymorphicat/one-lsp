@@ -124,6 +124,9 @@ func (idx *Index) UsesInclude(path, name string) bool {
 		return false
 	}
 	for _, r := range f.refs {
+		if f.lang == "lua" && r.target.module == qualified && strings.HasPrefix(r.target.name, luaInitialized) && lookupName(f.lang, r.target.name) == name {
+			return true
+		}
 		if r.target.module == included && lookupName(f.lang, r.target.name) == name {
 			return true
 		}
