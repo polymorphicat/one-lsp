@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"slices"
+	"unicode/utf8"
 
 	"github.com/polymorphicat/one-lsp/internal/jvm"
 	"github.com/polymorphicat/one-lsp/internal/lexical"
@@ -261,4 +262,36 @@ func (q *loadQuery) directKotlin(uri string, at protocol.Position) bool {
 		q.lastSearch = &callerSearch{name: name}
 	}
 	return true
+}
+
+// A negative Scala lookup normally parses the whole JVM workspace. Rule it
+// out only when no source can supply the necessary name. Never peek at disk
+// for an overlay: scanCandidates skips loaded files and MissingScalaName
+// checks the live bindings. Other JVM languages can synthesize names.
+func (q *loadQuery) absentScalaName(uri string, at protocol.Position) bool {
+	if q.peek == nil || len(q.files) < 32 || q.loaded == len(q.files) || q.failed != 0 {
+		return false
+	}
+	name := q.jvm.MissingScalaName(uri, at)
+	if name == "" {
+		return false
+	}
+	possible := false
+	escaped := q.scanCandidates(func(path string) bool {
+		if possible || language(path) != "jvm" {
+			return false
+		}
+		possible = sourceLanguage(path) != "scala"
+		return !possible
+	}, func(_ string, data []byte) bool {
+		possible = bytes.Contains(data, []byte(name))
+		return bytes.Contains(data, []byte(`\u`)) || !utf8.Valid(data)
+	})
+	if possible || q.cancelled() || len(escaped) > 128 {
+		return false
+	}
+	// Read failures, possible Unicode escapes and unusual encodings must
+	// go through normal parsing before a miss is reliable.
+	q.loadFiles(escaped)
+	return !q.cancelled() && q.failed == 0 && q.jvm.MissingScalaName(uri, at) == name
 }

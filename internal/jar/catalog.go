@@ -229,6 +229,21 @@ func (c *Catalog) find(name string) entry {
 func (c *Catalog) Len() int             { return len(c.classes) }
 func (c *Catalog) Has(name string) bool { return c.find(name).archive != nil }
 
+// HasSimpleName checks the visible class directory, including nested classes,
+// without opening archives or resolving the package of an unqualified name.
+func (c *Catalog) HasSimpleName(name string) bool {
+	if c == nil || name == "" || strings.Contains(name, ".") {
+		return false
+	}
+	suffix := "." + name
+	for full := range c.classes {
+		if (full == name || strings.HasSuffix(full, suffix)) && c.Has(full) {
+			return true
+		}
+	}
+	return false
+}
+
 // ArchivePath follows the same source-set order as Load. It is used only
 // inside the server and never accepts a client-provided filesystem path.
 func (c *Catalog) ArchivePath(name string) string {

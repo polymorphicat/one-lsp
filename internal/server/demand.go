@@ -188,6 +188,7 @@ type loadQuery struct {
 	progress    func(string, int, int)
 	started     bool
 	symbolQuery string
+	scalaMiss   bool // only for this definition request, never the manifest
 }
 
 func (q *loadQuery) cancelled() bool { return q.ctx != nil && q.ctx.Err() != nil }
@@ -207,7 +208,7 @@ func (q *loadQuery) finish(flush func()) {
 // candidates belonging to the negotiated revision.
 func (q *loadQuery) jvmDefinition(idx *jvm.Index, uri string, at protocol.Position, read func(string) ([]byte, error)) []protocol.Location {
 	defs := idx.Definition(uri, at)
-	if q == nil || len(defs) != 0 || !q.known(filePath(uri)) || !idx.NeedsSources(uri, at) {
+	if q == nil || len(defs) != 0 || q.scalaMiss || !q.known(filePath(uri)) || !idx.NeedsSources(uri, at) {
 		return defs
 	}
 	q.retryJVM(uri, at, read)
@@ -697,8 +698,14 @@ func (w *workspace) prepareDocument(q *loadQuery, method, uri string, at protoco
 			}
 			return
 		}
-		if method == "textDocument/definition" && q.directJVM(path, at) {
-			return
+		if method == "textDocument/definition" {
+			if q.directJVM(path, at) {
+				return
+			}
+			if q.absentScalaName(uri, at) {
+				q.scalaMiss = true
+				return
+			}
 		}
 	}
 	q.dependencies(path, at)

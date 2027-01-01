@@ -61,6 +61,9 @@ func TestCatalogLazyReadAndIdentity(t *testing.T) {
 	if c.Len() != 3 || !c.Has(name) {
 		t.Fatalf("unexpected catalog %+v", c.classes)
 	}
+	if !c.HasSimpleName("Inner") || c.HasSimpleName("Outer") || c.HasSimpleName("ner") || c.View(nil).HasSimpleName("Inner") {
+		t.Fatal("simple class lookup ignored a name boundary or source-set visibility")
+	}
 	uri := c.URI(name)
 	if c.Name(uri) != name || c.Name("one-lsp:/fake/x/Outer/Inner.java") != "" || c.Name("file:///tmp/lib.jar") != "" || !strings.HasSuffix(uri, "/x/Outer/Inner.java") {
 		t.Fatal(uri)

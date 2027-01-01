@@ -1,9 +1,13 @@
 package jvm
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/polymorphicat/one-lsp/internal/jar"
+	"github.com/polymorphicat/one-lsp/internal/testjar"
 )
 
 func TestScalaNavigation(t *testing.T) {
@@ -189,5 +193,85 @@ func TestScalaAmbiguousTypeImport(t *testing.T) {
 		if hits := idx.Definition(caller, pos(t, use, "lib.|Entry")); len(hits) != 0 {
 			t.Errorf("different source units do not establish a companion: %v", hits)
 		}
+	}
+}
+
+func TestScalaMissingNameEligibility(t *testing.T) {
+	const caller = "file:///src/Main.scala"
+	for _, tc := range []struct{ code, want string }{
+		{"import lib.|Missing", "Missing"},
+		{"object Main { val n = new |Missing[Int] }", "Missing"},
+		{"import lib.|Missing.member", ""},
+		{"import lib.{|Missing => Alias}", ""},
+		{"import lib.{Missing => Alias}\nobject Main { val n = new |Alias }", ""},
+		{"object Main { import lib.{Old => Alias}; val n = new |Alias }", ""},
+		{"object Main { import lib.|Missing }", ""},
+		{"import lib._\nobject Main { val n = new |Missing }", ""},
+		{"import lib.|`Missing`", ""},
+		{"import lib.|Café", ""},
+		{"object Main { val n = |Missing.method() }", ""},
+		{"object Main { val n: |Here = ??? }\nclass Here", ""},
+	} {
+		src := strings.Replace(tc.code, "|", "", 1)
+		idx := workspace(t, map[string]string{caller: src})
+		if got := idx.MissingScalaName(caller, pos(t, src, tc.code)); got != tc.want {
+			t.Errorf("%q: got %q, want %q", tc.code, got, tc.want)
+		}
+	}
+}
+
+func TestScalaMissingNameWithClasspath(t *testing.T) {
+	const caller = "file:///src/Use.scala"
+	const use = `package app
+import sdk.Parent
+import sdk.Parent.VALUE
+import local.Thing
+import other.Missing
+class Use extends Parent {
+  def result: Inner = ???
+  def wrong: getTitle = ???
+  val title = getTitle()
+  val x = new Missing
+  val y = new Unbound
+}`
+	path := filepath.Join(t.TempDir(), "api.jar")
+	testjar.Write(t, path, map[string][]byte{
+		"sdk/Parent.class":       testjar.Class("sdk/Parent", "java/lang/Object"),
+		"sdk/Parent$Inner.class": testjar.Class("sdk/Parent$Inner", "java/lang/Object"),
+		"app/local/Thing.class":  testjar.Class("app/local/Thing", "java/lang/Object"),
+	})
+	catalog := jar.New()
+	if err := catalog.Add(path); err != nil {
+		t.Fatal(err)
+	}
+	idx := workspace(t, map[string]string{caller: use})
+	idx.SetClasspath("file:///src", catalog)
+	for _, tc := range []struct{ mark, want string }{
+		{"sdk.|Parent\n", ""},
+		{"Parent.|VALUE", ""},
+		{"local.|Thing", ""},
+		{"result: |Inner", ""},
+		{"other.|Missing", "Missing"},
+		{"new |Missing", ""},
+		{"new |Unbound", "Unbound"},
+	} {
+		if got := idx.MissingScalaName(caller, pos(t, use, tc.mark)); got != tc.want {
+			t.Errorf("%q: got %q, want %q", tc.mark, got, tc.want)
+		}
+	}
+	if len(idx.binding(idx.files[caller]).cache) != 0 {
+		t.Fatal("negative lookup opened class files")
+	}
+	for _, tc := range []struct{ mark, name string }{
+		{"result: |Inner", "sdk.Parent.Inner"},
+		{"title = |getTitle", "sdk.Parent"},
+		{"Parent.|VALUE", "sdk.Parent"},
+	} {
+		if got := idx.Definition(caller, pos(t, use, tc.mark)); len(got) != 1 || got[0].URI != catalog.URI(tc.name) {
+			t.Errorf("%q: got %v, want %s", tc.mark, got, tc.name)
+		}
+	}
+	if got := idx.Definition(caller, pos(t, use, "wrong: |getTitle")); len(got) != 0 {
+		t.Fatalf("method used as a type: %v", got)
 	}
 }
