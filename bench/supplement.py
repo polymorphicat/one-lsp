@@ -3,10 +3,11 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from accuracy.verification import NEGATIVE, assess, exact, safe
+from accuracy.verification import NEGATIVE, POSITIVE, assess, exact
 
 PLANS = Path(__file__).parent / "accuracy" / "extras"
 MODES = ("onDemand", "preload")
+BODY_STEPS = ("opened", "removed", "restored")
 
 
 def inputs(folder, name, binary):
@@ -50,29 +51,181 @@ def codenarc(folder, binary):
     return {"sites": len(queries), "runs": runs, "checks": len(queries) * len(steps) * runs}
 
 
-def abseil(folder, binary):
-    plan, replay = inputs(folder, "abseil", binary)
+def abseil_profile():
+    raw = (PLANS / "abseil-profile.json").read_bytes()
+    profile = json.loads(raw)
+    if profile["planSha256"] != sha256((PLANS / "abseil.json").read_bytes()).hexdigest():
+        raise ValueError("Abseil profile belongs to a different plan")
+    flags = profile["extraFlags"]
+    names = {flag[2:].partition("=")[0] for flag in flags}
+    if len(flags) != 49 or len(names) != len(flags) or any(x.startswith("-DABSL_") for x in flags):
+        raise ValueError("expected 49 distinct inputs without project definitions")
+    return dict(profile, profileSha256=sha256(raw).hexdigest())
+
+
+def abseil_stages(profile):
+    return {stage: [i for i, flag in enumerate(profile["extraFlags"])
+                    if flag[2:].startswith("__cpp_lib_") == library]
+            for stage, library in (("initial", False), ("standardLibrary", True))}
+
+
+def check_environment(plan, profile, evidence):
+    expected = {stage: sorted(f"observed_{i}" for i in indices)
+                for stage, indices in abseil_stages(profile).items()}
+    if (evidence["compiler"] != profile["compiler"] or evidence["flags"] != plan["flags"]
+            or evidence["extraFlags"] != profile["extraFlags"] or evidence["symbols"] != expected):
+        raise ValueError("Abseil compiler or observed macro conditions differ from the pinned profile")
+
+
+def complete_reply(reply):
+    """Require all counters from the wire normalizer, including zeroes."""
+    return (set(reply) == {"locations", "external", "duplicates", "malformed"}
+            and isinstance(reply["locations"], list)
+            and all(isinstance(loc, (tuple, list)) and len(loc) == 3 and isinstance(loc[0], str)
+                    and all(type(n) is int and n >= 0 for n in loc[1:]) for loc in reply["locations"])
+            and all(type(reply[k]) is int and reply[k] >= 0 for k in ("external", "duplicates", "malformed"))
+            and not reply["malformed"])
+
+
+def check_native(plan, profile, native):
     queries = plan["queries"]
-    summary = {"sites": len(queries), "runs": len(MODES), "negative": len(queries) * len(MODES) * len(NEGATIVE)}
-    native = replay("native")
-    drift = []
+    regions = native["inactiveRegions"]
+    if native["version"] != plan["version"] or set(regions) != {q["path"] for q in queries}:
+        raise ValueError("unexpected clangd version or missing inactive-region report")
+
+    def at(loc):
+        return loc["line"], loc["character"]
+
+    inactive, drift = [], []
     for i, (q, row) in enumerate(zip(queries, native["replies"], strict=True)):
-        if "error" in row or row.get("malformed"):
+        if not complete_reply(row):
             raise ValueError("invalid clangd result")
+        if any(at(r["start"]) <= at(q) < at(r["end"]) for r in regions[q["path"]]):
+            inactive.append(i)
         if not exact(row, q["definition"]):
             drift.append(i)
-    if drift != native["drift"] or native["version"] != plan["version"]:
+        # A caller opened in isolation sees the header until clangd indexes the separate body.
+        pair = profile["bodies"].get(str(i))
+        target = pair["declaration"] if pair else q["definition"]
+        if i not in profile["inactive"] and not exact(row, target):
+            raise ValueError(f"unexpected fresh clangd target at {i}")
+    expected = set(profile["bodies"]) | set(profile["classControl"])
+    if inactive != profile["inactive"] or set(native["overlay"]) != expected:
+        raise ValueError("Abseil activity or implementation set changed")
+    for index, steps in native["overlay"].items():
+        if set(steps) != {"initial", *BODY_STEPS}:
+            raise ValueError("incomplete clangd body replay")
+        pair = profile["bodies"].get(index)
+        for step, row in steps.items():
+            target = queries[int(index)]["definition"]
+            if pair:
+                target = pair["definition" if step in ("opened", "restored") else "declaration"]
+            if not complete_reply(row["declaration"]) or pair and not exact(row["declaration"], pair["declaration"]):
+                raise ValueError(f"unexpected clangd declaration at {index}, {step}")
+            if not complete_reply(row["definition"]) or not exact(row["definition"], target):
+                raise ValueError(f"unexpected clangd definition at {index}, {step}")
+    return drift
+
+
+def body_score(profile, overlay):
+    if set(overlay) != set(profile["bodies"]):
+        raise ValueError("incomplete Abseil body replay")
+    stats = dict.fromkeys((*BODY_STEPS, "declaration", "missing", "wrong", "errors", "unstable"), 0)
+    for index, steps in overlay.items():
+        if set(steps) != set(BODY_STEPS):
+            raise ValueError(f"incomplete body replay at {index}")
+        for step, row in steps.items():
+            for method in ("definition", "declaration"):
+                reply = row[method]
+                target = profile["bodies"][index]["declaration" if step == "removed" else method]
+                if not complete_reply(reply):
+                    stats["errors"] += 1
+                elif exact(reply, target):
+                    stats[step if method == "definition" else method] += 1
+                elif exact(reply):
+                    stats["missing"] += 1
+                else:
+                    stats["wrong"] += 1
+        stats["unstable"] += (steps["opened"] != steps["restored"] or
+                              steps["opened"]["declaration"] != steps["removed"]["declaration"])
+    return stats
+
+
+def abseil_score(queries, profile, rows, overlay):
+    stats = dict.fromkeys(("activeExact", "activeMissing", "inactiveExact", "editedEmpty",
+                           "fallbackExact", "wrong", "errors", "unstable"), 0)
+    for i, (q, row) in enumerate(zip(queries, rows, strict=True)):
+        if set(row) != set(POSITIVE + NEGATIVE):
+            raise ValueError(f"incomplete Abseil query {i}")
+        inactive = i in profile["inactive"]
+        pair = profile["bodies"].get(str(i))
+        body = pair["definition"] if pair else q["definition"]
+        # The original mutation always blanks the frozen file, even for a header.
+        for step, reply in row.items():
+            fallback = step == "removed" and pair and q["definition"] == body
+            target = pair["declaration"] if fallback else None
+            if step in POSITIVE and not inactive:
+                target = body
+            if not complete_reply(reply):
+                stats["errors"] += 1
+            elif exact(reply, target):
+                if step in NEGATIVE:
+                    stats["fallbackExact" if fallback else "editedEmpty"] += 1
+            elif not (step in POSITIVE and not inactive and exact(reply)):
+                stats["wrong"] += 1
+        if inactive:
+            stats["inactiveExact"] += all(exact(answer) for answer in row.values())
+        elif all(exact(row[k], body) for k in POSITIVE):
+            stats["activeExact"] += 1
+        elif all(exact(row[k]) for k in POSITIVE):
+            stats["activeMissing"] += 1
+        stats["unstable"] += any(row[k] != row["initial"] for k in POSITIVE[1:])
+    stats["body"] = body_score(profile, overlay)
+    return stats
+
+
+def abseil_ok(stats, require_all):
+    for panel in (stats, stats["body"]):
+        if panel["wrong"] or panel["errors"] or panel["unstable"]:
+            return False
+    return not (require_all and (stats["activeMissing"] or stats["body"]["missing"]))
+
+
+def abseil(folder, binary):
+    plan, replay = inputs(folder, "abseil", binary)
+    profile = abseil_profile()
+    check_environment(plan, profile, json.loads((folder / "environment.json").read_bytes()))
+    queries = plan["queries"]
+    native = replay("native")
+    drift = check_native(plan, profile, native)
+    if native["drift"] != drift or native["profileSha256"] != profile["profileSha256"]:
         raise ValueError("clangd summary does not match the replay")
-    summary["drift"] = drift
-    for mode in MODES:
-        data = replay(mode)
-        stats = assess(queries, data["replies"])
-        if data["mode"] != mode or not safe(stats) or data["summary"] != stats:
-            raise ValueError(f"Abseil {mode}: wrong or inconsistent location")
-        if stats != summary.setdefault("counts", stats):
-            raise ValueError("Abseil modes disagree")
-        if any(not exact(data["replies"][i]["initial"]) for i in drift):
-            raise ValueError("a previously disputed clangd result needs review")
+    bodies = list(map(int, profile["bodies"]))
+    overrides = [i for i in bodies if queries[i]["definition"] != profile["bodies"][str(i)]["definition"]]
+    summary = {"sites": len(queries), "runs": len(MODES), "negative": len(queries) * len(MODES) * len(NEGATIVE),
+               "active": len(queries) - len(profile["inactive"]), "inactive": profile["inactive"],
+               "flagCount": len(profile["extraFlags"]), "fallbacks": [i for i in bodies if i not in overrides],
+               "bodies": bodies, "bodyOverrides": overrides,
+               "drift": drift, "profiles": {}}
+    for name, flags in (("bare", []), ("measured", profile["extraFlags"])):
+        baseline = None
+        for mode in MODES:
+            key = mode if name == "bare" else f"{name}-{mode}"
+            data = replay(key)
+            if (data["mode"] != mode or data["profileSha256"] != profile["profileSha256"]
+                    or data["flags"] != plan["flags"] + flags):
+                raise ValueError(f"Abseil {key}: unexpected configuration")
+            rows = data["replies"]
+            counts = assess(queries, rows)
+            stats = abseil_score(queries, profile, rows, data["overlay"])
+            if data["summary"] != counts or data["score"] != stats or not abseil_ok(stats, name == "measured"):
+                raise ValueError(f"Abseil {key}: wrong or inconsistent location")
+            if baseline is not None and (rows, data["overlay"]) != baseline:
+                raise ValueError(f"Abseil {name} modes disagree")
+            baseline = rows, data["overlay"]
+            summary["profiles"][name] = stats
+            if name == "bare":
+                summary["counts"] = counts
     return summary
 
 
