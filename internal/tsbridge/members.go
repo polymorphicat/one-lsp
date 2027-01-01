@@ -141,7 +141,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		options.Host = reuseHost{options.Host, q.Cache.dependencies}
 	}
 	if q.ReserveImports != nil {
-		options.Host = prepareReferenceImports(ctx, options, q.ReserveImports)
+		options.Host = prepareReferenceImports(ctx, options, q.ReserveImports, q.Method == "textDocument/implementation")
 		if ctx.Err() != nil {
 			return out, false
 		}

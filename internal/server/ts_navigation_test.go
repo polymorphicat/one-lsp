@@ -360,4 +360,28 @@ const typed = <Panel>{ provide(){return "a"} };`
 	query("current(n:", a("current()"), a("current(n:"))
 	query("active()", d("active:"))
 	query("provide()", d("provide()"))
+	for _, tc := range []struct{ call, target string }{
+		{"Entry(42)", "constructor(key:"}, {"Item(\"test\")", "constructor(key:"},
+		{"Plain()", "Plain {"}, {"Entry;", "Item {"}, {"changed(", "Event {"},
+		{"join(\"a\")", "join(part:"}, {"forward(\"b\")", "execute("},
+	} {
+		checkTSNavigation(t, s, "typeDefinition", a(tc.call), d(tc.target))
+	}
+}
+
+func TestTypeScriptDeclarationNames(t *testing.T) {
+	for _, test := range []struct {
+		text string
+		want bool
+	}{
+		{"object.run(); object?.run()", false},
+		{"x.run(); function running() {}", false},
+		{"obj.run(); class Child {run() {}}", true},
+		{"x.run(); const typed = {['run'](){}}", true},
+		{"class Child {run = () => {}}", true},
+	} {
+		if got := containsSpelling([]byte(test.text), []byte("run"), tsNonAccessIndex); got != test.want {
+			t.Errorf("%q: got %t, want %t", test.text, got, test.want)
+		}
+	}
 }

@@ -26,6 +26,19 @@ func callTypeSites(ctx context.Context, prog *compiler.Program, f *ast.SourceFil
 	if typ == nil {
 		return nil, true
 	}
+	if ast.IsNewExpressionTarget(id, true, true) {
+		// Type definition follows the class's own constructor body. An
+		// implicit constructor leaves the class as the service's target.
+		class := typ.Symbol()
+		if class == nil || class.Flags&ast.SymbolFlagsClass == 0 {
+			return nil, false
+		}
+		ctor := class.Members[ast.InternalSymbolNameConstructor]
+		if ctor == nil {
+			return nil, false
+		}
+		return checkedTypeSites(ctx, host, files, signatureDeclarations(ctor))
+	}
 	signatures := c.GetCallSignatures(typ)
 	if len(signatures) == 0 {
 		return nil, false
@@ -46,6 +59,10 @@ func callTypeSites(ctx context.Context, prog *compiler.Program, f *ast.SourceFil
 	if inner := c.GetFirstTypeArgumentFromKnownType(typ); inner != nil {
 		ds = append(typeDeclarations(inner), ds...)
 	}
+	return checkedTypeSites(ctx, host, files, ds)
+}
+
+func checkedTypeSites(ctx context.Context, host memberHost, files *FileSet, ds []*ast.Node) ([]Site, bool) {
 	conv := host.Converters()
 	var sites []Site
 	for _, d := range ds {
@@ -71,25 +88,29 @@ func callTypeSites(ctx context.Context, prog *compiler.Program, f *ast.SourceFil
 func typeDeclarations(t *checker.Type) []*ast.Node {
 	var ds []*ast.Node
 	for _, part := range t.Distributed() {
-		symbol := part.Symbol()
-		if symbol == nil {
-			continue
-		}
-		start := len(ds)
-		var last *ast.Node
-		for _, d := range symbol.Declarations {
-			if ast.IsFunctionLike(d) {
-				last = d
-				if d.Body() != nil {
-					ds = append(ds, d)
-				}
-			}
-		}
-		if last == nil {
-			ds = append(ds, symbol.Declarations...)
-		} else if start == len(ds) {
-			ds = append(ds, last)
+		if symbol := part.Symbol(); symbol != nil {
+			ds = append(ds, signatureDeclarations(symbol)...)
 		}
 	}
 	return ds
+}
+
+func signatureDeclarations(symbol *ast.Symbol) []*ast.Node {
+	var bodies []*ast.Node
+	var last *ast.Node
+	for _, d := range symbol.Declarations {
+		if ast.IsFunctionLike(d) {
+			last = d
+			if d.Body() != nil {
+				bodies = append(bodies, d)
+			}
+		}
+	}
+	if last == nil {
+		return symbol.Declarations
+	}
+	if len(bodies) == 0 {
+		return []*ast.Node{last}
+	}
+	return bodies
 }

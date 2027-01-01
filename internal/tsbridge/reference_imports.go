@@ -34,7 +34,7 @@ type ReceiverImports func(name, member string) []string
 // Inspect classes after loading configuration and ambient declarations.
 // Reuse these source files only when the compiler asks for exactly the
 // same parse options and content. This cache lives for one batch.
-func prepareReferenceImports(ctx context.Context, opts compiler.ProgramOptions, reserve func(ReceiverImports)) compiler.CompilerHost {
+func prepareReferenceImports(ctx context.Context, opts compiler.ProgramOptions, reserve func(ReceiverImports), implementation bool) compiler.CompilerHost {
 	files := map[ast.SourceFileParseOptions]*ast.SourceFile{}
 	reserve(func(name, member string) []string {
 		if ctx.Err() != nil {
@@ -49,7 +49,7 @@ func prepareReferenceImports(ctx context.Context, opts compiler.ProgramOptions, 
 			return nil
 		}
 		files[options] = f
-		return receiverImports(ctx, f, member)
+		return receiverImports(ctx, f, member, implementation)
 	})
 	return reuseHost{opts.Host, files}
 }
@@ -57,7 +57,7 @@ func prepareReferenceImports(ctx context.Context, opts compiler.ProgramOptions, 
 // Imported classes and receiver annotations can be several edges from the
 // target. Names here only order the candidate dependencies. The language
 // service still resolves overloads, aliases, shadowing and control flow.
-func receiverImports(ctx context.Context, f *ast.SourceFile, member string) (names []string) {
+func receiverImports(ctx context.Context, f *ast.SourceFile, member string, implementation bool) (names []string) {
 	origins := map[string][]*ast.Node{}
 	wanted := map[string]bool{}
 	inherited := member == ""
@@ -111,6 +111,13 @@ func receiverImports(ctx context.Context, f *ast.SourceFile, member string) (nam
 	visit = func(n *ast.Node) bool {
 		if ctx.Err() != nil {
 			return true
+		}
+		// A concrete override may implement a derived interface, even
+		// when the member itself is declared on the common base.
+		if implementation && ast.IsHeritageClause(n) {
+			for _, elem := range n.AsHeritageClause().Types.Nodes {
+				receiver(ast.GetHeritageClauseElementName(elem))
+			}
 		}
 		if ast.IsClassLike(n) {
 			if base := ast.GetClassExtendsHeritageElement(n); base != nil {
