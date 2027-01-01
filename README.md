@@ -55,6 +55,26 @@ Each VS Code trial also searched for the same 11 names after 50 edits. The timed
 
 Cold search P99 still exceeded five seconds. The native server had lower P95 for definitions and references. Reference timing requires a known caller. The [separate agreement test](bench/results/0.28.0/REPORT.md#cross-file-navigation) compares whole result sets.
 
+**[TypeScript navigation follow-up](bench/results/ts-navigation/README.md) · unreleased.**
+All values below are P95 in milliseconds. We reran all three servers on one host.
+Cold and warm each pool six runs of 100 requests per method over 11 positions,
+including queue time. Serial A and B each cover 100 distinct positions per run
+over three runs. The tables above retain the original release measurements.
+
+| Workload | Def · 0.28.0 | Def · local | Def · native | Refs · 0.28.0 | Refs · local | Refs · native |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Cold | 2,233.9 | 329.6 | 1,374.1 | 13,246.0 | 1,680.7 | 1,912.4 |
+| Warm | 1,976.8 | 332.4 | 1,822.8 | 8,658.6 | 1,147.4 | 2,671.1 |
+| Serial A | 443.1 | 415.0 | 304.1 | 7,194.9 | 5,565.2 | 3,195.3 |
+| Serial B | 504.8 | 411.8 | 302.9 | 7,484.6 | 6,293.1 | 2,841.0 |
+
+The local build had lower P95 in bursts. The native server still had lower
+serial P95 and lower burst **reference P99** (8.0 vs 13.9 s cold, 8.5 vs
+10.3 s warm). The local build preserved every previous range in all 3,600
+navigation replies. It recovered nine distinct locations in 19 replies,
+all confirmed by the native server. The [report](bench/results/ts-navigation/README.md)
+breaks down first lookups, repeats, remaining disagreements and process-tree RSS.
+
 **What counts as correct?** All 480 [fixed cases](bench/navigation/README.md) matched the expected set in both loading modes, including 90 empty answers and 102 multi-target answers. A separate set of [246 checks on 17 upstream projects](bench/results/0.28.0/REPORT.md#real-projects-in-every-language) also passed in each mode.
 
 Both modes matched the expected sets of workspace targets at [745 TypeScript positions](bench/results/0.28.0/REPORT.md#checking-uses-found-through-typescript-references) selected from earlier disagreements in VS Code. Of these, 59 refer to bundled library definitions outside the project. This is a regression set. The [larger paired samples](bench/results/0.28.0/REPORT.md#cross-file-navigation) measure agreement, which varies by language. The servers differ in type coverage, diagnostics and indexing scope. Groovy uses a [PR build](bench/results/0.28.0/REPORT.md#groovy-controls).

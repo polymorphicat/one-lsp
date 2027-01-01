@@ -1,0 +1,473 @@
+{
+  "sha256": "75607b56cdd53a1a877cde29c93ba21c9ebac19981493ff0f282ceeef726b058",
+  "profiles": {
+    "workspace-onDemand": {
+      "summary": {
+        "requests": 480,
+        "exact": 480,
+        "one": 288,
+        "expected": 510,
+        "missingSites": 0,
+        "extraSites": 0,
+        "many": 102,
+        "zero": 90
+      },
+      "byOperation": {
+        "declaration/many": {
+          "requests": 4,
+          "exact": 4
+        },
+        "declaration/one": {
+          "requests": 61,
+          "exact": 61
+        },
+        "declaration/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "definition/many": {
+          "requests": 12,
+          "exact": 12
+        },
+        "definition/one": {
+          "requests": 195,
+          "exact": 195
+        },
+        "definition/zero": {
+          "requests": 33,
+          "exact": 33
+        },
+        "implementation/many": {
+          "requests": 49,
+          "exact": 49
+        },
+        "implementation/one": {
+          "requests": 8,
+          "exact": 8
+        },
+        "implementation/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "references/many": {
+          "requests": 35,
+          "exact": 35
+        },
+        "references/one": {
+          "requests": 1,
+          "exact": 1
+        },
+        "references/zero": {
+          "requests": 1,
+          "exact": 1
+        },
+        "typeDefinition/many": {
+          "requests": 2,
+          "exact": 2
+        },
+        "typeDefinition/one": {
+          "requests": 23,
+          "exact": 23
+        },
+        "typeDefinition/zero": {
+          "requests": 2,
+          "exact": 2
+        }
+      },
+      "first": {
+        "summary": {},
+        "byOperation": {}
+      }
+    },
+    "snapshot-onDemand": {
+      "summary": {
+        "requests": 480,
+        "exact": 480,
+        "one": 288,
+        "expected": 510,
+        "missingSites": 0,
+        "extraSites": 0,
+        "many": 102,
+        "zero": 90
+      },
+      "byOperation": {
+        "declaration/many": {
+          "requests": 4,
+          "exact": 4
+        },
+        "declaration/one": {
+          "requests": 61,
+          "exact": 61
+        },
+        "declaration/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "definition/many": {
+          "requests": 12,
+          "exact": 12
+        },
+        "definition/one": {
+          "requests": 195,
+          "exact": 195
+        },
+        "definition/zero": {
+          "requests": 33,
+          "exact": 33
+        },
+        "implementation/many": {
+          "requests": 49,
+          "exact": 49
+        },
+        "implementation/one": {
+          "requests": 8,
+          "exact": 8
+        },
+        "implementation/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "references/many": {
+          "requests": 35,
+          "exact": 35
+        },
+        "references/one": {
+          "requests": 1,
+          "exact": 1
+        },
+        "references/zero": {
+          "requests": 1,
+          "exact": 1
+        },
+        "typeDefinition/many": {
+          "requests": 2,
+          "exact": 2
+        },
+        "typeDefinition/one": {
+          "requests": 23,
+          "exact": 23
+        },
+        "typeDefinition/zero": {
+          "requests": 2,
+          "exact": 2
+        }
+      },
+      "first": {
+        "summary": {},
+        "byOperation": {}
+      }
+    },
+    "pinned-onDemand": {
+      "summary": {
+        "requests": 480,
+        "exact": 480,
+        "one": 288,
+        "expected": 510,
+        "missingSites": 0,
+        "extraSites": 0,
+        "many": 102,
+        "zero": 90
+      },
+      "byOperation": {
+        "declaration/many": {
+          "requests": 4,
+          "exact": 4
+        },
+        "declaration/one": {
+          "requests": 61,
+          "exact": 61
+        },
+        "declaration/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "definition/many": {
+          "requests": 12,
+          "exact": 12
+        },
+        "definition/one": {
+          "requests": 195,
+          "exact": 195
+        },
+        "definition/zero": {
+          "requests": 33,
+          "exact": 33
+        },
+        "implementation/many": {
+          "requests": 49,
+          "exact": 49
+        },
+        "implementation/one": {
+          "requests": 8,
+          "exact": 8
+        },
+        "implementation/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "references/many": {
+          "requests": 35,
+          "exact": 35
+        },
+        "references/one": {
+          "requests": 1,
+          "exact": 1
+        },
+        "references/zero": {
+          "requests": 1,
+          "exact": 1
+        },
+        "typeDefinition/many": {
+          "requests": 2,
+          "exact": 2
+        },
+        "typeDefinition/one": {
+          "requests": 23,
+          "exact": 23
+        },
+        "typeDefinition/zero": {
+          "requests": 2,
+          "exact": 2
+        }
+      },
+      "first": {
+        "summary": {},
+        "byOperation": {}
+      }
+    },
+    "workspace-preload": {
+      "summary": {
+        "requests": 480,
+        "exact": 480,
+        "one": 288,
+        "expected": 510,
+        "missingSites": 0,
+        "extraSites": 0,
+        "many": 102,
+        "zero": 90
+      },
+      "byOperation": {
+        "declaration/many": {
+          "requests": 4,
+          "exact": 4
+        },
+        "declaration/one": {
+          "requests": 61,
+          "exact": 61
+        },
+        "declaration/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "definition/many": {
+          "requests": 12,
+          "exact": 12
+        },
+        "definition/one": {
+          "requests": 195,
+          "exact": 195
+        },
+        "definition/zero": {
+          "requests": 33,
+          "exact": 33
+        },
+        "implementation/many": {
+          "requests": 49,
+          "exact": 49
+        },
+        "implementation/one": {
+          "requests": 8,
+          "exact": 8
+        },
+        "implementation/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "references/many": {
+          "requests": 35,
+          "exact": 35
+        },
+        "references/one": {
+          "requests": 1,
+          "exact": 1
+        },
+        "references/zero": {
+          "requests": 1,
+          "exact": 1
+        },
+        "typeDefinition/many": {
+          "requests": 2,
+          "exact": 2
+        },
+        "typeDefinition/one": {
+          "requests": 23,
+          "exact": 23
+        },
+        "typeDefinition/zero": {
+          "requests": 2,
+          "exact": 2
+        }
+      },
+      "first": {
+        "summary": {},
+        "byOperation": {}
+      }
+    },
+    "snapshot-preload": {
+      "summary": {
+        "requests": 480,
+        "exact": 480,
+        "one": 288,
+        "expected": 510,
+        "missingSites": 0,
+        "extraSites": 0,
+        "many": 102,
+        "zero": 90
+      },
+      "byOperation": {
+        "declaration/many": {
+          "requests": 4,
+          "exact": 4
+        },
+        "declaration/one": {
+          "requests": 61,
+          "exact": 61
+        },
+        "declaration/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "definition/many": {
+          "requests": 12,
+          "exact": 12
+        },
+        "definition/one": {
+          "requests": 195,
+          "exact": 195
+        },
+        "definition/zero": {
+          "requests": 33,
+          "exact": 33
+        },
+        "implementation/many": {
+          "requests": 49,
+          "exact": 49
+        },
+        "implementation/one": {
+          "requests": 8,
+          "exact": 8
+        },
+        "implementation/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "references/many": {
+          "requests": 35,
+          "exact": 35
+        },
+        "references/one": {
+          "requests": 1,
+          "exact": 1
+        },
+        "references/zero": {
+          "requests": 1,
+          "exact": 1
+        },
+        "typeDefinition/many": {
+          "requests": 2,
+          "exact": 2
+        },
+        "typeDefinition/one": {
+          "requests": 23,
+          "exact": 23
+        },
+        "typeDefinition/zero": {
+          "requests": 2,
+          "exact": 2
+        }
+      },
+      "first": {
+        "summary": {},
+        "byOperation": {}
+      }
+    },
+    "pinned-preload": {
+      "summary": {
+        "requests": 480,
+        "exact": 480,
+        "one": 288,
+        "expected": 510,
+        "missingSites": 0,
+        "extraSites": 0,
+        "many": 102,
+        "zero": 90
+      },
+      "byOperation": {
+        "declaration/many": {
+          "requests": 4,
+          "exact": 4
+        },
+        "declaration/one": {
+          "requests": 61,
+          "exact": 61
+        },
+        "declaration/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "definition/many": {
+          "requests": 12,
+          "exact": 12
+        },
+        "definition/one": {
+          "requests": 195,
+          "exact": 195
+        },
+        "definition/zero": {
+          "requests": 33,
+          "exact": 33
+        },
+        "implementation/many": {
+          "requests": 49,
+          "exact": 49
+        },
+        "implementation/one": {
+          "requests": 8,
+          "exact": 8
+        },
+        "implementation/zero": {
+          "requests": 27,
+          "exact": 27
+        },
+        "references/many": {
+          "requests": 35,
+          "exact": 35
+        },
+        "references/one": {
+          "requests": 1,
+          "exact": 1
+        },
+        "references/zero": {
+          "requests": 1,
+          "exact": 1
+        },
+        "typeDefinition/many": {
+          "requests": 2,
+          "exact": 2
+        },
+        "typeDefinition/one": {
+          "requests": 23,
+          "exact": 23
+        },
+        "typeDefinition/zero": {
+          "requests": 2,
+          "exact": 2
+        }
+      },
+      "first": {
+        "summary": {},
+        "byOperation": {}
+      }
+    }
+  }
+}

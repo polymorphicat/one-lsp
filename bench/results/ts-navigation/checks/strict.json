@@ -1,0 +1,122 @@
+{
+  "strict-plans": {
+    "initial": 100,
+    "restored": 100,
+    "reopened": 100,
+    "absent": 100,
+    "removed": 100,
+    "wrong": 0,
+    "falseJump": 0,
+    "errors": 0,
+    "unresolved": 0,
+    "exactAll": 100,
+    "unstable": 0,
+    "total": 100,
+    "failed": []
+  },
+  "strict-second": {
+    "initial": 100,
+    "restored": 100,
+    "reopened": 100,
+    "absent": 100,
+    "removed": 100,
+    "wrong": 0,
+    "falseJump": 0,
+    "errors": 0,
+    "unresolved": 0,
+    "exactAll": 100,
+    "unstable": 0,
+    "editedTargets": 3,
+    "assumingAllEditsEmpty": {
+      "initial": 100,
+      "restored": 100,
+      "reopened": 100,
+      "absent": 99,
+      "removed": 98,
+      "wrong": 0,
+      "falseJump": 3,
+      "errors": 0,
+      "unresolved": 0,
+      "exactAll": 98,
+      "unstable": 0,
+      "total": 100,
+      "failed": [
+        {
+          "index": 57,
+          "stages": [
+            "removed"
+          ]
+        },
+        {
+          "index": 93,
+          "stages": [
+            "absent",
+            "removed"
+          ]
+        }
+      ]
+    },
+    "total": 100,
+    "failed": []
+  },
+  "retain-plans": {
+    "initial": 100,
+    "restored": 100,
+    "reopened": 100,
+    "absent": 100,
+    "removed": 100,
+    "wrong": 0,
+    "falseJump": 0,
+    "errors": 0,
+    "unresolved": 0,
+    "exactAll": 100,
+    "unstable": 0,
+    "total": 100,
+    "failed": []
+  },
+  "retain-second": {
+    "initial": 100,
+    "restored": 100,
+    "reopened": 100,
+    "absent": 100,
+    "removed": 100,
+    "wrong": 0,
+    "falseJump": 0,
+    "errors": 0,
+    "unresolved": 0,
+    "exactAll": 100,
+    "unstable": 0,
+    "editedTargets": 3,
+    "assumingAllEditsEmpty": {
+      "initial": 100,
+      "restored": 100,
+      "reopened": 100,
+      "absent": 99,
+      "removed": 98,
+      "wrong": 0,
+      "falseJump": 3,
+      "errors": 0,
+      "unresolved": 0,
+      "exactAll": 98,
+      "unstable": 0,
+      "total": 100,
+      "failed": [
+        {
+          "index": 57,
+          "stages": [
+            "removed"
+          ]
+        },
+        {
+          "index": 93,
+          "stages": [
+            "absent",
+            "removed"
+          ]
+        }
+      ]
+    },
+    "total": 100,
+    "failed": []
+  }
+}

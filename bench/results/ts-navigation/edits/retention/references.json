@@ -1,0 +1,231 @@
+{
+  "planSha256": "f9c73a472310504041cf5f5be3bf82e154b4eb3fbe2d432f55227fd1ad9f4009",
+  "sourceSha256": "30ba4cb8b936949afe590466635327744032aae682e182036dc65ab066d429e3",
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.28.0",
+    "sha256": "75607b56cdd53a1a877cde29c93ba21c9ebac19981493ff0f282ceeef726b058"
+  },
+  "replies": {
+    "onDemand": {
+      "8": {
+        "count": 3,
+        "original": "b2924dbed84e6b875a2c068a2f53fcffbcaf5a295204fdf86d1fb7524a0b6a42",
+        "edited": "4afa39521536180a0eea58015507445f03badcb15fb5b1a8ca9afb240ff3ab49"
+      },
+      "7": {
+        "count": 32,
+        "original": "41148849e3cf26b33941b523ab6456ccabee53a09111e0b893c9737a58855f2b",
+        "edited": "0d86b971c6cc0622e1689e60684132ce1afd38a36b1b3d14ffc4d8860f414cc2"
+      },
+      "3": {
+        "count": 1441,
+        "original": "8a7d260d0f5e9f53badd1ad86a7bf44cb43b7936876454fb5ff9073a5c3009b3",
+        "edited": "1d33b3c313659068e01101b6374d5e193e75f46e3bc37f2ea72f47b4d6898a34"
+      },
+      "0": {
+        "count": 117,
+        "original": "f332a8a768c0ea67eac33064059d11538b03c2bd47518c73e2049c6726620b03",
+        "edited": "21d903f5433c2c8f3172f8f3e6790976fd1eabc12c455b9f4a46ac9a08f14dc4"
+      }
+    },
+    "preload": {
+      "8": {
+        "count": 3,
+        "original": "b2924dbed84e6b875a2c068a2f53fcffbcaf5a295204fdf86d1fb7524a0b6a42",
+        "edited": "4afa39521536180a0eea58015507445f03badcb15fb5b1a8ca9afb240ff3ab49"
+      },
+      "7": {
+        "count": 32,
+        "original": "41148849e3cf26b33941b523ab6456ccabee53a09111e0b893c9737a58855f2b",
+        "edited": "0d86b971c6cc0622e1689e60684132ce1afd38a36b1b3d14ffc4d8860f414cc2"
+      },
+      "3": {
+        "count": 1441,
+        "original": "8a7d260d0f5e9f53badd1ad86a7bf44cb43b7936876454fb5ff9073a5c3009b3",
+        "edited": "1d33b3c313659068e01101b6374d5e193e75f46e3bc37f2ea72f47b4d6898a34"
+      },
+      "0": {
+        "count": 117,
+        "original": "f332a8a768c0ea67eac33064059d11538b03c2bd47518c73e2049c6726620b03",
+        "edited": "21d903f5433c2c8f3172f8f3e6790976fd1eabc12c455b9f4a46ac9a08f14dc4"
+      }
+    }
+  },
+  "retention": {
+    "replies": {
+      "count": 117,
+      "original": "f332a8a768c0ea67eac33064059d11538b03c2bd47518c73e2049c6726620b03",
+      "edited": "21d903f5433c2c8f3172f8f3e6790976fd1eabc12c455b9f4a46ac9a08f14dc4"
+    },
+    "samples": [
+      {
+        "cycle": 1,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 367730688,
+        "liveBytes": 209019240,
+        "gcCycles": 47
+      },
+      {
+        "cycle": 2,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 367222784,
+        "liveBytes": 213344712,
+        "gcCycles": 82
+      },
+      {
+        "cycle": 3,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 389722112,
+        "liveBytes": 141821968,
+        "gcCycles": 116
+      },
+      {
+        "cycle": 4,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 359243776,
+        "liveBytes": 134158744,
+        "gcCycles": 153
+      },
+      {
+        "cycle": 5,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 358756352,
+        "liveBytes": 131456248,
+        "gcCycles": 190
+      },
+      {
+        "cycle": 6,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 382676992,
+        "liveBytes": 208299368,
+        "gcCycles": 225
+      },
+      {
+        "cycle": 7,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 376836096,
+        "liveBytes": 142810072,
+        "gcCycles": 262
+      },
+      {
+        "cycle": 8,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 371998720,
+        "liveBytes": 140516744,
+        "gcCycles": 299
+      },
+      {
+        "cycle": 9,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 313171968,
+        "liveBytes": 122166984,
+        "gcCycles": 333
+      },
+      {
+        "cycle": 10,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 371580928,
+        "liveBytes": 214476744,
+        "gcCycles": 370
+      },
+      {
+        "cycle": 11,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 361906176,
+        "liveBytes": 129976752,
+        "gcCycles": 404
+      },
+      {
+        "cycle": 12,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 383369216,
+        "liveBytes": 211993288,
+        "gcCycles": 438
+      },
+      {
+        "cycle": 13,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 347754496,
+        "liveBytes": 124287560,
+        "gcCycles": 475
+      },
+      {
+        "cycle": 14,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 354979840,
+        "liveBytes": 143221600,
+        "gcCycles": 512
+      },
+      {
+        "cycle": 15,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 392503296,
+        "liveBytes": 211607184,
+        "gcCycles": 548
+      },
+      {
+        "cycle": 16,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 363372544,
+        "liveBytes": 207757368,
+        "gcCycles": 583
+      },
+      {
+        "cycle": 17,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 390955008,
+        "liveBytes": 213789168,
+        "gcCycles": 619
+      },
+      {
+        "cycle": 18,
+        "loaded": 4,
+        "tsIndexBytes": 74789,
+        "hintBytes": 1086720,
+        "rssBytes": 349138944,
+        "liveBytes": 143096464,
+        "gcCycles": 656
+      }
+    ],
+    "stableIndex": true
+  }
+}

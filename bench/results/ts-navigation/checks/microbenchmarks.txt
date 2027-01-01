@@ -1,0 +1,8 @@
+unfiltered BenchmarkECMAReferencesUnrelatedImports-2   	     138	  25671777 ns/op	10743521 B/op	  137223 allocs/op
+filtered   BenchmarkECMAReferencesUnrelatedImports-2   	    2986	   1523456 ns/op	  228577 B/op	    3225 allocs/op
+BenchmarkScriptCallerScan/owned-2         	      94	   6414879 ns/op	 941.21 MB/s	 6548858 B/op	    2826 allocs/op
+BenchmarkScriptCallerScan/owned-2         	     100	   5789571 ns/op	1042.87 MB/s	 6548856 B/op	    2826 allocs/op
+BenchmarkScriptCallerScan/owned-2         	      67	  10699845 ns/op	 564.28 MB/s	 6548941 B/op	    2826 allocs/op
+BenchmarkScriptCallerScan/scratch-2       	     157	   3827270 ns/op	1577.56 MB/s	  167280 B/op	    2058 allocs/op
+BenchmarkScriptCallerScan/scratch-2       	     151	   4039683 ns/op	1494.61 MB/s	  167280 B/op	    2058 allocs/op
+BenchmarkScriptCallerScan/scratch-2       	     150	   4188880 ns/op	1441.38 MB/s	  167280 B/op	    2058 allocs/op

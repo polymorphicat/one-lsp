@@ -1,0 +1,195 @@
+[
+  {
+    "group": "second",
+    "index": 57,
+    "stage": "initial",
+    "token": "getContent",
+    "receiver": "SettingsResourceTreeItem",
+    "locations": [
+      {
+        "path": "src/vs/workbench/services/userDataProfile/browser/settingsResource.ts",
+        "line": 139,
+        "character": 7
+      }
+    ]
+  },
+  {
+    "group": "second",
+    "index": 57,
+    "stage": "absent",
+    "token": "oneLspAbsent87b65b99b95c886a99",
+    "receiver": "SettingsResourceTreeItem",
+    "locations": []
+  },
+  {
+    "group": "second",
+    "index": 57,
+    "stage": "restored",
+    "token": "getContent",
+    "receiver": "SettingsResourceTreeItem",
+    "locations": [
+      {
+        "path": "src/vs/workbench/services/userDataProfile/browser/settingsResource.ts",
+        "line": 139,
+        "character": 7
+      }
+    ]
+  },
+  {
+    "group": "second",
+    "index": 57,
+    "stage": "removed",
+    "token": "getContent",
+    "receiver": "IProfileResourceTreeItem",
+    "locations": [
+      {
+        "path": "src/vs/workbench/services/userDataProfile/common/userDataProfile.ts",
+        "line": 125,
+        "character": 1
+      }
+    ]
+  },
+  {
+    "group": "second",
+    "index": 57,
+    "stage": "reopened",
+    "token": "getContent",
+    "receiver": "SettingsResourceTreeItem",
+    "locations": [
+      {
+        "path": "src/vs/workbench/services/userDataProfile/browser/settingsResource.ts",
+        "line": 139,
+        "character": 7
+      }
+    ]
+  },
+  {
+    "group": "second",
+    "index": 93,
+    "stage": "initial",
+    "token": "provideInlayHints",
+    "locations": [
+      {
+        "path": "src/vscode-dts/vscode.d.ts",
+        "line": 5648,
+        "character": 2
+      }
+    ]
+  },
+  {
+    "group": "second",
+    "index": 93,
+    "stage": "absent",
+    "token": "oneLspAbsent33b2177a15f858db9a",
+    "locations": [
+      {
+        "path": "src/vs/workbench/api/test/browser/extHostApiCommands.test.ts",
+        "line": 1364,
+        "character": 3
+      }
+    ]
+  },
+  {
+    "group": "second",
+    "index": 93,
+    "stage": "restored",
+    "token": "provideInlayHints",
+    "locations": [
+      {
+        "path": "src/vscode-dts/vscode.d.ts",
+        "line": 5648,
+        "character": 2
+      }
+    ]
+  },
+  {
+    "group": "second",
+    "index": 93,
+    "stage": "removed",
+    "token": "provideInlayHints",
+    "locations": [
+      {
+        "path": "src/vs/workbench/api/test/browser/extHostApiCommands.test.ts",
+        "line": 1364,
+        "character": 3
+      }
+    ]
+  },
+  {
+    "group": "second",
+    "index": 93,
+    "stage": "reopened",
+    "token": "provideInlayHints",
+    "locations": [
+      {
+        "path": "src/vscode-dts/vscode.d.ts",
+        "line": 5648,
+        "character": 2
+      }
+    ]
+  },
+  {
+    "group": "plans",
+    "index": 98,
+    "stage": "initial",
+    "token": "dispose",
+    "receiver": "CommonFindController",
+    "locations": [
+      {
+        "path": "src/vs/editor/contrib/find/browser/findController.ts",
+        "line": 164,
+        "character": 17
+      }
+    ]
+  },
+  {
+    "group": "plans",
+    "index": 98,
+    "stage": "absent",
+    "token": "oneLspAbsent0c7c462b38f612cfee",
+    "receiver": "CommonFindController",
+    "locations": []
+  },
+  {
+    "group": "plans",
+    "index": 98,
+    "stage": "restored",
+    "token": "dispose",
+    "receiver": "CommonFindController",
+    "locations": [
+      {
+        "path": "src/vs/editor/contrib/find/browser/findController.ts",
+        "line": 164,
+        "character": 17
+      }
+    ]
+  },
+  {
+    "group": "plans",
+    "index": 98,
+    "stage": "removed",
+    "token": "dispose",
+    "receiver": "IEditorContribution",
+    "locations": [
+      {
+        "path": "src/vs/editor/common/editorCommon.ts",
+        "line": 586,
+        "character": 1
+      }
+    ]
+  },
+  {
+    "group": "plans",
+    "index": 98,
+    "stage": "reopened",
+    "token": "dispose",
+    "receiver": "CommonFindController",
+    "locations": [
+      {
+        "path": "src/vs/editor/contrib/find/browser/findController.ts",
+        "line": 164,
+        "character": 17
+      }
+    ]
+  }
+]

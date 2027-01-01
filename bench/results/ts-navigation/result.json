@@ -1,0 +1,2711 @@
+{
+  "inputs": {
+    "ts": {
+      "repo": "microsoft/vscode",
+      "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+      "planSha256": "f9c73a472310504041cf5f5be3bf82e154b4eb3fbe2d432f55227fd1ad9f4009",
+      "sourceSha256": "30ba4cb8b936949afe590466635327744032aae682e182036dc65ab066d429e3"
+    }
+  },
+  "trials": 6,
+  "builds": {
+    "before": {
+      "one": {
+        "platform": [
+          "Linux",
+          "x86_64"
+        ],
+        "python": "3.12.14",
+        "version": "0.28.0",
+        "sha256": "053c241b63747a97102a4f1f123cc9261b3155259dd0ecc9ee91b8bff7fb5cc8"
+      }
+    },
+    "after": {
+      "one": {
+        "platform": [
+          "Linux",
+          "x86_64"
+        ],
+        "python": "3.12.14",
+        "version": "0.28.0",
+        "sha256": "75607b56cdd53a1a877cde29c93ba21c9ebac19981493ff0f282ceeef726b058"
+      }
+    },
+    "native": {
+      "ts": {
+        "platform": [
+          "Linux",
+          "x86_64"
+        ],
+        "python": "3.12.14",
+        "version": "6.1.0",
+        "tsc": "Version 5.9.3"
+      }
+    }
+  },
+  "cold": {
+    "before": {
+      "ttfrMs": 100.165,
+      "peakRssMiB": 500.988,
+      "steadyRssMiB": 432.495,
+      "maxRssMiB": 518.168,
+      "peakProcesses": 1,
+      "ttfrTrials": [
+        116.118,
+        86.027,
+        121.609,
+        111.689,
+        88.641,
+        62.385
+      ],
+      "planSha256": "30c5b150f047b03452c8106c84061b8a250d9172dc76aa7ee29cade90b5f5805",
+      "settings": {
+        "files": 20,
+        "edits": 50,
+        "requests": 100,
+        "concurrency": 8,
+        "startup_timeout": 180,
+        "timeout": 90,
+        "edit_timeout": 5
+      },
+      "queries": {
+        "ts": 11
+      },
+      "operations": {
+        "definition": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 143.203,
+          "p95Ms": 2233.94,
+          "p99Ms": 11667.216,
+          "validLatency": {
+            "p50Ms": 143.203,
+            "p95Ms": 2233.94,
+            "p99Ms": 11667.216
+          }
+        },
+        "references": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 241.445,
+          "p95Ms": 13246.011,
+          "p99Ms": 26386.918,
+          "validLatency": {
+            "p50Ms": 241.445,
+            "p95Ms": 13246.011,
+            "p99Ms": 26386.918
+          }
+        },
+        "documentSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 28.949,
+          "p95Ms": 147.964,
+          "p99Ms": 3111.229,
+          "validLatency": {
+            "p50Ms": 28.949,
+            "p95Ms": 147.964,
+            "p99Ms": 3111.229
+          }
+        },
+        "workspaceSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 37.686,
+          "p95Ms": 170.965,
+          "p99Ms": 3949.736,
+          "validLatency": {
+            "p50Ms": 37.686,
+            "p95Ms": 170.965,
+            "p99Ms": 3949.736
+          }
+        },
+        "edit": {
+          "n": 300,
+          "responses": 300,
+          "valid": 300,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 4.396,
+          "p95Ms": 14.356,
+          "p99Ms": 30.575,
+          "validLatency": {
+            "p50Ms": 4.396,
+            "p95Ms": 14.356,
+            "p99Ms": 30.575
+          }
+        }
+      },
+      "matchingBaseline": {
+        "definition": 600,
+        "references": 600
+      },
+      "byOccurrence": {
+        "definition": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 1105.526,
+            "p95Ms": 13785.974,
+            "p99Ms": 26612.755,
+            "validLatency": {
+              "p50Ms": 1105.526,
+              "p95Ms": 13785.974,
+              "p99Ms": 26612.755
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 125.167,
+            "p95Ms": 633.783,
+            "p99Ms": 10847.278,
+            "validLatency": {
+              "p50Ms": 125.167,
+              "p95Ms": 633.783,
+              "p99Ms": 10847.278
+            }
+          }
+        },
+        "references": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 5029.565,
+            "p95Ms": 41377.125,
+            "p99Ms": 59167.582,
+            "validLatency": {
+              "p50Ms": 5029.565,
+              "p95Ms": 41377.125,
+              "p99Ms": 59167.582
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 216.888,
+            "p95Ms": 2409.58,
+            "p99Ms": 19221.395,
+            "validLatency": {
+              "p50Ms": 216.888,
+              "p95Ms": 2409.58,
+              "p99Ms": 19221.395
+            }
+          }
+        }
+      },
+      "medianDurationMs": 93841.545,
+      "trialP95Ms": {
+        "definition": [
+          1696.046,
+          2326.98,
+          1602.579,
+          2358.753,
+          2069.743,
+          2233.94
+        ],
+        "references": [
+          8775.483,
+          15033.623,
+          7234.617,
+          10544.687,
+          13246.011,
+          13577.602
+        ]
+      }
+    },
+    "after": {
+      "ttfrMs": 67.767,
+      "peakRssMiB": 508.377,
+      "steadyRssMiB": 440.654,
+      "maxRssMiB": 517.844,
+      "peakProcesses": 1,
+      "ttfrTrials": [
+        61.762,
+        59.778,
+        59.378,
+        73.771,
+        120.322,
+        74.6
+      ],
+      "planSha256": "30c5b150f047b03452c8106c84061b8a250d9172dc76aa7ee29cade90b5f5805",
+      "settings": {
+        "files": 20,
+        "edits": 50,
+        "requests": 100,
+        "concurrency": 8,
+        "startup_timeout": 180,
+        "timeout": 90,
+        "edit_timeout": 5
+      },
+      "queries": {
+        "ts": 11
+      },
+      "operations": {
+        "definition": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 26.665,
+          "p95Ms": 329.616,
+          "p99Ms": 950.515,
+          "validLatency": {
+            "p50Ms": 26.665,
+            "p95Ms": 329.616,
+            "p99Ms": 950.515
+          }
+        },
+        "references": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 156.79,
+          "p95Ms": 1680.744,
+          "p99Ms": 13868.036,
+          "validLatency": {
+            "p50Ms": 156.79,
+            "p95Ms": 1680.744,
+            "p99Ms": 13868.036
+          }
+        },
+        "documentSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 28.472,
+          "p95Ms": 133.689,
+          "p99Ms": 3232.625,
+          "validLatency": {
+            "p50Ms": 28.472,
+            "p95Ms": 133.689,
+            "p99Ms": 3232.625
+          }
+        },
+        "workspaceSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 34.79,
+          "p95Ms": 165.564,
+          "p99Ms": 4869.021,
+          "validLatency": {
+            "p50Ms": 34.79,
+            "p95Ms": 165.564,
+            "p99Ms": 4869.021
+          }
+        },
+        "edit": {
+          "n": 300,
+          "responses": 300,
+          "valid": 300,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 3.273,
+          "p95Ms": 6.449,
+          "p99Ms": 8.403,
+          "validLatency": {
+            "p50Ms": 3.273,
+            "p95Ms": 6.449,
+            "p99Ms": 8.403
+          }
+        }
+      },
+      "matchingBaseline": {
+        "definition": 600,
+        "references": 600
+      },
+      "byOccurrence": {
+        "definition": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 300.675,
+            "p95Ms": 988.591,
+            "p99Ms": 2218.581,
+            "validLatency": {
+              "p50Ms": 300.675,
+              "p95Ms": 988.591,
+              "p99Ms": 2218.581
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 24.985,
+            "p95Ms": 150.043,
+            "p99Ms": 310.365,
+            "validLatency": {
+              "p50Ms": 24.985,
+              "p95Ms": 150.043,
+              "p99Ms": 310.365
+            }
+          }
+        },
+        "references": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 1493.773,
+            "p95Ms": 14795.288,
+            "p99Ms": 37888.709,
+            "validLatency": {
+              "p50Ms": 1493.773,
+              "p95Ms": 14795.288,
+              "p99Ms": 37888.709
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 130.006,
+            "p95Ms": 478.083,
+            "p99Ms": 688.033,
+            "validLatency": {
+              "p50Ms": 130.006,
+              "p95Ms": 478.083,
+              "p99Ms": 688.033
+            }
+          }
+        }
+      },
+      "medianDurationMs": 50715.66,
+      "trialP95Ms": {
+        "definition": [
+          988.543,
+          438.007,
+          251.056,
+          329.614,
+          302.084,
+          300.67
+        ],
+        "references": [
+          1685.607,
+          1191.94,
+          1132.939,
+          1318.451,
+          2384.505,
+          1231.711
+        ]
+      }
+    },
+    "native": {
+      "ttfrMs": 19466.357,
+      "peakRssMiB": 3209.209,
+      "steadyRssMiB": 3165.235,
+      "maxRssMiB": 3270.484,
+      "peakProcesses": 4,
+      "ttfrTrials": [
+        20911.188,
+        19576.073,
+        16413.579,
+        19430.032,
+        19502.681,
+        16527.66
+      ],
+      "planSha256": "30c5b150f047b03452c8106c84061b8a250d9172dc76aa7ee29cade90b5f5805",
+      "settings": {
+        "files": 20,
+        "edits": 50,
+        "requests": 100,
+        "concurrency": 8,
+        "startup_timeout": 180,
+        "timeout": 90,
+        "edit_timeout": 5
+      },
+      "queries": {
+        "ts": 11
+      },
+      "operations": {
+        "definition": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 171.955,
+          "p95Ms": 1374.134,
+          "p99Ms": 6244.155,
+          "validLatency": {
+            "p50Ms": 171.955,
+            "p95Ms": 1374.134,
+            "p99Ms": 6244.155
+          }
+        },
+        "references": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 346.531,
+          "p95Ms": 1912.435,
+          "p99Ms": 7965.706,
+          "validLatency": {
+            "p50Ms": 346.531,
+            "p95Ms": 1912.435,
+            "p99Ms": 7965.706
+          }
+        },
+        "documentSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 21.411,
+          "p95Ms": 102.747,
+          "p99Ms": 194.787,
+          "validLatency": {
+            "p50Ms": 21.411,
+            "p95Ms": 102.747,
+            "p99Ms": 194.787
+          }
+        },
+        "workspaceSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 2324.985,
+          "p95Ms": 5065.293,
+          "p99Ms": 6631.211,
+          "validLatency": {
+            "p50Ms": 2324.985,
+            "p95Ms": 5065.293,
+            "p99Ms": 6631.211
+          }
+        },
+        "edit": {
+          "n": 300,
+          "responses": 300,
+          "valid": 300,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 6.022,
+          "p95Ms": 15.023,
+          "p99Ms": 23.164,
+          "validLatency": {
+            "p50Ms": 6.022,
+            "p95Ms": 15.023,
+            "p99Ms": 23.164
+          }
+        }
+      },
+      "matchingBaseline": {
+        "definition": 600,
+        "references": 492
+      },
+      "byOccurrence": {
+        "definition": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 610.637,
+            "p95Ms": 6938.122,
+            "p99Ms": 8374.198,
+            "validLatency": {
+              "p50Ms": 610.637,
+              "p95Ms": 6938.122,
+              "p99Ms": 8374.198
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 165.473,
+            "p95Ms": 867.5,
+            "p99Ms": 1584.752,
+            "validLatency": {
+              "p50Ms": 165.473,
+              "p95Ms": 867.5,
+              "p99Ms": 1584.752
+            }
+          }
+        },
+        "references": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 1567.352,
+            "p95Ms": 8830.85,
+            "p99Ms": 10395.962,
+            "validLatency": {
+              "p50Ms": 1567.352,
+              "p95Ms": 8830.85,
+              "p99Ms": 10395.962
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 319.25,
+            "p95Ms": 1081.368,
+            "p99Ms": 1895.271,
+            "validLatency": {
+              "p50Ms": 319.25,
+              "p95Ms": 1081.368,
+              "p99Ms": 1895.271
+            }
+          }
+        }
+      },
+      "medianDurationMs": 159553.39,
+      "trialP95Ms": {
+        "definition": [
+          1311.133,
+          871.897,
+          1099.12,
+          1438.398,
+          1065.499,
+          1897.525
+        ],
+        "references": [
+          1912.435,
+          1341.601,
+          1727.791,
+          1707.611,
+          1723.485,
+          2124.15
+        ]
+      }
+    }
+  },
+  "warm": {
+    "before": {
+      "ttfrMs": 78.642,
+      "peakRssMiB": 493.475,
+      "steadyRssMiB": 364.106,
+      "maxRssMiB": 517.449,
+      "peakProcesses": 1,
+      "ttfrTrials": [
+        98.702,
+        69.759,
+        80.208,
+        54.107,
+        81.18,
+        77.075
+      ],
+      "planSha256": "30c5b150f047b03452c8106c84061b8a250d9172dc76aa7ee29cade90b5f5805",
+      "settings": {
+        "files": 20,
+        "edits": 50,
+        "requests": 100,
+        "concurrency": 8,
+        "startup_timeout": 180,
+        "timeout": 90,
+        "edit_timeout": 5
+      },
+      "queries": {
+        "ts": 11
+      },
+      "operations": {
+        "definition": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 152.705,
+          "p95Ms": 1976.777,
+          "p99Ms": 8840.305,
+          "validLatency": {
+            "p50Ms": 152.705,
+            "p95Ms": 1976.777,
+            "p99Ms": 8840.305
+          }
+        },
+        "references": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 241.99,
+          "p95Ms": 8658.559,
+          "p99Ms": 21448.762,
+          "validLatency": {
+            "p50Ms": 241.99,
+            "p95Ms": 8658.559,
+            "p99Ms": 21448.762
+          }
+        },
+        "documentSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 27.578,
+          "p95Ms": 157.849,
+          "p99Ms": 1001.819,
+          "validLatency": {
+            "p50Ms": 27.578,
+            "p95Ms": 157.849,
+            "p99Ms": 1001.819
+          }
+        },
+        "workspaceSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 34.541,
+          "p95Ms": 209.39,
+          "p99Ms": 1325.653,
+          "validLatency": {
+            "p50Ms": 34.541,
+            "p95Ms": 209.39,
+            "p99Ms": 1325.653
+          }
+        },
+        "edit": {
+          "n": 300,
+          "responses": 300,
+          "valid": 300,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 3.312,
+          "p95Ms": 5.158,
+          "p99Ms": 7.207,
+          "validLatency": {
+            "p50Ms": 3.312,
+            "p95Ms": 5.158,
+            "p99Ms": 7.207
+          }
+        }
+      },
+      "matchingBaseline": {
+        "definition": 600,
+        "references": 600
+      },
+      "byOccurrence": {
+        "definition": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 426.501,
+            "p95Ms": 7597.589,
+            "p99Ms": 8840.305,
+            "validLatency": {
+              "p50Ms": 426.501,
+              "p95Ms": 7597.589,
+              "p99Ms": 8840.305
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 130.423,
+            "p95Ms": 937.924,
+            "p99Ms": 9521.091,
+            "validLatency": {
+              "p50Ms": 130.423,
+              "p95Ms": 937.924,
+              "p99Ms": 9521.091
+            }
+          }
+        },
+        "references": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 3721.02,
+            "p95Ms": 20317.332,
+            "p99Ms": 25091.09,
+            "validLatency": {
+              "p50Ms": 3721.02,
+              "p95Ms": 20317.332,
+              "p99Ms": 25091.09
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 223.436,
+            "p95Ms": 2582.62,
+            "p99Ms": 21210.72,
+            "validLatency": {
+              "p50Ms": 223.436,
+              "p95Ms": 2582.62,
+              "p99Ms": 21210.72
+            }
+          }
+        }
+      },
+      "medianDurationMs": 77968.947,
+      "trialP95Ms": {
+        "definition": [
+          1867.728,
+          1471.295,
+          905.791,
+          1067.164,
+          2315.829,
+          2086.193
+        ],
+        "references": [
+          8268.105,
+          8326.235,
+          7348.114,
+          7129.126,
+          8658.559,
+          6718.143
+        ]
+      }
+    },
+    "after": {
+      "ttfrMs": 69.177,
+      "peakRssMiB": 510.758,
+      "steadyRssMiB": 372.024,
+      "maxRssMiB": 531.297,
+      "peakProcesses": 1,
+      "ttfrTrials": [
+        72.206,
+        60.427,
+        64.528,
+        66.147,
+        78.644,
+        267.592
+      ],
+      "planSha256": "30c5b150f047b03452c8106c84061b8a250d9172dc76aa7ee29cade90b5f5805",
+      "settings": {
+        "files": 20,
+        "edits": 50,
+        "requests": 100,
+        "concurrency": 8,
+        "startup_timeout": 180,
+        "timeout": 90,
+        "edit_timeout": 5
+      },
+      "queries": {
+        "ts": 11
+      },
+      "operations": {
+        "definition": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 22.761,
+          "p95Ms": 332.352,
+          "p99Ms": 838.612,
+          "validLatency": {
+            "p50Ms": 22.761,
+            "p95Ms": 332.352,
+            "p99Ms": 838.612
+          }
+        },
+        "references": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 138.584,
+          "p95Ms": 1147.384,
+          "p99Ms": 10342.463,
+          "validLatency": {
+            "p50Ms": 138.584,
+            "p95Ms": 1147.384,
+            "p99Ms": 10342.463
+          }
+        },
+        "documentSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 27.347,
+          "p95Ms": 134.406,
+          "p99Ms": 1327.51,
+          "validLatency": {
+            "p50Ms": 27.347,
+            "p95Ms": 134.406,
+            "p99Ms": 1327.51
+          }
+        },
+        "workspaceSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 34.333,
+          "p95Ms": 177.25,
+          "p99Ms": 1522.864,
+          "validLatency": {
+            "p50Ms": 34.333,
+            "p95Ms": 177.25,
+            "p99Ms": 1522.864
+          }
+        },
+        "edit": {
+          "n": 300,
+          "responses": 300,
+          "valid": 300,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 3.498,
+          "p95Ms": 10.02,
+          "p99Ms": 25.236,
+          "validLatency": {
+            "p50Ms": 3.498,
+            "p95Ms": 10.02,
+            "p99Ms": 25.236
+          }
+        }
+      },
+      "matchingBaseline": {
+        "definition": 600,
+        "references": 600
+      },
+      "byOccurrence": {
+        "definition": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 274.989,
+            "p95Ms": 1199.749,
+            "p99Ms": 2386.952,
+            "validLatency": {
+              "p50Ms": 274.989,
+              "p95Ms": 1199.749,
+              "p99Ms": 2386.952
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 20.068,
+            "p95Ms": 116.982,
+            "p99Ms": 314.12,
+            "validLatency": {
+              "p50Ms": 20.068,
+              "p95Ms": 116.982,
+              "p99Ms": 314.12
+            }
+          }
+        },
+        "references": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 977.884,
+            "p95Ms": 13907.562,
+            "p99Ms": 14956.449,
+            "validLatency": {
+              "p50Ms": 977.884,
+              "p95Ms": 13907.562,
+              "p99Ms": 14956.449
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 120.328,
+            "p95Ms": 523.72,
+            "p99Ms": 868.321,
+            "validLatency": {
+              "p50Ms": 120.328,
+              "p95Ms": 523.72,
+              "p99Ms": 868.321
+            }
+          }
+        }
+      },
+      "medianDurationMs": 44256.094,
+      "trialP95Ms": {
+        "definition": [
+          274.874,
+          314.12,
+          372.857,
+          395.373,
+          226.874,
+          391.035
+        ],
+        "references": [
+          966.673,
+          1105.855,
+          807.603,
+          1119.24,
+          1288.819,
+          1055.16
+        ]
+      }
+    },
+    "native": {
+      "ttfrMs": 42135.543,
+      "peakRssMiB": 3211.678,
+      "steadyRssMiB": 3114.689,
+      "maxRssMiB": 3299.633,
+      "peakProcesses": 4,
+      "ttfrTrials": [
+        44634.888,
+        41867.477,
+        42403.609,
+        29593.893,
+        44614.672,
+        38953.668
+      ],
+      "planSha256": "30c5b150f047b03452c8106c84061b8a250d9172dc76aa7ee29cade90b5f5805",
+      "settings": {
+        "files": 20,
+        "edits": 50,
+        "requests": 100,
+        "concurrency": 8,
+        "startup_timeout": 180,
+        "timeout": 90,
+        "edit_timeout": 5
+      },
+      "queries": {
+        "ts": 11
+      },
+      "operations": {
+        "definition": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 224.28,
+          "p95Ms": 1822.816,
+          "p99Ms": 6622.933,
+          "validLatency": {
+            "p50Ms": 224.28,
+            "p95Ms": 1822.816,
+            "p99Ms": 6622.933
+          }
+        },
+        "references": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 413.607,
+          "p95Ms": 2671.129,
+          "p99Ms": 8511.353,
+          "validLatency": {
+            "p50Ms": 413.607,
+            "p95Ms": 2671.129,
+            "p99Ms": 8511.353
+          }
+        },
+        "documentSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 21.764,
+          "p95Ms": 87.127,
+          "p99Ms": 138.84,
+          "validLatency": {
+            "p50Ms": 21.764,
+            "p95Ms": 87.127,
+            "p99Ms": 138.84
+          }
+        },
+        "workspaceSymbol": {
+          "n": 600,
+          "responses": 600,
+          "valid": 600,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 2270.009,
+          "p95Ms": 5375.08,
+          "p99Ms": 6973.323,
+          "validLatency": {
+            "p50Ms": 2270.009,
+            "p95Ms": 5375.08,
+            "p99Ms": 6973.323
+          }
+        },
+        "edit": {
+          "n": 300,
+          "responses": 300,
+          "valid": 300,
+          "empty": 0,
+          "miss": 0,
+          "errors": 0,
+          "timeouts": 0,
+          "p50Ms": 6.768,
+          "p95Ms": 18.269,
+          "p99Ms": 25.798,
+          "validLatency": {
+            "p50Ms": 6.768,
+            "p95Ms": 18.269,
+            "p99Ms": 25.798
+          }
+        }
+      },
+      "matchingBaseline": {
+        "definition": 600,
+        "references": 492
+      },
+      "byOccurrence": {
+        "definition": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 625.557,
+            "p95Ms": 7496.767,
+            "p99Ms": 8662.214,
+            "validLatency": {
+              "p50Ms": 625.557,
+              "p95Ms": 7496.767,
+              "p99Ms": 8662.214
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 177.251,
+            "p95Ms": 1042.695,
+            "p99Ms": 2221.999,
+            "validLatency": {
+              "p50Ms": 177.251,
+              "p95Ms": 1042.695,
+              "p99Ms": 2221.999
+            }
+          }
+        },
+        "references": {
+          "first": {
+            "n": 66,
+            "responses": 66,
+            "valid": 66,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 1756.283,
+            "p95Ms": 9571.304,
+            "p99Ms": 11049.754,
+            "validLatency": {
+              "p50Ms": 1756.283,
+              "p95Ms": 9571.304,
+              "p99Ms": 11049.754
+            }
+          },
+          "repeat": {
+            "n": 534,
+            "responses": 534,
+            "valid": 534,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 350.355,
+            "p95Ms": 1471.998,
+            "p99Ms": 3101.119,
+            "validLatency": {
+              "p50Ms": 350.355,
+              "p95Ms": 1471.998,
+              "p99Ms": 3101.119
+            }
+          }
+        }
+      },
+      "medianDurationMs": 185494.683,
+      "trialP95Ms": {
+        "definition": [
+          1060.789,
+          2019.501,
+          2464.768,
+          1053.218,
+          1036.3,
+          1584.179
+        ],
+        "references": [
+          1761.182,
+          4183.527,
+          2982.007,
+          2368.166,
+          1470.74,
+          1877.316
+        ]
+      }
+    }
+  },
+  "serial": {
+    "plans": {
+      "before": {
+        "matchingBaseline": {
+          "definition": 300,
+          "references": 300
+        },
+        "unstableQueries": {
+          "definition": [],
+          "references": [
+            13
+          ]
+        },
+        "operations": {
+          "definition": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 169.344,
+            "p95Ms": 443.06,
+            "p99Ms": 956.224,
+            "validLatency": {
+              "p50Ms": 169.344,
+              "p95Ms": 443.06,
+              "p99Ms": 956.224
+            }
+          },
+          "references": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 812.548,
+            "p95Ms": 7194.88,
+            "p99Ms": 18384.499,
+            "validLatency": {
+              "p50Ms": 812.548,
+              "p95Ms": 7194.88,
+              "p99Ms": 18384.499
+            }
+          }
+        },
+        "trialP95Ms": {
+          "definition": [
+            297.573,
+            704.778,
+            443.352
+          ],
+          "references": [
+            6634.034,
+            6520.273,
+            7230.107
+          ]
+        }
+      },
+      "after": {
+        "matchingBaseline": {
+          "definition": 300,
+          "references": 289
+        },
+        "unstableQueries": {
+          "definition": [],
+          "references": []
+        },
+        "operations": {
+          "definition": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 148.075,
+            "p95Ms": 414.959,
+            "p99Ms": 727.077,
+            "validLatency": {
+              "p50Ms": 148.075,
+              "p95Ms": 414.959,
+              "p99Ms": 727.077
+            }
+          },
+          "references": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 584.588,
+            "p95Ms": 5565.167,
+            "p99Ms": 7843.324,
+            "validLatency": {
+              "p50Ms": 584.588,
+              "p95Ms": 5565.167,
+              "p99Ms": 7843.324
+            }
+          }
+        },
+        "trialP95Ms": {
+          "definition": [
+            584.469,
+            317.91,
+            414.959
+          ],
+          "references": [
+            5677.244,
+            5478.144,
+            5250.505
+          ]
+        },
+        "matchingNative": {
+          "definition": 300,
+          "references": 0
+        },
+        "agreement": {
+          "repo": "microsoft/vscode",
+          "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+          "language": "typescript",
+          "seed": 20261231,
+          "queries": 300,
+          "rejected": {
+            "sameFile": 85,
+            "external": 44,
+            "unresolved": 40,
+            "ambiguous": 23,
+            "duplicate": 22
+          },
+          "planSha256": "f9c73a472310504041cf5f5be3bf82e154b4eb3fbe2d432f55227fd1ad9f4009",
+          "sourceSha256": "30ba4cb8b936949afe590466635327744032aae682e182036dc65ab066d429e3",
+          "timeout": 90,
+          "nativeDefinitionDrift": [],
+          "native": {
+            "platform": [
+              "Linux",
+              "x86_64"
+            ],
+            "python": "3.12.14",
+            "version": "6.1.0",
+            "tsc": "Version 5.9.3",
+            "startupAnchor": true
+          },
+          "one": {
+            "platform": [
+              "Linux",
+              "x86_64"
+            ],
+            "python": "3.12.14",
+            "version": "0.28.0",
+            "sha256": "75607b56cdd53a1a877cde29c93ba21c9ebac19981493ff0f282ceeef726b058",
+            "startupAnchor": true
+          },
+          "definition": {
+            "scored": 300,
+            "expected": 300,
+            "returned": 300,
+            "matched": 300,
+            "exact": 300,
+            "exactNonempty": 300,
+            "hit": 300,
+            "nativeEmpty": 0,
+            "oneEmpty": 0,
+            "nativeErrors": 0,
+            "oneErrors": 0,
+            "nativeTimeouts": 0,
+            "oneTimeouts": 0,
+            "nativeExternal": 0,
+            "oneExternal": 0,
+            "nativeMalformed": 0,
+            "oneMalformed": 0,
+            "nativeDuplicates": 0,
+            "oneDuplicates": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "macroRecall": 1.0
+          },
+          "references": {
+            "scored": 300,
+            "expected": 273087,
+            "returned": 269985,
+            "matched": 269985,
+            "exact": 0,
+            "exactNonempty": 0,
+            "hit": 300,
+            "nativeEmpty": 0,
+            "oneEmpty": 0,
+            "nativeErrors": 0,
+            "oneErrors": 0,
+            "nativeTimeouts": 0,
+            "oneTimeouts": 0,
+            "nativeExternal": 0,
+            "oneExternal": 0,
+            "nativeMalformed": 0,
+            "oneMalformed": 0,
+            "nativeDuplicates": 0,
+            "oneDuplicates": 0,
+            "precision": 1.0,
+            "recall": 0.988641,
+            "macroRecall": 0.951684
+          },
+          "otherFileReferences": {
+            "scored": 300,
+            "expected": 264060,
+            "returned": 260958,
+            "matched": 260958,
+            "exact": 0,
+            "exactNonempty": 0,
+            "hit": 294,
+            "nativeEmpty": 0,
+            "oneEmpty": 6,
+            "nativeErrors": 0,
+            "oneErrors": 0,
+            "nativeTimeouts": 0,
+            "oneTimeouts": 0,
+            "nativeExternal": 0,
+            "oneExternal": 0,
+            "nativeMalformed": 0,
+            "oneMalformed": 0,
+            "nativeDuplicates": 0,
+            "oneDuplicates": 0,
+            "precision": 1.0,
+            "recall": 0.988253,
+            "macroRecall": 0.891907
+          }
+        },
+        "referenceStartSets": {
+          "same": 0,
+          "onlyExtraNativeDeclaration": 222,
+          "other": 78
+        },
+        "verifiedReferenceGains": [
+          {
+            "trial": 1,
+            "index": 13,
+            "added": [
+              [
+                "src/vs/workbench/contrib/mergeEditor/browser/mergeEditorInput.ts",
+                114,
+                23,
+                114,
+                27
+              ]
+            ]
+          },
+          {
+            "trial": 1,
+            "index": 69,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          },
+          {
+            "trial": 1,
+            "index": 91,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          },
+          {
+            "trial": 1,
+            "index": 98,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostLanguageFeatures.test.ts",
+                144,
+                13,
+                144,
+                20
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ]
+            ]
+          },
+          {
+            "trial": 2,
+            "index": 13,
+            "added": [
+              [
+                "src/vs/workbench/contrib/mergeEditor/browser/mergeEditorInput.ts",
+                114,
+                23,
+                114,
+                27
+              ]
+            ]
+          },
+          {
+            "trial": 2,
+            "index": 69,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          },
+          {
+            "trial": 2,
+            "index": 91,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          },
+          {
+            "trial": 2,
+            "index": 98,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostLanguageFeatures.test.ts",
+                144,
+                13,
+                144,
+                20
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ]
+            ]
+          },
+          {
+            "trial": 3,
+            "index": 69,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          },
+          {
+            "trial": 3,
+            "index": 91,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          },
+          {
+            "trial": 3,
+            "index": 98,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostLanguageFeatures.test.ts",
+                144,
+                13,
+                144,
+                20
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ]
+            ]
+          }
+        ]
+      },
+      "native": {
+        "matchingBaseline": {
+          "definition": 300,
+          "references": 0
+        },
+        "unstableQueries": {
+          "definition": [],
+          "references": []
+        },
+        "operations": {
+          "definition": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 29.837,
+            "p95Ms": 304.133,
+            "p99Ms": 417.107,
+            "validLatency": {
+              "p50Ms": 29.837,
+              "p95Ms": 304.133,
+              "p99Ms": 417.107
+            }
+          },
+          "references": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 211.661,
+            "p95Ms": 3195.304,
+            "p99Ms": 11099.883,
+            "validLatency": {
+              "p50Ms": 211.661,
+              "p95Ms": 3195.304,
+              "p99Ms": 11099.883
+            }
+          }
+        },
+        "trialP95Ms": {
+          "definition": [
+            340.266,
+            338.042,
+            180.276
+          ],
+          "references": [
+            3370.435,
+            3347.588,
+            2788.867
+          ]
+        }
+      }
+    },
+    "second": {
+      "before": {
+        "matchingBaseline": {
+          "definition": 300,
+          "references": 300
+        },
+        "unstableQueries": {
+          "definition": [],
+          "references": [
+            69,
+            85,
+            89,
+            92
+          ]
+        },
+        "operations": {
+          "definition": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 175.077,
+            "p95Ms": 504.77,
+            "p99Ms": 834.841,
+            "validLatency": {
+              "p50Ms": 175.077,
+              "p95Ms": 504.77,
+              "p99Ms": 834.841
+            }
+          },
+          "references": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 846.287,
+            "p95Ms": 7484.55,
+            "p99Ms": 9191.153,
+            "validLatency": {
+              "p50Ms": 846.287,
+              "p95Ms": 7484.55,
+              "p99Ms": 9191.153
+            }
+          }
+        },
+        "trialP95Ms": {
+          "definition": [
+            320.354,
+            537.693,
+            489.443
+          ],
+          "references": [
+            7218.604,
+            7448.76,
+            7484.55
+          ]
+        }
+      },
+      "after": {
+        "matchingBaseline": {
+          "definition": 300,
+          "references": 292
+        },
+        "unstableQueries": {
+          "definition": [],
+          "references": []
+        },
+        "operations": {
+          "definition": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 162.427,
+            "p95Ms": 411.76,
+            "p99Ms": 816.386,
+            "validLatency": {
+              "p50Ms": 162.427,
+              "p95Ms": 411.76,
+              "p99Ms": 816.386
+            }
+          },
+          "references": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 699.28,
+            "p95Ms": 6293.073,
+            "p99Ms": 7815.939,
+            "validLatency": {
+              "p50Ms": 699.28,
+              "p95Ms": 6293.073,
+              "p99Ms": 7815.939
+            }
+          }
+        },
+        "trialP95Ms": {
+          "definition": [
+            328.783,
+            658.25,
+            282.674
+          ],
+          "references": [
+            6261.81,
+            6452.726,
+            5791.091
+          ]
+        },
+        "matchingNative": {
+          "definition": 300,
+          "references": 3
+        },
+        "agreement": {
+          "repo": "microsoft/vscode",
+          "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+          "language": "typescript",
+          "seed": 20270101,
+          "queries": 300,
+          "rejected": {
+            "unresolved": 37,
+            "sameFile": 98,
+            "external": 37,
+            "ambiguous": 31,
+            "duplicate": 40
+          },
+          "planSha256": "2a7267faf8aa5887ea0b6b86c057d4c3c77b57407657821f2d59cfc4cac96a43",
+          "sourceSha256": "dadda5fd9e66b02187ad68886bc7a86ca9c25d45064f0d43a311aff9d4a9c2d4",
+          "timeout": 90,
+          "nativeDefinitionDrift": [],
+          "native": {
+            "platform": [
+              "Linux",
+              "x86_64"
+            ],
+            "python": "3.12.14",
+            "version": "6.1.0",
+            "tsc": "Version 5.9.3",
+            "startupAnchor": true
+          },
+          "one": {
+            "platform": [
+              "Linux",
+              "x86_64"
+            ],
+            "python": "3.12.14",
+            "version": "0.28.0",
+            "sha256": "75607b56cdd53a1a877cde29c93ba21c9ebac19981493ff0f282ceeef726b058",
+            "startupAnchor": true
+          },
+          "definition": {
+            "scored": 300,
+            "expected": 300,
+            "returned": 300,
+            "matched": 300,
+            "exact": 300,
+            "exactNonempty": 300,
+            "hit": 300,
+            "nativeEmpty": 0,
+            "oneEmpty": 0,
+            "nativeErrors": 0,
+            "oneErrors": 0,
+            "nativeTimeouts": 0,
+            "oneTimeouts": 0,
+            "nativeExternal": 0,
+            "oneExternal": 0,
+            "nativeMalformed": 0,
+            "oneMalformed": 0,
+            "nativeDuplicates": 0,
+            "oneDuplicates": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "macroRecall": 1.0
+          },
+          "references": {
+            "scored": 300,
+            "expected": 267585,
+            "returned": 263691,
+            "matched": 263691,
+            "exact": 3,
+            "exactNonempty": 3,
+            "hit": 300,
+            "nativeEmpty": 0,
+            "oneEmpty": 0,
+            "nativeErrors": 0,
+            "oneErrors": 0,
+            "nativeTimeouts": 0,
+            "oneTimeouts": 0,
+            "nativeExternal": 9,
+            "oneExternal": 0,
+            "nativeMalformed": 0,
+            "oneMalformed": 0,
+            "nativeDuplicates": 0,
+            "oneDuplicates": 0,
+            "precision": 1.0,
+            "recall": 0.985448,
+            "macroRecall": 0.939238
+          },
+          "otherFileReferences": {
+            "scored": 300,
+            "expected": 262434,
+            "returned": 258540,
+            "matched": 258540,
+            "exact": 3,
+            "exactNonempty": 3,
+            "hit": 288,
+            "nativeEmpty": 0,
+            "oneEmpty": 12,
+            "nativeErrors": 0,
+            "oneErrors": 0,
+            "nativeTimeouts": 0,
+            "oneTimeouts": 0,
+            "nativeExternal": 9,
+            "oneExternal": 0,
+            "nativeMalformed": 0,
+            "oneMalformed": 0,
+            "nativeDuplicates": 0,
+            "oneDuplicates": 0,
+            "precision": 1.0,
+            "recall": 0.985162,
+            "macroRecall": 0.881497
+          }
+        },
+        "referenceStartSets": {
+          "same": 3,
+          "onlyExtraNativeDeclaration": 225,
+          "other": 72
+        },
+        "verifiedReferenceGains": [
+          {
+            "trial": 1,
+            "index": 69,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          },
+          {
+            "trial": 1,
+            "index": 85,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          },
+          {
+            "trial": 1,
+            "index": 89,
+            "added": [
+              [
+                "src/vs/editor/browser/viewParts/rulersGpu/rulersGpu.ts",
+                76,
+                36,
+                76,
+                43
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          },
+          {
+            "trial": 1,
+            "index": 92,
+            "added": [
+              [
+                "src/vs/workbench/contrib/mergeEditor/browser/mergeEditorInput.ts",
+                114,
+                23,
+                114,
+                27
+              ]
+            ]
+          },
+          {
+            "trial": 2,
+            "index": 92,
+            "added": [
+              [
+                "src/vs/workbench/contrib/mergeEditor/browser/mergeEditorInput.ts",
+                114,
+                23,
+                114,
+                27
+              ]
+            ]
+          },
+          {
+            "trial": 3,
+            "index": 69,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          },
+          {
+            "trial": 3,
+            "index": 85,
+            "added": [
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          },
+          {
+            "trial": 3,
+            "index": 89,
+            "added": [
+              [
+                "src/vs/editor/browser/viewParts/rulersGpu/rulersGpu.ts",
+                76,
+                36,
+                76,
+                43
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                118,
+                10,
+                118,
+                17
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                136,
+                11,
+                136,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                149,
+                11,
+                149,
+                18
+              ],
+              [
+                "src/vs/workbench/api/test/browser/extHostMessagerService.test.ts",
+                164,
+                11,
+                164,
+                18
+              ],
+              [
+                "src/vs/workbench/contrib/terminal/browser/terminalInstance.ts",
+                2182,
+                13,
+                2182,
+                20
+              ],
+              [
+                "src/vs/workbench/services/themes/test/node/tokenStyleResolving.test.ts",
+                97,
+                25,
+                97,
+                32
+              ]
+            ]
+          }
+        ]
+      },
+      "native": {
+        "matchingBaseline": {
+          "definition": 300,
+          "references": 3
+        },
+        "unstableQueries": {
+          "definition": [],
+          "references": []
+        },
+        "operations": {
+          "definition": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 32.247,
+            "p95Ms": 302.917,
+            "p99Ms": 684.794,
+            "validLatency": {
+              "p50Ms": 32.247,
+              "p95Ms": 302.917,
+              "p99Ms": 684.794
+            }
+          },
+          "references": {
+            "n": 300,
+            "responses": 300,
+            "valid": 300,
+            "empty": 0,
+            "miss": 0,
+            "errors": 0,
+            "timeouts": 0,
+            "p50Ms": 222.495,
+            "p95Ms": 2840.952,
+            "p99Ms": 11072.305,
+            "validLatency": {
+              "p50Ms": 222.495,
+              "p95Ms": 2840.952,
+              "p99Ms": 11072.305
+            }
+          }
+        },
+        "trialP95Ms": {
+          "definition": [
+            329.077,
+            165.306,
+            247.089
+          ],
+          "references": [
+            3393.996,
+            1788.387,
+            3360.99
+          ]
+        }
+      }
+    }
+  }
+}
