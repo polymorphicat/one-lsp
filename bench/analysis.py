@@ -14,7 +14,7 @@ from navigation.contracts import session_records, verify_sessions
 from navigation.alternatives import verified as verified_alternatives
 from navigation.repositories import verified as verified_workspaces
 from suite import ALL, GROUPS, HERE, PROJECTS
-from supplement import supplemental
+from supplement import service_lifetime, supplemental
 
 NAMES = {"go": "Go", "ts": "TypeScript", "rs": "Rust", "py": "Python", "zig": "Zig", "lua": "Lua", "dart": "Dart", "gvy": "Groovy"}
 GROUP_NAMES = [*ALL, *["mixed-" + "-".join(ids) for ids in GROUPS]]
@@ -382,4 +382,5 @@ def analyze(base):
             "alternatives": verified_alternatives(base / "alternatives", meta),
             "zigSource": source_only(base, meta["one"]),
             "strict": strict, "measurements": measurements, "soak": memory, "longSoak": longer,
+            "service": service_lifetime(base / "service/kafka.json", meta["one"]),
             "extra": supplemental(base / "extra", meta["one"]["sha256"])}

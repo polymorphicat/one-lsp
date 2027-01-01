@@ -107,6 +107,51 @@ class Navigation(unittest.TestCase):
                 supplemental(folder, "digest")
 
 
+class LiveService(unittest.TestCase):
+    def test_retains_only_shared_and_other_files(self):
+        from copy import deepcopy
+        import json
+        from supplement import service_lifetime
+
+        def sample(clients, files, cycles, mib):
+            return dict(clients=clients, files=files, gcCycles=cycles, sampleMs=2100, shared=int(clients == 2),
+                        rssBytes=mib * 2**20, goLastGCLiveBytes=mib * 2**19)
+
+        server = dict(version="v", sha256="digest")
+        pins = Path(__file__).parents[1] / "integration/test/build-projects.json"
+        run = dict(server, revision=json.loads(pins.read_bytes())["apache/kafka"],
+                   before=sample(1, 2, 0, 8), empty=sample(0, 0, 9, 6), idleMs=30100, rounds=[])
+        for i, how in enumerate(("shutdown", "socket", "owner"), start=1):
+            run["rounds"].append(dict(round=i, how=how, fullFiles=5501, directFiles=3, references=11000,
+                                      active=sample(2, 5502, i * 2, 850), released=sample(1, 2, i * 2 + 1, 82)))
+        with TemporaryDirectory() as d:
+            path = Path(d) / "kafka.json"
+            self.assertIsNone(service_lifetime(path, server))
+            path.write_text(json.dumps(run))
+            self.assertEqual(service_lifetime(path, server), run)
+            mutations = [
+                lambda r: r.update(sha256="wrong"),
+                lambda r: r.update(revision="wrong"),
+                lambda r: r.update(idleMs=100),
+                lambda r: r["empty"].update(files=1),
+                lambda r: r["rounds"].pop(),
+                lambda r: r["rounds"][1].update(how="owner"),
+                lambda r: r["rounds"][1].update(references=5),
+                lambda r: r["rounds"][1]["active"].update(shared=0),
+                lambda r: r["rounds"][2]["released"].update(files=3),
+                lambda r: r["rounds"][2]["released"].update(rssBytes=147 * 2**20),
+                lambda r: r["rounds"][2]["released"].update(goLastGCLiveBytes=50 * 2**20),
+                lambda r: r["rounds"][2]["released"].update(gcCycles=6),
+            ]
+            for i, change in enumerate(mutations):
+                with self.subTest(i=i):
+                    bad = deepcopy(run)
+                    change(bad)
+                    path.write_text(json.dumps(bad))
+                    with self.assertRaises(ValueError):
+                        service_lifetime(path, server)
+
+
 class Memory(unittest.TestCase):
     def test_distinct_edits_keep_anchors_and_sizes(self):
         for language, case in CASES.items():

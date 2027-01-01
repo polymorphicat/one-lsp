@@ -86,3 +86,18 @@ ONE_LSP_TEST_KAFKA="$PWD/../build-samples/kafka" \
 - 加长模式做 128 轮双会话的共享、编辑、诊断、重命名预览和释放。常驻进程测试另做 100 轮连接，交替关闭和异常断线，要求共享文件引用归零。Go 堆净增长超过 8 MiB 或常驻进程 RSS 增长达到 64 MiB 会报错。
 - Kafka 测试在同一测试进程完成三轮初始化、跳转、全库查引用和关闭，核对 Scala 调用点。大查询仍可能加载全部 JVM 源码。关闭后强制 GC 和归还空闲页，比较后续各轮相对首轮的堆与 RSS。它与常驻服务自然回收的采样条件不同。
 - 运行竞态检查时不要同时设置 `ONE_LSP_TEST_KAFKA`。竞态检测器会额外分配内存。单次测试通过不能排除更长周期的缓慢泄漏。
+
+#### 关闭大型工程，保留另一个客户端
+
+[常驻服务测试](../integration/test/kafka-service.js)使用[固定版本清单](../integration/test/build-projects.json)中的 Kafka。按上文获取干净的源码后，在 Linux 上从仓库根目录单独运行。
+
+```sh
+npm ci --prefix integration
+npm run build --prefix integration
+ONE_LSP_TEST_KAFKA="$PWD/../build-samples/kafka" \
+  node --test integration/test/kafka-service.js
+```
+
+A 打开 Kafka 和小工程 Y，B 保持 Y、Z 打开。A 从 Scala 跳到 Java 并查全库引用，随后分别以正常关闭、断开套接字、所属进程退出三种方式离开。每轮结束，原服务必须只保留 B 使用的两个文件，B 仍能在两个工程里跳转。B 退出后，驻留文件数应归零，服务应在空闲超时后退出。
+
+测试开启内存采样，由服务自行触发回收。分别记录服务的 RSS 和上次 GC 后存活的 Go 堆，不计客户端。设置 `ONE_LSP_TEST_KAFKA_CYCLES=5` 可连续运行五组三种断开方式，共 15 轮。后续各轮相对首轮释放后的读数，允许 Go 存活堆多 8 MiB、RSS 多 64 MiB。要测试已构建的版本，设置 `LSP_BINARY` 为绝对路径并略过构建步骤。
