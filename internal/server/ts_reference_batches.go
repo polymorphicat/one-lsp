@@ -152,7 +152,14 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 	if keepActive {
 		callers = slices.DeleteFunc(callers, func(c tsCaller) bool { return c.name == active })
 	}
-	for len(callers) > 0 {
+	// At most one extra graph for callers missing their callback type.
+	// Never replace an answer already proved in a regular batch.
+	var deferred []tsCaller
+	for len(callers) > 0 || len(deferred) > 0 {
+		rechecking := len(callers) == 0
+		if rechecking {
+			callers, deferred = deferred, nil
+		}
 		if v.betweenBatches != nil {
 			v.betweenBatches()
 		}
@@ -192,11 +199,15 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 				return nil
 			}
 		}
+		if rechecking {
+			callers = nil
+		}
 		if len(roots) == base {
 			continue
 		}
+		var hints []tsContextImport
 		q.ReserveImports = func(inspect tsbridge.ReceiverImports) {
-			v.tsBatchImports(graph, roots, word, inspect, q.Method == "textDocument/implementation")
+			hints = v.tsBatchImports(graph, roots, word, inspect, q.Method == "textDocument/implementation", rechecking)
 		}
 		queryRoots := roots
 		if keepActive {
@@ -210,6 +221,19 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 		}
 		if ok {
 			sites = append(sites, part.Sites...)
+		}
+		if graph.limited && len(hints) > 0 {
+			last := ""
+			for _, hint := range hints {
+				if len(deferred) >= tsFileLimit/4 || in.ctx.Err() != nil {
+					break
+				}
+				if _, loaded := graph.loaded[hint.dep]; loaded || hint.root == last || !graph.files.Contains(hint.dep) {
+					continue
+				}
+				deferred = append(deferred, tsCaller{hint.root, len(graph.loaded[hint.root])})
+				last = hint.root
+			}
 		}
 		if pending != nil && !pending.remember(graph) {
 			pending = nil
@@ -234,9 +258,11 @@ func mergeTSSites(sites []tsbridge.Site) []tsbridge.Site {
 	return slices.Compact(sites)
 }
 
+type tsContextImport struct{ root, dep string }
+
 // Scope each batch to the declarations that can describe a receiver.
 // Common imports and modules beside the target break ties deterministically.
-func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, inspect tsbridge.ReceiverImports, implementation bool) {
+func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, inspect tsbridge.ReceiverImports, implementation, rechecking bool) (hints []tsContextImport) {
 	dir := path.Dir(roots[0])
 	hasHeritage := func(text string) bool {
 		return strings.Contains(text, "extends") || implementation && strings.Contains(text, "implements")
@@ -271,7 +297,21 @@ func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, insp
 		}
 		if hasHeritage(text) || member != "" && strings.Contains(text, "."+member) {
 			resolve := v.syntax.ECMAImportResolver(caller)
-			for _, spec := range inspect(root, member) {
+			direct, contextual := inspect(root, member)
+			if !implementation && len(contextual) != 0 && sourceLanguage(caller) == "typescript" {
+				for _, spec := range contextual {
+					dep := filepath.ToSlash(resolve(spec))
+					if dep == "" {
+						continue
+					}
+					if rechecking {
+						prioritize(dep, len(roots))
+					} else {
+						hints = append(hints, tsContextImport{root, dep})
+					}
+				}
+			}
+			for _, spec := range direct {
 				prioritize(filepath.ToSlash(resolve(spec)), len(roots))
 			}
 		}
@@ -296,7 +336,8 @@ func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, insp
 		}
 		name := inherited[i]
 		resolve := v.syntax.ECMAImportResolver(filepath.FromSlash(name))
-		for _, spec := range inspect(name, "") {
+		direct, _ := inspect(name, "")
+		for _, spec := range direct {
 			if in.ctx.Err() != nil || in.limited || len(in.loaded) >= tsFileLimit*3/4 {
 				break
 			}
@@ -314,4 +355,5 @@ func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, insp
 		}
 		in.read(name)
 	}
+	return hints
 }

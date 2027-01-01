@@ -99,9 +99,29 @@ class Active extends Base implements Special { trace() {} }`
 		{false, []string{"./base"}},
 		{true, []string{"./base", "./special"}},
 	} {
-		got := receiverImports(t.Context(), f, "trace", test.implementation)
+		got, _ := receiverImports(t.Context(), f, "trace", test.implementation)
 		if !slices.Equal(got, test.want) {
 			t.Errorf("implementation %t: imports %q, want %q", test.implementation, got, test.want)
 		}
+	}
+}
+
+func TestTypeScriptCallbackReceiverImports(t *testing.T) {
+	const text = `import { register as listen } from "./listener";
+import { Subscription } from "./subscription";
+import type { Store } from "./direct";
+import { ignored } from "./noise";
+listen(event => event.trace());
+Subscription.add({ run(s) { const value=s; value.trace() } });
+function named(direct: Store) { direct.trace() }
+ignored((x: { trace(): void }) => x.trace());
+ignored(unrelated => unrelated.other());`
+	f := parseBuffer("/view.ts", text)
+	direct, contextual := receiverImports(t.Context(), f, "trace", false)
+	if !slices.Equal(direct, []string{"./direct"}) || !slices.Equal(contextual, []string{"./listener", "./subscription"}) {
+		t.Fatalf("receiver imports %v, callback imports %v", direct, contextual)
+	}
+	if _, extra := receiverImports(t.Context(), f, "trace", true); len(extra) != 0 {
+		t.Fatalf("implementation query used callback imports %v", extra)
 	}
 }

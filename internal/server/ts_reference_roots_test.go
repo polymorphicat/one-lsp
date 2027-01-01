@@ -709,3 +709,51 @@ const other = {save() {}};`
 		})
 	}
 }
+
+func TestScriptClosedCallbackReceiverImports(t *testing.T) {
+	const model = "import './busy'; export interface Store { keep(): void }"
+	const context = `import {Store} from '../lib/base';
+interface Other { keep(): void }
+export declare function onStore(fn: (value: Store) => void): void;
+export declare function onOther(fn: (value: Other) => void): void;
+export declare const Listener: { register(o: { run(v: Store):void }):void };`
+	const source = `import {onStore as listen,onOther,Listener} from '../types/event';
+listen(event => event.keep());
+Listener.register({ run(s) { const value=s; value.keep() } });
+onOther(event => event.keep());
+listen((event: {keep():void}) => event.keep());`
+	input := map[string]string{"lib/base.ts": model, "types/event.ts": context}
+	var busy strings.Builder
+	for i := range tsFileLimit + 1 {
+		fmt.Fprintf(&busy, "import '../noise/f%d';\n", i)
+		input[fmt.Sprintf("noise/f%d.ts", i)] = "export {}"
+	}
+	input["lib/busy.ts"] = busy.String()
+	input["app/use.ts"] = busy.String() + source
+	s, _ := createSnapshot(t, input)
+	p := snapshotQuery(s.uri("lib/base.ts"), 0, strings.Index(model, "keep"))
+	check := func() {
+		t.Helper()
+		got := snapshotRequest(t, s, "textDocument/references", p, 0).([]protocol.Location)
+		if len(got) != 2 {
+			t.Fatalf("expected two contextual receivers, got %v", got)
+		}
+		for i, loc := range got {
+			line := tsFileLimit + 2 + i
+			col := strings.Index(strings.Split(source, "\n")[i+1], "keep")
+			if loc.URI != s.uri("app/use.ts") || loc.Range.Start != (protocol.Position{Line: uint32(line), Character: uint32(col)}) {
+				t.Fatalf("wrong contextual receiver: %v", loc)
+			}
+		}
+	}
+	check()
+	check() // cached graph
+	uri := s.uri("types/event.ts")
+	changed := strings.ReplaceAll(context, ": Store", ": Other")
+	snapshotRequest(t, s, "textDocument/didOpen", obj{"textDocument": obj{"uri": uri, "version": 1, "text": changed}}, 0)
+	if got := snapshotRequest(t, s, "textDocument/references", p, 0).([]protocol.Location); len(got) != 0 {
+		t.Fatalf("stale contextual receivers %v", got)
+	}
+	snapshotRequest(t, s, "textDocument/didClose", obj{"textDocument": obj{"uri": uri}}, 0)
+	check()
+}
