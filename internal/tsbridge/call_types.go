@@ -56,7 +56,7 @@ func callTypeSites(ctx context.Context, prog *compiler.Program, f *ast.SourceFil
 		if !files.Contains(file.FileName()) || len(file.Diagnostics()) != 0 || len(file.JSDiagnostics()) != 0 {
 			continue
 		}
-		name := d.Name()
+		name := ast.GetNameOfDeclaration(d)
 		if name == nil {
 			name = d
 		}

@@ -121,26 +121,32 @@ func unionSites(ctx context.Context, prog *compiler.Program, f *ast.SourceFile, 
 
 // Anchors identify the same checked symbol in every bounded implementation
 // search. Leave unions and accidental multi-symbol matches in the first graph.
-func implementationTarget(ctx context.Context, prog *compiler.Program, f *ast.SourceFile, id *ast.Node, host memberHost) Site {
+func implementationTarget(ctx context.Context, prog *compiler.Program, f *ast.SourceFile, id *ast.Node, host memberHost) (Site, bool, bool) {
 	c, done := prog.GetTypeCheckerForFile(ctx, f)
 	defer done()
 	s := resolvedNavigationSymbol(c, id)
 	if s == nil || len(s.Declarations) == 0 {
-		return Site{}
+		return Site{}, false, false
 	}
 	first := s.Declarations[0]
 	if first == nil || first.Parent == nil {
-		return Site{}
+		return Site{}, false, false
 	}
 	for _, d := range s.Declarations {
 		if d == nil || d.Parent != first.Parent || d.Name() == nil || !ast.IsIdentifier(d.Name()) {
-			return Site{}
+			return Site{}, false, false
 		}
 		if !isMember(d.Name()) && !ast.IsClassDeclaration(d) && !ast.IsInterfaceDeclaration(d) {
-			return Site{}
+			return Site{}, false, false
 		}
 	}
-	return memberSite(host.Converters(), ast.GetSourceFileOfNode(first), first.Name())
+	var keepReceiver bool
+	if ast.IsPropertyAccessExpression(id.Parent) && id.Parent.Name() == id {
+		receiver := c.GetTypeAtLocation(id.Parent.Expression())
+		keepReceiver = receiver == nil || receiver.Symbol() != s.Parent
+	}
+	site := memberSite(host.Converters(), ast.GetSourceFileOfNode(first), first.Name())
+	return site, isMember(first.Name()), keepReceiver
 }
 
 // The implementation search can include a renamed import while following
@@ -159,4 +165,28 @@ func importOrExportAlias(host memberHost, f *ast.SourceFile, at Position) bool {
 		return true
 	}
 	return false
+}
+
+// MayImplementMember drops call-only files when searching for a member's
+// implementations. Keep computed and shorthand property names. Only the
+// type checker can establish whether the declaration implements the target.
+func MayImplementMember(path, text, member string) (possible bool) {
+	defer func() {
+		if recover() != nil {
+			possible = true
+		}
+	}()
+	f := parseBuffer(path, text)
+	if len(f.Diagnostics()) != 0 || len(f.JSDiagnostics()) != 0 {
+		return true
+	}
+	var visit ast.Visitor
+	visit = func(n *ast.Node) bool {
+		if ast.IsIdentifier(n) || ast.IsStringLiteralLike(n) {
+			return n.Text() == member && (ast.IsDeclarationName(n) ||
+				ast.IsComputedPropertyName(n.Parent) || ast.IsShorthandPropertyAssignment(n.Parent))
+		}
+		return n.ForEachChild(visit)
+	}
+	return f.ForEachChild(visit)
 }

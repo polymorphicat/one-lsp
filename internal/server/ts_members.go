@@ -60,10 +60,10 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 				// A lexical lookup points at the implementation. An overloaded
 				// call should select the signature for these arguments.
 				if _, overloaded := v.syntax.TSFunction(def); !overloaded {
-					if !v.syntax.TSRepeatedType(def) {
+					q.MergedDeclaration, q.CallableBinding = v.syntax.TSDefinitionCheck(def)
+					if !q.MergedDeclaration && !q.CallableBinding {
 						return empty, false
 					}
-					q.MergedDeclaration = true
 				}
 			default:
 				return empty, false
@@ -82,7 +82,15 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	left := strings.TrimRightFunc(text[:offset], tsIdentifierPart)
 	previous := strings.TrimRightFunc(left, unicode.IsSpace)
 	access := strings.HasSuffix(previous, ".")
-	if !access && !implementation && !typed && !q.MergedDeclaration && !possibleMember(previous, text[offset:], q.Method == "textDocument/completion") {
+	if q.CallableBinding {
+		// Keep ordinary variable reads, type annotations and reassignment
+		// on the index. The compiler verifies the actual call or new node.
+		right := strings.TrimLeftFunc(strings.TrimLeftFunc(text[offset:], tsIdentifierPart), unicode.IsSpace)
+		if !strings.HasSuffix(previous, "new") && !strings.HasPrefix(right, "?.(") &&
+			!strings.HasPrefix(right, "(") && !strings.HasPrefix(right, "<") {
+			return empty, false
+		}
+	} else if !access && !implementation && !typed && !q.MergedDeclaration && !possibleMember(previous, text[offset:], q.Method == "textDocument/completion") {
 		if q.Method != "textDocument/definition" || lang != "typescript" || !tsbridge.MayMergeAt(path, text, offset) {
 			return empty, false
 		}

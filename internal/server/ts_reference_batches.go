@@ -20,7 +20,7 @@ type tsCaller struct {
 
 // Candidate spellings never establish a binding. Check the session's current
 // source, including overlays, and never mix two tsconfig resolution contexts.
-func (v *typeView) tsCallerCandidates(in *tsInput, name, word string) []tsCaller {
+func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementingMember bool) []tsCaller {
 	needle := []byte(word)
 	access, call := []byte("."+word), []byte(word+"(")
 	hash := maphash.Bytes(tsWordSeed, needle)
@@ -77,8 +77,14 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string) []tsCaller
 		// Obvious accesses need no speculative parse. For other spellings
 		// use the compiler's own name table, including quoted property
 		// names, destructuring patterns and names separated by trivia.
-		if len(data) <= tsInputLimit && !bytes.Contains(data, access) && !bytes.Contains(data, call) && !tsbridge.MayReferTo(other, string(data), word) {
-			continue
+		if len(data) <= tsInputLimit {
+			if implementingMember && !key.js {
+				if !tsbridge.MayImplementMember(other, string(data), word) {
+					continue
+				}
+			} else if !bytes.Contains(data, access) && !bytes.Contains(data, call) && !tsbridge.MayReferTo(other, string(data), word) {
+				continue
+			}
 		}
 		matches = append(matches, tsCaller{other, len(data)})
 	}
@@ -110,15 +116,21 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 		v.manifest.tsReferences = nil
 		pending = newTSReferenceCache(target, in.config, active, q)
 	}
-	q.At, q.Offset = target.Range.Start, offset
-	q.JavaScript = sourceLanguage(filepath.FromSlash(target.Path)) == "javascript"
+	if !initial.KeepReceiver {
+		q.At, q.Offset = target.Range.Start, offset
+		q.JavaScript = sourceLanguage(filepath.FromSlash(target.Path)) == "javascript"
+	}
 	var cache tsbridge.CompletionCache
 	if q.Cache != nil {
 		cache = *q.Cache
 	}
 	q.Cache = &cache
 	var sites []tsbridge.Site
-	callers := v.tsCallerCandidates(in, target.Path, word)
+	callers := v.tsCallerCandidates(in, target.Path, word, initial.MemberImplementation)
+	keepActive := initial.KeepReceiver && active != target.Path
+	if keepActive {
+		callers = slices.DeleteFunc(callers, func(c tsCaller) bool { return c.name == active })
+	}
 	for len(callers) > 0 {
 		if v.betweenBatches != nil {
 			v.betweenBatches()
@@ -131,12 +143,21 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 			return nil
 		}
 		roots := []string{target.Path}
+		// Searching only the base declaration would also return overrides
+		// of sibling classes. Retain the original typed access as query root.
+		if keepActive {
+			if _, ok := graph.read(active); !ok {
+				return initial.Sites
+			}
+			roots = append(roots, active)
+		}
+		base := len(roots)
 		// Leave at least half the file budget for receiver types and other
 		// dependencies. Always try the first caller even when it is large.
 		room := tsInputLimit / 2
 		for len(callers) > 0 && len(roots) < tsFileLimit/2 {
 			c := callers[0]
-			if len(roots) > 1 && c.size > room {
+			if len(roots) > base && c.size > room {
 				break
 			}
 			callers = callers[1:]
@@ -150,14 +171,19 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 				return nil
 			}
 		}
-		if len(roots) == 1 {
+		if len(roots) == base {
 			continue
 		}
 		q.ReserveImports = func(inspect tsbridge.ReceiverImports) {
 			v.tsBatchImports(graph, roots, word, inspect)
 		}
-		part, ok := tsbridge.Members(in.ctx, roots, graph.config, graph.files, graph.read, q)
-		if graph.unavailable || part.ReferenceTarget != target {
+		queryRoots := roots
+		if keepActive {
+			queryRoots = slices.Clone(roots)
+			queryRoots[0], queryRoots[1] = queryRoots[1], queryRoots[0]
+		}
+		part, ok := tsbridge.Members(in.ctx, queryRoots, graph.config, graph.files, graph.read, q)
+		if graph.unavailable || part.ReferenceTarget != target || part.KeepReceiver != initial.KeepReceiver {
 			pending = nil
 			continue
 		}
