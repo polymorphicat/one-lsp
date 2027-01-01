@@ -141,6 +141,7 @@ func (b *builder) scan(root *ts.Node) {
 		}
 	case "rust":
 		b.rust(root, b.top)
+		b.rustMemberSymbols(root)
 		b.checkRustCalls(root)
 	case "lua":
 		b.lua(root)

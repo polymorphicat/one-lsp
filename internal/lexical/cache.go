@@ -31,7 +31,7 @@ func readSymbols(d *indexcache.Decoder) []symbol {
 }
 
 func cacheMembers(lang string) bool {
-	return lang == "typescript" || lang == "javascript"
+	return lang == "typescript" || lang == "javascript" || lang == "rust"
 }
 
 // Only source-local spans and import specifiers are serialized. On restore,

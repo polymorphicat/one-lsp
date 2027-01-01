@@ -87,7 +87,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "dart-v7:" // getter reads and references held by inferred values
 		}
 		if id == "rust" {
-			ns = "rust-v5:" // include explicit module declarations in import resolution
+			ns = "rust-v6:" // searchable impl and trait members
 		}
 		if id == "cpp" {
 			ns = "native-v8:cpp:" // integer aliases and feature predicates

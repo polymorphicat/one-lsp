@@ -5,23 +5,22 @@ import (
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
-// Outline expands members only for a document the client asks about. The
-// shared workspace index remains small and its navigation targets unchanged.
+// Outline builds full declaration bodies and nesting only for a requested
+// document. Workspace search retains smaller identifier selections.
 func Outline(src []byte, grammar *ts.Language, language string) []*protocol.DocumentSymbol {
 	if grammar == nil {
 		return []*protocol.DocumentSymbol{}
 	}
-	o := outline{src: src, grammar: grammar, lang: language, pos: Positions(src)}
+	o := outline{src: src, lang: language, pos: Positions(src)}
 	visitNamed(src, grammar, func(n *ts.Node) { o.visit(n, 0, "") })
 	return protocol.SymbolTree(o.items)
 }
 
 type outline struct {
-	src     []byte
-	lang    string
-	grammar *ts.Language
-	pos     func(int) protocol.Position
-	items   []protocol.DocumentSymbol
+	src   []byte
+	lang  string
+	pos   func(int) protocol.Position
+	items []protocol.DocumentSymbol
 }
 
 func (o *outline) visit(n *ts.Node, base uint, detail string) {

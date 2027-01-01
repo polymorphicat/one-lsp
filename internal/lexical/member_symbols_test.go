@@ -73,3 +73,56 @@ module.exports = Widget;`
 		}
 	}
 }
+
+func TestWorkspaceRustAndLuaMembers(t *testing.T) {
+	const rs = "file:///src/api.rs"
+	const lua = "file:///src/module.lua"
+	files := map[string]string{
+		rs: `trait Stream { fn poll_complete(&self); type Response; }
+struct Buffer<T> { remaining: T }
+impl<T> Buffer<T> {
+  pub fn assume_init(&mut self) { fn internal_helper() {} }
+}
+enum Outcome { Connected, Failed }
+cfg_runtime! { /*😀*/ impl Service { fn made_progress(&self) {} } }
+cfg_runtime! {
+  impl Service { fn reset_progress(&self) {} }
+}
+fn use_macro() { log! { impl Service { fn bogus_member() {} } } }
+`,
+		lua: `local cjson = require "cjson.safe".new()
+local private = { hidden_member = 4 }
+local M = { constant_field = 1 }
+M.encode = cjson.encode
+function M.decode(s) return s end
+return M
+`,
+	}
+	for _, cached := range []bool{false, true} {
+		idx := namespaceProject(t, files, cached)
+		for _, tc := range []struct {
+			uri, name, owner string
+			kind             int
+		}{
+			{rs, "poll_complete", "Stream", 6}, {rs, "Response", "Stream", 26},
+			{rs, "remaining", "Buffer", 8}, {rs, "assume_init", "Buffer", 6}, {rs, "Connected", "Outcome", 22},
+			{rs, "made_progress", "Service (macro input)", 6}, {rs, "reset_progress", "Service (macro input)", 6},
+			{lua, "encode", "", 8}, {lua, "decode", "", 6}, {lua, "constant_field", "", 8},
+		} {
+			before, _, _ := strings.Cut(files[tc.uri], tc.name)
+			want := protocol.SymbolInfo{Name: tc.name, Kind: tc.kind, Container: tc.owner,
+				Location: protocol.Location{URI: tc.uri, Range: protocol.Range{Start: renamePosition(before), End: renamePosition(before + tc.name)}}}
+			if got := idx.Symbols("", tc.name); !slices.Equal(got, []protocol.SymbolInfo{want}) {
+				t.Errorf("cached=%t %s: got %v, want %v", cached, tc.name, got, want)
+			}
+		}
+		for _, name := range []string{"internal_helper", "bogus_member", "hidden_member"} {
+			if got := idx.Symbols("", name); len(got) != 0 {
+				t.Errorf("unrelated declaration %v", got)
+			}
+		}
+		if _, exists := idx.files[protocol.FilePath(rs)].exports["made_progress"]; exists {
+			t.Fatal("macro input became a binding")
+		}
+	}
+}

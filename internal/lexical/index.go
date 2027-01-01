@@ -451,6 +451,9 @@ func (idx *Index) Symbols(uri, query string) []protocol.SymbolInfo {
 		if f.py != nil {
 			out = f.appendPythonMembers(out, query)
 		}
+		if f.lua != nil {
+			out = f.appendLuaFields(out, query)
+		}
 		if len(out) > afterTop {
 			slices.SortFunc(out[start:], func(a, b protocol.SymbolInfo) int {
 				return protocol.Compare(a.Location.Range.Start, b.Location.Range.Start)
