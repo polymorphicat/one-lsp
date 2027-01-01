@@ -126,6 +126,9 @@ func (l *luaPass) table(n *ts.Node, s *scope) *luaValue {
 }
 
 func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
+	if obj != nil && obj.link.module == qualified && (obj.link.name == "package.loaded" || obj.link.name == "package" && id != nil && l.text(id) == "loaded") {
+		l.registryChanged = true
+	}
 	if id == nil || obj == nil || id.IsMissing() {
 		return
 	}

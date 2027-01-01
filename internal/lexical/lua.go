@@ -24,6 +24,9 @@ type luaPass struct {
 	installing *luaInitializer
 	reassigned map[protocol.Range]bool
 	factories  map[*luaValue]map[string]luaFactoryField
+
+	topMethods      map[protocol.Range]bool
+	registryChanged bool
 }
 
 type luaValue struct {
@@ -53,6 +56,7 @@ func (b *builder) lua(root *ts.Node) {
 	l.finishCaptures(root)
 	l.navigation(value)
 	l.export(value)
+	l.alternateModule(root, value)
 }
 
 func (l *luaPass) block(n *ts.Node, s *scope) *luaValue {
@@ -249,6 +253,9 @@ func (l *luaPass) assign(n *ts.Node, s *scope, local bool) {
 			continue
 		}
 		if !local && len(rhs) == 1 && vars.NamedChildCount() == 1 {
+			if prior := l.refreshedModule(s, id, n); prior != nil {
+				v = prior
+			}
 			l.noteCapture(s, n, id, v)
 		}
 		last = l.setName(s, id, v, local)
@@ -339,7 +346,7 @@ func (l *luaPass) method(n *ts.Node, s *scope) {
 		if obj.importedResult() && obj.table == nil && obj.global == "" {
 			obj.table = &scope{}
 		}
-		if !l.branchMethod(n, obj, id, v) {
+		if !l.replaceMethod(n, obj, id, v) && !l.branchMethod(n, obj, id, v) {
 			l.setField(obj, id, v)
 		}
 		if name.Kind() == "method_index_expression" {
