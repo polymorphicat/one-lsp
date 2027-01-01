@@ -81,7 +81,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "zig-v4:" // inline type arguments in generic containers
 		}
 		if id == "dart" {
-			ns = "dart-v5:" // callback and collection evidence for generic results
+			ns = "dart-v6:" // source-local subtype edges and nominal aliases
 		}
 		if id == "rust" {
 			ns = "rust-v4:" // grouped module imports and macro field tokens

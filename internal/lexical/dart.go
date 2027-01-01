@@ -14,6 +14,7 @@ type dartFile struct {
 	reexports   bool
 	edges       []dartEdge
 	decls       map[protocol.Range]dartDecl
+	bases       map[protocol.Range]dartBases
 	checks      []dartCheck
 	projections map[protocol.Range]dartProjection
 	rules       map[protocol.Range]dartRule
@@ -73,6 +74,11 @@ func (b *builder) scanDart(root *ts.Node) {
 	b.dart = &dartFile{decls: make(map[protocol.Range]dartDecl)}
 	d := dartScanner{builder: b, types: make(map[protocol.Range]*scope)}
 	d.walk(root, b.top)
+	for _, bases := range d.dart.bases {
+		for i, b := range bases.others {
+			bases.others[i] = dartBind(d.top, b.name)
+		}
+	}
 	// A member can precede its field, an import can be shadowed by a
 	// later top-level declaration, and return types can be recursive.
 	for span, s := range d.types {
@@ -218,6 +224,7 @@ func (d *dartScanner) walk(n *ts.Node, s *scope) {
 		d.record(id, s, dartDecl{kind: dartClass})
 		if n.Kind() == "type_alias" && id != nil {
 			d.callbackAlias(n, id, s)
+			d.classAlias(n, id)
 		}
 		d.children(n, &scope{parent: s}, id)
 		return
@@ -327,6 +334,10 @@ func (d *dartScanner) children(n *ts.Node, s *scope, skip *ts.Node) {
 }
 
 func (d *dartScanner) classDecl(n *ts.Node, s *scope) {
+	// A named mixin application declares a concrete class, unlike typedef.
+	if application := dartChild(n, "mixin_application_class"); application != nil {
+		n = application
+	}
 	id := n.ChildByFieldName("name")
 	if id == nil {
 		id = dartChild(n, "identifier")
@@ -342,8 +353,18 @@ func (d *dartScanner) classDecl(n *ts.Node, s *scope) {
 		return
 	}
 	parent := ""
-	if base := n.ChildByFieldName("superclass"); base != nil {
+	base := n.ChildByFieldName("superclass")
+	if n.Kind() == "mixin_application_class" {
+		base = dartChild(n, "mixin_application")
+	}
+	if base != nil {
 		parent = d.typePath(base, nil)
+	}
+	switch n.Kind() {
+	case "class_definition", "enum_declaration", "mixin_declaration":
+		d.classBases(id, n, base)
+	case "mixin_application_class":
+		d.classBases(id, base, base)
 	}
 	d.record(id, s, dartDecl{kind: dartClass, typ: binding{name: parent}, label: "class " + d.text(id)})
 	old, oldScope := d.class, d.member

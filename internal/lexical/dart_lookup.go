@@ -239,7 +239,11 @@ func (q *dartLookup) callWith(receiver dartNode, ops string) dartNode {
 }
 
 func (q *dartLookup) parent(class dartNode) dartNode {
-	return q.resolve(class.file, class.decl().typ)
+	parent := q.resolve(class.file, class.decl().typ)
+	if parent.file != nil && parent.file.dart.bases[parent.span].alias {
+		return q.nominal(parent)
+	}
+	return parent
 }
 
 func (q *dartLookup) class(n dartNode) dartNode {
@@ -247,6 +251,9 @@ func (q *dartLookup) class(n dartNode) dartNode {
 		decl := n.decl()
 		switch decl.kind {
 		case dartClass:
+			if n.file.dart.bases[n.span].alias {
+				return q.nominal(n)
+			}
 			return n
 		case dartConstructor:
 			key, _, _ := strings.Cut(decl.key, ".")
