@@ -51,6 +51,10 @@ func (l *luaPass) selector(n *ts.Node, s *scope) (*luaValue, *ts.Node) {
 	return obj, field
 }
 
+func (v *luaValue) importedResult() bool {
+	return v != nil && luaImported(v.link) && strings.HasSuffix(v.link.name, "()")
+}
+
 func (l *luaPass) member(obj *luaValue, id *ts.Node) *luaValue {
 	if obj == nil || id == nil || id.IsMissing() {
 		return nil
@@ -66,8 +70,10 @@ func (l *luaPass) member(obj *luaValue, id *ts.Node) *luaValue {
 			return l.values[to.span]
 		}
 		// A function can call a method assigned later to the same table.
-		l.use(id, obj.table, key, "")
-		return nil
+		if !obj.importedResult() {
+			l.use(id, obj.table, key, "")
+			return nil
+		}
 	}
 	if obj.link.module == "" || !luaMemberName(key) || len(obj.link.name)+len(key) > 1024 {
 		return nil
@@ -135,6 +141,13 @@ func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
 	}
 	if obj.link.module == qualified && luaMemberName(l.text(id)) {
 		key := luaJoin(obj.link.name, l.text(id))
+		if l.deferred > 0 && obj.link.name != "" {
+			// A private helper or callback may patch a global for one
+			// request or test. Keep the write as a reference without
+			// publishing a workspace-wide declaration of that member.
+			l.reference(id, binding{module: qualified, name: key})
+			return
+		}
 		l.reference(id, binding{span: l.span(id)})
 		l.values[l.span(id)] = v
 		l.public(key, id)
