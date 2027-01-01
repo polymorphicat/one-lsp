@@ -173,6 +173,8 @@ export function make(): Item { return {id: 1} }
 export function label(): string { return "" }
 export function fetch(): Promise<Item> { return Promise.resolve(make()) }
 export function read(): Promise<number> { return Promise.resolve(1) }
+export const testItem = (item: Item) => item.id > 0;
+export const options = { valid: (item: Item) => item.id === 1 };
 export function choose(n: number): number;
 export function choose(s: string): string;
 export function choose(key: any){ return key }
@@ -182,8 +184,8 @@ export interface Port {
   use(n: number): void;
   value(): Item;
 }`
-	const main = `import {make as newItem, label, fetch, read, choose, Port} from './model';
-function run(port: Port) { return [newItem(),label(),fetch(),read(),choose(1),port.select(1),port.use(1),port.value()] }`
+	const main = `import {make as newItem, label, fetch, read, choose, Port, testItem, options} from './model';
+function run(port: Port) { return [newItem(),label(),fetch(),read(),choose(1),port.select(1),port.use(1),port.value(),testItem(newItem()),options.valid(newItem())] }`
 	root := t.TempDir()
 	write := tsGraphWriter(t, root)
 	lib := write("model.ts", model)
@@ -194,6 +196,7 @@ function run(port: Port) { return [newItem(),label(),fetch(),read(),choose(1),po
 		{"newItem()", "Item {"}, {"label()", "label()"}, {"fetch()", "Item {"},
 		{"read()", ""}, {"choose(1)", "choose(key:"}, {"select(1)", "select(s:"},
 		{"use(1)", "use(n:"}, {"value()", "Item {"},
+		{"testItem(newItem", "testItem ="}, {"valid(newItem", "valid:"},
 	} {
 		var want []tsNavigationPoint
 		if tc.want != "" {
@@ -271,4 +274,90 @@ func TestJavaScriptNavigationTypeAndDeclaration(t *testing.T) {
 	s.changeDocument("textDocument/didOpen", params{Document: document{URI: app, Text: main, Version: 1}})
 	checkTSNavigation(t, s, "declaration", tsPoint(app, main, "current.save"), tsPoint(app, main, "current=new"))
 	checkTSNavigation(t, s, "typeDefinition", tsPoint(app, main, "current.save"), tsPoint(lib, item, "Item"))
+}
+
+func TestTypeScriptImplementationInheritedReceiver(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "adapters"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	write := tsGraphWriter(t, root)
+	const api = "export interface Base { list(): number }\nexport interface Group extends Base {}"
+	const caller = "import {Group} from './api'; function select(g: Group){ return g.list() }"
+	const active = "import {Group} from '../api'; export class Active implements Group { list(){return 1} }"
+	const sibling = "import {Base} from '../api'; export class Other implements Base { list(){return 2} }"
+	lib := write("api.ts", api)
+	app := write("client.ts", caller)
+	one := write("adapters/active.ts", active)
+	two := write("adapters/sibling.ts", sibling)
+	for i := range tsFileLimit {
+		write(fmt.Sprintf("adapters/user%d.ts", i), strings.Replace(caller, "./api", "../api", 1))
+	}
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	use := tsPoint(app, caller, "list()")
+	decl := tsPoint(lib, api, "list()")
+	match := tsPoint(one, active, "list()")
+	checkTSNavigation(t, s, "definition", use, decl)
+	checkTSNavigation(t, s, "implementation", use, match)
+	checkTSNavigation(t, s, "implementation", decl, match, tsPoint(two, sibling, "list()"))
+}
+
+func TestTypeScriptNavigationDefinitionPairs(t *testing.T) {
+	const model = `export class Item {
+  constructor(s: string);
+  constructor(n: number);
+  constructor(key: unknown) {}
+}
+export class Plain {}
+export class Service {
+  execute(label: string) {return label}
+}
+export interface Event { (handler: () => void): void }
+export interface Bus { readonly changed: Event }
+export interface Paths { join(part: string): string }
+declare const paths: Paths;
+export const join = paths.join;
+const worker = new Service();
+export const forward = worker.execute.bind(worker);
+export namespace debug { export const active: string = "a" }
+export interface Panel { provide(): string }`
+	const app = `import {Item as Entry, Plain, Bus, join, forward, debug, Panel} from './model';
+import * as api from './model';
+const entry = new Entry(42);
+const other = new api.Item("test");
+const plain = new Plain();
+const value = Entry;
+function consume(bus: Bus){ bus.changed(() => {}); return join("a") + forward("b") }
+class Selection {
+  get current(){ return 1 }
+  set current(n: number) {}
+}
+const read: typeof debug = { get active(){return "a"} };
+const typed = <Panel>{ provide(){return "a"} };`
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	lib := write("model.ts", model)
+	src := write("main.ts", app)
+	write("decoy.ts", model)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	s.changeDocument("textDocument/didOpen", params{Document: document{URI: src, Version: 1, Text: app}})
+	a := func(name string) tsNavigationPoint { return tsPoint(src, app, name) }
+	d := func(name string) tsNavigationPoint { return tsPoint(lib, model, name) }
+	query := func(at string, expected ...tsNavigationPoint) {
+		t.Helper()
+		checkTSNavigation(t, s, "definition", a(at), expected...)
+	}
+	query("Entry(42)", d("Item {"), d("constructor(n:"))
+	query("Item(\"test\")", d("Item {"), d("constructor(s:"))
+	query("Plain()", d("Plain {"))
+	query("Entry;", d("Item {"))
+	query("changed(", d("changed:"), d("(handler:"))
+	query("join(\"a\")", d("join ="), d("join(part:"))
+	query("forward(\"b\")", d("forward ="), d("execute("))
+	query("current()", a("current()"), a("current(n:"))
+	query("current(n:", a("current()"), a("current(n:"))
+	query("active()", d("active:"))
+	query("provide()", d("provide()"))
 }

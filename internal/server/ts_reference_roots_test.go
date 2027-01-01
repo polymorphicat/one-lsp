@@ -335,7 +335,7 @@ func TestScriptClosedReferenceHints(t *testing.T) {
 	in, _ := v.tsInput(model, false, "export class User { keep() {} $next() {} }")
 	for i, word := range []string{"keep", "$next"} {
 		reads = 0
-		paths := v.tsCallerCandidates(in, filepath.ToSlash(model), word)
+		paths := v.tsCallerCandidates(in, filepath.ToSlash(model), word, false)
 		if len(paths) != 1 || paths[0].name != filepath.ToSlash(caller) || i == 1 && reads != 1 {
 			t.Fatalf("%s: paths=%v reads=%d", word, paths, reads)
 		}

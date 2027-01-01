@@ -310,17 +310,23 @@ func (idx *Index) TSFunction(def protocol.Location) (function, overloaded bool) 
 	return false, false
 }
 
-// TSRepeatedType reports duplicate type declarations in the local outline.
-// Only the compiler can verify whether they are a legal merged symbol.
-func (idx *Index) TSRepeatedType(def protocol.Location) bool {
+// TSDefinitionCheck identifies top-level bindings that can have more than
+// one definition. Only the checker can confirm a merge or call signature.
+func (idx *Index) TSDefinitionCheck(def protocol.Location) (merged, callable bool) {
 	f := idx.files[protocol.FilePath(def.URI)]
 	if f == nil || f.lang != "typescript" {
-		return false
+		return false, false
 	}
 	for _, sym := range f.outline {
-		if sym.kind == 11 && sym.span == def.Range {
-			return idx.checkDeclaration(f, sym.span, sym.name) != nil
+		if sym.span != def.Range {
+			continue
+		}
+		switch sym.kind {
+		case 11: // interface or type
+			return idx.checkDeclaration(f, sym.span, sym.name) != nil, false
+		case 5, 13: // class or variable
+			return false, true
 		}
 	}
-	return false
+	return false, false
 }

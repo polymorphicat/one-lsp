@@ -66,6 +66,7 @@ type MemberQuery struct {
 	Prefix             string
 	Contextual         bool
 	MergedDeclaration  bool
+	CallableBinding    bool
 	JavaScript         bool
 	IncludeDeclaration bool
 	NewName            string
@@ -90,6 +91,11 @@ type MemberResult struct {
 	// A unique source declaration can seed a second, bounded caller graph.
 	// Never carry a compiler symbol from one program into the next.
 	ReferenceTarget Site
+
+	// Implementations of an inherited member are constrained by the
+	// receiver at the call site, even in another compiler graph.
+	MemberImplementation bool
+	KeepReceiver         bool
 
 	// In a typed object literal, the selected method defines that object.
 	// Its contextual interface and the other implementations are related
@@ -175,7 +181,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	if node == nil || node.Parent == nil || !ast.IsIdentifier(node) {
 		return out, false
 	}
-	if (extra || q.MergedDeclaration) && (len(file.Diagnostics()) != 0 || len(file.JSDiagnostics()) != 0) {
+	if (extra || q.MergedDeclaration || q.CallableBinding) && (len(file.Diagnostics()) != 0 || len(file.JSDiagnostics()) != 0) {
 		return out, false
 	}
 	if q.MergedDeclaration && q.Method == "textDocument/definition" {
@@ -185,7 +191,11 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	direct := q.Method == "textDocument/definition" || q.JavaScript && q.Method == "textDocument/references"
 	call := direct && ast.IsCallExpression(node.Parent) && node.Parent.AsCallExpression().Expression == node
 	namespace := q.Method == "textDocument/references" && !q.JavaScript && namespaceFunction(node)
-	if !extra && !call && !isMember(node) && !namespace {
+	if q.CallableBinding && !ast.IsCallOrNewExpressionTarget(node, true, true) {
+		return out, false
+	}
+	accessor := q.Method == "textDocument/definition" && !q.JavaScript && ast.IsAccessor(node.Parent) && node.Parent.Name() == node
+	if !extra && !call && !q.CallableBinding && !accessor && !isMember(node) && !namespace {
 		return out, false
 	}
 	if unresolvedReceiver(ctx, prog, file, node) {
@@ -209,7 +219,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 			}
 			reply, err = service.ProvideTypeDefinition(ctx, uri, q.At)
 		case "textDocument/implementation":
-			out.ReferenceTarget = implementationTarget(ctx, prog, file, node, host)
+			out.ReferenceTarget, out.MemberImplementation, out.KeepReceiver = implementationTarget(ctx, prog, file, node, host)
 			reply, err = service.ProvideImplementations(ctx, &lsproto.ImplementationParams{TextDocument: doc, Position: q.At}, nil)
 		default:
 			if sites := unionSites(ctx, prog, file, node, host, files); len(sites) > 1 {
@@ -227,7 +237,12 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		if reply.Location != nil {
 			locations = append(locations, *reply.Location)
 		}
-		if !extra && (call || len(locations) > 1) {
+		// A class or callable variable is a separate definition from the
+		// signature it invokes. Keep the service's checked pair together.
+		if q.CallableBinding && len(locations) < 2 {
+			return out, false
+		}
+		if !extra && !q.CallableBinding && (call || len(locations) > 1) {
 			if selected, resolved := selectOverload(ctx, prog, file, host, node, locations); resolved {
 				locations = []lsproto.Location{selected}
 			} else if call {

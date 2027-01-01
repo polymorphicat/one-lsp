@@ -63,3 +63,24 @@ func TestExtendableMember(t *testing.T) {
 		}
 	}
 }
+
+func TestMayImplementMember(t *testing.T) {
+	for _, test := range []struct {
+		source string
+		want   bool
+	}{
+		{"service.get(); const call = service?.get;", false},
+		{"class Counter { get size() { return 0 } }", false},
+		{"class Counter { get () {} }", true},
+		{"class Counter { get = () => 1 }", true},
+		{"class Counter { ['get']() {} }", true},
+		{"const counter = { 'get'() {} }", true},
+		{"const counter = { get }", true},
+		{"fn({get() {}})", true},
+		{"const incomplete = box[", true},
+	} {
+		if got := MayImplementMember("/client.ts", test.source, "get"); got != test.want {
+			t.Errorf("%q: got %t, want %t", test.source, got, test.want)
+		}
+	}
+}
