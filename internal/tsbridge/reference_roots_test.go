@@ -52,3 +52,63 @@ func TestReferenceBatchReadsSeriallyAndUsesCurrentText(t *testing.T) {
 		t.Fatal("cancelled batch performed work")
 	}
 }
+
+func TestFileWorkersDrainCancelAndRecover(t *testing.T) {
+	seen := make([]int, 80)
+	if !runFileWorkers(t.Context(), len(seen), func(i int) { seen[i]++ }) {
+		t.Fatal("valid work failed")
+	}
+	for i, n := range seen {
+		if n != 1 {
+			t.Fatalf("item %d ran %d times", i, n)
+		}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	prior := slices.Clone(seen)
+	if runFileWorkers(ctx, len(seen), func(i int) { seen[i]++ }) || !slices.Equal(seen, prior) {
+		t.Fatal("cancelled work ran")
+	}
+	if runFileWorkers(t.Context(), len(seen), func(i int) {
+		if i == 3 {
+			panic("binding failure")
+		}
+	}) {
+		t.Fatal("worker panic ignored")
+	}
+}
+
+func TestPreparedGraphHasBoundSourcesWithoutExtraReads(t *testing.T) {
+	old := runtime.GOMAXPROCS(3)
+	defer runtime.GOMAXPROCS(old)
+	var roots []string
+	text := map[string]string{}
+	for i := range 40 {
+		name := fmt.Sprintf("/pkg/lib%d.ts", i)
+		roots = append(roots, name)
+		text[name] = fmt.Sprintf("export function method%d() { return %d }", i, i)
+	}
+	n := 0
+	prog, _ := newProgram(roots, "", false, NewFileSet(maps.Clone(text)), func(name string) (string, bool) { n++; src, ok := text[name]; return src, ok })
+	before := n
+	if !prepareNavigationSources(t.Context(), prog.SourceFiles(), true) {
+		t.Fatal("preparation failed")
+	}
+	if n != before {
+		t.Fatalf("files reread %d -> %d", before, n)
+	}
+	for i, name := range roots {
+		f := prog.GetSourceFile(name)
+		if f == nil || !f.IsBound() {
+			t.Fatalf("unbound source %s", name)
+		}
+		if _, hit := f.GetNameTable()[fmt.Sprintf("method%d", i)]; !hit {
+			t.Fatalf("missing method in %s", name)
+		}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if prepareNavigationSources(ctx, prog.SourceFiles(), false) {
+		t.Fatal("cancelled graph accepted")
+	}
+}

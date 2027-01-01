@@ -171,6 +171,12 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 			}
 		}
 	}
+	if q.Method == "textDocument/definition" || q.Method == "textDocument/references" {
+		names := q.Method == "textDocument/references" && len(q.ReceiverCalls) == 0
+		if !prepareNavigationSources(ctx, prog.SourceFiles(), names) {
+			return out, false
+		}
+	}
 	service, host := newLanguageService(prog, name)
 	uri := lsconv.FileNameToDocumentURI(name)
 	doc := lsproto.TextDocumentIdentifier{Uri: uri}

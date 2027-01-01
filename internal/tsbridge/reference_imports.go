@@ -4,9 +4,11 @@ import (
 	"context"
 	"runtime"
 	"sync"
+	"sync/atomic"
 
 	"github.com/microsoft/typescript-go/internal/ast"
 	"github.com/microsoft/typescript-go/internal/binder"
+	"github.com/microsoft/typescript-go/internal/bundled"
 	"github.com/microsoft/typescript-go/internal/compiler"
 	"github.com/microsoft/typescript-go/internal/core"
 	"github.com/microsoft/typescript-go/internal/parser"
@@ -72,8 +74,7 @@ func referenceParseOptions(opts compiler.ProgramOptions, name string) ast.Source
 // types serially, with the original byte and file limits.
 func parseReferenceRoots(ctx context.Context, opts compiler.ProgramOptions, roots []string) map[ast.SourceFileParseOptions]*ast.SourceFile {
 	files := make(map[ast.SourceFileParseOptions]*ast.SourceFile)
-	workers := min(4, runtime.GOMAXPROCS(0))
-	if len(roots) < 16 || workers == 1 {
+	if len(roots) < 16 || runtime.GOMAXPROCS(0) < 2 {
 		return files
 	}
 	type job struct {
@@ -90,22 +91,61 @@ func parseReferenceRoots(ctx context.Context, opts compiler.ProgramOptions, root
 			jobs = append(jobs, job{opts: referenceParseOptions(opts, name), text: text})
 		}
 	}
-	var wg sync.WaitGroup
-	for w := range workers {
-		wg.Go(func() {
-			for i := w; i < len(jobs) && ctx.Err() == nil; i += workers {
-				j := &jobs[i]
-				j.file = parseReferenceRoot(j.opts, j.text)
-			}
-		})
-	}
-	wg.Wait()
+	runFileWorkers(ctx, len(jobs), func(i int) {
+		j := &jobs[i]
+		j.file = parseReferenceRoot(j.opts, j.text)
+	})
 	for _, j := range jobs {
 		if j.file != nil {
 			files[j.opts] = j.file
 		}
 	}
 	return files
+}
+
+// File binding and the name table are local to one source. Work on the
+// compiler's final file list, without reading the host or changing which
+// imports fit in the graph. Only the session worker runs the type checker.
+func prepareNavigationSources(ctx context.Context, files []*ast.SourceFile, names bool) bool {
+	if len(files) < 32 || runtime.GOMAXPROCS(0) < 2 {
+		return ctx.Err() == nil
+	}
+	return runFileWorkers(ctx, len(files), func(i int) {
+		f := files[i]
+		if bundled.Embedded && bundled.IsBundled(f.FileName()) {
+			return
+		}
+		binder.BindSourceFile(f)
+		if names {
+			f.GetNameTable()
+		}
+	})
+}
+
+// Source sizes can differ by several orders of magnitude. Claim the next
+// file as a worker finishes, then join all workers even on cancellation.
+func runFileWorkers(ctx context.Context, n int, run func(int)) bool {
+	var wg sync.WaitGroup
+	var next atomic.Int64
+	var failed atomic.Bool
+	for range min(n, 4, runtime.GOMAXPROCS(0)) {
+		wg.Go(func() {
+			defer func() {
+				if recover() != nil {
+					failed.Store(true)
+				}
+			}()
+			for ctx.Err() == nil && !failed.Load() {
+				i := int(next.Add(1)) - 1
+				if i >= n {
+					return
+				}
+				run(i)
+			}
+		})
+	}
+	wg.Wait()
+	return !failed.Load() && ctx.Err() == nil
 }
 
 // A compiler panic in speculative work must fall back to the same guarded
