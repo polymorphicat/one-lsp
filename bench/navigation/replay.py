@@ -18,10 +18,10 @@ sys.path.insert(0, str(HERE.parent / "accuracy"))
 from probes import Probe, point, save
 from bench import Client
 from large import changed, opened
-from navigation.contracts import (CASES, MODES, SESSIONS, fingerprint, manifest, mutation,
+from navigation.contracts import (CASES, MODES, SESSIONS, fingerprint, isolated, manifest, mutation,
                                   options_for, revision, session_identity, stages, totals)
 from navigation.scoring import compare, passed
-from navigation.sources import METHODS as COMMANDS, PROJECTS
+from navigation.sources import METHODS as COMMANDS
 
 
 class NavigationClient(Probe):
@@ -182,7 +182,7 @@ def main():
     parser.add_argument("--cases", nargs="+", choices=CASES, default=list(CASES))
     parser.add_argument("--session", choices=SESSIONS, default="workspace")
     parser.add_argument("--mode", choices=MODES, default="onDemand")
-    parser.add_argument("--fresh", action="store_true", help="also run each source method first in a new process")
+    parser.add_argument("--fresh", action="store_true", help="repeat every pre-edit query as the only request in a fresh process")
     parser.add_argument("--require-all", action="store_true", help="also fail on unadvertised commands")
     args = parser.parse_args()
     if len(set(args.cases)) != len(args.cases):
@@ -193,9 +193,10 @@ def main():
         options = options_for(key, args.mode)
         data = run_case(key, command, options, args.out, kind=args.session)
         all_rows.extend(data["rows"])
-        if args.fresh and key in PROJECTS:
-            for method in PROJECTS[key].methods:
-                data = run_case(key, command, options, args.out / "first" / method, first=method, kind=args.session)
+        if args.fresh:
+            for attempt in isolated(CASES[key]):
+                data = run_case(key, command, options, args.out / "first" / attempt,
+                                first=attempt, kind=args.session)
                 initial.extend(data["rows"])
     save(args.out / "summary.json", totals(all_rows))
     if initial:

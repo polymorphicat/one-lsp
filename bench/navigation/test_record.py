@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from navigation.contracts import (CASES, METHODS, MODES, PROJECTS, edits, fingerprint, first_request,
+from navigation.contracts import (CASES, METHODS, MODES, edits, fingerprint, isolated,
                                   SESSIONS, manifest, options_for, revision, session_identity, stages, totals,
                                   verified, verify_records)
 from navigation.record import examples, publish, recheck
@@ -38,14 +38,13 @@ def example_runs(server, kind="workspace"):
             answers = [example_reply(fixture, q, stage) for stage, q in queries]
             runs[f"{mode}/{key}.json"] = dict(common, rows=answers, first=None, **totals(answers))
             rows.extend(answers)
-            if key in PROJECTS:
-                if kind == "pinned":
-                    common["blobs"] = {"source": manifest(fixture.files)}
-                for method in PROJECTS[key].methods:
-                    single = [example_reply(fixture, first_request(fixture, method), "source")]
-                    runs[f"{mode}/first/{method}/{key}.json"] = dict(common, rows=single, first=method,
-                                                                     **totals(single))
-                    first.extend(single)
+            if kind == "pinned":
+                common["blobs"] = {"source": manifest(fixture.files)}
+            for attempt, query in isolated(fixture).items():
+                single = [example_reply(fixture, query, "source")]
+                runs[f"{mode}/first/{attempt}/{key}.json"] = dict(common, rows=single, first=attempt,
+                                                                  **totals(single))
+                first.extend(single)
         runs[f"{mode}/summary.json"] = totals(rows)
         runs[f"{mode}/first/summary.json"] = totals(first)
     return runs
@@ -70,12 +69,12 @@ class ReportTests(unittest.TestCase):
             (folder / "unrelated.json").write_text("ignored")
             expected = publish(out, self.server)
             for mode in MODES:
-                self.assertEqual(expected[mode]["summary"]["exact"], 461)
-                self.assertEqual(expected[mode]["first"]["summary"]["exact"], 98)
+                self.assertEqual(expected[mode]["summary"]["exact"], 480)
+                self.assertEqual(expected[mode]["first"]["summary"]["exact"], 380)
             folder.rename(out / "original")
             self.assertEqual(verified(folder, self.server), expected)
             items = examples(out)["examples"]
-            self.assertEqual(len(items), 461)
+            self.assertEqual(len(items), 480)
             probe = [x for x in items if x["fixture"] == "source-go" and x["method"] == "definition"
                      and x["source"][:3] == ["caller.go", 3, 12]]
             self.assertEqual([x["stage"] for x in probe], ["source", "absent", "restored"])
@@ -108,7 +107,8 @@ class ReportTests(unittest.TestCase):
             verify_records(pins, self.server, "pinned")
 
     def test_missing_extra_and_mislabeled_records_are_rejected(self):
-        key = "preload/first/implementation/source-java.json"
+        step = next(i for i, query in isolated(CASES["source-java"]).items() if query.method == "implementation")
+        key = f"preload/first/{step}/source-java.json"
         broken = dict(self.runs)
         del broken[key]
         with self.assertRaises(ValueError):

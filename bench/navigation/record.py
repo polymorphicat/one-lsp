@@ -50,7 +50,7 @@ def intro(counts):
         "revision, with no document overlays. Missing, duplicate, malformed or "
         "unexpected sites, errors and unsupported methods all fail.", "",
         f"**First request in a fresh process** · On demand {first[0]} · Preload {first[1]}. "
-        f"Each of the {len(PROJECTS)} source projects repeats one query per tested command with no prior lookup. "
+        f"Every pre-edit query across the {len(CASES)} fixtures runs once more with no prior lookup. "
         "Disk index caching is disabled. These repeats do not increase the distinct request count.", "",
         f"See the [rules and replay instructions]({NAV}/README.md). These results cover fixed examples. "
         "Real project measurements and their selection limits are reported separately.", "",

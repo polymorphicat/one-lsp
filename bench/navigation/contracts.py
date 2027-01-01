@@ -72,8 +72,9 @@ def edits(fixture):
                                 else "restored interface member")
 
 
-def first_request(fixture, method):
-    return next(q for q in fixture.queries if q.method == method)
+def isolated(fixture):
+    """Every pre-edit position gets its own process, including repeated methods."""
+    return {f"{i:03d}-{q.method}": q for i, q in enumerate(fixture.queries)}
 
 
 def revision(fixture, stage):
@@ -96,8 +97,8 @@ def manifest(files):
 
 
 def stages(fixture, first):
-    if first:
-        return {"source": [first_request(fixture, first)]}
+    if first is not None:
+        return {"source": [isolated(fixture)[first]]}
     result = {"source": list(fixture.queries)}
     for stage, query in edits(fixture):
         result.setdefault(stage, []).append(query)
@@ -141,9 +142,8 @@ def record_names():
         yield f"{mode}/first/summary.json"
         for key in CASES:
             yield f"{mode}/{key}.json"
-        for key, project in PROJECTS.items():
-            for method in project.methods:
-                yield f"{mode}/first/{method}/{key}.json"
+            for attempt in isolated(CASES[key]):
+                yield f"{mode}/first/{attempt}/{key}.json"
 
 
 def records(base):
@@ -182,12 +182,10 @@ def verify_records(runs, server, kind="workspace"):
         for key in CASES:
             cases = check_rows(runs[f"{mode}/{key}.json"], key, mode, server, kind=kind)
             rows.extend(cases)
-            if key not in PROJECTS:
-                continue
             fresh = []
-            for method in PROJECTS[key].methods:
-                single = runs[f"{mode}/first/{method}/{key}.json"]
-                fresh.extend(check_rows(single, key, mode, server, method, kind=kind))
+            for attempt in isolated(CASES[key]):
+                single = runs[f"{mode}/first/{attempt}/{key}.json"]
+                fresh.extend(check_rows(single, key, mode, server, attempt, kind=kind))
             projects[key] = {**totals(cases), "first": summary(fresh)}
             initial.extend(fresh)
         for group, directory in ((rows, mode), (initial, f"{mode}/first")):
