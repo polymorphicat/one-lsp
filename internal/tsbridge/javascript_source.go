@@ -15,9 +15,12 @@ func javascriptSource(file *ast.SourceFile) *ast.SourceFile {
 		return file
 	}
 	file = withClosureCallbacks(file)
-	if strings.Contains(file.Text(), "module.exports.") && soundSyntax(file) {
-		binder.BindSourceFile(file)
-		exposeClassAliases(file.AsNode().Symbol())
+	if strings.Contains(file.Text(), "module.exports") && soundSyntax(file) {
+		if strings.Contains(file.Text(), "module.exports.") {
+			binder.BindSourceFile(file)
+			exposeClassAliases(file.AsNode().Symbol())
+		}
+		exposeObjectClasses(file)
 	}
 	return file
 }
@@ -77,4 +80,63 @@ func directJSExport(symbol *ast.Symbol) *ast.BinaryExpression {
 		return x
 	}
 	return nil
+}
+
+// An export assignment of an object gives its properties value types only.
+// JSDoc needs the class symbol in the module's type namespace as well.
+// Accept only the last, unconditional assignment and direct local classes.
+func exposeObjectClasses(file *ast.SourceFile) {
+	statements := file.Statements.Nodes
+	if len(statements) == 0 || !ast.IsExpressionStatement(statements[len(statements)-1]) {
+		return
+	}
+	stmt := statements[len(statements)-1].AsExpressionStatement().Expression
+	if !ast.IsBinaryExpression(stmt) {
+		return
+	}
+	x := stmt.AsBinaryExpression()
+	if x.OperatorToken.Kind != ast.KindEqualsToken || !ast.IsModuleExportsAccessExpression(x.Left) || !ast.IsObjectLiteralExpression(x.Right) {
+		return
+	}
+	var facts commonJSFacts
+	facts.inspectCommonJS(file)
+	module := file.AsNode().Symbol()
+	if facts.dynamic || module == nil || len(module.Exports) != 1 || localSymbol(x.Left.Expression()) != nil {
+		return
+	}
+	export := module.Exports[ast.InternalSymbolNameExportEquals]
+	if export == nil || len(export.Declarations) != 1 || export.Declarations[0] != stmt {
+		return
+	}
+	members := map[string]*ast.Symbol{}
+	for _, prop := range x.Right.AsObjectLiteralExpression().Properties.Nodes {
+		key := prop.Name()
+		if key == nil || !ast.IsIdentifier(key) || key.Text() == "__proto__" {
+			return
+		}
+		if _, duplicate := members[key.Text()]; duplicate {
+			return
+		}
+		members[key.Text()] = nil
+		value := key
+		if ast.IsPropertyAssignment(prop) {
+			value = prop.Initializer()
+		} else if !ast.IsShorthandPropertyAssignment(prop) {
+			continue
+		}
+		if !ast.IsIdentifier(value) || key.Text() != value.Text() {
+			continue
+		}
+		owner := localSymbol(value)
+		if owner != nil && len(owner.Declarations) == 1 && ast.IsClassDeclaration(owner.Declarations[0]) &&
+			ast.IsSourceFile(owner.Declarations[0].Parent) && !facts.changed(owner, "") {
+			members[key.Text()] = owner
+		}
+	}
+	for name, class := range members {
+		if class != nil && export.Exports[name] == nil {
+			ast.GetExports(export)[name] = class
+			export.Flags |= ast.SymbolFlagsNamespaceModule
+		}
+	}
 }
