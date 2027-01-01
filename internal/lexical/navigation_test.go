@@ -42,7 +42,10 @@ func TestStaticNavigation(t *testing.T) {
 		{"C conflicting headers", "main.c", "#include \"a.h\"\n#include \"b.h\"\nint main(){return @foo();}", map[string]string{"a.h": "int foo(void);", "b.h": "int foo(void);"}},
 		{"C++ header and namespace", "test.cc", "#include \"api.h\"\nint main(){return api::@go();}", map[string]string{"api.h": "namespace api { int @go(); }"}},
 		{"C++ namespace mismatch", "test.cc", "#include \"api.hpp\"\nint main(){return api::@go();}", map[string]string{"api.hpp": "namespace other { int go(); }"}},
-		{"Rust grouped re-export", "src/main.rs", "mod api; fn main() { api::@ping(); }", map[string]string{"src/api/mod.rs": "pub use crate::api::detail::{call as ping};", "src/api/detail.rs": "pub fn @call() {}"}},
+		{"Rust grouped re-export", "src/main.rs", "mod api; fn main() { api::@ping(); }", map[string]string{"src/api/mod.rs": "mod detail; pub use crate::api::detail::{call as ping};", "src/api/detail.rs": "pub fn @call() {}"}},
+		{"Rust child of flat module", "src/api.rs", "mod detail; pub fn run() { self::detail::@call(); }", map[string]string{"src/lib.rs": "mod api;", "src/api/detail.rs": "pub fn @call() {}"}},
+		{"Rust sibling via super", "src/api/list.rs", "pub fn run() { super::detail::@call(); }", map[string]string{"src/lib.rs": "mod api;", "src/api/mod.rs": "mod detail; mod list;", "src/api/detail.rs": "pub fn @call() {}"}},
+		{"Rust undeclared re-export", "src/main.rs", "mod api; fn main() { api::@ping(); }", map[string]string{"src/api/mod.rs": "pub use crate::api::detail::{call as ping};", "src/api/detail.rs": "pub fn call() {}"}},
 		{"C# nested partial member", "A.cs", "namespace X; partial class Box { class Inner { int Use()=>@Run(); } }", map[string]string{"B.cs": "namespace X; partial class Box { static int @Run()=>1; }", "C.cs": "namespace X; class Else { static int Run()=>2; }"}},
 		{"C# partial local shadow", "A.cs", "namespace X; partial class Box { class Inner { int Use(int ~Run)=>@Run; } }", map[string]string{"B.cs": "namespace X; partial class Box { static int Run()=>1; }"}},
 		{"C# conflicting partial declarations", "A.cs", "namespace X; partial class Box { int Use()=>@Run(); }", map[string]string{"B.cs": "namespace X; partial class Box { static int Run()=>1; }", "C.cs": "namespace X; partial class Box { static int Run()=>2; }"}},
@@ -235,7 +238,9 @@ func TestRustMacroFieldsDoNotShadowGroupedModule(t *testing.T) {
 		}
 		idx := New(protocol.FilePath(root))
 		for path, text := range map[string]string{
-			"m/block.rs": "pub fn start_index(n: usize) {} fn other() { check!(a.start_index == b.start_index); }",
+			"lib.rs":     "mod m;",
+			"m/mod.rs":   "mod block; mod list;",
+			"m/block.rs": "pub struct Item; pub fn start_index(n: usize) {} fn other() { check!(a.start_index == b.start_index); }",
 			"m/list.rs":  "use crate::m::block::{" + alias + ", Item};\nfn f(){ " + name + "::start_index(1); }",
 		} {
 			if err := idx.Update(root+path, []byte(text)); err != nil {
@@ -243,7 +248,7 @@ func TestRustMacroFieldsDoNotShadowGroupedModule(t *testing.T) {
 			}
 		}
 		call := protocol.Position{Line: 1, Character: uint32(10 + len(name))}
-		def := protocol.Position{Character: 7}
+		def := protocol.Position{Character: uint32(len("pub struct Item; pub fn "))}
 		got := idx.Definition(root+"m/list.rs", call)
 		if len(got) != 1 || got[0].URI != root+"m/block.rs" || got[0].Range.Start != def {
 			t.Fatalf("%s definition %v", alias, got)

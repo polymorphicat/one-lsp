@@ -10,14 +10,19 @@ import (
 // loaded modules. A file using a local alias must contain the original name in
 // its use statement. A public alias introduces a new spelling in other files,
 // so the caller repeats selection after loading the matching modules.
-func (idx *Index) RustReferenceNames(def protocol.Location) map[string]bool {
+func (idx *Index) RustReferenceNames(def protocol.Location, load func(string)) map[string]bool {
 	names := map[string]bool{}
+	var owners []string
 	related := idx.RelatedFiles(protocol.FilePath(def.URI))
 	for path, f := range idx.files {
 		if len(f.exports) == 0 || !related(path) {
 			continue
 		}
+		exports := false
 		for key, target := range f.exports {
+			if strings.HasPrefix(key, rustModKey) {
+				continue
+			}
 			if target.module == "" {
 				if f.uri != def.URI || target.span != def.Range {
 					continue
@@ -32,6 +37,25 @@ func (idx *Index) RustReferenceNames(def protocol.Location) map[string]bool {
 				name = name[i+2:]
 			}
 			names[name] = true
+			exports = true
+		}
+		if exports && load != nil {
+			owners = append(owners, path)
+		}
+	}
+	// A caller may spell crate::api::item::paint while neither parent
+	// mentions paint. Load the declaring modules after iterating the index.
+	known := func(path string) bool { return idx.knownModule(path) && related(path) }
+	for _, path := range owners {
+		for depth := 0; depth < 64; depth++ {
+			parent := rustModuleParent(path, known)
+			if parent == "" || parent == path {
+				break
+			}
+			if idx.files[parent] == nil {
+				load(parent)
+			}
+			path = parent
 		}
 	}
 	return names

@@ -19,8 +19,9 @@ func TestRustDemandMatchesPreload(t *testing.T) {
 		jump                         int
 	}{
 		{
-			title: "qualified grouped module", caller: "list.rs", token: "first", target: "block.rs", jump: 2,
+			title: "qualified grouped module", caller: "list.rs", token: "first", target: "block.rs", jump: 3,
 			sources: map[string]string{
+				"lib.rs":       "mod block; mod list; mod nested; mod cold;",
 				"list.rs":      "use crate::block::{self as parts, Other}; use crate::cold::unrelated; fn run(){parts::first();}",
 				"block.rs":     "pub fn first() {} pub struct Other;",
 				"nested.rs":    "use crate::block::first as different; fn run(){different();}",
@@ -30,7 +31,7 @@ func TestRustDemandMatchesPreload(t *testing.T) {
 		{
 			title: "public aliases", caller: "main.rs", token: "shown", target: "origin.rs", jump: 4,
 			sources: map[string]string{
-				"main.rs":   "mod cold; fn run(){crate::api::shown();}",
+				"main.rs":   "mod cold; mod api; mod origin; mod bridge; mod other; mod second; mod third; fn run(){crate::api::shown();}",
 				"api.rs":    "pub use crate::bridge::{next as shown};",
 				"bridge.rs": "pub use crate::origin::first as next;",
 				"origin.rs": "pub fn first(){}",
@@ -125,7 +126,7 @@ func TestRustReverseSearchRetriesReadsAndTracksCargo(t *testing.T) {
 		path("left/src/lib.rs"):   "pub fn take() {}",
 		path("right/src/lib.rs"):  "pub fn take() {}",
 		path("app/src/bridge.rs"): "pub use toolkit::take as renamed;",
-		path("app/src/main.rs"):   "fn main(){crate::bridge::renamed();}",
+		path("app/src/main.rs"):   "mod bridge; fn main(){crate::bridge::renamed();}",
 	}
 	for i := 0; i < 35; i++ {
 		inputs[path(fmt.Sprintf("other/src/unused%d.rs", i))] = "fn unrelated() {}"
@@ -187,5 +188,43 @@ func TestRustReverseSearchRetriesReadsAndTracksCargo(t *testing.T) {
 	w.remove(fileURI(path("app/Cargo.toml")))
 	if got := search(); len(got) != 0 || m.lastSearch == nil {
 		t.Fatalf("stale alias %v", got)
+	}
+}
+
+func TestRustFirstReferenceSearchLoadsParentModules(t *testing.T) {
+	root := t.TempDir()
+	path := func(s string) string { return filepath.Join(root, "src", s) }
+	files := map[string]string{
+		path("lib.rs"):      "mod api; mod client;",
+		path("api/mod.rs"):  "pub mod item;",
+		path("api/item.rs"): "pub fn paint(){}",
+		path("client.rs"):   "fn f(){ crate::api::item::paint(); }",
+	}
+	for i := 0; i < 42; i++ {
+		files[path(fmt.Sprintf("other%d.rs", i))] = "fn none(){}"
+	}
+	m := newManifest(onDemand)
+	idx := lexical.New(root)
+	idx.SetManifest(m.known)
+	for p := range files {
+		m.discover(p)
+	}
+	q := loadQuery{manifest: m, syntax: idx, ctx: t.Context(), progress: func(string, int, int) {},
+		peek: func(p string) ([]byte, error) { return []byte(files[p]), nil },
+		read: func(p string) {
+			if err := idx.Update(fileURI(p), []byte(files[p])); err != nil {
+				t.Fatal(err)
+			}
+			m.mark(p, protocol.Parsed)
+		},
+	}
+	target := path("api/item.rs")
+	at := protocol.Position{Character: 7}
+	if !q.selectCallers(target, at) {
+		t.Fatal("expected on-demand callers")
+	}
+	got := idx.References(q.ctx, fileURI(target), at, false)
+	if len(got) != 1 || got[0].URI != fileURI(path("client.rs")) || m.loaded != 4 {
+		t.Fatalf("unexpected Rust references %#v (loaded %v)", got, m.loaded)
 	}
 }

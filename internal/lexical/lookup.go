@@ -84,7 +84,7 @@ func (idx *Index) FollowImport(path string, at protocol.Position, load func(stri
 
 func (idx *Index) loadModule(load func(string)) func(*file, string) *file {
 	return func(from *file, spec string) *file {
-		dep := idx.modulePath(from, spec, idx.knownModule)
+		dep := idx.modulePathWithLoader(from, spec, idx.knownModule, load)
 		if dep == "" {
 			return nil
 		}

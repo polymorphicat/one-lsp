@@ -34,6 +34,10 @@ func (idx *Index) RelatedFiles(path string) func(string) bool {
 }
 
 func (idx *Index) modulePath(f *file, spec string, known func(string) bool) string {
+	return idx.modulePathWithLoader(f, spec, known, nil)
+}
+
+func (idx *Index) modulePathWithLoader(f *file, spec string, known func(string) bool, load func(string)) string {
 	var hint bool
 	if f.lang == "shellscript" {
 		spec, hint = strings.CutPrefix(spec, shellCheckSource)
@@ -123,43 +127,7 @@ func (idx *Index) modulePath(f *file, spec string, known func(string) bool) stri
 		}
 		return first([]string{filepath.Join(root, "include", name), filepath.Join(root, name)}, "")
 	case "rust":
-		dir := f.dir
-		switch base := filepath.Base(protocol.FilePath(f.uri)); base {
-		case "main.rs", "lib.rs", "mod.rs":
-		default:
-			dir = filepath.Join(dir, strings.TrimSuffix(base, ".rs"))
-		}
-		parts := strings.Split(spec, "::")
-		if src := idx.cargoPath(f.dir, parts[0]); src != "" {
-			if len(parts) == 1 {
-				return first([]string{filepath.Join(src, "lib")}, ".rs")
-			}
-			dir = src
-			parts = parts[1:]
-		}
-		for len(parts) > 0 {
-			switch parts[0] {
-			case "crate":
-				dir = root
-				for d := f.dir; ; d = filepath.Dir(d) {
-					if filepath.Base(d) == "src" || check(filepath.Join(d, "lib.rs")) || check(filepath.Join(d, "main.rs")) {
-						dir = d
-						break
-					}
-					if d == root || d == filepath.Dir(d) {
-						break
-					}
-				}
-			case "super":
-				dir = filepath.Dir(dir)
-			case "self":
-			default:
-				base := filepath.Join(dir, filepath.Join(parts...))
-				return first([]string{base, filepath.Join(base, "mod")}, ".rs")
-			}
-			parts = parts[1:]
-		}
-		return first([]string{filepath.Join(dir, "mod"), filepath.Join(dir, "lib"), filepath.Join(dir, "main")}, ".rs")
+		return idx.rustModulePath(f, spec, root, check, load)
 	case "shellscript":
 		if hint {
 			return first([]string{filepath.Join(root, filepath.FromSlash(spec)), local}, "")
