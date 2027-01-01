@@ -1,6 +1,7 @@
 package lexical
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -99,6 +100,69 @@ func TestCPPBodyArgumentEvidence(t *testing.T) {
 				want := nativePosition(t, files[dst], "measure(")
 				if !ok || len(got) != 1 || got[0].URI != protocol.FileURI(dst) || got[0].Range.Start != want {
 					t.Errorf("%s got %v, want %s at %v", method, got, dst, want)
+				}
+			}
+		})
+	}
+}
+
+func TestCPPBodyMemberAddress(t *testing.T) {
+	const include = "#include \"channel.hpp\"\n"
+	const caller = include + "namespace image {\nPipe::~Pipe() { publish(head, &tail); }\n}\n"
+	const api = "namespace image {\nvoid publish(io::Range<char> start, const io::Range<char>* end);\n" +
+		"class Pipe { io::Range<char> head; io::Range<char> tail; public: ~Pipe(); };\n}\n"
+	const body = include + "namespace image { void publish(io::Range<char> a, const io::Range<char>* b) {} }"
+	const shape = "namespace io { template<class T> class Range {}; }\n"
+	for _, tc := range []struct {
+		name, declaration, use, record string
+		exact                          bool
+	}{
+		{"same member type", api, caller, shape, true},
+		{"member already const", strings.Replace(api, "io::Range<char> tail", "const io::Range<char> tail", 1), caller, shape, true},
+		{"other argument", strings.Replace(api, "char> tail", "int> tail", 1), caller, shape, false},
+		{"other class", strings.Replace(api, "Range<char> head", "Other<char> head", 1), caller, shape, false},
+		{"unknown address", api, strings.Replace(caller, "&tail", "&missing", 1), shape, false},
+		{"member shadow", api, strings.Replace(caller, "publish(", "double tail; publish(", 1), shape, false},
+		{"unknown record", api, caller, "", false},
+		{"record operator", api, caller, strings.Replace(shape, "{}", "{ int* operator&(); }", 1), false},
+		{"free operator", api, caller, shape + "namespace io { int* operator &(Range<char>&); }", false},
+		{"bitwise operator", api, caller, shape + "namespace io { int operator &(Range<char>, Range<char>); }", true},
+		{"missing address", api, strings.Replace(caller, "&tail", "tail", 1), shape, false},
+		{"overload", strings.Replace(api, "class Pipe", "void publish(io::Range<char>, io::Range<char>*); class Pipe", 1), caller, shape, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			idx := New("/app")
+			files := map[string]string{
+				"/app/channel.hpp": "#include \"range.hpp\"\n" + tc.declaration,
+				"/app/range.hpp":   tc.record, "/app/pipe.cc": tc.use, "/app/channel.cc": body,
+			}
+			read := func(path string) []byte { return []byte(files[path]) }
+			for path := range files {
+				if err := idx.Update(protocol.FileURI(path), read(path)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, method := range []string{"definition", "declaration", "implementation"} {
+				at := nativePosition(t, tc.use, "publish(")
+				out, handled := idx.CPPQuery(t.Context(), "file:///app/pipe.cc", at, "textDocument/"+method, false, read)
+				if !handled {
+					t.Errorf("unhandled %s", method)
+					continue
+				}
+				if !tc.exact {
+					for _, loc := range out.Locations {
+						if loc.URI == "file:///app/channel.cc" {
+							t.Errorf("%s chose incompatible body %+v", method, out)
+						}
+					}
+					continue
+				}
+				dst := "/app/channel.cc"
+				if method == "declaration" {
+					dst = "/app/channel.hpp"
+				}
+				if len(out.Locations) != 1 || out.Locations[0].URI != protocol.FileURI(dst) || out.Locations[0].Range.Start != nativePosition(t, files[dst], "publish(") {
+					t.Errorf("%s got %+v, want %s", method, out, dst)
 				}
 			}
 		})

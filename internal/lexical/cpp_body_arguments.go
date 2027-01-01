@@ -2,6 +2,7 @@ package lexical
 
 import (
 	"bytes"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -12,14 +13,14 @@ import (
 // Refine an otherwise unknown argument only after the call has bound to
 // one prototype. These facts are local to the request. They cannot make
 // an ambiguous overload unique or authorize a rename.
-func (q *cppCompletion) bodyArgumentTypes(u *cppUnit, args *ts.Node, types []string, read func(string) []byte, load CPPBodySearch) {
+func (q *cppCompletion) bodyArgumentTypes(u *cppUnit, args *ts.Node, types []string, fn *cppFunction, read func(string) []byte, load CPPBodySearch) {
 	if len(types) > 16 || !slices.Contains(types, "") || int(args.NamedChildCount()) != len(types) {
 		return
 	}
 	if load != nil {
 		needed := false
 		for i, typ := range types {
-			if typ == "" && u.needsArgumentHeaders(args.NamedChild(uint(i))) {
+			if typ == "" && u.needsArgumentHeaders(args.NamedChild(uint(i)), fn.types[i]) {
 				needed = true
 				break
 			}
@@ -49,18 +50,22 @@ func (q *cppCompletion) bodyArgumentTypes(u *cppUnit, args *ts.Node, types []str
 			types[i] = lookup.scalarField(u, n)
 		case "call_expression":
 			types[i] = lookup.scalarCall(u, n)
-		case "identifier":
-			if lookup.errorNumber(u, n) {
+		case "identifier", "pointer_expression":
+			if n.Kind() == "identifier" && lookup.errorNumber(u, n) {
 				types[i] = "int"
+			} else if lookup.memberValue(u, n, fn, fn.types[i]) {
+				types[i] = fn.types[i]
 			}
 		}
 	}
 }
 
-func (u *cppUnit) needsArgumentHeaders(n *ts.Node) bool {
+func (u *cppUnit) needsArgumentHeaders(n *ts.Node, want string) bool {
 	switch n.Kind() {
 	case "identifier":
-		return standardErrorNumber(u.text(n))
+		return standardErrorNumber(u.text(n)) || strings.Contains(want, "<")
+	case "pointer_expression":
+		return u.text(n.ChildByFieldName("operator")) == "&" && strings.HasSuffix(want, "*")
 	case "field_expression":
 		x := n.ChildByFieldName("argument")
 		return x != nil && x.Kind() == "identifier"
@@ -214,6 +219,74 @@ func (q *cppMemberLookup) errorNumber(u *cppUnit, n *ts.Node) bool {
 		writes := cppUndef.FindAllSubmatch(u.src[:n.StartByte()], 1025)
 		if len(writes) > 1024 || slices.ContainsFunc(writes, func(m [][]byte) bool { return string(m[1]) == name }) {
 			return false
+		}
+	}
+	return true
+}
+
+// Argument-dependent lookup can find a free operator in a different
+// header. Treat any potential unary overload as a reason to keep the
+// prototype. Binary bitwise operators alone do not affect address-of.
+var cppAddressOperator = regexp.MustCompile(`\boperator\s*(?:&|bitand)\s*\(\s*[^,)]*\)`)
+
+// Resolve an unqualified data member only inside a verified method. A
+// fresh address of such a member may add pointee constness for a unique
+// prototype. Do not apply this rule to existing pointer variables.
+func (q *cppMemberLookup) memberValue(u *cppUnit, n *ts.Node, fn *cppFunction, want string) bool {
+	address := n.Kind() == "pointer_expression"
+	if address {
+		if u.text(n.ChildByFieldName("operator")) != "&" || !strings.HasSuffix(want, "*") {
+			return false
+		}
+		want = strings.TrimSuffix(want, "*")
+		n = n.ChildByFieldName("argument")
+	}
+	if n == nil || n.Kind() != "identifier" || !strings.Contains(want, "<") || q.macroShadow(u, n) {
+		return false
+	}
+	if r, ok := u.refAt(u.span(n).Start); !ok || r.target.module != included {
+		return false
+	}
+	env := q.enclosingMethod()
+	if env.name == "" || env.static || env.invalid {
+		return false
+	}
+	m := q.resolveAccess(env.name, cppAccess{name: u.text(n), constant: env.constant}, n.StartByte())
+	if m.kind != 5 || m.d.Kind() != "field_identifier" || m.decl.HasError() || m.owner.u.qualifier(m.decl, "volatile") {
+		return false
+	}
+	typ := m.decl.ChildByFieldName("type")
+	elem, constant := strings.CutPrefix(want, "const ")
+	if m.owner.u.text(typ) != elem {
+		return false
+	}
+	base, param := cppOneType(m.owner.u, typ)
+	if param == nil || !strings.Contains(base, "::") || param.NamedChildCount() != 1 || param.NamedChild(0).Kind() != "primitive_type" {
+		return false
+	}
+	rec := q.visibleRecord(elem, n.StartByte())
+	if rec.node == nil || rec.node.Kind() == "alias_declaration" || !q.baseVisible(m.owner, rec) {
+		return false
+	}
+	header := q.files[protocol.FilePath(fn.loc.URI)]
+	if header == nil || !slices.Contains(q.walkHeaders(header, header.visibleImports(fn.loc.Range.Start), true), rec.u.file) {
+		return false
+	}
+	if address {
+		if binding := header.exports[fn.namespace+fn.name]; binding.module != "" || binding.span != fn.loc.Range {
+			return false
+		}
+		if !constant && (env.constant || m.owner.u.qualifier(m.decl, "const")) {
+			return false
+		}
+		if cppChildKind(rec.node, "base_class_clause") {
+			return false
+		}
+		for _, h := range q.headers {
+			data := q.hints.source(h)
+			if data == nil || bytes.Contains(data, []byte("operator")) && cppAddressOperator.Match(data) {
+				return false
+			}
 		}
 	}
 	return true

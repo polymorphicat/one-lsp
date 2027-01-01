@@ -218,7 +218,7 @@ func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read fu
 	}
 	args := expr.ChildByFieldName("arguments")
 	if args != nil {
-		q.bodyArgumentTypes(u, args, call.args, read, load)
+		q.bodyArgumentTypes(u, args, call.args, fn, read, load)
 	}
 	if _, match := fn.match(call); match {
 		return true, false
