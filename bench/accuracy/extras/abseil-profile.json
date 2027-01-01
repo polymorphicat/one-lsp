@@ -1,0 +1,161 @@
+{
+  "planSha256": "19e8093502b8de3d1cdb0c1e536eb6d6a8c0d3e084f24a093a690cf8487e6c63",
+  "compiler": {
+    "name": "clangd",
+    "version": "Debian clangd version 19.1.7 (3+b1) linux+grpc x86_64-pc-linux-gnu"
+  },
+  "extraFlags": [
+    "-D__x86_64__=1",
+    "-U__i386__",
+    "-U_MSC_VER",
+    "-U_MSVC_LANG",
+    "-D__linux__=1",
+    "-D__clang__=1",
+    "-D__clang_major__=19",
+    "-D__GNUC__=4",
+    "-U__Fuchsia__",
+    "-U_WIN32",
+    "-U__native_client__",
+    "-U__ARM_NEON",
+    "-U__PCLMUL__",
+    "-U__SSE4_2__",
+    "-U__cpp_lib_bit_cast",
+    "-D__cpp_lib_string_view=201803L",
+    "-U__cpp_lib_bitops",
+    "-UNDEBUG",
+    "-UABSL_HAVE_LEAK_SANITIZER",
+    "-UABSL_HAVE_THREAD_SANITIZER",
+    "-UABSL_HAVE_MEMORY_SANITIZER",
+    "-UABSL_INTERNAL_NEED_REDUNDANT_CONSTEXPR_DECL",
+    "-UABSL_LOW_LEVEL_ALLOC_MISSING",
+    "-UABSL_INTERNAL_HAVE_TSAN_INTERFACE",
+    "-UABSL_INTERNAL_HAVE_X86_64_ACCELERATED_CRC_MEMCPY_ENGINE",
+    "-UABSL_INTERNAL_HAVE_ARM_ACCELERATED_CRC_MEMCPY_ENGINE",
+    "-UABSL_RANDOM_USE_BCRYPT",
+    "-UABSL_RANDOM_USE_NACL_SECURE_RANDOM",
+    "-U__ANDROID__",
+    "-D__clang_minor__=1",
+    "-D__has_builtin(x)=PROFILE_BUILTIN_##x",
+    "-DPROFILE_BUILTIN___builtin_expect=1",
+    "-DPROFILE_BUILTIN___builtin_bit_cast=1",
+    "-D__has_attribute(x)=PROFILE_ATTR_##x",
+    "-DPROFILE_ATTR_guarded_by=1",
+    "-DPROFILE_ATTR_pt_guarded_by=1",
+    "-DPROFILE_ATTR_locks_excluded=1",
+    "-DPROFILE_ATTR_exclusive_locks_required=1",
+    "-DPROFILE_ATTR_unlock_function=1",
+    "-DPROFILE_ATTR_format=1",
+    "-D__has_feature(x)=PROFILE_FEATURE_##x",
+    "-DPROFILE_FEATURE_memory_sanitizer=0",
+    "-DPROFILE_FEATURE_thread_sanitizer=0",
+    "-DPROFILE_FEATURE_address_sanitizer=0",
+    "-DPROFILE_FEATURE_leak_sanitizer=0",
+    "-DPROFILE_FEATURE_nullability_on_classes=1",
+    "-UABSL_HAVE_THREAD_LOCAL",
+    "-UABSL_HAVE_STD_STRING_VIEW",
+    "-U__SANITIZE_THREAD__"
+  ],
+  "inactive": [
+    45,
+    46,
+    47,
+    48,
+    90,
+    95
+  ],
+  "sha": {
+    "absl/synchronization/internal/kernel_timeout.cc": "8307a34add2b5f7b20283665550d8e0c0702ca5ce19da375e12b9704ae717f4e",
+    "absl/synchronization/internal/waiter_base.cc": "3ea7d2465cf2eead9e08b39dee9f5c7679e84b2a73c6e9e54a17f0369a0bbfc4",
+    "absl/strings/internal/cord_rep_consume.cc": "2565665bb5bc7ec689a6deb134705aad6bcfdb0d7e462afacc926cbf4cc9f14d",
+    "absl/time/internal/cctz/src/time_zone_info.cc": "bbfa8d265801eed36de0459e904cd838e7dbe31e38f8b45595d548cc037b6252"
+  },
+  "bodies": {
+    "37": {
+      "definition": {
+        "path": "absl/synchronization/internal/kernel_timeout.cc",
+        "line": 215,
+        "character": 40
+      },
+      "declaration": {
+        "path": "absl/synchronization/internal/kernel_timeout.h",
+        "line": 128,
+        "character": 27
+      }
+    },
+    "43": {
+      "definition": {
+        "path": "absl/synchronization/internal/waiter_base.cc",
+        "line": 27,
+        "character": 17
+      },
+      "declaration": {
+        "path": "absl/synchronization/internal/waiter_base.h",
+        "line": 70,
+        "character": 14
+      }
+    },
+    "78": {
+      "definition": {
+        "path": "absl/log/internal/proto.cc",
+        "line": 141,
+        "character": 5
+      },
+      "declaration": {
+        "path": "absl/log/internal/proto.h",
+        "line": 178,
+        "character": 5
+      }
+    },
+    "82": {
+      "definition": {
+        "path": "absl/strings/internal/cord_rep_consume.cc",
+        "line": 44,
+        "character": 5
+      },
+      "declaration": {
+        "path": "absl/strings/internal/cord_rep_consume.h",
+        "line": 37,
+        "character": 5
+      }
+    },
+    "93": {
+      "definition": {
+        "path": "absl/time/internal/cctz/src/time_zone_info.cc",
+        "line": 828,
+        "character": 44
+      },
+      "declaration": {
+        "path": "absl/time/internal/cctz/src/time_zone_info.h",
+        "line": 68,
+        "character": 39
+      }
+    },
+    "108": {
+      "definition": {
+        "path": "absl/time/internal/cctz/src/time_zone_if.cc",
+        "line": 25,
+        "character": 40
+      },
+      "declaration": {
+        "path": "absl/time/internal/cctz/src/time_zone_if.h",
+        "line": 36,
+        "character": 37
+      }
+    },
+    "118": {
+      "definition": {
+        "path": "absl/strings/internal/charconv_parse.cc",
+        "line": 354,
+        "character": 30
+      },
+      "declaration": {
+        "path": "absl/strings/internal/charconv_parse.h",
+        "line": 87,
+        "character": 12
+      }
+    }
+  },
+  "classControl": {
+    "69": "absl/synchronization/mutex.cc"
+  }
+}

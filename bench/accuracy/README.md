@@ -186,13 +186,14 @@ The following optional runs use the same server and preserve raw answers in
 `extra`. They do not change the eight-project navigation sample. To replay
 them, set `SOURCES`, `ONE_LSP` and `OUT` as in the main suite, and set `ABSEIL`
 to a clean [Abseil checkout](https://github.com/abseil/abseil-cpp/tree/d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b).
-The recorded build of clangd is Debian 19.1.7 (3+b1). Both scripts check the
-file digests before sending requests. Use the repository root as the working directory.
+The Abseil profile requires Debian clangd 19.1.7 (3+b1) on x86-64 Linux and
+matching standard library feature macros. Run from the repository root.
+Both scripts check the source digests before sending requests.
 
 ```sh
 npm ci --prefix integration --ignore-scripts --no-audit --no-fund
 LSP_BINARY="$ONE_LSP" node bench/accuracy/codenarc.cjs "$SOURCES/gvy" "$OUT/extra/codenarc"
-python3 -B bench/accuracy/abseil.py --native --one-lsp "$ONE_LSP" \
+timeout -k 15 1800 python3 -B bench/accuracy/abseil.py --native --one-lsp "$ONE_LSP" \
   --root "$ABSEIL" --out "$OUT/extra/abseil"
 python3 -B bench/report.py --results "$OUT"
 ```
@@ -203,19 +204,80 @@ spelling, a broken qualifier or binding, caller restoration, a one-line target
 move, a renamed target, a blank target and target restoration. This runs with
 both loading modes in separate workspace and snapshot sessions.
 
-The [Abseil plan](extras/abseil.json) freezes 119 different cross-file locations.
-It samples call expressions in non-test `.cc` files with up to 26 per syntactic
-group, including candidates for macros and templates. Names and uppercase
-spellings alone do not establish semantic categories. The original selection
-kept single, internal targets with the same spelling, using `-I.` and
-`-std=c++17` in one clangd session. The native replay starts a new process per
-translation unit to detect dependence on previously visited files. On the
-recorded host, `countr_zero` became unresolved and `RoundUp`, `Now` and `UTC`
-changed destinations. The report preserves all four cases separately from the
-stable denominator. Active preprocessor branches depend on configuration.
-Both One LSP modes must agree. Incorrect or stale jumps fail immediately
-at scoring. Add `--require-all` to fail on any missing positive as well.
+### Abseil configuration and edits
 
+The [original plan](extras/abseil.json) freezes 119 different cross-file
+destinations. It samples identifiers followed by parentheses in non-test
+`.cc` files with up to 26 per syntactic group. A single clangd session using
+`-I.` and `-std=c++17` selected one internal target with matching spelling for
+each site. Fresh replays start a separate clangd process per translation
+unit. The `native.json` file keeps all 119 replies and every changed index
+in `drift`. In this environment,
+`countr_zero` became unresolved and `RoundUp`, `Now` and `UTC` changed targets.
+
+The [companion profile](extras/abseil-profile.json) pins the original plan
+digest, 49 extra inputs and the expected exceptions by zero-based index.
+Both profiles run in separate on-demand and preload sessions. The script
+expands `-I.` to the workspace root when sending the flags.
+
+* **Bare** uses the two original flags. Stable empty replies on active sites
+  count as missing. Add `--require-all` to fail on those misses too.
+* **Measured** also passes the 49 inputs to One LSP. Before either run,
+  clangd checks each condition in a temporary workspace with just the two
+  original flags. The probe includes no project headers. It checks initial
+  macro values and compiler feature predicates, then checks the three
+  `__cpp_lib_*` inputs with `<version>` and `<string_view>`. The `PROFILE_*`
+  values encode the individual results of `__has_builtin`, `__has_attribute`
+  and `__has_feature` calls. All 12 Abseil macro flags use `-U`.
+  `environment.json` records the compiler, options and `documentSymbol`
+  names for both probes. A mismatch stops the run.
+
+The native check can run independently by omitting `--one-lsp`. It records
+clangd's `textDocument/inactiveRegions` notifications for all 48 callers.
+Indices 45, 46, 47, 48, 90 and 95 fall in excluded branches even though clangd
+can suggest destinations there. They must stay empty through all five steps.
+For the 113 active sites the measured profile requires the exact target on
+initial lookup, after caller restoration and after closing the target.
+
+The original five steps always edit the files named by the frozen plan.
+Each mode and profile checks 238 edits. All 119 nonexistent spellings and
+118 blank target files must return nothing. For index 108, blanking the `UTC`
+body in [time_zone_if.cc](https://github.com/abseil/abseil-cpp/blob/d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b/absl/time/internal/cctz/src/time_zone_if.cc#L26)
+leaves its [header declaration](https://github.com/abseil/abseil-cpp/blob/d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b/absl/time/internal/cctz/src/time_zone_if.h#L37)
+visible.
+
+#### Checking definitions against declarations
+
+The review used libclang 19.1.7 to inspect each active site in its translation
+unit. For 56 sites the referenced definition matched the frozen position.
+At 24 others the cursor was on the definition itself, so the header was the
+cross-file destination. The remaining sites comprised 20 macros, four inline
+overloads, one defaulted constructor and eight possible out-of-line bodies.
+
+The replay checks those eight candidates in separate clangd sessions. First
+it opens the caller alone. Then it opens, blanks and restores the candidate
+implementation, waiting for `documentSymbol` after each update. At index 69
+the constructor expression keeps selecting the `Condition` class, even when
+`mutex.cc` is open. The other seven select the header before opening the body,
+the body when open, the header when blank and the body again when restored.
+Their declarations always select the header. For indices 37, 43, 78, 82, 93
+and 118 this changes the expected definition from the original header to the
+verified body. Index 108 already selected the body.
+
+Each One LSP session checks these seven bodies separately in `overlay`.
+The three states produce 21 definition and 21 declaration replies, scored in
+`score.body`. They are separate from the 238 original edits, which still
+blank the header for the six updated targets. All edits use unsaved buffers.
+The default timeout per navigation and outline request is 90 seconds and can
+be set with `--timeout`.
+
+The original mode files and the `measured-` files retain all raw answers and
+the historical `summary`, which treats every original target as active and
+every edit as negative. It counts the six updated bodies as wrong and the
+header fallback as a false jump. The additional `score` applies the checked
+expectations. Wrong or extra locations, stale results, errors and differences
+between loading modes fail the replay. The offline report recomputes both
+scores from the answers.
 
 ### Document symbols under edits
 
