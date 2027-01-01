@@ -495,8 +495,16 @@ func (w *workspace) prepare(q *loadQuery, method, uri, itemURI string, at protoc
 	path := filePath(uri)
 	switch method {
 	case "textDocument/declaration":
-		if sourceLanguage(path) == "c" && w.accepts(path) {
+		if !w.accepts(path) || !w.inScope(path) {
+			return
+		}
+		switch sourceLanguage(path) {
+		case "c":
 			q.cDeclaration(path, at)
+		case "cpp":
+			q.imports(path)
+		case "go", "java", "kotlin", "python", "csharp", "typescript", "javascript":
+			w.prepareDocument(q, "textDocument/definition", uri, at)
 		}
 	case "textDocument/prepareRename":
 		if !w.renameSource(path) {

@@ -481,6 +481,12 @@ impl Engine {
                         },
                         pos,
                     ),
+                    "textDocument/declaration" => analysis.goto_declaration(
+                        pos,
+                        &GotoDefinitionConfig {
+                            ra_fixture: RaFixtureConfig::default(),
+                        },
+                    ),
                     "textDocument/definition" => analysis.goto_definition(
                         pos,
                         &GotoDefinitionConfig {
