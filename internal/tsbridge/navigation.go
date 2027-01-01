@@ -107,7 +107,7 @@ func (w *walker) anonymousDefault(n, arrow *ast.Node) {
 
 // On a direct invocation TypeScript selects the arrow's call signature.
 // Passing the same import as a value selects the whole export statement.
-func DirectCall(path, text string, offset int) (called bool) {
+func DirectCall(path, text string, offset int, includeNew bool) (called bool) {
 	defer func() {
 		if recover() != nil {
 			called = false
@@ -120,7 +120,7 @@ func DirectCall(path, text string, offset int) (called bool) {
 	if ast.IsPropertyAccessExpression(id.Parent) && id.Parent.Name() == id {
 		id = id.Parent
 	}
-	return id.Parent != nil && ast.IsCallExpression(id.Parent) && id.Parent.Expression() == id
+	return id.Parent != nil && (ast.IsCallExpression(id.Parent) || includeNew && ast.IsNewExpression(id.Parent)) && id.Parent.Expression() == id
 }
 
 // var declarations, including require aliases, belong to the enclosing

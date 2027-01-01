@@ -37,7 +37,7 @@ func callTypeSites(ctx context.Context, prog *compiler.Program, f *ast.SourceFil
 		if ctor == nil {
 			return nil, false
 		}
-		return checkedTypeSites(ctx, host, files, signatureDeclarations(ctor))
+		return checkedDeclarationSites(ctx, host, files, signatureDeclarations(ctor))
 	}
 	signatures := c.GetCallSignatures(typ)
 	if len(signatures) == 0 {
@@ -59,10 +59,10 @@ func callTypeSites(ctx context.Context, prog *compiler.Program, f *ast.SourceFil
 	if inner := c.GetFirstTypeArgumentFromKnownType(typ); inner != nil {
 		ds = append(typeDeclarations(inner), ds...)
 	}
-	return checkedTypeSites(ctx, host, files, ds)
+	return checkedDeclarationSites(ctx, host, files, ds)
 }
 
-func checkedTypeSites(ctx context.Context, host memberHost, files *FileSet, ds []*ast.Node) ([]Site, bool) {
+func checkedDeclarationSites(ctx context.Context, host memberHost, files *FileSet, ds []*ast.Node) ([]Site, bool) {
 	conv := host.Converters()
 	var sites []Site
 	for _, d := range ds {

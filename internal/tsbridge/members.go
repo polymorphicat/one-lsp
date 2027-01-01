@@ -178,7 +178,12 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	}
 	node := astnav.GetTouchingPropertyName(file, q.Offset)
 	extra := q.Method == "textDocument/typeDefinition" || q.Method == "textDocument/implementation"
-	if node == nil || node.Parent == nil || !ast.IsIdentifier(node) {
+	if node == nil || node.Parent == nil {
+		return out, false
+	}
+	super := q.Method == "textDocument/implementation" && (node.Kind == ast.KindSuperKeyword ||
+		ast.IsPropertyAccessExpression(node.Parent) && node.Parent.Name() == node && ast.IsSuperProperty(node.Parent))
+	if !ast.IsIdentifier(node) && !super {
 		return out, false
 	}
 	if (extra || q.MergedDeclaration || q.CallableBinding) && (len(file.Diagnostics()) != 0 || len(file.JSDiagnostics()) != 0) {
@@ -219,6 +224,18 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 			}
 			reply, err = service.ProvideTypeDefinition(ctx, uri, q.At)
 		case "textDocument/implementation":
+			// A super access invokes the base value directly. Searching
+			// subclasses here would include the current override itself.
+			if super {
+				c, done := prog.GetTypeCheckerForFile(ctx, file)
+				defer done()
+				symbol := resolvedNavigationSymbol(c, node)
+				if symbol == nil || symbol.ValueDeclaration == nil {
+					return out, false
+				}
+				out.Sites, _ = checkedDeclarationSites(ctx, host, files, []*ast.Node{symbol.ValueDeclaration})
+				return out, len(out.Sites) > 0
+			}
 			out.ReferenceTarget, out.MemberImplementation, out.KeepReceiver = implementationTarget(ctx, prog, file, node, host)
 			reply, err = service.ProvideImplementations(ctx, &lsproto.ImplementationParams{TextDocument: doc, Position: q.At}, nil)
 		default:

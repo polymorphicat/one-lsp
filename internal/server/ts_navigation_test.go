@@ -385,3 +385,56 @@ func TestTypeScriptDeclarationNames(t *testing.T) {
 		}
 	}
 }
+
+func TestTypeScriptSuperImplementations(t *testing.T) {
+	const model = `export class Base { protected perform(): number { return 0 } }
+export class Mid extends Base { protected override perform(): number { return super.perform() } }`
+	const active = `import {Mid} from "./model";
+export class Active extends Mid { protected override perform(): number { return super.perform() } run() { return this.perform() } }
+export class Other extends Mid { protected override perform(): number { return super.perform() } }`
+	const leaf = `import {Active} from "./active";
+export class Leaf extends Active { protected override perform(): number { return super.perform() } }`
+	for _, noise := range []int{0, tsFileLimit} {
+		t.Run(fmt.Sprint(noise), func(t *testing.T) {
+			root := t.TempDir()
+			write := tsGraphWriter(t, root)
+			lib := write("model.ts", model)
+			app := write("active.ts", active)
+			child := write("leaf.ts", leaf)
+			for i := range noise {
+				write(fmt.Sprintf("unrelated%d.ts", i), "export {}")
+			}
+			s := tsSession(t, root)
+			s.ctx = t.Context()
+			a := func(text string) tsNavigationPoint { return tsPoint(app, active, text) }
+			d := func(text string) tsNavigationPoint { return tsPoint(lib, model, text) }
+			checkTSNavigation(t, s, "implementation", a("super.perform()"), d("Mid extends"))
+			checkTSNavigation(t, s, "implementation", a("perform() } run"), d("perform(): number { return super"))
+			checkTSNavigation(t, s, "implementation", a("perform() } }\n"),
+				a("perform(): number"), tsPoint(child, leaf, "perform(): number"))
+		})
+	}
+}
+
+func TestTypeScriptImplementationDirectImports(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "lib"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	write := tsGraphWriter(t, root)
+	var load strings.Builder
+	for i := range tsFileLimit {
+		write(fmt.Sprintf("lib/noise%d.ts", i), "export {}")
+		fmt.Fprintf(&load, "import './noise%d';\n", i)
+	}
+	write("lib/load.ts", load.String())
+	const api = "export class Item {}\nexport function run() {}"
+	const main = "import './lib/load'; import {Item, run} from './lib/api'; new Item(); run()"
+	lib := write("lib/api.ts", api)
+	app := write("main.ts", main)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	s.changeDocument("textDocument/didOpen", params{Document: document{URI: app, Text: main, Version: 1}})
+	checkTSNavigation(t, s, "implementation", tsPoint(app, main, "Item()"), tsPoint(lib, api, "Item"))
+	checkTSNavigation(t, s, "implementation", tsPoint(app, main, "run()"), tsPoint(lib, api, "run"))
+}

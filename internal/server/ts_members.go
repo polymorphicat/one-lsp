@@ -126,8 +126,16 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	navigation := q.Method == "textDocument/definition" || typed || reverse
 	// From a declaration the needed receiver types belong to its callers.
 	// Don't spend their budget on the declaration's outbound imports.
-	if navigation && (!reverse || access) && len(v.manifest.files) >= tsFileLimit {
-		v.preferTSImports(path, in, text[:offset])
+	forward := !reverse || access
+	if navigation && len(v.manifest.files) >= tsFileLimit {
+		// A direct call or constructor can depend on an imported value,
+		// even though there is no property receiver at the query site.
+		if implementation && !access {
+			forward = tsbridge.DirectCall(path, text, offset, true)
+		}
+		if forward {
+			v.preferTSImports(path, in, text[:offset])
+		}
 	}
 	roots := []string{name}
 	if reverse || q.Method == "textDocument/rename" {
@@ -151,7 +159,7 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 			return empty, false
 		}
 		in.large = true
-		if access {
+		if forward {
 			v.preferTSImports(path, in, text[:offset])
 		}
 		result, ok = tsbridge.Members(in.ctx, []string{name}, in.config, in.files, in.read, q)
@@ -191,7 +199,7 @@ func (v *typeView) tsDisplayDefinition(path string, at protocol.Position, def pr
 	}
 	if arrow != (protocol.Range{}) {
 		text := string(v.read(path))
-		if offset, valid := protocol.Offset(text, at); valid && tsbridge.DirectCall(path, text, offset) {
+		if offset, valid := protocol.Offset(text, at); valid && tsbridge.DirectCall(path, text, offset, false) {
 			statement = arrow
 		}
 	}
