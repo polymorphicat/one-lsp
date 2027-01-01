@@ -131,8 +131,8 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 	// set of answers. Never read or replace the reference cache for them.
 	var pending *tsReferenceCache
 	if q.Method == "textDocument/references" {
-		cached := v.cachedTSReferences(in, q.IncludeDeclaration, func(c *tsReferenceCache) bool {
-			return c.target == target
+		cached := v.cachedTSReferences(func(c *tsReferenceCache) bool {
+			return c.valid(v, in, target, q.IncludeDeclaration)
 		})
 		if cached != nil {
 			return mergeTSSites(append(initial.Sites, cached.sites...))

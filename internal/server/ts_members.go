@@ -123,8 +123,8 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		}
 	}
 	if q.Method == "textDocument/references" {
-		c := v.cachedTSReferences(in, q.IncludeDeclaration, func(c *tsReferenceCache) bool {
-			return c.active == name && c.at == q.At
+		c := v.cachedTSReferences(func(c *tsReferenceCache) bool {
+			return c.active == name && c.at == q.At && c.valid(v, in, c.target, q.IncludeDeclaration)
 		})
 		if c != nil {
 			sites := mergeTSSites(append(slices.Clone(c.sites), c.primary...))

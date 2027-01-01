@@ -51,17 +51,18 @@ func newTSReferenceCache(target tsbridge.Site, config, active string, q tsbridge
 	}
 }
 
+func (c *tsReferenceCache) valid(v *typeView, in *tsInput, target tsbridge.Site, include bool) bool {
+	return c != nil && c.target == target && c.include == include && c.validInputs(v, in)
+}
+
 // The primary graph belongs to the exact caller and cursor. Supplemental
 // batches can also be reused after a fresh query verifies the same target.
-func (v *typeView) cachedTSReferences(in *tsInput, include bool, match func(*tsReferenceCache) bool) *tsReferenceCache {
+func (v *typeView) cachedTSReferences(match func(*tsReferenceCache) bool) *tsReferenceCache {
 	var previous *tsReferenceCache
 	for entry := v.manifest.tsReferences; entry != nil; entry = entry.older {
-		if entry.include != include || !match(entry) {
+		if !match(entry) {
 			previous = entry
 			continue
-		}
-		if !entry.validInputs(v, in) {
-			return nil
 		}
 		if previous != nil {
 			previous.older = entry.older
