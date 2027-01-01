@@ -179,6 +179,9 @@ def run(args):
         invoke("contracts.py", "--one-lsp", binary, "--out", out / "long-soak",
                "--rounds", "120000", "--distinct-edits", "--languages", "typescript", "rust")
     navigation(invoke, select, binary, sources, out)
+    if "strict" in select:
+        invoke("performance/verify_symbols.py", "--sources", sources,
+               "--one-lsp", binary, "--out", out / "symbol-targets", "--projects", "ts", "rs", "lua")
     if "performance" in select:
         for i in range(1, args.repetitions + 1):
             for side in (["one", "native"] if i % 2 else ["native", "one"]):

@@ -81,6 +81,26 @@ Install dependencies before timing. No editor is required.
   a two-second idle period following the workload. Only samples with every
   root process still alive count for that window. Shutdown is excluded.
 
+## Checking declaration locations
+
+The strict suite also runs a separate workspace search check. It opens the
+same 20 files, issues the same 100 searches in order and requires the
+expected name, file and exact UTF-16 token range **once** in each response.
+Other overloads or same-name declarations at other locations are valid.
+The two TypeScript accuracy samples add 100 requests each. All three
+sequences run in both on-demand and preload mode with disk caching disabled.
+The test also requires an empty result for an absent name.
+
+```sh
+python3 -B bench/performance/verify_symbols.py --sources "$SOURCES" \
+  --one-lsp "$ONE_LSP" --out "$OUT/symbol-targets" --projects ts rs lua
+```
+
+This check records correctness separately from the timed workload. It runs
+without the preceding definition and reference bursts so that a lookup cannot
+depend on those requests to populate the index. Counts in the timing table
+continue to use the same name-and-file test for every server.
+
 ## Reading results
 
 `summary/<group>-<side>-<cache>.json` gives the headline metrics. Mixed group

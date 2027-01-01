@@ -117,6 +117,10 @@ func (e *ecmaBuilder) Declare(id tsbridge.Token, kind int, export string, up int
 	}
 }
 
+func (e *ecmaBuilder) OutlineMember(container string, id tsbridge.Token, kind int) {
+	e.addMember(container, symbol{strings.Clone(id.Text), kind, e.token(id)})
+}
+
 // An exports.foo assignment defines a property, not a local variable foo.
 // Its span is a declaration in its own right even when a local has that name.
 func (e *ecmaBuilder) ExportValue(id tsbridge.Token, kind int, name string) {

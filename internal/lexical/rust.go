@@ -3,8 +3,30 @@ package lexical
 import (
 	"strings"
 
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
+
+func (b *builder) rustMemberSymbols(root *ts.Node) {
+	syntax.RustMembers(b.src, root, func(container string, id *ts.Node, kind int, arg *ts.Node) {
+		if arg == nil {
+			b.addMember(container, symbol{b.text(id), kind, b.span(id)})
+			return
+		}
+		// The nested parse starts immediately after the opening brace.
+		base, origin := arg.StartByte()+1, arg.StartPosition()
+		point := func(p ts.Point, offset uint) protocol.Position {
+			if p.Row == 0 {
+				p.Column += origin.Column + 1
+			}
+			p.Row += origin.Row
+			return b.point(p, base+offset)
+		}
+		span := protocol.Range{Start: point(id.StartPosition(), id.StartByte()), End: point(id.EndPosition(), id.EndByte())}
+		b.addMember(container, symbol{id.Utf8Text(b.src[base:]), kind, span})
+	})
+}
 
 func (b *builder) rustUse(n *ts.Node, s *scope, prefix string, publish bool) {
 	if n == nil {

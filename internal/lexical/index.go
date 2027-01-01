@@ -108,12 +108,12 @@ func (idx *Index) install(uri string, f *file) {
 	if f.nativeDirectives != nil {
 		f.bytes += f.nativeDirectives.size()
 	}
-	f.bytes += footprint.Slice(f.refs) + footprint.Slice(f.outline)
+	f.bytes += footprint.Slice(f.refs) + symbolBytes(f.outline) + footprint.Slice(f.members)
+	for _, group := range f.members {
+		f.bytes += uint64(len(group.container)) + symbolBytes(group.items)
+	}
 	for range f.namespaceKeys() {
 		f.bytes += footprint.Size[*file]() + footprint.Size[[]*file]() + footprint.Size[string]()
-	}
-	for _, sym := range f.outline {
-		f.bytes += uint64(len(sym.name))
 	}
 	for name, b := range f.exports {
 		f.bytes += uint64(len(name) + len(b.module) + len(b.name))
@@ -216,6 +216,7 @@ type file struct {
 	refs           []ref
 	imports        []string
 	outline        []symbol
+	members        []memberGroup
 }
 type builder struct {
 	luaQuery    *luaCompletion
@@ -405,19 +406,55 @@ func (idx *Index) FileCount() int {
 	return len(idx.files)
 }
 
+// Keep display-only declarations separate from bindings used for imports,
+// references and rename. Each group retains its container name only once.
+type memberGroup struct {
+	container string
+	items     []symbol
+}
+
+func (f *file) addMember(container string, item symbol) {
+	n := len(f.members)
+	if n == 0 || f.members[n-1].container != container {
+		f.members = append(f.members, memberGroup{container: strings.Clone(container)})
+	}
+	group := &f.members[len(f.members)-1]
+	group.items = append(group.items, item)
+}
+
+func symbolBytes(items []symbol) uint64 {
+	n := footprint.Slice(items)
+	for _, item := range items {
+		n += uint64(len(item.name))
+	}
+	return n
+}
+
 func (idx *Index) Symbols(uri, query string) []protocol.SymbolInfo {
 	out := []protocol.SymbolInfo{}
 	query = strings.ToLower(query)
 	add := func(f *file) {
 		start := len(out)
-		for _, sym := range f.outline {
-			if protocol.ContainsSymbol(sym.name, query) {
-				out = append(out, protocol.SymbolInfo{Name: sym.name, Kind: sym.kind,
-					Location: protocol.Location{URI: f.uri, Range: sym.span}})
+		emit := func(container string, items []symbol) {
+			for _, sym := range items {
+				if protocol.ContainsSymbol(sym.name, query) {
+					out = append(out, protocol.SymbolInfo{Name: sym.name, Kind: sym.kind, Container: container,
+						Location: protocol.Location{URI: f.uri, Range: sym.span}})
+				}
 			}
 		}
-		if f.py != nil && len(f.py.classes) > 0 {
+		emit("", f.outline)
+		afterTop := len(out)
+		for _, group := range f.members {
+			emit(group.container, group.items)
+		}
+		if f.py != nil {
 			out = f.appendPythonMembers(out, query)
+		}
+		if f.lua != nil {
+			out = f.appendLuaFields(out, query)
+		}
+		if len(out) > afterTop {
 			slices.SortFunc(out[start:], func(a, b protocol.SymbolInfo) int {
 				return protocol.Compare(a.Location.Range.Start, b.Location.Range.Start)
 			})

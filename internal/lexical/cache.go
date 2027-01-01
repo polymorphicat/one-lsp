@@ -13,6 +13,27 @@ func cacheProblems(partial bool, lang string) bool {
 	return partial
 }
 
+func writeSymbols(e *indexcache.Encoder, items []symbol) {
+	e.Count(len(items))
+	for _, sym := range items {
+		e.Text(sym.name)
+		e.Int(sym.kind)
+		e.Range(sym.span)
+	}
+}
+
+func readSymbols(d *indexcache.Decoder) []symbol {
+	items := make([]symbol, d.Count(6))
+	for i := range items {
+		items[i] = symbol{d.Text(), d.Int(), d.Range()}
+	}
+	return items
+}
+
+func cacheMembers(lang string) bool {
+	return lang == "typescript" || lang == "javascript" || lang == "rust"
+}
+
 // Only source-local spans and import specifiers are serialized. On restore,
 // install binds this file to the current workspace and directory.
 func (idx *Index) Save(uri string, cache *indexcache.Cache, key indexcache.Key) {
@@ -78,11 +99,13 @@ func (idx *Index) Save(uri string, cache *indexcache.Cache, key indexcache.Key) 
 			e.Strings(f.includeDirs)
 		}
 		e.Strings(f.spaces)
-		e.Count(len(f.outline))
-		for _, sym := range f.outline {
-			e.Text(sym.name)
-			e.Int(sym.kind)
-			e.Range(sym.span)
+		writeSymbols(e, f.outline)
+		if cacheMembers(f.lang) {
+			e.Count(len(f.members))
+			for _, group := range f.members {
+				e.Text(group.container)
+				writeSymbols(e, group.items)
+			}
 		}
 		e.Count(len(f.exports))
 		for name, b := range f.exports {
@@ -150,9 +173,12 @@ func (idx *Index) Restore(uri string, cache *indexcache.Cache, key indexcache.Ke
 			f.includeDirs = d.Strings()
 		}
 		f.spaces = d.Strings()
-		f.outline = make([]symbol, d.Count(6))
-		for i := range f.outline {
-			f.outline[i] = symbol{d.Text(), d.Int(), d.Range()}
+		f.outline = readSymbols(d)
+		if cacheMembers(Language(protocol.FilePath(uri))) {
+			f.members = make([]memberGroup, d.Count(2))
+			for i := range f.members {
+				f.members[i] = memberGroup{container: d.Text(), items: readSymbols(d)}
+			}
 		}
 		f.exports = make(map[string]binding)
 		for range d.Count(7) {
