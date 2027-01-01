@@ -213,6 +213,7 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 		if !rechecking && q.Method == "textDocument/references" && !q.JavaScript {
 			q.CollectReceivers = func() bool { return graph.limited }
 		}
+		q.ReferenceName = word
 		q.ReserveImports = func(inspect tsbridge.ReceiverImports) {
 			hints = v.tsBatchImports(graph, roots, word, inspect, q.Method == "textDocument/implementation", rechecking)
 		}

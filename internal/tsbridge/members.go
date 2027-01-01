@@ -60,6 +60,7 @@ type Range = lsproto.Range
 type MemberQuery struct {
 	Cache              *CompletionCache
 	ReserveImports     func(ReceiverImports)
+	ReferenceName      string
 	CollectReceivers   func() bool
 	ReceiverCalls      []ReceiverCall
 	Method             string
@@ -146,7 +147,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		options.Host = reuseHost{options.Host, q.Cache.dependencies}
 	}
 	if q.ReserveImports != nil {
-		options.Host = prepareReferenceImports(ctx, options, roots[1:], q.ReserveImports, q.Method == "textDocument/implementation")
+		options.Host = prepareReferenceImports(ctx, options, roots[1:], q)
 		if ctx.Err() != nil {
 			return out, false
 		}

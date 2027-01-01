@@ -3,6 +3,7 @@ package tsbridge
 import (
 	"context"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -41,14 +42,18 @@ type ReceiverImports func(name, member string) (direct, contextual []string)
 // Inspect classes after loading configuration and ambient declarations.
 // Reuse these source files only when the compiler asks for exactly the
 // same parse options and content. This cache lives for one batch.
-func prepareReferenceImports(ctx context.Context, opts compiler.ProgramOptions, roots []string, reserve func(ReceiverImports), implementation bool) compiler.CompilerHost {
-	files := parseReferenceRoots(ctx, opts, roots)
-	reserve(func(name, member string) (direct, contextual []string) {
+func prepareReferenceImports(ctx context.Context, opts compiler.ProgramOptions, roots []string, q MemberQuery) compiler.CompilerHost {
+	implementation := q.Method == "textDocument/implementation"
+	files, hints := parseReferenceRoots(ctx, opts, roots, q.ReferenceName, implementation)
+	q.ReserveImports(func(name, member string) (direct, contextual []string) {
 		if ctx.Err() != nil {
 			return nil, nil
 		}
 		options := referenceParseOptions(opts, name)
 		f := files[options]
+		if ready, ok := hints[f]; ok && member == q.ReferenceName {
+			return ready.direct, ready.contextual
+		}
 		if f == nil {
 			f = opts.Host.GetSourceFile(options)
 			if f == nil {
@@ -68,39 +73,54 @@ func referenceParseOptions(opts compiler.ProgramOptions, name string) ast.Source
 	}
 }
 
+type receiverHints struct{ direct, contextual []string }
+
 // The server already reserved these roots in one bounded batch. Read them
 // on the session loop, in order. Only immutable source strings and parser
 // options enter the workers. The program still resolves imports and checks
 // types serially, with the original byte and file limits.
-func parseReferenceRoots(ctx context.Context, opts compiler.ProgramOptions, roots []string) map[ast.SourceFileParseOptions]*ast.SourceFile {
+func parseReferenceRoots(ctx context.Context, opts compiler.ProgramOptions, roots []string, member string, implementation bool) (map[ast.SourceFileParseOptions]*ast.SourceFile, map[*ast.SourceFile]receiverHints) {
 	files := make(map[ast.SourceFileParseOptions]*ast.SourceFile)
 	if len(roots) < 16 || runtime.GOMAXPROCS(0) < 2 {
-		return files
+		return files, nil
 	}
 	type job struct {
-		opts ast.SourceFileParseOptions
-		text string
-		file *ast.SourceFile
+		opts  ast.SourceFileParseOptions
+		text  string
+		file  *ast.SourceFile
+		hints receiverHints
+		ready bool
 	}
 	jobs := make([]job, 0, len(roots))
 	for _, name := range roots {
 		if ctx.Err() != nil {
-			return files
+			return files, nil
 		}
 		if text, ok := opts.Host.FS().ReadFile(name); ok {
 			jobs = append(jobs, job{opts: referenceParseOptions(opts, name), text: text})
 		}
 	}
+	access := "." + member
 	runFileWorkers(ctx, len(jobs), func(i int) {
 		j := &jobs[i]
 		j.file = parseReferenceRoot(j.opts, j.text)
+		// Visit the caller while the worker has its tree. Resolving module
+		// paths and choosing which imports fit still happens in root order.
+		if j.file != nil && member != "" && strings.Contains(j.text, access) {
+			j.hints.direct, j.hints.contextual = receiverImports(ctx, j.file, member, implementation)
+			j.ready = true
+		}
 	})
+	hints := make(map[*ast.SourceFile]receiverHints)
 	for _, j := range jobs {
 		if j.file != nil {
 			files[j.opts] = j.file
+			if j.ready {
+				hints[j.file] = j.hints
+			}
 		}
 	}
-	return files
+	return files, hints
 }
 
 // File binding and the name table are local to one source. Work on the

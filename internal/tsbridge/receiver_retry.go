@@ -4,11 +4,13 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/microsoft/typescript-go/internal/ast"
 	"github.com/microsoft/typescript-go/internal/astnav"
 	"github.com/microsoft/typescript-go/internal/checker"
 	"github.com/microsoft/typescript-go/internal/compiler"
+	"github.com/microsoft/typescript-go/internal/scanner"
 )
 
 // Offsets identify calls in a request's immutable sources. Never share
@@ -154,6 +156,12 @@ func missingReceivers(ctx context.Context, prog *compiler.Program, f *ast.Source
 			}
 			pos := start + i + 1
 			start = pos + len(name)
+			// Avoid a syntax-tree lookup for ".getValue" when checking
+			// ".get". Keep trivia, generics, optional calls and escapes
+			// on the ordinary path. A spelling never establishes a binding.
+			if next, _ := utf8.DecodeRuneInString(text[start:]); scanner.IsIdentifierPart(next) {
+				continue
+			}
 			id := receiverCall(src, pos, name)
 			if id == nil {
 				continue
