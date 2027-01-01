@@ -37,8 +37,12 @@ type dartDecl struct {
 	key, label string
 	kind       int
 	static     bool
-	typ        binding
-	params     []dartParam
+	getter     bool
+	// An initializer such as "var f = box.read" may hold a function
+	// reference. Its target can change when another library is edited.
+	inferredReference bool
+	typ               binding
+	params            []dartParam
 }
 type dartParam struct {
 	name, label, typ string
@@ -385,10 +389,12 @@ func (d *dartScanner) variable(n, id *ts.Node, s *scope, typ string, static bool
 		kind = dartField
 	}
 	label := typ + " " + d.text(id)
+	reference := false
 	if typ == "" {
 		label = "var " + d.text(id)
 		typ = d.infer(value)
 		if typ != "" && n.Kind() != "for_loop_parts" {
+			reference = typ != "this" && typ != "super" && !strings.HasSuffix(typ, "()")
 			d.callEvidence(id, value, typ)
 		}
 		if typ != "" && n.Kind() == "for_loop_parts" {
@@ -397,7 +403,7 @@ func (d *dartScanner) variable(n, id *ts.Node, s *scope, typ string, static bool
 	} else if value != nil && n.Kind() != "for_loop_parts" {
 		d.checkScalar(value, typ, "assignment")
 	}
-	d.record(id, s, dartDecl{kind: kind, static: static, typ: binding{name: typ}, label: label})
+	d.record(id, s, dartDecl{kind: kind, static: static, typ: binding{name: typ}, label: label, inferredReference: reference})
 	// The loop binding is visible in the body only, not in its iterable.
 	loop := n.Kind() == "for_loop_parts"
 	if loop {
