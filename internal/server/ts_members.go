@@ -49,7 +49,7 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 				at = def.Range.Start
 				q.At = tsbridge.Position(at)
 			case q.Method == "textDocument/definition":
-				if result, ok := v.tsDefaultDefinition(path, at, def); ok {
+				if result, ok := v.tsDisplayDefinition(path, at, def); ok {
 					return result, true
 				}
 				// A lexical lookup points at the implementation. An overloaded
@@ -151,10 +151,13 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	return result, true
 }
 
-func (v *typeView) tsDefaultDefinition(path string, at protocol.Position, def protocol.Location) (tsbridge.MemberResult, bool) {
+func (v *typeView) tsDisplayDefinition(path string, at protocol.Position, def protocol.Location) (tsbridge.MemberResult, bool) {
 	statement, arrow, ok := v.syntax.ECMADefaultRanges(def)
 	if !ok {
-		return tsbridge.MemberResult{}, false
+		statement, ok = v.syntax.CommonJSPropertyRange(path, at, def)
+		if !ok {
+			return tsbridge.MemberResult{}, false
+		}
 	}
 	if arrow != (protocol.Range{}) {
 		text := string(v.read(path))

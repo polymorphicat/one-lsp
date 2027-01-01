@@ -60,7 +60,7 @@ func (files javascriptBindings) invalidRequire(n *ast.Node, member string) bool 
 		switch {
 		case ast.IsRequireCall(n, false):
 			return !ast.IsRequireCall(n, true) || localSymbol(n.Expression()) != nil ||
-				files.changedRequire(ast.GetSourceFileOfNode(n), chain[:i], member)
+				files.changedRequire(ast.GetSourceFileOfNode(n), chain[:i], n.Arguments()[0].Text(), member)
 		case ast.IsNewExpression(n), ast.IsAccessExpression(n), ast.IsCallExpression(n):
 			n = n.Expression()
 		case ast.IsIdentifier(n):
@@ -86,7 +86,7 @@ func (files javascriptBindings) invalidRequire(n *ast.Node, member string) bool 
 }
 
 // Share the write scan among references in one request, never across edits.
-func (files javascriptBindings) changedRequire(file *ast.SourceFile, chain []*ast.Symbol, member string) bool {
+func (files javascriptBindings) changedRequire(file *ast.SourceFile, chain []*ast.Symbol, spec, member string) bool {
 	facts, ok := files[file]
 	if !ok {
 		facts.inspectCommonJS(file)
@@ -97,15 +97,19 @@ func (files javascriptBindings) changedRequire(file *ast.SourceFile, chain []*as
 			return true
 		}
 	}
-	return facts.reboundRequire
+	return facts.reboundRequire || facts.changedModule(spec, member)
 }
 
 // A checker can retain the original method after deletes or prototype writes.
 func replacedJSMember(file *ast.SourceFile, name *ast.Node) bool {
+	end, fixed := commonJSPreamble(file)
 	var visit ast.Visitor
 	visit = func(n *ast.Node) bool {
+		if n.End() <= end {
+			return false
+		}
 		obj := mutatedObject(n)
-		return unstableExport(n, obj) || overwritesMethod(n, obj, name.Parent) || n.ForEachChild(visit)
+		return unstableExport(n, obj, fixed) || overwritesMethod(n, obj, name.Parent) || n.ForEachChild(visit)
 	}
 	return file.ForEachChild(visit)
 }

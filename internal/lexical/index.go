@@ -78,6 +78,10 @@ func (idx *Index) install(uri string, f *file) {
 	f.bytes += footprint.Strings(f.includeDirs)
 	if f.ecma != nil {
 		f.bytes += footprint.Size[ecmaExports]() + footprint.Strings(f.ecma.stars)
+		f.bytes += footprint.Slice(f.ecma.keys) + footprint.Entries(f.ecma.properties)
+		for name := range f.ecma.properties {
+			f.bytes += uint64(len(name))
+		}
 	}
 	if f.c != nil {
 		f.bytes += f.c.size()

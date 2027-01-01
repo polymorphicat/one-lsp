@@ -58,6 +58,17 @@ func (idx *Index) Save(uri string, cache *indexcache.Cache, key indexcache.Key) 
 				e.Strings(f.ecma.stars)
 				e.Range(f.ecma.statement)
 				e.Range(f.ecma.arrow)
+				if f.lang == "javascript" {
+					e.Count(len(f.ecma.keys))
+					for _, span := range f.ecma.keys {
+						e.Range(span)
+					}
+					e.Count(len(f.ecma.properties))
+					for name, span := range f.ecma.properties {
+						e.Text(name)
+						e.Range(span)
+					}
+				}
 			}
 		}
 		if f.lang == "cmake" {
@@ -117,6 +128,17 @@ func (idx *Index) Restore(uri string, cache *indexcache.Cache, key indexcache.Ke
 		f.imports = d.Strings()
 		if Family(protocol.FilePath(uri)) == "ecma" && d.Bool() {
 			f.ecma = &ecmaExports{stars: d.Strings(), statement: d.Range(), arrow: d.Range()}
+			if Language(protocol.FilePath(uri)) == "javascript" {
+				for range d.Count(4) {
+					f.ecma.keys = append(f.ecma.keys, d.Range())
+				}
+				for range d.Count(5) {
+					if f.ecma.properties == nil {
+						f.ecma.properties = make(map[string]protocol.Range)
+					}
+					f.ecma.properties[d.Text()] = d.Range()
+				}
+			}
 		}
 		if Language(protocol.FilePath(uri)) == "cmake" {
 			f.includeDirs = d.Strings()

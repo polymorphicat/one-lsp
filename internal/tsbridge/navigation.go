@@ -24,6 +24,8 @@ type Bindings interface {
 	Declare(id Token, kind int, export string, up int)
 	ExportValue(id Token, kind int, name string)
 	ClearExports()
+	ExportSlot(id Token)
+	CommonJSProperty(id Token, exported bool)
 	Use(id Token, name, member string)
 	Module(id Token, spec string)
 	ImportedMember(id Token, spec string)
@@ -181,7 +183,12 @@ func (w *walker) visit(n *ast.Node) bool {
 		nested = true
 	case ast.KindBinaryExpression:
 		if w.js && w.depth == 0 {
-			w.commonJS(n.AsBinaryExpression())
+			if n.End() <= w.preamble {
+				// commonJSPreamble accepts only named export slots here.
+				w.ExportSlot(w.token(n.AsBinaryExpression().Left.Name()))
+			} else {
+				w.commonJS(n.AsBinaryExpression())
+			}
 		}
 	case ast.KindPropertyAccessExpression:
 		return w.member(n.AsPropertyAccessExpression().Expression, n.Name())
@@ -229,16 +236,21 @@ func (w *walker) visit(n *ast.Node) bool {
 
 func (w *walker) member(left, right *ast.Node) bool {
 	if left.Kind != ast.KindIdentifier {
+		if w.js && ast.IsCallExpression(left) {
+			if mod := w.requireCall(left, right.Text()); mod != "" {
+				w.ImportedMember(w.token(right), mod)
+				return false
+			}
+		}
 		return w.visit(left)
 	}
 	obj, prop := w.token(left), w.token(right)
 	w.Use(obj, obj.Text, "")
 	if w.js {
-		if w.changed(localSymbol(left), prop.Text) {
-			return false
-		}
-		if mod := w.requireAlias(left, prop.Text); mod != "" {
-			w.ImportedMember(prop, mod)
+		if mod, handled := w.requireAlias(left, prop.Text); handled {
+			if mod != "" {
+				w.ImportedMember(prop, mod)
+			}
 			return false
 		}
 	}

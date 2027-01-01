@@ -19,6 +19,8 @@ func TestJavaScriptDestructuredStaticReferences(t *testing.T) {
 	write("wrong.js", "const {keep} = require('./other'); keep(1)")
 	write("shadow.js", "function use(require) { const {keep} = require('./model'); keep(1) }")
 	write("mutated.js", "let {keep} = require('./model'); keep = () => {}; keep(1)")
+	write("repeated.js", "delete require('./model.js').keep; require('./model').keep(1)")
+	write("inlineShadow.js", "function use(require) { require('./model').keep(1) }")
 	s := tsSession(t, root, "javascript")
 	declaration := params{Document: document{URI: target}, Position: syntax.Positions([]byte(model))(strings.Index(model, "keep"))}
 	pos := syntax.Positions([]byte(caller))

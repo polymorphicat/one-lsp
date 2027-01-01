@@ -17,12 +17,15 @@ type ecmaBuilder struct {
 	*builder
 	current *scope
 	lines   []int
+	slots   []tsbridge.Token
 }
 
 // Most modules only have named bindings. Keep wildcard sources and the
 // display ranges of anonymous exports off the common file representation.
 type ecmaExports struct {
 	stars            []string
+	keys             []protocol.Range
+	properties       map[string]protocol.Range
 	statement, arrow protocol.Range
 }
 
@@ -61,6 +64,17 @@ func (idx *Index) scanECMA(path string, src []byte) *builder {
 	}
 	if !tsbridge.VisitBindings(path, string(src), &e) {
 		return nil
+	}
+	// A transpiler can reserve an export with void 0 before its actual
+	// assignment. Link that write only if the module still exports it.
+	for _, slot := range e.slots {
+		if target, ok := f.exports[slot.Text]; ok {
+			if target.module == "" && target.name != "" {
+				e.Use(slot, target.name, "")
+			} else {
+				e.refs = append(e.refs, ref{e.token(slot), target})
+			}
+		}
 	}
 	return b
 }
@@ -108,6 +122,9 @@ func (e *ecmaBuilder) Declare(id tsbridge.Token, kind int, export string, up int
 func (e *ecmaBuilder) ExportValue(id tsbridge.Token, kind int, name string) {
 	key := ecmaExportName(name)
 	target := binding{span: e.token(id)}
+	if e.ecma != nil {
+		delete(e.ecma.properties, key)
+	}
 	e.exports[key] = target
 	e.refs = append(e.refs, ref{target.span, target})
 	e.outline = append(e.outline, symbol{strings.Clone(id.Text), kind, target.span})
@@ -115,7 +132,55 @@ func (e *ecmaBuilder) ExportValue(id tsbridge.Token, kind int, name string) {
 
 func (e *ecmaBuilder) ClearExports() {
 	clear(e.exports)
-	e.ecma = nil
+	e.slots = nil
+	if e.ecma != nil {
+		// Replacing module.exports does not remove the module's imports.
+		e.ecma = &ecmaExports{keys: e.ecma.keys}
+	}
+}
+
+func (e *ecmaBuilder) ExportSlot(id tsbridge.Token) {
+	e.slots = append(e.slots, id)
+}
+
+func (e *ecmaBuilder) CommonJSProperty(id tsbridge.Token, exported bool) {
+	if e.ecma == nil {
+		e.ecma = &ecmaExports{}
+	}
+	if !exported {
+		e.ecma.keys = append(e.ecma.keys, e.token(id))
+		return
+	}
+	if e.ecma.properties == nil {
+		e.ecma.properties = make(map[string]protocol.Range)
+	}
+	e.ecma.properties[strings.Clone(id.Text)] = e.token(id)
+}
+
+// CommonJSPropertyRange returns the export key for a matching destructuring
+// key. Calls and aliases still navigate to the underlying declaration, which
+// also stays the common identity used for references and rename.
+func (idx *Index) CommonJSPropertyRange(path string, at protocol.Position, def protocol.Location) (protocol.Range, bool) {
+	f := idx.files[path]
+	if f == nil || f.ecma == nil {
+		return protocol.Range{}, false
+	}
+	for _, key := range f.ecma.keys {
+		if !key.Contains(at) {
+			continue
+		}
+		r, ok := f.refAt(at)
+		if !ok || r.target.module == "" {
+			break
+		}
+		dest := idx.imported(f, r.target.module)
+		if dest == nil || dest.uri != def.URI || dest.ecma == nil || dest.exports[r.target.name].span != def.Range {
+			break
+		}
+		span, found := dest.ecma.properties[r.target.name]
+		return span, found
+	}
+	return protocol.Range{}, false
 }
 
 func (e *ecmaBuilder) ExportAll(spec string) {
