@@ -198,3 +198,35 @@ func TestGradleInstalledTaskAPI(t *testing.T) {
 		t.Fatal("stale source accessed after reload")
 	}
 }
+
+func TestGradleTaskNamesUseTheScriptReceiver(t *testing.T) {
+	idx, _, uri := gradleWorkspace(t)
+	const src = `tasks.register("paint")
+tasks.register("print")
+fun use() {
+    tasks.named("paint") // before
+    val tasks = CustomTasks()
+    tasks.named("print") // shadowed
+    tasks.register("paint") // local
+}
+fun other(tasks: CustomTasks) {
+    tasks.named("print") // parameter
+}
+tasks.register("batch", Batch::class.java, "paint")
+tasks.named("paint") // after
+`
+	if err := idx.Update(uri, []byte(src)); err != nil {
+		t.Fatal(err)
+	}
+	for _, tag := range []string{"before", "after"} {
+		hits := idx.Definition(uri, pos(t, src, `"|paint") // `+tag))
+		if len(hits) != 1 || hits[0].URI != uri || hits[0].Range.Start != pos(t, src, `register("|paint`) {
+			t.Errorf("%s: expected the script task, got %v", tag, hits)
+		}
+	}
+	for _, mark := range []string{`"|print") // shadowed`, `"|print") // parameter`, `"|paint") // local`, `java, "|paint`} {
+		if got := idx.Definition(uri, pos(t, src, mark)); len(got) > 0 {
+			t.Errorf("unexpected script binding at %q: %v", mark, got)
+		}
+	}
+}
