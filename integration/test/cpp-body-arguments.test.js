@@ -60,3 +60,45 @@ for (const indexMode of ['onDemand', 'preload']) {
     await client.stop();
   });
 }
+
+for (const indexMode of ['onDemand', 'preload']) {
+  test('C++ member address and pointee qualification in ' + indexMode, async t => {
+    const use = 'namespace image { Pipe::~Pipe() { publish(head, &tail); } }';
+    const api = 'namespace image { void publish(io::Range<char> start, const io::Range<char>* end);';
+    const pipe = 'class Pipe { io::Range<char> head; io::Range<char> tail; public: ~Pipe(); }; }';
+    const shape = 'namespace io { template<class T> class Range {}; }\n';
+    const body = 'namespace image { void publish(io::Range<char> a, const io::Range<char>* b) {} }';
+    const client = await fixture(t, {
+      'pipe.cc': '#include "channel.hpp"\n' + use + '\n',
+      'channel.hpp': '#include "shape.hpp"\n' + api + '\n' + pipe + '\n',
+      'channel.cc': '#include "channel.hpp"\n' + body + '\n',
+      'shape.hpp': shape,
+    }, {indexMode, languages: ['cpp']});
+    const decl = [client.uri('channel.hpp'), 1, api.indexOf('publish')];
+    const impl = [client.uri('channel.cc'), 1, body.indexOf('publish')];
+    const verify = async exact => {
+      for (const [method, expected] of [
+        ['definition', exact ? impl : decl],
+        ['declaration', decl],
+        ['implementation', exact ? impl : null],
+      ]) {
+        const hits = await client.query(method, 'pipe.cc', 1, use.indexOf('publish'));
+        assert.deepEqual((hits || []).map(h => [h.uri, h.range.start.line, h.range.start.character]),
+          expected ? [expected] : [], method);
+      }
+    };
+    await client.open('pipe.cc');
+    await verify(true);
+    await client.open('shape.hpp');
+    await client.change('shape.hpp', 2, shape + 'namespace io { int* operator&(Range<char>&); }\n');
+    await verify(false);
+    await client.close('shape.hpp');
+    await verify(true);
+    await client.open('channel.cc');
+    await client.change('channel.cc', 2, '');
+    await verify(false);
+    await client.close('channel.cc');
+    await verify(true);
+    await client.stop();
+  });
+}

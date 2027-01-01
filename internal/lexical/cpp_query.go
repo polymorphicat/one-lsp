@@ -158,7 +158,7 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 		return idx.cppVisibleQuery(ctx, uri, at, method, include, read)
 	}
 	r, found := f.refAt(at)
-	call, called := f.arity(r.span.Start)
+	_, called := f.arity(r.span.Start)
 	if !found || r.target.module != included || !called {
 		result, handled := idx.cppVisibleQuery(ctx, uri, at, method, include, read)
 		if !found && method == "textDocument/definition" && handled && len(result.Locations) == 1 && result.Locations[0].URI != uri {
@@ -168,7 +168,7 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 		return result, handled
 	}
 	result, handled := idx.cppVisibleQuery(ctx, uri, at, "textDocument/definition", include, read)
-	if !handled || call.template || len(result.Locations) != 1 {
+	if !handled || len(result.Locations) != 1 {
 		return result, handled
 	}
 	loc := idx.cppCallTarget(ctx, f, r, result.Locations[0], method == "textDocument/definition", read, load)

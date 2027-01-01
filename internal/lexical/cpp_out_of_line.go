@@ -47,6 +47,12 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 	if h == nil || cppImplementation(path) || free && !direct && use.target.module != included {
 		return decl
 	}
+	if a, ok := caller.arity(use.span.Start); ok && a.template && !direct {
+		if !definition || !free {
+			return decl
+		}
+		return idx.cppInstantiatedBody(ctx, caller, use, decl, read, load)
+	}
 	u := &cppUnit{file: h, src: read(path)}
 	remaining := 4<<20 - len(u.src)
 	if len(u.src) == 0 || remaining < 0 {
@@ -102,13 +108,34 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 	if !definition || !exact || load != nil && !load(path, name, CPPFunctionBodies) {
 		return decl
 	}
-	related := idx.RelatedFiles(path)
+	match := q.separateBody(decl, name, remaining, read, func(body *cppUnit) (protocol.Location, bool) {
+		if q.parse(body) == nil {
+			return protocol.Location{}, false
+		}
+		var hit protocol.Location
+		unique := q.matchingSignature(body, word, key, true, &hit)
+		return hit, unique
+	})
+	// Multiple headers can declare classes with the same spelling.
+	// Check the reverse binding from the selected member definition.
+	if match != decl && !free && idx.cppPrototype(ctx, idx.files[protocol.FilePath(match.URI)], match.Range.Start, read) != decl {
+		return decl
+	}
+	return match
+}
+
+// Both ordinary functions and explicitly instantiated templates require
+// a unique definition with a definite include path to this declaration.
+func (q *cppCompletion) separateBody(decl protocol.Location, name string, remaining int, read func(string) []byte, check func(*cppUnit) (protocol.Location, bool)) protocol.Location {
+	path := protocol.FilePath(decl.URI)
+	h := q.files[path]
+	related := q.RelatedFiles(path)
 	var match protocol.Location
-	for candidate, f := range idx.files {
-		if ctx != nil && ctx.Err() != nil {
+	for candidate, f := range q.files {
+		if q.ctx != nil && q.ctx.Err() != nil {
 			return decl
 		}
-		if !idx.CPPBodyCandidate(candidate, name) || !related(candidate) || !slices.Contains(q.headers(f), h) {
+		if !q.CPPBodyCandidate(candidate, name) || !related(candidate) || !slices.Contains(q.headers(f), h) {
 			continue
 		}
 		src := read(candidate)
@@ -117,12 +144,10 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 			return decl
 		}
 		body := &cppUnit{file: f, src: src}
-		var hit protocol.Location
-		if q.parse(body) == nil {
-			return decl
+		hit, unique := check(body)
+		if body.tree != nil {
+			body.tree.Close()
 		}
-		unique := q.matchingSignature(body, word, key, true, &hit)
-		body.tree.Close()
 		if !unique {
 			return decl
 		}
@@ -140,11 +165,6 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 		match = hit
 	}
 	if match.URI != "" {
-		// Multiple headers can declare classes with the same spelling.
-		// Check the reverse binding from the selected member definition.
-		if !free && idx.cppPrototype(ctx, idx.files[protocol.FilePath(match.URI)], match.Range.Start, read) != decl {
-			return decl
-		}
 		return match
 	}
 	return decl
@@ -218,7 +238,7 @@ func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read fu
 	}
 	args := expr.ChildByFieldName("arguments")
 	if args != nil {
-		q.bodyArgumentTypes(u, args, call.args, read, load)
+		q.bodyArgumentTypes(u, args, call.args, fn, read, load)
 	}
 	if _, match := fn.match(call); match {
 		return true, false
