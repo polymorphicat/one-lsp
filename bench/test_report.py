@@ -56,6 +56,21 @@ class TwoSamples(unittest.TestCase):
             self.assertGreater(totals["targets"], 100)
 
 
+class WorkspaceSearch(unittest.TestCase):
+    def test_repeated_searches_must_each_include_the_exact_declaration_once(self):
+        from analysis import checked_search_rows
+        query = {"symbol": "open", "definition": {"path": "file.ts", "line": 1, "character": 5}}
+        row = {"target": query["definition"], "name": "open", "results": 10, "matches": 1}
+        queries, rows = [query] * 100, [row] * 100
+        self.assertEqual(checked_search_rows(rows, queries, "test"), 1)
+        for change in [{"matches": 0}, {"matches": 2}, {"results": 0}, {"name": "close"},
+                       {"target": {**query["definition"], "line": 0}}]:
+            with self.subTest(change), self.assertRaises(ValueError):
+                checked_search_rows([*rows[:-1], dict(row, **change)], queries, "test")
+        with self.assertRaises(ValueError):
+            checked_search_rows(rows[1:], queries, "test")
+
+
 class Navigation(unittest.TestCase):
     def setUp(self):
         self.target = {"path": "src/decl.ts", "line": 8, "character": 15}

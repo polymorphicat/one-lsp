@@ -81,6 +81,26 @@ def alternatives(data):
     return lines
 
 
+def workspace_search(results):
+    if not results:
+        return []
+    labels = {"trace": "Timed sequence", "plans": "Sample 1", "second": "Sample 2"}
+    lines = ["## Workspace search at the declaration", "",
+             "We replayed the search sequence separately without first jumping to the declarations. "
+             "Each response must include the expected name, file and exact UTF-16 identifier range "
+             "once. Other declarations and overloads are allowed. "
+             "The timing table uses a name-and-file check for both servers.", "",
+             *heading("Project", "Search sequence", "Distinct targets", "On demand", "Preload")]
+    for key, group in results.items():
+        for sample, stats in group.items():
+            lines.append(row(f"[{NAMES[key]}](symbol-targets/{key}.json)", labels[sample],
+                             stats["targets"], f"{stats['onDemand']}/100", f"{stats['preload']}/100"))
+    lines += ["", "The two additional TypeScript samples overlap. The "
+              "[search replay](../../performance/verify_symbols.py) also checks an absent name. "
+              "These are target-inclusion checks. They do not measure the relevance of every other search result."]
+    return lines
+
+
 def receiver_checks(group):
     counts = group["onDemand"]
     lines = ["## Checking uses found through TypeScript references", "",
@@ -570,7 +590,7 @@ def render(data):
            "Run `python3 -B bench/report.py --results OUTPUT_DIRECTORY` from the matching source tree "
            "to recheck the raw observations and regenerate this report.", ""]
     blocks = [intro, jump_sets(data), workspaces(data), alternatives(data),
-              receiver_checks(data["receivers"]), navigation(data),
+              receiver_checks(data["receivers"]), workspace_search(data.get("symbolTargets")), navigation(data),
               edits(data), second_sample(data), reference_context(data), go_bindings(data.get("goBindings")),
               additional(data["extra"]),
               churn(data), service_lifetime(data.get("service")), footprint(data), performance(data), end]

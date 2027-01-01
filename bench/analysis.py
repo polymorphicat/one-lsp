@@ -350,6 +350,56 @@ def source_only(base, server):
     return verified(folder, server)
 
 
+def checked_search_rows(rows, queries, label):
+    require(len(rows) == len(queries) == 100, f"{label}: incomplete workspace queries")
+    targets = set()
+    for row, query in zip(rows, queries, strict=True):
+        target = query["definition"]
+        # Older samples put a TypeScript cursor after a leading dollar.
+        # The performance plan already contains the full identifier.
+        names = {query["symbol"]}
+        if target["path"].endswith((".ts", ".tsx")):
+            names.add("$" + query["symbol"])
+        require(row["target"] == target and row["name"] in names,
+                f"{label}: changed workspace search")
+        require(type(row["matches"]) is int and row["matches"] == 1
+                and type(row["results"]) is int and row["results"] >= 1,
+                f"{label}: absent or duplicated declaration")
+        targets.add((target["path"], target["line"], target["character"]))
+    return len(targets)
+
+
+def symbol_targets(base, meta, accuracy, second):
+    folder = base / "symbol-targets"
+    if not folder.exists():
+        return {}
+    result = {}
+    for key in ("ts", "rs", "lua"):
+        proof = read(folder / f"{key}.json")
+        check_binary(meta, proof["server"])
+        plan = read(base / "performance" / "1" / "raw" / f"{key}-one-cold.json.gz")["plan"]
+        require(proof["inputs"]["trace"] == plan["inputs"][key], f"{key}: stale trace")
+        selected = plan["queries"][key]
+        samples = {"trace": [selected[i % len(selected)] for i in range(100)]}
+        if key == "ts":
+            for sample, scores in (("plans", accuracy[key]), ("second", second[key]["accuracy"])):
+                require(all(proof["inputs"][sample][k] == scores[k] for k in ("sourceSha256", "planSha256")),
+                        f"{key}: stale {sample} workspace targets")
+                samples[sample] = read(HERE / "accuracy" / sample / f"{key}.json")["queries"]
+        result[key] = {}
+        for sample, queries in samples.items():
+            modes = proof["replies"]
+            stats = {}
+            for mode in ("onDemand", "preload"):
+                rows = modes[mode][sample]
+                stats["targets"] = checked_search_rows(rows, queries, f"{key} {mode} {sample}")
+                stats[mode] = len(rows)
+            require(modes["onDemand"][sample] == modes["preload"][sample],
+                    f"{key}: search counts or targets differ by mode")
+            result[key][sample] = stats
+    return result
+
+
 def analyze(base):
     meta = read(base / "environment.json")
     require(1 <= meta["repetitions"] <= 10, "invalid trial count")
@@ -382,6 +432,7 @@ def analyze(base):
             "workspaces": verified_workspaces(base / "workspaces", meta["one"]),
             "alternatives": verified_alternatives(base / "alternatives", meta),
             "receivers": verified_alternatives(base / "alternatives/receivers", meta, RECEIVERS)["ts"],
+            "symbolTargets": symbol_targets(base, meta, accuracy, second),
             "goBindings": verify_go_bindings(base, meta),
             "zigSource": source_only(base, meta["one"]),
             "strict": strict, "measurements": measurements, "soak": memory, "longSoak": longer,

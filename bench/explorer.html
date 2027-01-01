@@ -156,6 +156,15 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
   <h3 data-zh="VS Code 额外回归 · 从引用位置反查定义">Additional VS Code checks · from use to definition</h3>
   <p id="receiverProof"></p>
   <small data-zh="这些难例是根据早期引用差异选定的，包含文件内跳转。6 处联合类型分别绑定两个声明，原生服务只选中一个。另有 59 处只指向标准库，工作区规则预期为空。原生服务打开库文件也合理。这些结果不能估算全部引用的召回率。">These cases came from earlier reference disagreements and include same-file targets. Six union calls have two declarations each while the native service selects one. The 59 library-only uses expect no workspace target. Opening a library declaration is also valid. This check cannot estimate reference recall.</small>
+  <div id="workspaceProof" hidden>
+    <h3 data-zh="工作区搜索 · 精确定位声明">Workspace search · exact declaration locations</h3>
+    <p data-zh="按原顺序独立重放 100 次搜索，另测两组 TypeScript 样本。每个结果列表都必须在正确文件里恰好包含一次目标标识符的完整 UTF-16 范围。允许其他位置的同名声明和重载。">We replay the 100 searches in order, then check two additional TypeScript samples. Each result list must contain the exact identifier range once in the correct file. Other declarations and overloads are allowed.</p>
+    <div class="scroll"><table id="workspaceRows"><thead><tr>
+      <th data-zh="语言">Language</th><th data-zh="查询组">Sequence</th>
+      <th data-zh="不同声明">Distinct targets</th><th data-zh="按需">On demand</th><th data-zh="预加载">Preload</th>
+    </tr></thead><tbody></tbody></table></div>
+    <small data-zh="同一位置可能重复查询，两组 TypeScript 样本也有重叠。性能页采用两端统一的符号名与文件检查。">A location can appear more than once. The two TypeScript samples overlap. Timed comparisons use the same name-and-file check on both sides.</small>
+  </div>
 </section>
 <section id="agreement">
   <div class="line">
@@ -407,6 +416,20 @@ function alternativeChecks() {
     el('receiverProof').textContent = tr(
       'Expected sets · '+r.zero+' empty, '+r.one+' unique, '+r.many+' multiple. On demand · '+scores[0]+' · Preload · '+scores[1]+' · Native · '+scores[2]+'.',
       '预期为空 '+r.zero+' 处，唯一 '+r.one+' 处，多目标 '+r.many+' 处。按需 '+scores[0]+'，预加载 '+scores[1]+'，原生 '+scores[2]+'。');
+  }
+  if (data.symbolTargets && Object.keys(data.symbolTargets).length) {
+    el('workspaceProof').hidden = false;
+    rows('workspaceRows').replaceChildren();
+    const names = {ts:'TypeScript',rs:'Rust',lua:'Lua'};
+    const sets = {trace:tr('Replay','重放'),plans:tr('Sample 1','样本 1'),second:tr('Sample 2','样本 2')};
+    for (const [key, group] of Object.entries(data.symbolTargets)) {
+      for (const [sample, result] of Object.entries(group)) {
+        const row = rows('workspaceRows').insertRow();
+        for (const value of [names[key],sets[sample],result.targets,cmp(result.onDemand,100),cmp(result.preload,100)]) {
+          cell(row,value);
+        }
+      }
+    }
   }
   rows('alternativeRows').replaceChildren();
   for (const [name, group] of Object.entries(data.alternatives)) {
