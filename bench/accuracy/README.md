@@ -34,6 +34,11 @@ request. The suite rejects mismatched plan bytes, digests of the caller and targ
 files, timeouts or row counts. Source positions and planned targets are zero-based.
 The setup step must verify the rest of each source tree against its pinned commit.
 
+Use `--timings` for [serial query measurements](../performance/README.md#typescript-navigation-regression).
+It adds per-pair `requestMs` and local UTF-16 range digests to the raw
+log for ordinary navigation replies. Agreement scores still use position
+starts. Timings include local validation and exclude digest creation.
+
 Each project produces these files under `$OUT`.
 
 - `summary/KEY.json` records versions, sample sizes, filtered candidate counts,

@@ -9,9 +9,10 @@ import signal
 import subprocess
 import time
 
-from probes import HERE, PROJECTS, point, save, session
+from probes import HERE, PROJECTS, point, range_digest, save, session
 from score import summarize
-from performance.metrics import Memory
+from performance.metrics import Memory, milliseconds
+
 
 def version(command):
     return subprocess.check_output(command, text=True, timeout=30).strip().splitlines()[0]
@@ -59,11 +60,30 @@ def validate(root, key, plan):
     return hashlib.sha256(json.dumps(digests, sort_keys=True).encode()).hexdigest()
 
 
+def pair(client, target, timeout, timings=None):
+    """Measure synchronous request through validation, including empty replies."""
+    methods = ("definition", "references")
+    if timings is None:
+        return {method: client.request(method, target, timeout) for method in methods}
+    row, elapsed = {}, {}
+    for method in methods:
+        start = time.monotonic()
+        row[method] = client.request(method, target, timeout, include_ranges=True)
+        elapsed[method] = milliseconds(time.monotonic() - start)
+    timings.append(elapsed)
+    for result in row.values():
+        if "ranges" in result:
+            result["rangesSha256"] = range_digest(result.pop("ranges"))
+    return row
+
+
 def replay(args, key, plan, digest, binary):
     side = "one" if binary else "native"
     root = (args.sources / key).resolve()
     result = {"planSha256": digest, "sourceSha256": validate(root, key, plan),
               "timeout": args.timeout, "server": describe(key, binary), "replies": []}
+    if getattr(args, "timings", False):
+        result["requestMs"] = []
     if getattr(args, "lua_path", False):
         config = HERE / "config" / "luals-path.json"
         result["configSha256"] = hashlib.sha256(config.read_bytes()).hexdigest()
@@ -76,9 +96,7 @@ def replay(args, key, plan, digest, binary):
         for index, query in enumerate(plan["queries"], 1):
             target = point(root, query)
             client.open(target)
-            row = {method: client.request(method, target, args.timeout)
-                   for method in ("definition", "references")}
-            result["replies"].append(row)
+            result["replies"].append(pair(client, target, args.timeout, result.get("requestMs")))
             if index % 10 == 0:
                 print(f"{key} {side}: {index} pairs", flush=True)
         if memory is not None:
@@ -122,6 +140,7 @@ def main():
     parser.add_argument("--plans", type=Path, default=HERE / "plans")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--lua-path", action="store_true", help="supplemental LuaLS replay with strict module paths")
+    parser.add_argument("--timings", action="store_true", help="record serial wall times next to each pair of replies")
     parser.add_argument("--rss", action="store_true", help="sample server trees every 75 ms and include a 4s idle window")
     parser.add_argument("--timeout", type=float, default=90, help="seconds per request")
     parser.add_argument("--projects", nargs="+", choices=PROJECTS, default=list(PROJECTS))

@@ -12,7 +12,7 @@ sys.path[:0] = [str(BENCH), str(BENCH / "accuracy")]
 from accuracy.run import validate
 from accuracy.verification import exact
 from large import inputs, opened
-from probes import groovy_definition, normalized, point, relative
+from probes import groovy_definition, normalized, point, range_digest, relative
 from projects import PROJECTS
 from metrics import milliseconds
 
@@ -151,8 +151,7 @@ def classify(root, method, query, reply, *, groovy_control=False):
         if "ranges" in matches:
             # All replies in the batch have arrived. Compare complete local
             # ranges between builds without storing thousands of paths per hit.
-            data = json.dumps(matches["ranges"], separators=(",", ":")).encode()
-            result["rangesSha256"] = hashlib.sha256(data).hexdigest()
+            result["rangesSha256"] = range_digest(matches["ranges"])
         if method == "definition":
             result["locations"] = matches["locations"]
             if groovy_control:

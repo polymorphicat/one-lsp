@@ -1,0 +1,155 @@
+"""Check paired TypeScript replays and split first lookups from repeats."""
+import argparse
+import json
+from pathlib import Path
+import re
+import sys
+
+BENCH = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BENCH))
+from analysis import aggregate, center, digest, read, require, validate_trace
+from performance.metrics import counts
+from projects import PROJECTS
+
+
+METHODS = ("definition", "references")
+BUILDS = ("before", "after", "native")
+TOOLS = read(BENCH / "tools.lock.json")
+
+
+def navigation(trace):
+    """Preserve request order. Equal counts alone cannot establish equality."""
+    for event in trace["events"]:
+        if event["method"] not in METHODS:
+            continue
+        require(event["status"] == "valid" and not event["malformed"], "invalid navigation result")
+        require(re.fullmatch("[0-9a-f]{64}", event.get("rangesSha256", "")),
+                "missing full range digest, rerun with the updated harness")
+        key = (event["method"], event["index"], event["batch"])
+        answer = tuple(event[field] for field in
+                       ("results", "external", "duplicates", "malformed", "rangesSha256"))
+        yield key, answer
+
+
+def check_answers(baseline, run, label, exact, native=False):
+    for (key, expected), (request, answer) in zip(baseline, navigation(run), strict=True):
+        require(key == request, f"{label}: request mismatch at {key}")
+        require(native or answer == expected, f"{label}: changed answer at {key}")
+        exact[key[0]] += int(answer == expected)
+
+
+def split(traces, method):
+    first, repeat = [], []
+    for trace in traces:
+        seen = set()
+        for event in trace["events"]:
+            if event["method"] == method:
+                (repeat if event["index"] in seen else first).append(event)
+                seen.add(event["index"])
+    return {"first": counts(first), "repeat": counts(repeat)}
+
+
+def load(folder, build, cache, versions):
+    side = "native" if build == "native" else "one"
+    name = f"ts-{side}-{cache}"
+    trace = read(folder / build / "raw" / (name + ".json.gz"))
+    row = trace["summary"]
+    source = trace["plan"]["inputs"]["ts"]
+    require(source["repo"] == PROJECTS["ts"]["repo"] and
+            source["revision"] == PROJECTS["ts"]["revision"], "unexpected source")
+    require(source["planSha256"] == digest((BENCH / "accuracy/plans/ts.json").read_bytes()),
+            "unexpected query plan")
+    expected = versions.setdefault(build, row["servers"])
+    require(row["servers"] == expected, f"{folder.name} {build} {cache}: inconsistent server")
+    if side == "native":
+        require(expected["ts"]["tsc"] == "Version " + TOOLS["typescript"], "unexpected TypeScript version")
+        meta = {"tools": {"native": {"ts": TOOLS["native"]["ts"][1]}}}
+    else:
+        meta = expected
+    validate_trace(row, trace, meta, {"ts": {**source, "externalQueries": []}}, "ts", side, cache)
+    return trace
+
+
+def compare(root, trials):
+    versions = {}
+    anchor = load(root / "1", "before", "cold", versions)
+    baseline = list(navigation(anchor))
+    result = {"inputs": anchor["plan"]["inputs"], "trials": trials, "builds": versions}
+    for cache in ("cold", "warm"):
+        result[cache] = {}
+        for build in BUILDS:
+            runs, exact = [], dict.fromkeys(METHODS, 0)
+            for number in range(1, trials + 1):
+                run = load(root / str(number), build, cache, versions)
+                label = f"{build} {cache} trial {number}"
+                row = run["summary"]
+                require(run["plan"] == anchor["plan"] and row["settings"] == anchor["summary"]["settings"],
+                        f"{label}: workload mismatch")
+                check_answers(baseline, run, label, exact, native=build == "native")
+                runs.append(run)
+            stats = aggregate(runs)
+            stats["matchingBaseline"] = exact
+            stats["byOccurrence"] = {op: split(runs, op) for op in METHODS}
+            stats["medianDurationMs"] = center([r["summary"]["durationMs"] for r in runs])
+            stats["trialP95Ms"] = {op: [r["summary"]["operations"][op]["p95Ms"] for r in runs]
+                                   for op in METHODS}
+            result[cache][build] = stats
+    return result
+
+
+def serial_answers(run, n):
+    """Preserve result identity and keep each timing bound to its plan position."""
+    require(len(run["replies"]) == len(run["requestMs"]) == n, "incomplete serial replay")
+    for replies, times in zip(run["replies"], run["requestMs"], strict=True):
+        for op in METHODS:
+            row, ms = replies[op], times[op]
+            require(type(ms) in (int, float) and 0 <= ms < float("inf"), "invalid serial timing")
+            require(not row.get("error") and not row.get("malformed"), "invalid serial reply")
+            require(re.fullmatch("[0-9a-f]{64}", row.get("rangesSha256", "")), "missing serial digest")
+            yield op, row, ms
+
+
+def compare_serial(root, builds):
+    result = {}
+    for sample in ("plans", "second"):
+        path = BENCH / "accuracy" / sample / "ts.json"
+        plan = read(path)
+        n = len(plan["queries"])
+        anchor, baseline = None, None
+        result[sample] = {}
+        for build in BUILDS:
+            side = "native" if build == "native" else "one"
+            run = read(root / sample / build / "raw" / f"ts-{side}.json.gz")
+            require(run["planSha256"] == digest(path.read_bytes()), "unexpected serial plan")
+            expected = builds[build]["ts" if side == "native" else "one"]
+            require(run["server"] == {**expected, "startupAnchor": True}, "unverified serial server")
+            identity = (run["sourceSha256"], run["timeout"])
+            if anchor is None:
+                anchor = identity
+                baseline = [row for _, row, _ in serial_answers(run, n)]
+            require(anchor == identity, "serial inputs differ")
+            samples = {op: [] for op in METHODS}
+            exact = dict.fromkeys(METHODS, 0)
+            for old, (op, row, ms) in zip(baseline, serial_answers(run, n), strict=True):
+                require(build == "native" or old == row, f"{sample} {op}: answer changed")
+                exact[op] += int(old == row)
+                samples[op].append({"ms": ms, "status": "valid" if row["locations"] else "empty"})
+            result[sample][build] = {
+                "matchingBaseline": exact,
+                "operations": {op: counts(rows) for op, rows in samples.items()},
+            }
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path, help="trial folders 1, 2, 3 with before, after, native traces")
+    parser.add_argument("--trials", type=int, default=3)
+    parser.add_argument("--serial", type=Path, help="also check serial replays in plans and second")
+    args = parser.parse_args()
+    if args.trials < 1:
+        parser.error("expected a positive trial count")
+    report = compare(args.root, args.trials)
+    if args.serial:
+        report["serial"] = compare_serial(args.serial, report["builds"])
+    print(json.dumps(report, indent=2))

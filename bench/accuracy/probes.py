@@ -1,6 +1,7 @@
 """Shared LSP queries for the cross-file agreement benchmark."""
 from contextlib import closing, contextmanager
 from pathlib import Path
+import hashlib
 import json
 import os
 import sys
@@ -84,6 +85,11 @@ def normalized(root, reply, *, include_ranges=False):
     return result
 
 
+def range_digest(ranges):
+    data = json.dumps(ranges, separators=(",", ":")).encode()
+    return hashlib.sha256(data).hexdigest()
+
+
 def groovy_definition(root, response):
     from groovy_control import declaration
     result = normalized(root, declaration(root, response))
@@ -121,7 +127,7 @@ class Probe(Client):
                     "hierarchicalDocumentSymbolSupport": True}
         return super().ask(name, params, limit)
 
-    def request(self, method, target, limit):
+    def request(self, method, target, limit, *, include_ranges=False):
         params = dict(target)
         if method == "references":
             params["context"] = {"includeDeclaration": False}
@@ -136,7 +142,7 @@ class Probe(Client):
             return {"locations": [], "malformed": 1, "duplicates": 0, "external": 0}
         if method == "definition" and self.native_key == "gvy":
             return groovy_definition(self.root, response)
-        return normalized(self.root, response)
+        return normalized(self.root, response, include_ranges=include_ranges)
 
     def open(self, target):
         uri = target["textDocument"]["uri"]

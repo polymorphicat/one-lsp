@@ -187,6 +187,43 @@ while True:
 """
 
 
+class PairedReplayTests(unittest.TestCase):
+    def test_paired_replay_checks_locations_and_order(self):
+        from compare_navigation import check_answers, navigation
+        event = {"method": "references", "index": 0, "batch": 1, "results": 2, "status": "valid",
+                 "external": 0, "duplicates": 0, "malformed": 0, "rangesSha256": "a" * 64}
+        expected = list(navigation({"events": [event]}))
+        matches = {"references": 0}
+        for change in ({"rangesSha256": "b" * 64}, {"index": 1}, {"batch": 2}, {"status": "miss"},
+                       {"rangesSha256": ""}, {"duplicates": 1}, {"malformed": 1}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check_answers(expected, {"events": [{**event, **change}]}, "test", matches)
+        self.assertEqual(matches["references"], 0)
+        check_answers(expected, {"events": [event]}, "test", matches)
+        self.assertEqual(matches["references"], 1)
+
+    def test_serial_timings_require_every_validated_answer(self):
+        from compare_navigation import serial_answers
+        methods = ["definition", "references"]
+        reply = {"rangesSha256": "a" * 64, "locations": []}
+        timings = {"definition": 0.0, "references": 12.5}
+        run = {"replies": [dict.fromkeys(methods, reply)], "requestMs": [timings]}
+        self.assertEqual(list(serial_answers(run, 1)), [(op, reply, timings[op]) for op in methods])
+        for bad in [{**run, "requestMs": []}, {**run, "requestMs": [dict(timings, references=-1)]},
+                    {**run, "replies": [dict.fromkeys(methods, dict(reply, malformed=1))]}]:
+            with self.assertRaises(ValueError):
+                list(serial_answers(bad, 1))
+
+    def test_first_lookups_reset_on_restart(self):
+        from compare_navigation import split
+        trace = {"events": [{"method": "definition", "status": "valid", "index": index, "ms": latency}
+                            for index, latency in [(1, 25), (2, 100), (1, 3), (2, 4)]]}
+        result = split([trace, trace], "definition")
+        self.assertEqual(result["first"]["n"], 4)
+        self.assertEqual(result["first"]["p95Ms"], 100)
+        self.assertEqual(result["repeat"]["p95Ms"], 4)
+
+
 class ProtocolTests(unittest.IsolatedAsyncioTestCase):
     async def test_concurrent_reads_cancellation_and_bidirectional_ids(self):
         with tempfile.TemporaryDirectory() as tmp:

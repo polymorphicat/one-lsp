@@ -154,3 +154,50 @@ deterministic replacement in [workload.py](workload.py). The protocol
 configuration and process lifetime are in [transport.py](transport.py).
 Retain the runner revision with the archive to reproduce the JSON-RPC
 sequence. Source text, prompts, stderr, PIDs and local paths are excluded.
+
+## TypeScript navigation regression
+
+Run the same trace against two builds and the pinned TypeScript server.
+Use a fresh `OUT`, set `BEFORE` and `AFTER` to comparable Linux binaries, use
+the same Go parallelism, and run each process tree alone. Keep the updated
+Python harness in both cases so every trace includes local range digests.
+
+```bash
+set -eu
+export GOMAXPROCS=4
+python3 -B bench/prepare.py --sources "$SOURCES" --projects ts --verify-only
+for build in before after native; do
+  case "$build" in
+    before) side=one; bin=$BEFORE ;;
+    after)  side=one; bin=$AFTER  ;;
+    native) side=native; bin=$BEFORE ;;
+  esac
+  for trial in 1 2 3; do
+    timeout -k 15 2600 python3 -B bench/performance/run.py --projects ts \
+      --sources "$SOURCES" --one-lsp "$bin" --side "$side" --out "$OUT/$trial/$build"
+  done
+  for sample in plans second; do
+    timeout -k 15 3500 python3 -B bench/accuracy/run.py --projects ts \
+      --plans "bench/accuracy/$sample" --sources "$SOURCES" --one-lsp "$bin" \
+      --side "$side" --out "$OUT/serial/$sample/$build" --rss --timings
+  done
+done
+python3 -B bench/performance/compare_navigation.py "$OUT" --serial "$OUT/serial"
+```
+
+The checker validates every run against the same workload, checks every
+definition against its planned declaration and requires all known callers
+to be present in the reference answers. It rejects changes in results
+between the two builds, including changed range ends, extra duplicates
+and changes in external counts. It reports agreement with the native server
+separately. `byOccurrence` separates the first request for a position in
+the burst phase of each process from later requests for that position.
+The startup probe may have touched a position earlier.
+
+Omit the sample loop and the final `--serial` argument to run only the burst test.
+These 100 + 100 positions test a different workload. Each plan starts
+a fresh process, opens caller files as needed, then asks for the definition
+and references in sequence. There is no edit phase. Serial timings include
+client-side decoding, validation and sorting, and exclude digest creation.
+Keep them separate from batch percentiles. Serial empty replies are timed
+and counted. All latency percentiles use nearest rank.

@@ -3,11 +3,11 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from plan import audit, candidates, generated_or_constrained, rejected
 from probes import Probe, PROJECTS, normalized, point
-from run import validate
+from run import pair, validate
 from score import metric, summarize
 from projects import native_options, one_options, select
 
@@ -19,6 +19,27 @@ def reply(*locations, **flags):
 def query():
     return {"path": "caller.py", "line": 0, "character": 5, "symbol": "go",
             "definition": {"path": "lib.py", "line": 1, "character": 4}}
+
+
+class SerialQueries(unittest.TestCase):
+    def test_timed_replay_checks_ends_without_changing_untimed_replies(self):
+        client = Mock()
+        client.request.side_effect = [reply(ranges=[["a", 1, 2, 1, end]]) for end in [3, 5]]
+        row = pair(client, {}, 4, [])
+        self.assertNotEqual(row["definition"]["rangesSha256"], row["references"]["rangesSha256"])
+        self.assertNotIn("ranges", row["definition"])
+        client.request.side_effect = [reply(), reply()]
+        self.assertEqual(pair(client, {}, 4), {"definition": reply(), "references": reply()})
+
+    def test_timings_preserve_answer_order_and_errors(self):
+        client = Mock()
+        client.request.side_effect = [reply(), reply(error="timeout")]
+        timings = []
+        with patch("run.time.monotonic", side_effect=[1, 1.25, 2, 6]):
+            row = pair(client, {}, 4, timings)
+        self.assertEqual(row, {"definition": reply(), "references": reply(error="timeout")})
+        self.assertEqual(timings, [{"definition": 250, "references": 4000}])
+        self.assertEqual([call.args[0] for call in client.request.call_args_list], list(row))
 
 
 class Locations(unittest.TestCase):
