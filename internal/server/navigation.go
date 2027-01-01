@@ -19,6 +19,14 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 	if req.Method == "textDocument/completion" && p.Context.TriggerKind == 2 && !s.validCompletionTrigger(uri, p.Position, p.Context.TriggerCharacter) {
 		return []protocol.Completion{}, nil
 	}
+	// Plain imported functions can require a workspace-wide caller scan
+	// before the first compiler batch. Yield before starting that scan.
+	if req.Method == "textDocument/references" && s.betweenBatches != nil {
+		switch sourceLanguage(filePath(uri)) {
+		case "typescript", "javascript":
+			s.betweenBatches()
+		}
+	}
 	var load *loadQuery
 	if s.manifest.lazy() {
 		load = &loadQuery{

@@ -290,10 +290,11 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 	var progressErr error
 	inbox := interactiveReads{messages: messages}
 	s.betweenBatches = func() {
-		if progressErr != nil || s.ctx.Err() != nil {
-			return
-		}
-		if f, ok := inbox.next(&s); ok {
+		for progressErr == nil && s.ctx.Err() == nil {
+			f, ok := inbox.next(&s)
+			if !ok {
+				return
+			}
 			result, failure := s.executeFrame(f, opts.Monitor)
 			if progressErr == nil {
 				progressErr = reply(out, f.req.ID, result, failure)
@@ -325,12 +326,11 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 	}()
 	for {
 		var frame incoming
-		if inbox.pending != nil {
+		if queued, ok := inbox.queued(); ok {
 			if ctx.Err() != nil {
 				return nil
 			}
-			frame = *inbox.pending
-			inbox.pending = nil
+			frame = queued
 		} else {
 			select {
 			case <-ctx.Done():

@@ -57,7 +57,10 @@ func TestScriptDefinitionBetweenReferenceBatches(t *testing.T) {
 			source := snapshotQuery(uri, 0, strings.Index(model, "keep"))
 			target := snapshotQuery(caller, 1, strings.Index("new Store().keep(1)", "keep"))
 			send(2, "textDocument/references", source)
+			send(8, "textDocument/references", source)
 			send(3, "textDocument/definition", target)
+			send(9, "textDocument/references", source)
+			send(10, "textDocument/definition", target)
 			send(4, "textDocument/definition", target)
 			send(0, "textDocument/didChange", obj{"textDocument": document{URI: caller, Version: 2}, "contentChanges": []obj{{"text": "export {}"}}})
 			send(5, "textDocument/definition", target)
@@ -107,11 +110,11 @@ func TestScriptDefinitionBetweenReferenceBatches(t *testing.T) {
 					t.Fatal(err)
 				}
 				switch m.ID {
-				case 2:
+				case 2, 8, 9:
 					if len(hits) != 1 || hits[0].URI != caller || hits[0].Range.Start.Line != 1 {
 						t.Fatalf("pre-edit references %v", hits)
 					}
-				case 3:
+				case 3, 10:
 					if len(hits) != 1 || hits[0].URI != uri || hits[0].Range.Start.Character != uint32(strings.Index(model, "keep")) {
 						t.Fatalf("definition %v", hits)
 					}
@@ -121,10 +124,10 @@ func TestScriptDefinitionBetweenReferenceBatches(t *testing.T) {
 					}
 				}
 			}
-			if fmt.Sprint(order) != "[1 3 4 2 5 6 7]" {
+			if fmt.Sprint(order) != "[1 3 10 4 2 8 9 5 6 7]" {
 				t.Fatalf("response order %v", order)
 			}
-			for i := 2; i <= 6; i++ {
+			for _, i := range []int{2, 3, 4, 5, 6, 8, 9, 10} {
 				if completed[i] != 1 {
 					t.Fatalf("id %d completed %d times", i, completed[i])
 				}
@@ -170,5 +173,51 @@ func TestInterleavedScriptReadBarriers(t *testing.T) {
 	}
 	if _, ok := inbox.next(&s); ok || len(frames) != 1 {
 		t.Fatal("exceeded turn budget")
+	}
+}
+
+func TestInterleavedScriptQueueLimitAndBarriers(t *testing.T) {
+	const file = "file:///main.ts"
+	s := session{workspace: workspace{open: map[string]document{file: {URI: file}}}}
+	ref := func(id int) incoming {
+		return incoming{req: request{ID: json.RawMessage(fmt.Sprint(id)), Method: "textDocument/references", Params: json.RawMessage(`{"textDocument":{"uri":"file:///main.ts"},"position":{"line":0,"character":1}}`)}}
+	}
+	def := ref(11)
+	def.req.Method = "textDocument/definition"
+	for _, test := range []struct {
+		last incoming
+		size int
+	}{
+		{ref(21), maxDeferredReferences},
+		{incoming{req: request{Method: "textDocument/didChange"}}, 1},
+		{incoming{err: io.EOF}, 2},
+		{incoming{invalid: true}, 3},
+	} {
+		ch := make(chan incoming, test.size+2)
+		for i := range test.size {
+			ch <- ref(i + 1)
+		}
+		ch <- test.last
+		ch <- def
+		q := interactiveReads{messages: ch, remaining: maxInterleavedDefinitions}
+		if _, ok := q.next(&s); ok || q.pending == nil || len(ch) != 1 {
+			t.Fatal("crossed barrier or exceeded queue limit")
+		}
+		for i := range test.size {
+			got, ok := q.queued()
+			if !ok || string(got.req.ID) != fmt.Sprint(i+1) {
+				t.Fatal("lost FIFO ordering")
+			}
+			if _, hit := q.next(&s); hit {
+				t.Fatal("skipped pending barrier")
+			}
+		}
+		got, ok := q.queued()
+		if !ok || got.err != test.last.err || got.invalid != test.last.invalid || got.req.Method != test.last.req.Method || string(got.req.ID) != string(test.last.req.ID) {
+			t.Fatal("lost barrier")
+		}
+		if _, ok := q.queued(); ok {
+			t.Fatal("extra queued read")
+		}
 	}
 }

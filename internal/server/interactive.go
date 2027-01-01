@@ -30,43 +30,85 @@ func (s *session) executeFrame(frame incoming, monitor *MemoryMonitor) (any, *rp
 	return result, failure
 }
 
-// Only the next frame can overtake a long reference request. Never skip
-// over an edit, an open/close, a different request, or a protocol error.
-// Holding one frame preserves reader backpressure and all change ordering.
-const maxInterleavedDefinitions = 12
+// A client often sends definition/reference pairs in one burst. Let short
+// lookups pass a bounded number of reads on open scripts. Everything else
+// (especially edits and shutdown) is a barrier. Deferred reads keep FIFO order.
+const (
+	maxInterleavedDefinitions = 12
+	maxDeferredReferences     = 8
+	maxDeferredFrameSize      = 8 << 10
+)
 
 type interactiveReads struct {
-	messages  <-chan incoming
-	pending   *incoming
-	remaining int
+	messages   <-chan incoming
+	pending    *incoming
+	references []incoming
+	remaining  int
+}
+
+// queued drains earlier references before the first barrier. The caller
+// handles cancellation and replies exactly as for newly received frames.
+func (q *interactiveReads) queued() (incoming, bool) {
+	if len(q.references) > 0 {
+		frame := q.references[0]
+		q.references[0] = incoming{}
+		q.references = q.references[1:]
+		return frame, true
+	}
+	if q.pending == nil {
+		return incoming{}, false
+	}
+	frame := *q.pending
+	q.pending = nil
+	return frame, true
 }
 
 func (q *interactiveReads) next(s *session) (incoming, bool) {
 	if q.pending != nil || q.remaining <= 0 {
 		return incoming{}, false
 	}
-	select {
-	case frame := <-q.messages:
-		if s.openScriptDefinition(frame) {
-			q.remaining--
-			return frame, true
+	for {
+		select {
+		case frame := <-q.messages:
+			if s.openScriptRead(frame) {
+				if frame.req.Method == "textDocument/definition" {
+					q.remaining--
+					return frame, true
+				}
+				if len(q.references) < maxDeferredReferences {
+					q.references = append(q.references, frame)
+					continue
+				}
+			}
+			q.pending = &frame
+			return incoming{}, false
+		default:
+			return incoming{}, false
 		}
-		q.pending = &frame
-	default:
 	}
-	return incoming{}, false
 }
 
-func (s *session) openScriptDefinition(frame incoming) bool {
-	if frame.err != nil || frame.invalid || frame.req.ID == nil || frame.req.Method != "textDocument/definition" {
+func (s *session) openScriptRead(frame incoming) bool {
+	r := frame.req
+	if frame.err != nil || frame.invalid || r.ID == nil || len(r.Params)+len(r.ID) > maxDeferredFrameSize {
+		return false
+	}
+	if r.Method != "textDocument/definition" && r.Method != "textDocument/references" {
 		return false
 	}
 	var p struct {
 		Document struct {
 			URI string `json:"uri"`
 		} `json:"textDocument"`
+		Position *struct {
+			Line      *uint32 `json:"line"`
+			Character *uint32 `json:"character"`
+		} `json:"position"`
 	}
-	if json.Unmarshal(frame.req.Params, &p) != nil {
+	if json.Unmarshal(r.Params, &p) != nil {
+		return false
+	}
+	if r.Method == "textDocument/references" && (p.Position == nil || p.Position.Line == nil || p.Position.Character == nil) {
 		return false
 	}
 	uri := canonical(p.Document.URI)
