@@ -224,12 +224,15 @@ the source tree.
 
 ```bash
 for build in before after; do
-  bin=$BEFORE
-  if [ "$build" = after ]; then bin=$AFTER; fi
+  bin=$BEFORE; extra=()
+  if [ "$build" = after ]; then bin=$AFTER; extra=(--check-order); fi
   timeout -k 10 1500 python3 -B bench/performance/verify_references.py \
-    --sources "$SOURCES" --one-lsp "$bin" --out "$OUT/edits/$build"
+    --sources "$SOURCES" --one-lsp "$bin" --out "$OUT/edits/$build" "${extra[@]}"
 done
 ```
 
 In `references.json`, compare the `replies` objects to check the hashes of the
-returned ranges. The process identity in `server` should differ.
+returned ranges. The process identity in `server` should differ. The candidate
+also checks the same `dispose` query in two new processes with identical open
+files. One performs an unrelated reference search first, to populate the
+word hints. The returned ranges must match exactly.

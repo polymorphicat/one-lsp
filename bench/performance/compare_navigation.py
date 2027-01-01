@@ -198,6 +198,11 @@ def compare_serial(root, builds, *, verify_gains=False):
                 "operations": {op: counts(rows) for op, rows in samples.items()},
             }
         after = result[sample]["after"]
+        after["matchingNative"] = {
+            op: sum(a[op] == b[op] for a, b in zip(runs["after"]["replies"],
+                                                    runs["native"]["replies"], strict=True))
+            for op in METHODS
+        }
         after["agreement"] = summarize(plan, runs["native"], runs["after"])
         after["referenceStartSets"] = reference_start_sets(
             plan["queries"], runs["after"]["replies"], runs["native"]["replies"])

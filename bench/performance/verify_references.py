@@ -66,12 +66,41 @@ def exercise(client, query, timeout):
     return {"count": len(original), "original": range_digest(original), "edited": range_digest(removed)}
 
 
+def check_order(args, root, queries):
+    """Does a preceding caller scan change subsequent results in the same open files?"""
+    slot = 69
+    if queries[slot]["symbol"] != "dispose":
+        raise ValueError("the pinned high-fanout query moved")
+    answers = []
+    for name in ("first", "after-scan"):
+        with session(root, "ts", args.out / "logs" / name, args.one_lsp) as client:
+            for query in queries[:slot+1]:
+                client.open(point(root, query))
+            if name == "after-scan":
+                prior = client.request("references", point(root, queries[0]), args.timeout)
+                if not prior.get("locations"):
+                    raise ValueError("failed to prime script word hints")
+            use = point(root, queries[slot])
+            if not exact(client.request("definition", use, args.timeout), queries[slot]["definition"]):
+                raise ValueError("unexpected dispose declaration")
+            reply = client.request("references", use, args.timeout, include_ranges=True)
+            if (not reply.get("ranges") or position(queries[slot]) not in reply["locations"]
+                    or any(reply.get(k) for k in ("error", "external", "duplicates", "malformed"))):
+                raise ValueError("invalid dispose reference result")
+            answers.append(reply["ranges"])
+    if answers[0] != answers[1]:
+        raise ValueError("an unrelated earlier scan changed the dispose reference ranges")
+    return {"index": slot, "count": len(answers[0]), "rangesSha256": range_digest(answers[0])}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sources", type=Path, required=True)
     parser.add_argument("--one-lsp", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=140)
+    parser.add_argument("--check-order", action="store_true",
+                        help="also compare cold and primed caller scans at a common method")
     args = parser.parse_args()
     root = (args.sources / "ts").resolve()
     raw = (BENCH / "accuracy/plans/ts.json").read_bytes()
@@ -86,6 +115,9 @@ def main():
                 q = plan["queries"][index]
                 answers[index] = exercise(client, q, args.timeout)
                 print(mode, q["symbol"], answers[index]["count"], "edit and restore passed", flush=True)
+    if args.check_order:
+        result["order"] = check_order(args, root, plan["queries"])
+        print("dispose, first and after another search", result["order"]["count"], flush=True)
     (args.out / "references.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
 
