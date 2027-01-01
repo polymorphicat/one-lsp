@@ -133,3 +133,28 @@ func TestECMAAnonymousDefaultIdentity(t *testing.T) {
 		})
 	}
 }
+
+func TestECMANamespaceAliasDisplay(t *testing.T) {
+	const use = "import /* 🌿 */ * as A from './model.js';\nimport * as B from './model.js';\nconst a = A, b = B;\nfunction inner(A) {return A.run()}\nB.run()"
+	for _, ext := range []string{".ts", ".js"} {
+		app, model := "file:///src/use"+ext, "file:///src/model"+ext
+		pos := syntax.Positions([]byte(use))
+		at := func(text string) protocol.Position { return pos(strings.Index(use, text)) }
+		for _, cached := range []bool{false, true} {
+			idx := namespaceProject(t, map[string]string{app: use, model: "export function run() {}"}, cached)
+			for query, want := range map[string]string{"A,": "A from", "B;": "B from", "B.run": "B from", "A from": "", "A.run": "", "run()": ""} {
+				span, ok := idx.ECMANamespaceAlias(protocol.FilePath(app), at(query))
+				if ok != (want != "") || ok && span.Start != at(want) {
+					t.Errorf("cached=%v %s alias at %s is %v, %v", cached, app, query, span, ok)
+				}
+			}
+			// The underlying identity remains the module, including after restore.
+			if defs := idx.Definition(app, at("B.run")); len(defs) != 1 || defs[0] != (protocol.Location{URI: model}) {
+				t.Errorf("alias resolved to %v", defs)
+			}
+			if _, _, _, err := idx.RenameSites(t.Context(), app, at("B.run"), "Renamed", nil); err == nil {
+				t.Error("namespace display range unexpectedly enabled rename")
+			}
+		}
+	}
+}

@@ -575,3 +575,28 @@ export declare class External {
 		checkTSNavigation(t, s, method, pos("constructor(name:"), pos("constructor(id:"))
 	}
 }
+
+func TestTypeScriptNamespaceAlias(t *testing.T) {
+	const source = "export class Item {}"
+	const use = `import /* 🌿 */ * as NS from './model'
+import * as Other from './model'
+const lib = NS;
+const obj = new Other.Item()
+function local(NS) {return NS.Item}`
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	lib := write("model.ts", source)
+	app := write("use.ts", use)
+	s := tsSession(t, root, "typescript")
+	s.ctx = t.Context()
+	at := func(text string) tsNavigationPoint { return tsPoint(app, use, text) }
+	for _, method := range []string{"definition", "declaration"} {
+		checkTSNavigation(t, s, method, at("NS;"), at("NS from"))
+		checkTSNavigation(t, s, method, at("Other.Item"), at("Other from"))
+		checkTSNavigation(t, s, method, at("Other from"), tsNavigationPoint{uri: lib})
+		checkTSNavigation(t, s, method, at("Item()"), tsPoint(lib, source, "Item"))
+		checkTSNavigation(t, s, method, at("NS.Item"), at("NS)"))
+	}
+	checkTSNavigation(t, s, "typeDefinition", at("NS;"), tsNavigationPoint{uri: lib})
+	checkTSNavigation(t, s, "typeDefinition", at("Other.Item"), tsNavigationPoint{uri: lib})
+}

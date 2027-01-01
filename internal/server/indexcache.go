@@ -63,10 +63,10 @@ func fileKey(path string, data []byte) indexcache.Key {
 	} else if language(path) == "lexical" {
 		ns = "lexical-v1:" + id + ":"
 		if id == "javascript" {
-			ns = "javascript-v6:" // CommonJS export preambles and property imports
+			ns = "javascript-v7:" // JSDoc parameters and namespace import aliases
 		}
 		if id == "typescript" {
-			ns = "ecma-v4:" + id + ":" // anonymous default declarations
+			ns = "ecma-v5:" + id + ":" // namespace import aliases
 		}
 		if id == "csharp" {
 			ns = "csharp-v8:" // recover contextual async identifiers in expressions

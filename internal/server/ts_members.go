@@ -196,6 +196,14 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 }
 
 func (v *typeView) tsDisplayDefinition(path string, at protocol.Position, def protocol.Location) (tsbridge.MemberResult, bool) {
+	if def.Range == (protocol.Range{}) {
+		if span, ok := v.syntax.ECMANamespaceAlias(path, at); ok {
+			site := tsbridge.Site{Path: filepath.ToSlash(path), Range: tsbridge.Range{
+				Start: tsbridge.Position(span.Start), End: tsbridge.Position(span.End),
+			}}
+			return tsbridge.MemberResult{Sites: []tsbridge.Site{site}}, true
+		}
+	}
 	statement, arrow, ok := v.syntax.ECMADefaultRanges(def)
 	if !ok {
 		statement, ok = v.syntax.CommonJSPropertyRange(path, at, def)

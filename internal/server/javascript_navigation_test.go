@@ -268,6 +268,10 @@ func TestJavaScriptNamespaceType(t *testing.T) {
 	app := write("caller.js", active)
 	s := tsSession(t, root, "javascript")
 	s.ctx = t.Context()
+	for _, method := range []string{"definition", "declaration"} {
+		checkTSNavigation(t, s, method, tsPoint(app, active, "NS.Base}"), tsPoint(app, active, "NS from"))
+		checkTSNavigation(t, s, method, tsPoint(app, active, "NS from"), tsNavigationPoint{uri: lib})
+	}
 	checkTSNavigation(t, s, "typeDefinition", tsPoint(app, active, "NS.Base}"), tsNavigationPoint{uri: lib})
 	checkTSNavigation(t, s, "definition", tsPoint(app, active, "run()"), tsPoint(lib, model, "run()"))
 }
