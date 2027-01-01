@@ -19,6 +19,7 @@ type pyDecl struct {
 	file     *file
 	span     protocol.Range
 	skipOwn  bool
+	after    protocol.Range // local MRO anchor for super(Base, obj)
 	instance bool
 }
 
@@ -96,12 +97,16 @@ func (q *pyLookup) receiver(f *file, path pyPath) pyDecl {
 	for i := len(path.steps) - 1; i >= 0 && owner.file != nil; i-- {
 		step := path.steps[i]
 		if class, ok := strings.CutPrefix(step, pySuperStep); ok {
-			// Two-argument super() can name an arbitrary class and object.
-			// Skip the current class only for an instance of that exact class.
-			if !owner.instance || owner.file != f || owner.span != f.exports[class].span {
+			// super(Base, obj) keeps obj's MRO. Looking up Base's own
+			// parent would skip a sibling in a multiple-inheritance chain.
+			anchor, known := f.exports[class]
+			if !owner.instance || owner.file != f || !known || anchor.module != "" || anchor.span == (protocol.Range{}) {
 				return pyDecl{}
 			}
 			owner.skipOwn = true
+			if owner.span != anchor.span {
+				owner.after = anchor.span
+			}
 			continue
 		}
 		if step == pyGuardStep || step == pyDynamicStep {
@@ -146,13 +151,19 @@ func (q *pyLookup) receiver(f *file, path pyPath) pyDecl {
 				}
 				i--
 			}
+			if m.typ.module == pythonFieldAlias {
+				if alias, ok := f.py.paths[m.typ.span]; ok {
+					next = q.receiver(f, alias)
+				}
+				return true
+			}
 			ret, inferred := f.py.paths[m.span]
 			choices := f.py.choices[m.span]
 			if (inferred || len(choices) > 0) && m.kind != pyAttribute && m.typ == (binding{}) {
 				old := q.self
 				if !owner.skipOwn || old.file == nil {
 					q.self = owner
-					q.self.skipOwn = false
+					q.self.skipOwn, q.self.after = false, protocol.Range{}
 				}
 				if len(choices) > 0 {
 					next = q.common(f, choices, "")
@@ -193,12 +204,19 @@ func (q *pyLookup) members(owner pyDecl, seen map[pyDecl]bool, visit func(*file,
 			}
 		}
 	}
-	if len(class.bases) > 1 {
+	if len(class.bases) > 1 || owner.after != (protocol.Range{}) {
 		ancestors, valid := q.ancestors(owner, make(map[pyDecl]bool))
 		if !valid {
 			return false
 		}
+		// An unrelated anchor, or one at the end of the MRO, has no
+		// valid successor. Never fall back to the first matching name.
+		ready := owner.after == (protocol.Range{})
 		for _, base := range ancestors {
+			if !ready {
+				ready = base.file == owner.file && base.span == owner.after
+				continue
+			}
 			c := base.file.py.classes[base.span]
 			for _, members := range [][]pyMember{c.members, c.nested} {
 				for _, m := range members {

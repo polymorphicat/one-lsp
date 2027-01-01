@@ -107,7 +107,7 @@ func (f *file) appendPythonMembers(out []protocol.SymbolInfo, query string) []pr
 // can select a grandparent before a sibling that overrides the same method.
 // Use the linearization only for a branch. Single inheritance stays lazy.
 func (q *pyLookup) ancestors(owner pyDecl, visiting map[pyDecl]bool) ([]pyDecl, bool) {
-	owner.skipOwn, owner.instance = false, false
+	owner.skipOwn, owner.instance, owner.after = false, false, protocol.Range{}
 	if visiting[owner] || q.budget <= 0 {
 		return nil, false
 	}

@@ -155,6 +155,11 @@ func (b *builder) python(n *ts.Node, s *scope) {
 	case "list_comprehension", "set_comprehension", "dictionary_comprehension", "generator_expression":
 		b.pyComprehension(n, s)
 		return
+	case "named_expression":
+		// Assignment expressions evaluate their value before binding the name.
+		b.python(n.ChildByFieldName("value"), s)
+		b.pyTarget(n.ChildByFieldName("name"), s)
+		return
 	case "augmented_assignment":
 		if s == b.top && b.text(n.ChildByFieldName("left")) == "__all__" {
 			if b.text(n.ChildByFieldName("operator")) == "+=" {
@@ -167,7 +172,13 @@ func (b *builder) python(n *ts.Node, s *scope) {
 		id := n.ChildByFieldName("left")
 		if id != nil && id.Kind() != "identifier" {
 			b.pyTarget(id, s)
-			b.python(n.ChildByFieldName("right"), s)
+			rhs := n.ChildByFieldName("right")
+			b.python(rhs, s)
+			if id.Kind() == "attribute" && rhs != nil && rhs.Kind() == "identifier" {
+				if imp, ok := s.names[b.text(rhs)]; ok && imp.module != "" && imp.module != ambiguous {
+					b.setPyPath(rhs, pyPath{root: imp})
+				}
+			}
 			b.python(n.ChildByFieldName("type"), s)
 			return
 		}
@@ -258,6 +269,7 @@ func (b *builder) pyTarget(n *ts.Node, s *scope) {
 		pyInvalidateGuard(s, name)
 		if prior, exists := s.names[name]; exists && prior.module == "" {
 			delete(b.py.locals, prior.span)
+			delete(b.py.unions, prior.span)
 			delete(b.pyPaths, prior.span)
 			delete(b.py.choices, prior.span)
 			b.reference(n, prior)

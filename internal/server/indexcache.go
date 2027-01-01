@@ -93,7 +93,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "native-v13:c:" // shared preprocessor state with C++
 		}
 		if id == "python" {
-			ns = "python-v9:" // explicit union annotation bindings
+			ns = "python-v10:" // symbolic field aliases, guard and super paths
 		}
 		if id == "cmake" {
 			ns = "cmake-v2:" // literal header search directories

@@ -65,6 +65,9 @@ func pyInvalidateGuard(s *scope, name string) {
 func (b *builder) pyInstanceGuard(n *ts.Node, s *scope) bool {
 	cond := n.ChildByFieldName("condition")
 	for cond != nil && cond.Kind() == "boolean_operator" && b.text(cond.ChildByFieldName("operator")) == "and" {
+		if right := cond.ChildByFieldName("right"); right != nil && strings.Contains(b.text(right), ":=") {
+			return false // A later assignment may replace the guarded value.
+		}
 		cond = cond.ChildByFieldName("left")
 	}
 	if cond == nil || cond.Kind() != "call" || b.text(cond.ChildByFieldName("function")) != "isinstance" {
@@ -78,6 +81,13 @@ func (b *builder) pyInstanceGuard(n *ts.Node, s *scope) bool {
 		return false
 	}
 	value := args.NamedChild(0)
+	binds := value.Kind() == "named_expression"
+	if binds {
+		value = value.ChildByFieldName("name")
+		if value == nil || value.Kind() != "identifier" {
+			return false
+		}
+	}
 	root := value
 	if value.Kind() == "attribute" {
 		root = value.ChildByFieldName("object")
@@ -90,7 +100,7 @@ func (b *builder) pyInstanceGuard(n *ts.Node, s *scope) bool {
 		return false
 	}
 	name := b.text(value)
-	if _, ok := s.names[b.text(root)]; !ok {
+	if _, ok := s.names[b.text(root)]; !ok && !binds {
 		return false
 	}
 	owner := b.pyType(typ, s)
