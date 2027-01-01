@@ -85,7 +85,7 @@ func (v *typeView) openTSCallers(in *tsInput, name, word string) []string {
 			return nil
 		}
 		other := filepath.ToSlash(p)
-		if other != name && in.files.Contains(other) && !tsConfig(other) && containsSpelling(src, word, strings.Index) {
+		if other != name && in.files.Contains(other) && !tsConfig(other) && containsScriptName(src, word, strings.Index) {
 			opened = append(opened, other)
 		}
 	}
@@ -130,7 +130,7 @@ func (v *typeView) nearbyTSRoots(in *tsInput, name, text string, offset int) []s
 			if !v.sameTSProject(in, other) {
 				continue
 			}
-			if src, ok := in.read(other); ok && containsSpelling(src, word, strings.Index) {
+			if src, ok := in.read(other); ok && containsScriptName(src, word, strings.Index) {
 				roots = append(roots, other)
 			}
 		}

@@ -196,6 +196,10 @@ func containsIdentifier(src, word []byte) bool {
 // Unicode, dollar signs and template expressions for the language parser.
 // Adjacent ASCII letters, digits or underscores can exclude a separate name.
 func containsSpelling[S string | []byte](src, word S, index func(S, S) int) bool {
+	return boundedSpelling(src, word, index, identifierByte)
+}
+
+func boundedSpelling[S string | []byte](src, word S, index func(S, S) int, part func(byte) bool) bool {
 	if len(word) == 0 {
 		return true
 	}
@@ -206,7 +210,7 @@ func containsSpelling[S string | []byte](src, word S, index func(S, S) int) bool
 		}
 		i += start
 		end := i + len(word)
-		if (i == 0 || !identifierByte(src[i-1])) && (end == len(src) || !identifierByte(src[end])) {
+		if (i == 0 || !part(src[i-1])) && (end == len(src) || !part(src[end])) {
 			return true
 		}
 		start = end

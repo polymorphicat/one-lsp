@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
@@ -310,6 +311,84 @@ func TestScriptClosedCallersAcrossDirectories(t *testing.T) {
 			s.changeDocument("textDocument/didOpen", params{Document: edit})
 			check()
 		})
+	}
+}
+
+func TestScriptDollarWordBoundaries(t *testing.T) {
+	for _, tc := range []struct {
+		src, name string
+		match     bool
+	}{
+		{"obj.$dispose()", "dispose", false},
+		{"obj.dispose$()", "dispose", false},
+		{"obj.a$dispose$b()", "dispose", false},
+		{"obj.$dispose()", "$dispose", true},
+		{"api.obj$dispose()", "$dispose", false},
+		{"obj.dispose$()", "dispose$", true},
+		{"obj.$dispose(); obj.dispose()", "dispose", true},
+		{"const s = `item ${dispose()}`", "dispose", true},
+		{"obj.$()", "$", true},
+		{"obj.$保留()", "$保留", true},
+	} {
+		if containsScriptName(tc.src, tc.name, strings.Index) != tc.match ||
+			containsScriptName([]byte(tc.src), []byte(tc.name), bytes.Index) != tc.match {
+			t.Errorf("script token %q in %q: want %v", tc.name, tc.src, tc.match)
+		}
+	}
+	if !containsIdentifier([]byte("$dispose"), []byte("dispose")) {
+		t.Fatal("non-script token filter changed")
+	}
+}
+
+func TestScriptReferenceRootsIgnoreFalsePositiveWordHints(t *testing.T) {
+	for _, ext := range []string{".js", ".ts"} {
+		root := t.TempDir()
+		model := filepath.Join(root, "store"+ext)
+		noise := filepath.Join(root, "other"+ext)
+		caller := filepath.Join(root, "use"+ext)
+		m := newManifest(onDemand)
+		src := map[string]string{
+			model:  "export class Store { dispose(){} }",
+			noise:  "x.$dispose(); x.dispose$()",
+			caller: "x.dispose()",
+		}
+		for name := range src {
+			m.discover(name)
+		}
+		v := typeView{ctx: t.Context(), manifest: m, roots: []string{root},
+			hasConfig: func(string) bool { return false },
+			read:      func(path string) []byte { return []byte(src[path]) },
+			openSources: func(yield func(string, string) bool) {
+				if yield(noise, src[noise]) {
+					yield(caller, src[caller])
+				}
+			},
+		}
+		name := filepath.ToSlash(model)
+		in, _ := v.tsInput(model, ext == ".js", src[model])
+		for _, state := range []string{"cold", "miss", "collision"} {
+			if state != "cold" {
+				h := &tsWordHint{}
+				if state == "collision" {
+					for i := range h.bits {
+						h.bits[i] = ^uint64(0)
+					}
+				}
+				m.tsWords[noise] = h
+			}
+			got := v.tsCallerCandidates(in, name, "dispose", false)
+			if len(got) != 1 || got[0].name != filepath.ToSlash(caller) {
+				t.Fatalf("%s %s: batch roots %v", ext, state, got)
+			}
+		}
+		if got := v.openTSCallers(in, name, "dispose"); len(got) != 1 || got[0] != filepath.ToSlash(caller) {
+			t.Fatalf("open callers %v", got)
+		}
+		v.openSources = nil
+		got := v.nearbyTSRoots(in, name, src[model], strings.Index(src[model], "dispose"))
+		if len(got) != 2 || got[1] != filepath.ToSlash(caller) {
+			t.Fatalf("adjacent roots %v", got)
+		}
 	}
 }
 

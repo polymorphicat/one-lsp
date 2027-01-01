@@ -18,6 +18,15 @@ type tsWordHint struct {
 
 var tsWordSeed = maphash.MakeSeed()
 
+func scriptIdentifierByte(b byte) bool { return identifierByte(b) || b == '$' }
+
+// A false positive in the file filter must never change the set of roots
+// put into compiler batches. In particular, "$dispose" is a different
+// script identifier from "dispose". Use the same boundaries for both.
+func containsScriptName[S string | []byte](src, word S, index func(S, S) int) bool {
+	return boundedSpelling(src, word, index, scriptIdentifierByte)
+}
+
 func tsWordBit(hash uint64) (uint64, uint64) {
 	return uint64(uint32(hash)>>6) % uint64(len(tsWordHint{}.bits)), 1 << (hash & 63)
 }
@@ -42,7 +51,7 @@ func (m *manifest) rememberTSWords(path string, data []byte) {
 	h := tsWordHint{digest: sha256.Sum256(data)}
 	for start := 0; start < len(data); start++ {
 		end := start
-		for end < len(data) && (identifierByte(data[end]) || data[end] == '$') {
+		for end < len(data) && scriptIdentifierByte(data[end]) {
 			end++
 		}
 		if start < end {

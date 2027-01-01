@@ -92,7 +92,7 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementi
 		if implementingMember && !key.js {
 			index = tsNonAccessIndex
 		}
-		if !containsSpelling(data, needle, index) {
+		if !containsScriptName(data, needle, index) {
 			continue
 		}
 		// Obvious accesses need no speculative parse. For other spellings
