@@ -190,14 +190,26 @@ def second_sample(data):
                          f"{rev['confirmed']:,}/{rev['total']:,}" if rev["total"] else "—",
                          sum(v["positive"] for v in modes), sum(v["negative"] for v in modes),
                          f"{tests['outlines']['passed']}/{tests['outlines']['total']}"))
+    changed = [mode for sample in samples.values() for name in ("close", "retain")
+               if "editedTargets" in (mode := sample["strict"][name])]
+    if changed:
+        count = sum(x["editedTargets"] for x in changed)
+        prior = sum(x["assumingAllEditsEmpty"]["falseJump"] for x in changed)
+        lines += ["", f"The expected hits include {count} replies to edited declarations. "
+                  "For VS Code query 93 (zero-based), TypeScript 5.9.3 resolves `provideInlayHints` "
+                  "to its local method after a name change or when its interface is blank. "
+                  f"Treating every edit as a missing symbol would flag {prior} jumps. "
+                  "The [reviewed targets](../../accuracy/edit-targets.json) require the exact surviving "
+                  "declaration. [Both counts](second/strict/close/summary/ts.json) are retained."]
     return lines
 
 
 def edits(data):
     lines = ["## Definition safety under edits", "",
              "Each pair is checked with a fresh caller and with an unrelated file kept open. The unmodified caller, "
-             "restored caller and reopened target must give exactly the declared location. A nonexistent identifier "
-             "and a blank target must give no location. The single external Lua module must stay empty at every step. "
+             "restored caller and reopened target must give exactly the declared location. A changed name or "
+             "blank target must give no location unless a reviewed declaration survives. The single external Lua "
+             "module must stay empty at every step. "
              "Errors, duplicates, extras and missing in-project definitions fail this gate. "
              "Searches compare on-demand indexing and full preload. The outline column checks the exact UTF-16 token and a containing declaration range, removal on a blank edit and recovery after undo.", "",
              *heading("Project", "Positive hits", "Correct empty results", "Wrong jumps", "Errors", "Equal searches", "Outlines")]

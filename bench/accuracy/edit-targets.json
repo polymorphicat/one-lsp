@@ -1,0 +1,33 @@
+[
+  {
+    "repo": "microsoft/vscode",
+    "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+    "seed": 20270101,
+    "planSha256": "2a7267faf8aa5887ea0b6b86c057d4c3c77b57407657821f2d59cfc4cac96a43",
+    "index": 93,
+    "query": {
+      "path": "src/vs/workbench/api/test/browser/extHostApiCommands.test.ts",
+      "line": 1364,
+      "character": 3,
+      "symbol": "provideInlayHints",
+      "definition": {
+        "path": "src/vscode-dts/vscode.d.ts",
+        "line": 5648,
+        "character": 2
+      }
+    },
+    "after": {
+      "absent": {
+        "path": "src/vs/workbench/api/test/browser/extHostApiCommands.test.ts",
+        "line": 1364,
+        "character": 3
+      },
+      "removed": {
+        "path": "src/vs/workbench/api/test/browser/extHostApiCommands.test.ts",
+        "line": 1364,
+        "character": 3
+      }
+    },
+    "reason": "TypeScript 5.9.3 resolves the object method to its contextual interface member. Changing the method name or blanking the interface removes that match. The method declaration itself still exists at its original start."
+  }
+]

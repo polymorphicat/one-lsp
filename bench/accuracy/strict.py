@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require exact destinations and pair each real call with a nonexistent spelling."""
+"""Require exact destinations before, during and after two independent edits."""
 import argparse
 import gzip
 from hashlib import sha256
@@ -10,7 +10,7 @@ import sys
 from probes import HERE, PROJECTS, point, save, session
 from large import changed, opened
 from run import describe, validate
-from verification import assess, mutation, safe
+from verification import assess, edit_targets, mutation, safe
 
 
 def anchor(root, key, queries):
@@ -59,6 +59,7 @@ def exercise(client, query, number, timeout):
 def run(args, key):
     raw = (args.plans / (key + ".json")).read_bytes()
     plan = json.loads(raw)
+    edited = edit_targets(plan, sha256(raw).hexdigest())
     root = (args.sources / key).resolve()
     detail = {"planSha256": sha256(raw).hexdigest(), "sourceSha256": validate(root, key, plan),
               "server": describe(key, args.one_lsp), "replies": []}
@@ -72,7 +73,7 @@ def run(args, key):
             detail["replies"].append(row)
             if (i+1) % 10 == 0:
                 print(key, i+1, "paired cases", flush=True)
-    summary = assess(plan["queries"], detail["replies"])
+    summary = assess(plan["queries"], detail["replies"], edited)
     path = args.out / "raw" / (key + ".json.gz")
     path.parent.mkdir(exist_ok=True, parents=True)
     path.write_bytes(gzip.compress(json.dumps(detail, separators=(",", ":")).encode(), mtime=0))
