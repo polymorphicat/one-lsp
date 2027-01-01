@@ -221,7 +221,7 @@ func (w *workspace) reload(uri string) []byte {
 			var state protocol.ParseState
 			state, err = w.indexDisk(uri, data, key)
 			if err == nil {
-				w.manifest.mark(path, state)
+				w.manifest.markSource(path, state, data)
 				if state == protocol.Failed {
 					// An invalid Go file drops its previous declarations. Reverting
 					// to the last valid bytes must re-install them.

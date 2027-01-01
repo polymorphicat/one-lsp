@@ -107,10 +107,21 @@ func (m *manifest) discover(path string) {
 }
 
 func (m *manifest) mark(path string, state protocol.ParseState) {
+	m.markSource(path, state, nil)
+}
+
+func (m *manifest) markSource(path string, state protocol.ParseState, data []byte) {
 	if m == nil || language(path) == "" {
 		return
 	}
-	m.dropSymbolHint(path)
+	// A caller scan may have already read this pending source. Indexing
+	// those same bytes changes coverage, not the answers to reference queries.
+	// Edits, watchers, missing evidence and failures still invalidate them.
+	if m.files[path] == "" && state != "" && state != protocol.Failed && m.tsWords[path].matches(data) {
+		m.dropPendingSymbolHint(path)
+	} else {
+		m.dropSymbolHint(path)
+	}
 	// A first load of an already discovered file cannot change a completed
 	// import traversal. New files, edits, removals and failures can.
 	if language(path) == "go" && (m.files[path] != "" || state == "" || state == protocol.Failed) {

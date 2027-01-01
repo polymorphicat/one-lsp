@@ -406,6 +406,14 @@ func TestScriptClosedReferenceBatches(t *testing.T) {
 	if first.active != filepath.ToSlash(filePath(target)) || first.at != tsbridge.Position(p.Position) {
 		t.Fatal("cached primary graph does not identify its source and cursor")
 	}
+	// A second, lexical lookup can materialize a previously scanned
+	// caller without changing the bytes seen by the TypeScript checker.
+	if p := filePath(users[0]); s.manifest.files[p] != "" || s.manifest.tsWords[p] == nil {
+		t.Fatal("expected unparsed caller with a word hint")
+	}
+	if got := s.reload(users[0]); string(got) != caller {
+		t.Fatal("failed to materialize the caller")
+	}
 	check(users, false)
 	if s.manifest.tsReferences != first {
 		t.Fatal("did not reuse checked batches")
@@ -809,4 +817,37 @@ listen((event: {keep():void}) => event.keep());`
 	}
 	snapshotRequest(t, s, "textDocument/didClose", obj{"textDocument": obj{"uri": uri}}, 0)
 	check()
+}
+
+func TestScriptReferenceHintsFirstParse(t *testing.T) {
+	const src = "const t = a.run(1)"
+	for _, tt := range []struct {
+		name  string
+		state protocol.ParseState
+		text  string
+		keep  bool
+	}{
+		{"unchanged", protocol.Parsed, src, true},
+		{"same length edit", protocol.Parsed, "const t = b.run(1)", false},
+		{"missing bytes", protocol.Parsed, "", false},
+		{"failure", protocol.Failed, src, false},
+		{"removed", "", src, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newManifest(onDemand)
+			path := "other.js"
+			m.discover(path)
+			m.rememberTSWords(path, []byte(src))
+			m.symbolHints = map[string]*symbolHint{path: {}}
+			m.tsReferences = &tsReferenceCache{}
+			if tt.text == "" {
+				m.mark(path, tt.state)
+			} else {
+				m.markSource(path, tt.state, []byte(tt.text))
+			}
+			if (m.tsReferences != nil) != tt.keep || (m.tsWords[path] != nil) != tt.keep || m.symbolHints[path] != nil {
+				t.Fatalf("reference cache %v, word filter %v, pending hint %v", m.tsReferences != nil, m.tsWords[path] != nil, m.symbolHints[path] != nil)
+			}
+		})
+	}
 }

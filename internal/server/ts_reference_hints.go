@@ -1,17 +1,25 @@
 package server
 
-import "hash/maphash"
+import (
+	"crypto/sha256"
+	"hash/maphash"
+)
 
 // Four-byte substring filters saturate quickly on large modules. The member
 // search needs whole names only. Keep two bits per ASCII identifier in the
 // same bounded hint budget and invalidate on the same file changes. Unicode
 // queries bypass the filter. A hit always requires a fresh versioned read.
-type tsWordHint symbolHint
+type tsWordHint struct {
+	// Keep the digest inside the existing 256-byte budget. A subsequent
+	// first parse may reuse the hint only for these exact bytes.
+	digest [sha256.Size]byte
+	bits   [len(symbolHint{}) - sha256.Size/8]uint64
+}
 
 var tsWordSeed = maphash.MakeSeed()
 
 func tsWordBit(hash uint64) (uint64, uint64) {
-	return (hash >> 6) & uint64(len(tsWordHint{})-1), 1 << (hash & 63)
+	return uint64(uint32(hash)>>6) % uint64(len(tsWordHint{}.bits)), 1 << (hash & 63)
 }
 
 func (h *tsWordHint) mayContain(hash uint64) bool {
@@ -20,14 +28,18 @@ func (h *tsWordHint) mayContain(hash uint64) bool {
 	}
 	a, bit := tsWordBit(hash)
 	b, next := tsWordBit(hash >> 32)
-	return h[a]&bit != 0 && h[b]&next != 0
+	return h.bits[a]&bit != 0 && h.bits[b]&next != 0
+}
+
+func (h *tsWordHint) matches(data []byte) bool {
+	return h != nil && data != nil && sha256.Sum256(data) == h.digest
 }
 
 func (m *manifest) rememberTSWords(path string, data []byte) {
 	if data == nil || m.tsWords[path] != nil || len(m.tsWords)+len(m.symbolHints) >= maxSymbolHints {
 		return
 	}
-	var h tsWordHint
+	h := tsWordHint{digest: sha256.Sum256(data)}
 	for start := 0; start < len(data); start++ {
 		end := start
 		for end < len(data) && (identifierByte(data[end]) || data[end] == '$') {
@@ -37,8 +49,8 @@ func (m *manifest) rememberTSWords(path string, data []byte) {
 			hash := maphash.Bytes(tsWordSeed, data[start:end])
 			a, bit := tsWordBit(hash)
 			b, next := tsWordBit(hash >> 32)
-			h[a] |= bit
-			h[b] |= next
+			h.bits[a] |= bit
+			h.bits[b] |= next
 			start = end
 		}
 	}

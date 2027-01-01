@@ -24,6 +24,10 @@ func (m *manifest) dropSymbolHint(path string) {
 	if len(m.tsWords) == 0 {
 		m.tsWords = nil
 	}
+	m.dropPendingSymbolHint(path)
+}
+
+func (m *manifest) dropPendingSymbolHint(path string) {
 	delete(m.symbolHints, path)
 	if len(m.symbolHints) == 0 {
 		m.symbolHints = nil

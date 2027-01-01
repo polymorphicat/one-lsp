@@ -117,7 +117,7 @@ func (s *snapshot) update(rel string, data []byte) error {
 		}
 		return nil
 	}
-	s.manifest.mark(filePath(uri), state)
+	s.manifest.markSource(filePath(uri), state, data)
 	return err
 }
 
