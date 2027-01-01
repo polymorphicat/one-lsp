@@ -17,6 +17,7 @@ func TestColdCPPTypedRequests(t *testing.T) {
 		{"definition", "main.cpp", "emit(value)", "lib.hpp", "emit(double"},
 		{"definition", "wrapper.cpp", "push<int>(v,d)", "push.hpp", "push(T v"},
 		{"implementation", "lib.hpp", "cost() const =", "derived.hpp", "cost() const override"},
+		{"implementation", "palette.hpp", "shade(int", "color.cc", "shade(int"},
 		{"references", "lib.hpp", "emit(int", "main.cpp", "WRAP(3)"},
 	} {
 		t.Run(tc.method+tc.word, func(t *testing.T) {
@@ -28,10 +29,14 @@ func TestColdCPPTypedRequests(t *testing.T) {
 				path("lib.hpp"):     "struct Engine { virtual int cost() const = 0; };\nint emit(int i){return i;} int emit(double d){return 0;}\n#define WRAP(x) emit(x)\n",
 				path("derived.hpp"): "#include \"lib.hpp\"\nstruct Motor : Engine { int cost() const override { return 2; } };",
 				path("main.cpp"):    "#include \"lib.hpp\"\nint run(Engine &e){auto value=3.5; return e.cost()+emit(value)+WRAP(3);}",
+				path("palette.hpp"): "namespace art { int shade(int code); }\n",
+				path("color.cc"):    "#include \"palette.hpp\"\nint art::shade(int n){return n;}",
+				path("render.cc"):   "#include \"palette.hpp\"\nint paint(){return art::shade(2);}",
 			}
-			// Exercise cold candidate filtering, not just the small-project path.
+			// Free functions only need includers with the matching spelling.
+			// A class hierarchy search would unnecessarily load every file.
 			for i := range 36 {
-				files[path(fmt.Sprintf("ignored%d.cpp", i))] = "int other();"
+				files[path(fmt.Sprintf("ignored%d.cpp", i))] = "#include \"palette.hpp\"\nint other();"
 			}
 			idx := lexical.New(root)
 			w := workspace{syntax: idx, languages: []string{"cpp"}, manifest: newManifest(onDemand)}
@@ -65,11 +70,11 @@ func TestColdCPPTypedRequests(t *testing.T) {
 				return
 			}
 			if tc.method == "implementation" && q.loaded != 1 {
-				t.Fatalf("loaded %d files before resolving the virtual method", q.loaded)
+				t.Fatalf("loaded %d files before resolving the declaration", q.loaded)
 			}
-			r, ok := idx.CPPQuery(t.Context(), uri, at, method, false, read, q.cppSearch(method))
+			r, ok := idx.CPPQuery(t.Context(), uri, at, method, false, read, q.cppSearch)
 			if tc.method == "implementation" && q.loaded != 3 {
-				t.Fatalf("expected only the declaration and its two includers, loaded %d", q.loaded)
+				t.Fatalf("expected only the declaration and two relevant includers, loaded %d", q.loaded)
 			}
 			if !ok || !r.Resolved || len(r.Locations) != 1 || r.Locations[0].URI != fileURI(path(tc.dst)) || r.Locations[0].Range.Start != pos(tc.dst, tc.target) {
 				t.Fatalf("got %+v", r)

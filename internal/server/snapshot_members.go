@@ -37,7 +37,7 @@ func (s *snapshot) memberLocations(ctx context.Context, method, uri string, p pa
 			return nil, nil
 		}
 		v = s.typeView(ctx)
-		r, ok := s.syntax.CPPQuery(ctx, uri, p.Position, method, p.Context.IncludeDeclaration, v.read, load.cppBodies)
+		r, ok := s.syntax.CPPQuery(ctx, uri, p.Position, method, p.Context.IncludeDeclaration, v.read, load.cppSearch)
 		if ok {
 			result = &memberResult{sites: r.Locations, resolved: r.Resolved}
 		}

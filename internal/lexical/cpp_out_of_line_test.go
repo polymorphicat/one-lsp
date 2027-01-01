@@ -44,6 +44,12 @@ func TestCPPDefinitionAndDeclarationAtCall(t *testing.T) {
 		{"optional include", header, "#ifdef UNKNOWN\n" + include + "#endif\n" + funcs, simple, 1, -1},
 		{"conditional body", header, include + "#ifdef UNKNOWN\n" + funcs + "#endif\n", simple, 1, -1},
 		{"duplicate body", header, include + funcs + funcs, simple, 1, -1},
+		{"competing optional body", header, include + funcs + "#ifdef UNKNOWN\n" + funcs + "#endif\n", simple, 1, -1},
+		{"other optional overload", header, include + funcs + "#ifdef UNKNOWN\nint image::filter(double n){ return 0; }\n#endif\n", simple, 1, 1},
+		{"unrelated parse error", "namespace image {int filter(int);}", include + funcs, "int previous = ;\n" + simple, 0, 1},
+		{"damage in caller", "namespace image {int filter(int);}", include + funcs, "int apply(int n){int y = ; return image::^filter(n);}", 0, -1},
+		{"partial unknown argument", "namespace image {int filter(int);}", include + funcs, "int previous = ;\nint apply(){return image::^filter(missing);}", 0, -1},
+		{"partial invalid pointer", "namespace image {int filter(int);}", include + funcs, "int previous = ;\nint apply(){return image::^filter(\"oops\");}", -1, -1},
 		{"missing argument", header, include + funcs, strings.Replace(simple, "filter(n)", "filter()", 1), -1, -1},
 		{"unknown argument", header, include + funcs, strings.Replace(simple, "filter(n)", "filter(missing)", 1), -1, -1},
 		{"different pointer", header, include + funcs, strings.Replace(simple, "int n", "double *n", 1), -1, -1},
@@ -57,7 +63,7 @@ func TestCPPDefinitionAndDeclarationAtCall(t *testing.T) {
 			at := renamePosition(before)
 			files := map[string]string{
 				caller: before + after, api: tc.api, impl: tc.body,
-				root + "unrelated.cpp":     funcs,
+				root + "unrelated.cpp":     funcs + funcs,
 				"file:///other/filter.hpp": tc.api, "file:///other/filter.cpp": include + funcs,
 			}
 			idx := New("/work", "/other")
@@ -67,9 +73,9 @@ func TestCPPDefinitionAndDeclarationAtCall(t *testing.T) {
 				}
 			}
 			read := func(path string) []byte { return []byte(files[protocol.FileURI(path)]) }
-			for _, method := range []string{"declaration", "definition"} {
+			for _, method := range []string{"declaration", "definition", "implementation"} {
 				uri, line := api, tc.proto
-				if method == "definition" && tc.impl >= 0 {
+				if method == "implementation" || method == "definition" && tc.impl >= 0 {
 					uri, line = impl, tc.impl
 				}
 				out, ok := idx.CPPQuery(t.Context(), caller, at, "textDocument/"+method, false, read)
@@ -83,6 +89,58 @@ func TestCPPDefinitionAndDeclarationAtCall(t *testing.T) {
 				col := strings.Index(strings.Split(files[uri], "\n")[line], "filter")
 				if !ok || len(got) != 1 || got[0].URI != uri || int(got[0].Range.Start.Line) != line || int(got[0].Range.Start.Character) != col {
 					t.Errorf("%s got %v, want %s at %d,%d", method, got, uri, line, col)
+				}
+			}
+		})
+	}
+}
+
+func TestCPPFreeFunctionPrototypeSelection(t *testing.T) {
+	const header = "namespace color {\nint channel(int code);\nint channel(double value);\n}\n"
+	const include = "#include \"color.h\"\n"
+	const impl = include + "int color::channel(double v){return 0;}\nint color::channel(int i){return i;}\n"
+	const rival = include + "#if OPTIONAL\nint color::channel(int i){return 0;}\n#endif\n"
+	for _, tc := range []struct {
+		name, option string
+		unique       bool
+	}{
+		{"disabled", "-DOPTIONAL=0", true},
+		{"unknown", "", false},
+		{"enabled", "-DOPTIONAL=1", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			idx := New("/app", "/elsewhere")
+			if tc.option != "" {
+				if err := idx.SetFallbackFlags([]string{tc.option}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			files := map[string]string{
+				"/app/color.h": header, "/app/channels.cc": impl, "/app/optional.cpp": rival,
+				"/app/other.cpp":     include + "namespace other { int channel(double n) {return 3;} }",
+				"/elsewhere/color.h": header, "/elsewhere/channels.cc": impl,
+			}
+			read := func(path string) []byte { return []byte(files[path]) }
+			for path := range files {
+				if err := idx.Update(protocol.FileURI(path), read(path)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for _, typ := range []string{"int", "double"} {
+				at := nativePosition(t, header, "channel("+typ)
+				got, handled := idx.CPPQuery(t.Context(), "file:///app/color.h", at, "textDocument/implementation", false, read)
+				if !handled {
+					t.Fatalf("%s unhandled", typ)
+				}
+				if typ == "int" && !tc.unique {
+					if got.Resolved || len(got.Locations) != 0 {
+						t.Errorf("ambiguous body %v", got)
+					}
+					continue
+				}
+				want := nativePosition(t, impl, "channel("+typ)
+				if !got.Resolved || len(got.Locations) != 1 || got.Locations[0].URI != "file:///app/channels.cc" || got.Locations[0].Range.Start != want {
+					t.Errorf("implementation for %s = %v, want %v", typ, got, want)
 				}
 			}
 		})

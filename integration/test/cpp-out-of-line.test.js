@@ -152,3 +152,68 @@ for (const indexMode of ['onDemand', 'preload']) {
     });
   }
 }
+
+for (const indexMode of ['onDemand', 'preload']) {
+  for (const [flag, selected] of [[1, 2], [0, 4], [null, null]]) {
+    test('C++ function body with a partial caller in ' + indexMode + ' and FAST=' + flag, async t => {
+      const header = 'namespace text { int measure(int count); }\n';
+      const program = [
+        '#include "measure.h"',
+        'int unfinished = ;',
+        'int use(int n) { return text::measure(n); }',
+        '',
+      ].join('\n');
+      const implementation = [
+        '#include "measure.h"',
+        '#if FAST',
+        'int text::measure(int v) { return v; }',
+        '#else',
+        'int text::measure(int v) { return v + 1; }',
+        '#endif',
+        '',
+      ].join('\n');
+      const command = {
+        directory: '.', file: 'measure.cc',
+        arguments: ['unavailable-driver', ...(flag == null ? [] : ['-DFAST=' + flag]), '-c', 'measure.cc'],
+      };
+      const client = await fixture(t, {
+        'use.cpp': program,
+        'measure.h': header,
+        'measure.cc': implementation,
+        'decoy.cpp': '#include "measure.h"\nnamespace other { int measure(int n) { return n; } }',
+        'duplicate.h': header,
+        'unrelated.cpp': implementation.replace('measure.h', 'duplicate.h'),
+        'compile_commands.json': JSON.stringify([command]),
+        ...Object.fromEntries(Array.from({length: 36}, (_, i) => ['extra/' + i + '.cpp', 'int value' + i + ';\n'])),
+      }, {indexMode, languages: ['cpp']});
+      const check = async (method, file, line, code, target) => {
+        const hits = await client.query(method, file, line, code.split('\n')[line].indexOf('measure'));
+        assert.deepEqual((hits || []).map(h => [h.uri, h.range.start.line, h.range.start.character]),
+          target == null ? [] : [target], method + ' from ' + file);
+      };
+      const decl = [client.uri('measure.h'), 0, header.indexOf('measure')];
+      const body = selected == null ? null :
+        [client.uri('measure.cc'), selected, implementation.split('\n')[selected].indexOf('measure')];
+      await client.open('use.cpp');
+      const verify = async (code, prototype, target) => {
+        await check('implementation', 'use.cpp', 2, code, target);
+        await check('definition', 'use.cpp', 2, code, target || prototype);
+        await check('declaration', 'use.cpp', 2, code, prototype);
+      };
+      await verify(program, decl, body);
+      await check('implementation', 'measure.h', 0, header, body);
+      let version = 1;
+      for (const [call, expected] of [
+        ['text::measure(3.5)', decl], ['text::measure(missing)', decl],
+        ['text::measure("bad")', null], ['other::measure(n)', null],
+      ]) {
+        const code = program.replace('text::measure(n)', call);
+        await client.change('use.cpp', ++version, code);
+        await verify(code, expected, null);
+      }
+      await client.change('use.cpp', ++version, program);
+      await verify(program, decl, body);
+      await client.stop();
+    });
+  }
+}

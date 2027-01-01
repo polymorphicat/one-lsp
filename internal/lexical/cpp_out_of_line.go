@@ -19,15 +19,19 @@ func (idx *Index) CPPBodyCandidate(path, name string) bool {
 	return found
 }
 
+func (h *file) cppFreePrototype(decl protocol.Location) bool {
+	return h != nil && !cppImplementation(protocol.FilePath(decl.URI)) && slices.ContainsFunc(h.outline, func(sym symbol) bool {
+		return sym.kind == 12 && sym.span == decl.Range
+	})
+}
+
 // If the implementation cannot be proven unique, the visible prototype
 // remains a usable destination. Never substitute an unrelated translation
 // unit merely because it contains a matching spelling.
 func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl protocol.Location, definition bool, read func(string) []byte, load CPPBodySearch) protocol.Location {
 	path := protocol.FilePath(decl.URI)
 	h := idx.files[path]
-	if h == nil || cppImplementation(path) || !slices.ContainsFunc(h.outline, func(sym symbol) bool {
-		return sym.kind == 12 && sym.span == decl.Range
-	}) {
+	if !h.cppFreePrototype(decl) {
 		return decl
 	}
 	u := &cppUnit{file: h, src: read(path)}
@@ -45,7 +49,13 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 	if !ok || id == nil || id.Kind() != "identifier" {
 		return decl
 	}
-	exact, incompatible := q.bodyArguments(caller, use, u.signature(id.Parent()), read)
+	// At the prototype itself the declarator identifies the overload.
+	// A caller must independently supply the exact argument types.
+	exact := caller == h && use.span == decl.Range
+	var incompatible bool
+	if !exact {
+		exact, incompatible = q.bodyArguments(caller, use, u.signature(id.Parent()), read)
+	}
 	if incompatible {
 		// Ordinary C declarations have no competing overloads. Keep their
 		// navigation independent of native.argument diagnostics.
@@ -55,7 +65,7 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 		return protocol.Location{}
 	}
 	word := u.src[id.StartByte():id.EndByte()]
-	if !definition || !exact || load != nil && !load(path, name) {
+	if !definition || !exact || load != nil && !load(path, name, false) {
 		return decl
 	}
 	related := idx.RelatedFiles(path)
@@ -64,7 +74,7 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 		if ctx != nil && ctx.Err() != nil {
 			return decl
 		}
-		if !idx.CPPBodyCandidate(candidate, name) || !related(candidate) {
+		if !idx.CPPBodyCandidate(candidate, name) || !related(candidate) || !slices.Contains(q.headers(f), h) {
 			continue
 		}
 		src := read(candidate)
@@ -87,10 +97,10 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 		}
 		visible := f.visibleImports(hit.Range.Start)
 		headers := q.headersThrough(f, visible)
-		if !slices.Contains(headers, h) || !q.definiteHeader(f, h, visible, headers) {
+		if !slices.Contains(headers, h) {
 			continue
 		}
-		if match.URI != "" {
+		if match.URI != "" || !q.definiteHeader(f, h, visible, headers) {
 			return decl
 		}
 		match = hit
@@ -109,6 +119,7 @@ func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read fu
 		return false, false
 	}
 	v := newCPPView(q.ctx, q.Index, read)
+	v.recoverCalls = f.partial
 	defer v.close()
 	u := v.load(f)
 	if u == nil || v.incomplete {
@@ -119,6 +130,18 @@ func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read fu
 		return false, false
 	}
 	expr := nativeQualifiedName(id).Parent()
+	if expr == nil || expr.HasError() {
+		return false, false
+	}
+	if f.partial {
+		// A projected namespace marker may be unrelated to this call.
+		// Do not infer arguments from a damaged enclosing function.
+		for p := expr.Parent(); p != nil; p = p.Parent() {
+			if p.IsError() || p.HasError() && (p.Kind() == "function_definition" || p.Kind() == "lambda_expression") {
+				return false, false
+			}
+		}
+	}
 	scope := cppScope{lookup: v.nativeLookup, local: u, units: []*cppUnit{u}}
 	call := scope.call(expr, 0)
 	if call.id == nil || call.name != fn.name || call.owner != "" || call.expansion != "" || len(call.args) != len(fn.types) {
