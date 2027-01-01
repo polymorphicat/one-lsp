@@ -184,6 +184,14 @@ only its own uses. A tuple struct also binds a constructor, but the two
 bindings share a single source position. The fixture also checks aliases of a
 constant, an enum, a trait, a type alias and a module.
 
+A [separate stdio regression](../../integration/test/reference-edits.test.js)
+uses the same 18 projects in both index modes. It checks full reference
+ranges with and without the declaration, inserts a second use, undoes
+the edit and discards an edit by closing and reopening the document.
+A never-called function has exactly one result when counting the
+declaration and none when excluding it. These checks run with the
+integration suite and stay outside the counts below.
+
 These projects add 298 requests per mode. Four more projects test
 [CMake includes](testdata/cmake-include), [Maven properties](testdata/maven-property),
 [Groovy tasks](testdata/gradle-task) and [Kotlin tasks](testdata/gradle-kts-task).
