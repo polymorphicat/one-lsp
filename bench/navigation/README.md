@@ -73,16 +73,25 @@ Python, Rust and TypeScript. Its 97 source checks and six pairs of unsaved
 member replacements and restorations make 109 requests. The
 [supplement](supplement.py) adds 25 checks for aliases, shadowed bindings,
 interface receivers, narrowed and inherited properties, overloads,
-constructors, Python unions and Rust trait objects.
+constructors, Python unions and Rust trait objects. A [third group](boundaries.py)
+adds 16 requests for merged declarations, unknown members, unused bindings,
+conditional re-exports and embedded interfaces. These requests complete
+the zero, one and many columns for every command. All three fixture groups
+are stored separately so the original 134 requests can be compared unchanged.
+
+For the optional Python import, both named source files exist. Navigation
+shows all in-workspace definitions explicitly supplied by the two branches.
+The test does not import any module or decide which package runs in an
+installed Python environment. A refactoring cannot safely select one branch.
 
 | Method | Zero | One | Several | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Definition | 6 | 61 | 6 | 73 |
-| Declaration | 0 | 14 | 0 | 14 |
-| Type definition | 0 | 6 | 1 | 7 |
-| Implementation | 6 | 4 | 22 | 32 |
-| References | 0 | 1 | 7 | 8 |
-| **Requests per mode** | **12** | **86** | **36** | **134** |
+| Definition | 7 | 62 | 10 | 79 |
+| Declaration | 1 | 15 | 3 | 19 |
+| Type definition | 1 | 6 | 2 | 9 |
+| Implementation | 7 | 5 | 22 | 34 |
+| References | 1 | 1 | 7 | 9 |
+| **Requests per mode** | **17** | **89** | **44** | **150** |
 
 The runner strips `«markers»` and records zero-based UTF-16 token starts.
 It uses the start of `Location.range` or `LocationLink.targetSelectionRange`,

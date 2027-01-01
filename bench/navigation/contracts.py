@@ -4,16 +4,21 @@ import json
 from pathlib import Path
 
 from .cases import CASES as ORIGINAL, Query
+from .boundaries import BOUNDARIES
 from .scoring import by_operation, compare, summary
 from .supplement import ADDITIONAL
 
-CASES = {**ORIGINAL, **ADDITIONAL}
+CASES = {**ORIGINAL, **ADDITIONAL, **BOUNDARIES}
 MODES = ("onDemand", "preload")
 HERE = Path(__file__).resolve().parent
 
 
 def fingerprint(key):
-    files = ["cases.py"] + (["supplement.py"] if key in ADDITIONAL else [])
+    files = ["cases.py"]
+    if key in ADDITIONAL:
+        files.append("supplement.py")
+    if key in BOUNDARIES:
+        files.append("boundaries.py")
     return sha256(b"".join((HERE / f).read_bytes() for f in files)).hexdigest()
 
 

@@ -6,6 +6,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from navigation.cases import CASES, definition, fixture
 from navigation.supplement import ADDITIONAL
+from navigation.boundaries import BOUNDARIES
 from navigation.scoring import by_operation, compare, passed, summary
 from navigation.replay import execute
 from probes import normalized
@@ -98,7 +99,7 @@ class ExactSetTests(unittest.TestCase):
             def send(self, method, params):
                 self.sent.append((method, params))
 
-        for group, count in ((CASES, 109), (ADDITIONAL, 25)):
+        for group, count in ((CASES, 109), (ADDITIONAL, 25), (BOUNDARIES, 16)):
             n = 0
             for item in group.values():
                 client = SilentClient()
@@ -111,6 +112,18 @@ class ExactSetTests(unittest.TestCase):
                     self.assertEqual([r["stage"] for r in rows[-2:]], ["absent", "restored"])
                     self.assertEqual(changes[1]["contentChanges"][0]["text"], item.files[item.tokens["call"][0]])
             self.assertEqual(n, count)
+
+    def test_all_five_methods_have_negative_unique_and_set_cases(self):
+        from navigation.contracts import CASES as fixtures, edits
+        from navigation.replay import COMMANDS
+        from navigation.scoring import cardinality
+
+        covered = set()
+        for item in fixtures.values():
+            for q in (*item.queries, *(query for _, query in edits(item))):
+                covered.add((q.method, cardinality(item.expected(q))))
+        required = {(method, count) for method in COMMANDS for count in ("zero", "one", "many")}
+        self.assertEqual(covered, required)
 
     def test_recheck_recomputes_oracle_and_rejects_stale_metadata(self):
         from copy import deepcopy
