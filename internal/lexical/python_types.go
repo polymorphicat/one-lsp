@@ -14,6 +14,7 @@ type pyFile struct {
 	externalNames [8]uint64
 	paths         map[protocol.Range]pyPath
 	reaching      map[protocol.Range][]protocol.Range
+	localBindings []protocol.Range
 	choices       map[protocol.Range][]pyPath
 	unions        map[protocol.Range][]binding
 	primary       map[protocol.Range]binding // primary export keyed by fallback import token

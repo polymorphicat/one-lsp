@@ -27,7 +27,14 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			defer b.pyStep(s, pyExit)
 		case "global_statement", "nonlocal_statement", "delete_statement":
 			for i := uint(0); i < n.NamedChildCount(); i++ {
-				b.pyFlowWrite(n.NamedChild(i), s, nil)
+				id := n.NamedChild(i)
+				b.pyFlowWrite(id, s, nil)
+				if nodeKind != "delete_statement" && id.Kind() == "identifier" {
+					// An inner directive can change how a captured name binds.
+					for outer := f.outer; outer != nil; outer = outer.outer {
+						outer.escape(b.text(id))
+					}
+				}
 			}
 		case "augmented_assignment":
 			b.pyFlowWrite(n.ChildByFieldName("left"), s, nil)

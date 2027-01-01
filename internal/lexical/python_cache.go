@@ -34,6 +34,7 @@ func (p *pyFile) size() uint64 {
 			n += pathSize(path)
 		}
 	}
+	n += footprint.Slice(p.localBindings)
 	n += footprint.Entries(p.reaching)
 	for _, spans := range p.reaching {
 		n += footprint.Slice(spans)
@@ -125,6 +126,10 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 		for _, t := range arms {
 			write(t)
 		}
+	}
+	e.Count(len(p.localBindings))
+	for _, span := range p.localBindings {
+		e.Range(span)
 	}
 	e.Count(len(p.reaching))
 	for at, spans := range p.reaching {
@@ -248,6 +253,9 @@ func restorePython(d *indexcache.Decoder, read func() binding) *pyFile {
 		for range d.Count(6) {
 			p.unions[id] = append(p.unions[id], read())
 		}
+	}
+	for range d.Count(4) {
+		p.localBindings = append(p.localBindings, d.Range())
 	}
 	for range d.Count(5) {
 		if p.reaching == nil {

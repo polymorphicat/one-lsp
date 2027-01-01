@@ -130,3 +130,82 @@ func TestPythonReachingBound(t *testing.T) {
 		t.Fatalf("overwrite after a large join: %v", got)
 	}
 }
+
+func TestPythonFunctionLocalProof(t *testing.T) {
+	const code = `exported = 0
+class Worker:
+    field = 0
+    def method(self, arg):
+        value = 1
+        def capture():
+            return value
+        def shadow(value):
+            return value
+        return value + arg
+
+def update():
+    global exported
+    exported = 1
+    return exported
+
+def shared():
+    token = 1
+    def replace():
+        nonlocal token
+        token = 2
+    return token
+
+def other(arg):
+    from lib import name
+    name = 2
+    arg = 3
+    for element in []: pass
+    return name + arg
+`
+	db, err := sqlite.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cache := indexcache.New(db)
+	defer cache.Close()
+	for _, pass := range []string{"cold", "cached"} {
+		idx := New("/" + pass)
+		path := "/" + pass + "/local.py"
+		uri := "file://" + path
+		key := indexcache.Key{22}
+		if pass == "cold" {
+			if err := idx.Update(uri, []byte(code)); err != nil {
+				t.Fatal(err)
+			}
+			idx.Save(uri, cache, key)
+			cache.Flush()
+		} else if !idx.Restore(uri, cache, key) {
+			t.Fatal("restore")
+		}
+		capture := protocol.Position{Line: 6, Character: 19}
+		for _, p := range []protocol.Position{{Line: 4, Character: 8}, capture, {Line: 9, Character: 15}} {
+			if !idx.PythonFunctionLocal(path, p) {
+				t.Fatalf("%s missing proof %v", pass, p)
+			}
+			pyNavCheck(t, idx.References(t.Context(), uri, p, true), "local.py:4:8", "local.py:6:19", "local.py:9:15")
+		}
+		for _, name := range []string{"exported = 0", "Worker", "field = 0", "method", "self", "arg", "shadow(value)", "exported = 1", "token = 1", "token = 2", "name = 2", "arg = 3", "element"} {
+			at := pyNavAt(t, code, name, 0)
+			if _, ok := idx.files[path].refAt(at); !ok {
+				t.Fatalf("no binding under test %s", name)
+			}
+			if idx.PythonFunctionLocal(path, at) {
+				t.Fatalf("%s unproven local %s", pass, name)
+			}
+		}
+		read := func(string) (string, error) { return code, nil }
+		_, _, sites, err := idx.RenameSites(t.Context(), uri, capture, "amount", read)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pyNavCheck(t, sites, "local.py:4:8", "local.py:6:19", "local.py:9:15")
+		if _, _, _, err = idx.RenameSites(t.Context(), uri, capture, "arg", read); err == nil {
+			t.Fatal("rename captured a parameter")
+		}
+	}
+}

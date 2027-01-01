@@ -13,6 +13,8 @@ import (
 // The normal tree walk supplies both evaluation order and scope boundaries.
 type pyFlow struct {
 	scope     *scope
+	outer     *pyFlow
+	escaped   map[string]bool
 	first     int
 	steps     []pyStep
 	writes    map[string]protocol.Range
@@ -44,6 +46,13 @@ func (b *builder) pyStep(s *scope, kind pyAction) {
 	}
 }
 
+func (f *pyFlow) escape(name string) {
+	if f.escaped == nil {
+		f.escaped = make(map[string]bool)
+	}
+	f.escaped[name] = true
+}
+
 // Only model ordinary assignments. A loop target, context manager, named
 // expression or other unmodelled write disqualifies this name in this scope.
 func (b *builder) pyFlowWrite(id *ts.Node, s *scope, assignment *ts.Node) {
@@ -60,6 +69,9 @@ func (b *builder) pyFlowWrite(id *ts.Node, s *scope, assignment *ts.Node) {
 		return
 	}
 	if _, ok := f.writes[name]; !ok {
+		if s.names[name].module != "" {
+			f.escape(name)
+		}
 		f.writes[name] = span
 	}
 	if assignment.ChildByFieldName("right") == nil {
@@ -111,7 +123,7 @@ func (b *builder) pyFunctionBody(body *ts.Node, s *scope) {
 		return
 	}
 	outer := b.pyFlow
-	f := &pyFlow{scope: s, first: len(b.uses)}
+	f := &pyFlow{scope: s, first: len(b.uses), outer: outer}
 	b.pyFlow = f
 	b.python(body, s)
 	b.pyStep(s, pyFinish)
@@ -130,6 +142,8 @@ func (b *builder) pyFunctionBody(body *ts.Node, s *scope) {
 			state[name] = []protocol.Range{decl.span}
 		case decl.span != first:
 			delete(f.writes, name)
+		case !f.escaped[name]:
+			b.py.localBindings = append(b.py.localBindings, decl.span)
 		}
 	}
 	if len(f.writes) == 0 {
@@ -177,4 +191,14 @@ func (b *builder) pyFunctionBody(body *ts.Node, s *scope) {
 			state = pyMerge(pyMerge(frame.completed, state), frame.entry)
 		}
 	}
+}
+
+// PythonFunctionLocal requires a direct lexical binding to a function-local
+// assignment. A captured read in a nested function has the same declaration.
+// Parameters, imports and nonlocal or global names are not eligible.
+func (idx *Index) PythonFunctionLocal(path string, at protocol.Position) bool {
+	f := idx.files[path]
+	r, ok := f.refAt(at)
+	return ok && f.py != nil && !f.partial && r.target.module == "" &&
+		slices.Contains(f.py.localBindings, r.target.span)
 }
