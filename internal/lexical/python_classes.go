@@ -127,7 +127,9 @@ func (b *builder) pyPathOf(expr *ts.Node, s *scope) pyPath {
 				}
 				if args.NamedChildCount() == 2 && args.NamedChild(0).Kind() == "identifier" {
 					name := b.text(args.NamedChild(0))
-					if cls, _ := s.lookup(name); cls == owner && b.top.names[name] == owner {
+					cls, found := s.lookup(name)
+					_, known := b.py.classes[cls.span]
+					if found && cls.module == "" && (cls == owner || known) && b.top.names[name] == cls {
 						path.steps = append(path.steps, pySuperStep+name)
 						expr = args.NamedChild(1)
 						continue
@@ -311,7 +313,37 @@ func (b *builder) pythonClass(n, id *ts.Node, s *scope) {
 	if len(helpers) > 0 {
 		b.pyInitializerFields(&class, body, s, helpers)
 	}
+	// A field assigned twice (including an instance override of a
+	// class attribute) cannot be identified by its first alias alone.
+	class.discardShadowedAliases()
 	b.py.classes[b.span(id)] = class
+}
+
+const pythonFieldAlias = "\x00python-field-alias"
+
+func (c *pyClass) discardShadowedAliases() {
+	var aliases map[string]int
+	for _, m := range c.members {
+		if m.typ.module == pythonFieldAlias {
+			if aliases == nil {
+				aliases = make(map[string]int)
+			}
+			aliases[m.name] = 0
+		}
+	}
+	if len(aliases) == 0 {
+		return
+	}
+	for _, m := range c.members {
+		if _, track := aliases[m.name]; track {
+			aliases[m.name]++
+		}
+	}
+	for i, m := range c.members {
+		if m.typ.module == pythonFieldAlias && aliases[m.name] > 1 {
+			c.members[i].typ = binding{}
+		}
+	}
 }
 
 type pyInitParam struct {
@@ -342,6 +374,20 @@ func (b *builder) pyField(class *pyClass, stmt *ts.Node, s *scope, self string, 
 		switch rhs.Kind() {
 		case "identifier":
 			typ = params[b.text(rhs)].typ
+			if typ == (binding{}) {
+				// Class assignments have a lexical path at the declared
+				// name. A local import in __init__ instead records its
+				// value separately from the reference to self.field.
+				path := id
+				if self != "" {
+					path = rhs
+				}
+				typ = binding{module: pythonFieldAlias, span: b.span(path)}
+			}
+		case "attribute":
+			if self == "" {
+				typ = binding{module: pythonFieldAlias, span: b.span(id)}
+			}
 		case "boolean_operator":
 			// A common constructor pattern is a nullable dependency with
 			// a class fallback. Prefer the declared parameter type if any.

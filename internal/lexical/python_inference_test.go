@@ -88,6 +88,38 @@ class Client(Worker):
         clone = copy.copy(self)
         return super(Client, clone).§send(count, label)
 `
+	const walrus = `def find(obj):
+    from api import Worker
+    if isinstance(current := obj.worker, Worker):
+        current.§send(1, 'ok')
+`
+	const byMixin = `from api import Worker
+class Hook:
+    def send(self, count, label): pass
+class Client(Hook, Worker):
+    def use(self):
+        return super(Hook, self).§send(1, 'ok')
+`
+	const field = `class Client:
+    def __init__(self):
+        from lib.api import active as manager
+        self.manager = manager
+    def use(self):
+        self.manager.§send(1, 'ok')
+`
+	const preset = `from api import Worker
+class Client:
+    handler = Worker
+    def use(self):
+        self.handler.§send(self, 1, 'ok')
+`
+	const indirect = `from lib import api
+class Client:
+    provider = api.Preferred
+    def use(self):
+        client = self.provider()
+        client.§send(1, 'ok')
+`
 	const later = `from api import Worker
 def start():
     current = Client()
@@ -170,6 +202,25 @@ Collection.Task().§send(1, 'ok')
 		{"dotted module shadowed", "import lib.api\ndef use(lib): lib.api.Worker().§send(1, 'ok')", "", ""},
 		{"dotted module missing", "import lib.api2\nlib.api2.Worker().§send(1, 'ok')", "", ""},
 		{"inconsistent bases", strings.Replace(mro, "(Left, Right)", "(Worker, Right)", 1), "", ""},
+		{"assignment within guard", walrus, send, ""},
+		{"no guard leak", strings.Replace(walrus, "        current.", "        pass\n    current.", 1), "", ""},
+		{"reassigned bound name", strings.Replace(walrus, "current.§", "current = unknown\n        current.§", 1), "", ""},
+		{"bound guard shadowed", strings.Replace(walrus, "find(obj)", "find(obj, isinstance)", 1), "", ""},
+		{"bound guard disjunction", strings.Replace(walrus, "Worker):", "Worker) or flag:", 1), "", ""},
+		{"super after mixin", byMixin, send, ""},
+		{"super start outside MRO", strings.Replace(byMixin, "Client(Hook, Worker)", "Client(Worker)", 1), "", ""},
+		{"super start shadowed", strings.Replace(byMixin, "use(self)", "use(self, Hook)", 1), "", ""},
+		{"super skips last class", strings.Replace(byMixin, "Client(Hook, Worker)", "Client(Worker, Hook)", 1), "", ""},
+		{"super invalid receiver", strings.Replace(byMixin, "super(Hook, self)", "super(Hook, unknown)", 1), "", ""},
+		{"imported instance stored in init", field, send, ""},
+		{"missing constructor import", strings.Replace(field, "active as", "gone as", 1), "", ""},
+		{"shadowed constructor import", strings.Replace(field, "self.manager = manager", "manager = unknown\n        self.manager = manager", 1), "", ""},
+		{"constructor changed field", strings.Replace(field, "self.manager = manager", "self.manager = manager\n        self.manager = unknown", 1), "", ""},
+		{"class attribute alias", preset, send, ""},
+		{"class attribute unknown", strings.Replace(preset, "handler = Worker", "handler = unknown", 1), "", ""},
+		{"overridden class attribute", strings.Replace(preset, "    def use", "    def __init__(self, handler): self.handler = handler\n    def use", 1), "", ""},
+		{"imported class attribute factory", indirect, send, ""},
+		{"missing class attribute", strings.Replace(indirect, "api.Preferred", "api.NoSuchType", 1), "", ""},
 		{"instance check", guard, send, ""},
 		{"field check", fieldGuard, send, ""},
 		{"field guard different name", strings.Replace(fieldGuard, "self.current.§", "self.other.§", 1), "", ""},
@@ -231,7 +282,7 @@ Collection.Task().§send(1, 'ok')
 				t.Fatal("missing cursor marker")
 			}
 			files := map[string]string{
-				"main.py": before + after, "api.py": pyBase, "lib/api.py": "from api import Worker\nactive = Worker()\ndefault = active\n",
+				"main.py": before + after, "api.py": pyBase, "lib/api.py": "from api import Worker\nactive = Worker()\ndefault = active\nPreferred = Worker\n",
 				"check.py":   "import unittest as checks\nclass Base(checks.TestCase): pass\n",
 				"another.py": "class Other:\n    def send(self, count, label): pass\nPlugin = Other\n",
 			}
