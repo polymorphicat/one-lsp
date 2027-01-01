@@ -48,6 +48,8 @@ func (b *shellScan) walk(n *ts.Node, s *scope, split, disabled bool) {
 		export := ""
 		if s == b.top {
 			export = b.text(id)
+			// A later top-level declaration replaces the previous function.
+			delete(b.exports, export)
 		}
 		b.define(id, s, 12, export)
 		if body := n.ChildByFieldName("body"); body != nil {

@@ -1,0 +1,37 @@
+{
+  "languages": ["rust"],
+  "files": ["Cargo.toml", "src/api.rs", "src/red.rs", "src/blue.rs", "src/noise.rs", "src/lib.rs"],
+  "tokens": {
+    "contract": ["src/api.rs", 0, 10, "Pen"],
+    "method": ["src/api.rs", 1, 7, "draw"],
+    "redMethod": ["src/red.rs", 5, 7, "draw"],
+    "blueMethod": ["src/blue.rs", 5, 7, "draw"],
+    "import": ["src/lib.rs", 5, 9, "Pen"],
+    "arg": ["src/lib.rs", 7, 13, "brush"],
+    "typ": ["src/lib.rs", 7, 25, "Pen"],
+    "local": ["src/lib.rs", 8, 8, "x"],
+    "use": ["src/lib.rs", 8, 12, "brush"],
+    "call": ["src/lib.rs", 8, 18, "draw"],
+    "localUse": ["src/lib.rs", 9, 4, "x"],
+    "use2": ["src/lib.rs", 9, 8, "brush"],
+    "call2": ["src/lib.rs", 9, 14, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["definition", "import", "contract"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

@@ -40,6 +40,7 @@ func (p *phpFile) save(e *indexcache.Encoder) {
 		e.Text(t.parent)
 		e.Strings(t.interfaces)
 		e.Bool(t.abstract)
+		e.Bool(t.concrete)
 		e.Count(len(t.collections))
 		for slot, result := range t.collections {
 			e.Text(slot)
@@ -68,17 +69,19 @@ func (p *phpFile) save(e *indexcache.Encoder) {
 		e.Bool(m.public)
 		e.Bool(m.static)
 		e.Bool(m.method)
+		e.Bool(m.body)
+		e.Bool(m.valid)
 	}
 	p.literals.save(e)
 }
 
 func restorePHP(d *indexcache.Decoder) *phpFile {
 	p := &phpFile{strict: d.Bool()}
-	if count := d.Count(7); count > 0 {
+	if count := d.Count(8); count > 0 {
 		p.types = make(map[string]*phpType, count)
 		for range count {
 			key := d.Text()
-			t := &phpType{bases: d.Strings(), parent: d.Text(), interfaces: d.Strings(), abstract: d.Bool()}
+			t := &phpType{bases: d.Strings(), parent: d.Text(), interfaces: d.Strings(), abstract: d.Bool(), concrete: d.Bool()}
 			if slots := d.Count(2); slots > 0 {
 				t.collections = make(map[string]string, slots)
 				for range slots {
@@ -99,11 +102,11 @@ func restorePHP(d *indexcache.Decoder) *phpFile {
 			p.locals[span] = phpLocal{d.Text(), d.Text()}
 		}
 	}
-	if count := d.Count(10); count > 0 {
+	if count := d.Count(12); count > 0 {
 		p.signatures = make(map[protocol.Range]phpSignature, count)
 		for range count {
 			span := d.Range()
-			p.signatures[span] = phpSignature{callSignature: restoreCallSignature(d), public: d.Bool(), static: d.Bool(), method: d.Bool()}
+			p.signatures[span] = phpSignature{callSignature: restoreCallSignature(d), public: d.Bool(), static: d.Bool(), method: d.Bool(), body: d.Bool(), valid: d.Bool()}
 		}
 	}
 	p.literals = restoreLiterals(d)

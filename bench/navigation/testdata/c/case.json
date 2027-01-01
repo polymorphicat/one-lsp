@@ -1,0 +1,32 @@
+{
+  "languages": ["c"],
+  "files": ["compile_flags.txt", "api.h", "impl.c", "caller.c", "noise.c"],
+  "tokens": {
+    "contract": ["api.h", 1, 35, "Pixel"],
+    "proto": ["api.h", 2, 4, "tone"],
+    "method": ["impl.c", 2, 4, "tone"],
+    "arg": ["caller.c", 2, 14, "item"],
+    "local": ["caller.c", 3, 8, "tmp"],
+    "call": ["caller.c", 3, 14, "tone"],
+    "use": ["caller.c", 3, 19, "item"],
+    "localUse": ["caller.c", 4, 11, "tmp"],
+    "call2": ["caller.c", 4, 17, "tone"],
+    "use2": ["caller.c", 4, 22, "item"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "proto"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "proto", "method"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "mute",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

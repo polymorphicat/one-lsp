@@ -503,7 +503,7 @@ func (w *workspace) prepare(q *loadQuery, method, uri, itemURI string, at protoc
 			q.cDeclaration(path, at)
 		case "cpp":
 			q.imports(path)
-		case "go", "java", "kotlin", "python", "csharp", "typescript", "javascript":
+		case "go", "java", "kotlin", "scala", "groovy", "python", "csharp", "typescript", "javascript", "lua", "php", "shellscript", "zig", "dart":
 			w.prepareDocument(q, "textDocument/definition", uri, at)
 		}
 	case "textDocument/prepareRename":
@@ -601,13 +601,18 @@ func (w *workspace) prepareCallers(q *loadQuery, method, path string, at protoco
 	}
 	lang := language(path)
 	if lang == "lexical" {
-		if method == "textDocument/implementation" && lexical.Family(path) == "native" && w.accepts(path) {
-			q.lexicalReferences(path)
-			return
-		}
-		if method == "textDocument/implementation" && sourceLanguage(path) == "python" && w.accepts(path) {
-			q.load(path)
-			return
+		if method == "textDocument/implementation" && w.accepts(path) {
+			switch lexical.Family(path) {
+			case "native", "lua", "php":
+				q.lexicalReferences(path)
+				return
+			case "python", "zig":
+				q.load(path)
+				return
+			case "shellscript":
+				q.dependencies(path, at)
+				return
+			}
 		}
 		needCallers := method == "textDocument/references" || method == "textDocument/implementation" && sourceLanguage(path) == "csharp"
 		if needCallers && w.accepts(path) && !q.selectCallers(path, at) {
@@ -646,7 +651,8 @@ func (w *workspace) prepareDocument(q *loadQuery, method, uri string, at protoco
 		case "textDocument/definition", "textDocument/documentHighlight", "textDocument/hover":
 			q.dependencies(path, at)
 		case "textDocument/typeDefinition":
-			if sourceLanguage(path) == "python" {
+			switch sourceLanguage(path) {
+			case "python", "lua", "php", "zig":
 				q.load(path)
 			}
 		case "textDocument/completion":
@@ -679,7 +685,13 @@ func (w *workspace) prepareDocument(q *loadQuery, method, uri string, at protoco
 	}
 	if language(path) == "jvm" {
 		w.ensureClasspath(q, path)
-		if q.buildFiles(path, at) || method == "textDocument/definition" && q.directJVM(path, at) {
+		if q.buildFiles(path, at) {
+			if method == "textDocument/typeDefinition" && q.jvm.LocalTypeNeedsSources(uri, at) {
+				q.dependencies(path, at)
+			}
+			return
+		}
+		if method == "textDocument/definition" && q.directJVM(path, at) {
 			return
 		}
 	}

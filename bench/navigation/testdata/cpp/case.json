@@ -1,0 +1,38 @@
+{
+  "languages": ["cpp"],
+  "files": ["compile_flags.txt", "api.hpp", "red.cpp", "blue.cpp", "noise.cpp", "caller.cpp"],
+  "tokens": {
+    "contract": ["api.hpp", 2, 7, "Pen"],
+    "method": ["api.hpp", 3, 16, "draw"],
+    "red": ["red.cpp", 3, 7, "Red"],
+    "redMethod": ["red.cpp", 4, 8, "draw"],
+    "blue": ["blue.cpp", 2, 7, "Blue"],
+    "blueMethod": ["blue.cpp", 3, 8, "draw"],
+    "typ": ["caller.cpp", 2, 13, "Pen"],
+    "arg": ["caller.cpp", 2, 18, "brush"],
+    "local": ["caller.cpp", 3, 8, "x"],
+    "use": ["caller.cpp", 3, 12, "brush"],
+    "call": ["caller.cpp", 3, 18, "draw"],
+    "localUse": ["caller.cpp", 4, 11, "x"],
+    "use2": ["caller.cpp", 4, 15, "brush"],
+    "call2": ["caller.cpp", 4, 21, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["implementation", "typ", "red", "blue"],
+    ["definition", "typ", "contract"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

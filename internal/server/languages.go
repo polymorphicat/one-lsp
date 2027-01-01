@@ -61,7 +61,12 @@ func (w *workspace) enabled(language string) bool {
 // with distinct semantics (C/C++, Rust) keep dedicated handlers. Mixed
 // sessions must still reject requests for disabled document languages.
 func (w *workspace) providesDeclaration() bool {
-	for _, lang := range []string{"go", "java", "kotlin", "csharp", "python", "typescript", "javascript", "c", "cpp"} {
+	if w.jvmEnabled() || w.enabled("go") {
+		return true
+	}
+	for _, lang := range []string{
+		"c", "cpp", "csharp", "dart", "javascript", "lua", "php", "python", "shellscript", "typescript", "zig",
+	} {
 		if w.enabled(lang) {
 			return true
 		}

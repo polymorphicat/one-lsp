@@ -3,7 +3,6 @@ package lexical
 import (
 	"context"
 	"slices"
-	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
@@ -86,12 +85,7 @@ func (idx *Index) PythonImplementations(ctx context.Context, uri string, at prot
 			}
 		}
 	}
-	slices.SortFunc(out, func(a, b protocol.Location) int {
-		if n := strings.Compare(a.URI, b.URI); n != 0 {
-			return n
-		}
-		return protocol.Compare(a.Range.Start, b.Range.Start)
-	})
+	sortLocations(out)
 	return out
 }
 

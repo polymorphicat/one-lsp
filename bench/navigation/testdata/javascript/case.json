@@ -1,0 +1,40 @@
+{
+  "languages": ["javascript"],
+  "files": ["jsconfig.json", "api.js", "red.js", "blue.js", "noise.js", "caller.js"],
+  "tokens": {
+    "contract": ["api.js", 0, 13, "Pen"],
+    "method": ["api.js", 1, 4, "draw"],
+    "redMethod": ["red.js", 2, 4, "draw"],
+    "blueMethod": ["blue.js", 2, 4, "draw"],
+    "import": ["caller.js", 0, 9, "Pen"],
+    "typ": ["caller.js", 2, 12, "Pen"],
+    "doc": ["caller.js", 2, 17, "brush"],
+    "arg": ["caller.js", 3, 20, "brush"],
+    "local": ["caller.js", 4, 10, "x"],
+    "use": ["caller.js", 4, 14, "brush"],
+    "call": ["caller.js", 4, 20, "draw"],
+    "localUse": ["caller.js", 5, 11, "x"],
+    "use2": ["caller.js", 5, 15, "brush"],
+    "call2": ["caller.js", 5, 21, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2", "doc"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "method", "redMethod", "blueMethod"],
+    ["definition", "doc", "arg"],
+    ["definition", "import", "contract"],
+    ["definition", "typ", "contract"],
+    ["references", "method", "call", "call2", "redMethod", "blueMethod"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

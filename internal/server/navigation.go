@@ -57,9 +57,9 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 		switch sourceLanguage(path) {
 		case "c":
 			return s.syntax.Declaration(uri, p.Position), nil
-		case "go", "java", "kotlin":
+		case "go", "java", "kotlin", "scala", "groovy":
 			return s.sourceDefinition(req.ID, uri, p, load)
-		case "csharp":
+		case "csharp", "dart", "lua", "php", "shellscript", "zig":
 			return s.syntax.Definition(uri, p.Position), nil
 		}
 		return nil, nil
@@ -287,6 +287,31 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 			return s.syntax.DartImplementations(s.ctx, uri, p.Position, read, load.dartSubtypes), true
 		}
 		return s.syntax.DartTypeDefinition(uri, p.Position, read), true
+	}
+	if lang == "php" && s.accepts(path) && s.inScope(path) {
+		switch method {
+		case "textDocument/typeDefinition":
+			if load == nil {
+				return s.syntax.PHPTypeDefinition(uri, p.Position, nil), true
+			}
+			var sites []protocol.Location
+			load.withPHPTypes(path, func(resolve func(string)) {
+				sites = s.syntax.PHPTypeDefinition(uri, p.Position, resolve)
+			})
+			return sites, true
+		case "textDocument/implementation":
+			return s.syntax.PHPImplementations(s.ctx, uri, p.Position), true
+		}
+	}
+	if lang == "shellscript" && method == "textDocument/implementation" && s.accepts(path) && s.inScope(path) {
+		return s.syntax.ShellImplementation(uri, p.Position), true
+	}
+	if lang == "zig" && (method == "textDocument/typeDefinition" || method == "textDocument/implementation") && s.accepts(path) && s.inScope(path) {
+		var read func(string)
+		if load != nil {
+			read = load.load
+		}
+		return s.syntax.ZigNavigation(uri, p.Position, method == "textDocument/implementation", read), true
 	}
 	if lang == "csharp" && s.accepts(path) && s.inScope(path) {
 		switch method {

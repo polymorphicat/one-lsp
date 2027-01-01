@@ -3,6 +3,7 @@ package lexical
 import (
 	"github.com/polymorphicat/one-lsp/internal/footprint"
 	"github.com/polymorphicat/one-lsp/internal/indexcache"
+	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
 func (z *zigFile) size() uint64 {
@@ -12,6 +13,10 @@ func (z *zigFile) size() uint64 {
 		if d.sig != nil {
 			n += footprint.Size[zigSignature]() + footprint.Strings(d.sig.params) + footprint.Strings(d.sig.types) + footprint.Strings(d.sig.tuple)
 		}
+	}
+	n += footprint.Slice(z.locals)
+	for _, hint := range z.locals {
+		n += uint64(len(hint.path))
 	}
 	n += footprint.Slice(z.pathLists)
 	for _, args := range z.pathLists {
@@ -36,7 +41,14 @@ func (z *zigFile) save(e *indexcache.Encoder) {
 			e.Strings(d.sig.types)
 			e.Strings(d.sig.tuple)
 			e.Bool(d.sig.factory)
+			e.Bool(d.sig.body)
 		}
+	}
+	e.Count(len(z.locals))
+	for _, hint := range z.locals {
+		e.Uint(uint64(hint.at.Line))
+		e.Uint(uint64(hint.at.Character))
+		e.Text(hint.path)
 	}
 	e.Count(len(z.pathLists))
 	for _, args := range z.pathLists {
@@ -52,9 +64,13 @@ func restoreZig(d *indexcache.Decoder) *zigFile {
 		key := d.Text()
 		decl := &zigDecl{span: d.Range(), kind: d.Int(), public: d.Bool(), value: d.Text()}
 		if decl.kind == 12 {
-			decl.sig = &zigSignature{params: d.Strings(), types: d.Strings(), tuple: d.Strings(), factory: d.Bool()}
+			decl.sig = &zigSignature{params: d.Strings(), types: d.Strings(), tuple: d.Strings(), factory: d.Bool(), body: d.Bool()}
 		}
 		z.decls[key] = decl
+	}
+	z.locals = make([]zigLocal, d.Count(3))
+	for i := range z.locals {
+		z.locals[i] = zigLocal{at: protocol.Position{Line: uint32(d.Uint()), Character: uint32(d.Uint())}, path: d.Text()}
 	}
 	z.pathLists = make([][]string, d.Count(1))
 	for i := range z.pathLists {

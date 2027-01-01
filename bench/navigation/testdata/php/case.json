@@ -1,0 +1,40 @@
+{
+  "languages": ["php"],
+  "files": ["composer.json", "src/Pen.php", "src/Red.php", "src/Blue.php", "src/Noise.php", "client.php"],
+  "tokens": {
+    "contract": ["src/Pen.php", 3, 10, "Pen"],
+    "method": ["src/Pen.php", 4, 20, "draw"],
+    "red": ["src/Red.php", 3, 6, "Red"],
+    "redMethod": ["src/Red.php", 4, 20, "draw"],
+    "blue": ["src/Blue.php", 3, 6, "Blue"],
+    "blueMethod": ["src/Blue.php", 4, 20, "draw"],
+    "import": ["client.php", 3, 8, "Pen"],
+    "typ": ["client.php", 5, 15, "Pen"],
+    "arg": ["client.php", 5, 19, "$brush"],
+    "local": ["client.php", 6, 4, "$x"],
+    "use": ["client.php", 6, 9, "$brush"],
+    "call": ["client.php", 6, 17, "draw"],
+    "localUse": ["client.php", 7, 11, "$x"],
+    "use2": ["client.php", 7, 16, "$brush"],
+    "call2": ["client.php", 7, 24, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["implementation", "typ", "red", "blue"],
+    ["definition", "import", "contract"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

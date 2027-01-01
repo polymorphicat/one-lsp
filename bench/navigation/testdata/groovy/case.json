@@ -1,0 +1,40 @@
+{
+  "languages": ["groovy"],
+  "files": ["src/art/Pen.groovy", "src/art/Red.groovy", "src/art/Blue.groovy", "src/art/Noise.groovy", "src/client/Caller.groovy"],
+  "tokens": {
+    "contract": ["src/art/Pen.groovy", 2, 10, "Pen"],
+    "method": ["src/art/Pen.groovy", 3, 8, "draw"],
+    "red": ["src/art/Red.groovy", 2, 6, "Red"],
+    "redMethod": ["src/art/Red.groovy", 4, 8, "draw"],
+    "blue": ["src/art/Blue.groovy", 2, 6, "Blue"],
+    "blueMethod": ["src/art/Blue.groovy", 4, 8, "draw"],
+    "import": ["src/client/Caller.groovy", 2, 11, "Pen"],
+    "typ": ["src/client/Caller.groovy", 5, 14, "Pen"],
+    "arg": ["src/client/Caller.groovy", 5, 18, "brush"],
+    "local": ["src/client/Caller.groovy", 6, 12, "x"],
+    "use": ["src/client/Caller.groovy", 6, 16, "brush"],
+    "call": ["src/client/Caller.groovy", 6, 22, "draw"],
+    "localUse": ["src/client/Caller.groovy", 7, 15, "x"],
+    "use2": ["src/client/Caller.groovy", 7, 19, "brush"],
+    "call2": ["src/client/Caller.groovy", 7, 25, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["implementation", "typ", "red", "blue"],
+    ["definition", "import", "contract"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

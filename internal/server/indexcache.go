@@ -72,13 +72,13 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "csharp-v9:" // declaration scopes and directed implementation metadata
 		}
 		if id == "php" {
-			ns = "php-v6:" // dispatch paths, parent classes and scoped imports
+			ns = "php-v7:" // concrete classes, method bodies and signature completeness
 		}
 		if id == "shellscript" {
-			ns = "shellscript-v4:" // Ordered bindings and scoped source directives
+			ns = "shellscript-v5:" // function shadowing and unset across sourced scripts
 		}
 		if id == "zig" {
-			ns = "zig-v4:" // inline type arguments in generic containers
+			ns = "zig-v5:" // local type paths and function bodies
 		}
 		if id == "dart" {
 			ns = "dart-v7:" // getter reads and references held by inferred values

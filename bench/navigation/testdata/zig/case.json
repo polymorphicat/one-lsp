@@ -1,0 +1,37 @@
+{
+  "languages": ["zig"],
+  "files": ["pen.zig", "noise.zig", "caller.zig"],
+  "tokens": {
+    "contract": ["pen.zig", 0, 10, "Pen"],
+    "method": ["pen.zig", 3, 11, "draw"],
+    "alias": ["caller.zig", 0, 6, "Pen"],
+    "import": ["caller.zig", 0, 31, "Pen"],
+    "arg": ["caller.zig", 2, 13, "brush"],
+    "typ": ["caller.zig", 2, 20, "Pen"],
+    "local": ["caller.zig", 3, 10, "x"],
+    "use": ["caller.zig", 3, 14, "brush"],
+    "call": ["caller.zig", 3, 20, "draw"],
+    "localUse": ["caller.zig", 4, 11, "x"],
+    "use2": ["caller.zig", 4, 15, "brush"],
+    "call2": ["caller.zig", 4, 21, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "method"],
+    ["definition", "import", "contract"],
+    ["definition", "typ", "alias"],
+    ["implementation", "use"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

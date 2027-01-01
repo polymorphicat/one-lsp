@@ -1,0 +1,38 @@
+{
+  "languages": ["dart"],
+  "files": ["pubspec.yaml", "lib/pen.dart", "lib/red.dart", "lib/blue.dart", "lib/noise.dart", "lib/caller.dart"],
+  "tokens": {
+    "contract": ["lib/pen.dart", 0, 25, "Pen"],
+    "method": ["lib/pen.dart", 1, 6, "draw"],
+    "red": ["lib/red.dart", 2, 6, "Red"],
+    "redMethod": ["lib/red.dart", 4, 6, "draw"],
+    "blue": ["lib/blue.dart", 2, 6, "Blue"],
+    "blueMethod": ["lib/blue.dart", 4, 6, "draw"],
+    "typ": ["lib/caller.dart", 2, 10, "Pen"],
+    "arg": ["lib/caller.dart", 2, 14, "brush"],
+    "local": ["lib/caller.dart", 3, 8, "x"],
+    "use": ["lib/caller.dart", 3, 12, "brush"],
+    "call": ["lib/caller.dart", 3, 18, "draw"],
+    "localUse": ["lib/caller.dart", 4, 9, "x"],
+    "use2": ["lib/caller.dart", 4, 13, "brush"],
+    "call2": ["lib/caller.dart", 4, 19, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["implementation", "typ", "red", "blue"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

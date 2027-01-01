@@ -1,0 +1,40 @@
+{
+  "languages": ["typescript"],
+  "files": ["tsconfig.json", "api.ts", "red.ts", "blue.ts", "noise.ts", "caller.ts"],
+  "tokens": {
+    "contract": ["api.ts", 0, 17, "Pen"],
+    "method": ["api.ts", 1, 4, "draw"],
+    "red": ["red.ts", 2, 13, "Red"],
+    "redMethod": ["red.ts", 3, 4, "draw"],
+    "blue": ["blue.ts", 2, 13, "Blue"],
+    "blueMethod": ["blue.ts", 3, 4, "draw"],
+    "import": ["caller.ts", 0, 14, "Pen"],
+    "arg": ["caller.ts", 2, 20, "brush"],
+    "typ": ["caller.ts", 2, 27, "Pen"],
+    "local": ["caller.ts", 3, 10, "x"],
+    "use": ["caller.ts", 3, 14, "brush"],
+    "call": ["caller.ts", 3, 20, "draw"],
+    "localUse": ["caller.ts", 4, 11, "x"],
+    "use2": ["caller.ts", 4, 15, "brush"],
+    "call2": ["caller.ts", 4, 21, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["implementation", "typ", "red", "blue"],
+    ["definition", "import", "contract"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

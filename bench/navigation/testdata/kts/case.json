@@ -1,0 +1,47 @@
+{
+  "languages": ["kotlin"],
+  "files": ["buildSrc/src/main/kotlin/art/Pen.kt", "buildSrc/src/main/kotlin/art/Red.kt", "buildSrc/src/main/kotlin/art/Blue.kt", "buildSrc/src/main/kotlin/art/Noise.kt", "buildSrc/build.gradle.kts", "settings.gradle.kts", "build.gradle.kts"],
+  "tokens": {
+    "contract": ["buildSrc/src/main/kotlin/art/Pen.kt", 2, 10, "Pen"],
+    "method": ["buildSrc/src/main/kotlin/art/Pen.kt", 3, 8, "draw"],
+    "red": ["buildSrc/src/main/kotlin/art/Red.kt", 2, 6, "Red"],
+    "redMethod": ["buildSrc/src/main/kotlin/art/Red.kt", 3, 17, "draw"],
+    "blue": ["buildSrc/src/main/kotlin/art/Blue.kt", 2, 6, "Blue"],
+    "blueMethod": ["buildSrc/src/main/kotlin/art/Blue.kt", 3, 17, "draw"],
+    "import": ["build.gradle.kts", 0, 11, "Pen"],
+    "redImport": ["build.gradle.kts", 1, 11, "Red"],
+    "helper": ["build.gradle.kts", 5, 4, "blend"],
+    "arg": ["build.gradle.kts", 5, 10, "brush"],
+    "typ": ["build.gradle.kts", 5, 17, "Pen"],
+    "local": ["build.gradle.kts", 6, 8, "x"],
+    "use": ["build.gradle.kts", 6, 12, "brush"],
+    "call": ["build.gradle.kts", 6, 18, "draw"],
+    "localUse": ["build.gradle.kts", 7, 11, "x"],
+    "use2": ["build.gradle.kts", 7, 15, "brush"],
+    "call2": ["build.gradle.kts", 7, 21, "draw"],
+    "helperUse": ["build.gradle.kts", 12, 21, "blend"],
+    "redUse": ["build.gradle.kts", 12, 27, "Red"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["implementation", "typ", "red", "blue"],
+    ["definition", "import", "contract"],
+    ["definition", "redImport", "red"],
+    ["definition", "redUse", "red"],
+    ["definition", "helperUse", "helper"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

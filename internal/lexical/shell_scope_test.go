@@ -74,7 +74,10 @@ func TestShellSourceVisibility(t *testing.T) {
 	for _, tc := range []struct{ code, want string }{
 		{`§render; . ./a.sh`, ""},
 		{`. ./a.sh; §render; . ./b.sh`, "a.sh"},
-		{`. ./a.sh; . ./b.sh; §render`, ""},
+		{`. ./a.sh; . ./b.sh; §render`, "b.sh"},
+		{`. ./a.sh; . ./b.sh; . ./a.sh; §render`, "a.sh"},
+		{`. ./a.sh; . ./b.sh; . "$plugin"; §render`, ""},
+		{`. ./a.sh; . ./b.sh; echo "$§color"`, ""},
 		{`. ./a.sh; echo "$§color"; . ./b.sh`, "a.sh"},
 		{`f() { . ./a.sh; §render; }; g() { . ./b.sh; render; }`, "a.sh"},
 		{`f() { . ./a.sh; }; §render`, ""},
@@ -131,7 +134,8 @@ func TestShellReferencesByVisibility(t *testing.T) {
 	for _, tc := range []struct{ code, want string }{
 		{"ren§; source ./a.sh", ""},
 		{"source ./a.sh; ren§", "render"},
-		{"source ./a.sh; . ./b.sh; ren§", ""},
+		{"source ./a.sh; . ./b.sh; ren§", "render"},
+		{"source ./a.sh; . ./b.sh; . \"$plugin\"; ren§", ""},
 		{"source ./a.sh; unset -f render; ren§", ""},
 		{`source ./a.sh; . "$plugin"; ren§`, ""},
 		{"f() { source ./a.sh; }; ren§", ""},

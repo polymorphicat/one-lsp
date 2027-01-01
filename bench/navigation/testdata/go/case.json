@@ -1,0 +1,38 @@
+{
+  "languages": ["go"],
+  "files": ["go.mod", "pen.go", "red.go", "blue.go", "noise.go", "caller.go"],
+  "tokens": {
+    "contract": ["pen.go", 2, 5, "Pen"],
+    "method": ["pen.go", 3, 1, "Draw"],
+    "red": ["red.go", 2, 5, "Red"],
+    "redMethod": ["red.go", 4, 11, "Draw"],
+    "blue": ["blue.go", 2, 5, "Blue"],
+    "blueMethod": ["blue.go", 4, 13, "Draw"],
+    "arg": ["caller.go", 2, 9, "brush"],
+    "typ": ["caller.go", 2, 15, "Pen"],
+    "local": ["caller.go", 3, 1, "x"],
+    "use": ["caller.go", 3, 6, "brush"],
+    "call": ["caller.go", 3, 12, "Draw"],
+    "localUse": ["caller.go", 4, 8, "x"],
+    "use2": ["caller.go", 4, 12, "brush"],
+    "call2": ["caller.go", 4, 18, "Draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["implementation", "typ", "red", "blue"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "Wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

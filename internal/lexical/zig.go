@@ -21,9 +21,17 @@ const (
 
 type zigFile struct {
 	decls    map[string]*zigDecl
+	locals   []zigLocal
 	literals literalArguments
 	// Lists of paths for type arguments, tuple values and branch results.
 	pathLists [][]string
+}
+
+// A local's type path stays relative to its source. Resolve it against the
+// current index so a changed import cannot leave a cached destination.
+type zigLocal struct {
+	at   protocol.Position
+	path string
 }
 
 type zigDecl struct {
@@ -40,12 +48,12 @@ type zigSignature struct {
 	types   []string
 	tuple   []string
 	factory bool
+	body    bool
 }
 
 type zigScanner struct {
 	*builder
-	// Locals do not escape the syntax walk. Expressions that use them store
-	// a compact root-relative path, including the lexical alias they used.
+	// Map lexical declarations to paths for the duration of the syntax walk.
 	paths map[protocol.Range]string
 }
 
@@ -225,7 +233,9 @@ func (z *zigScanner) local(id *ts.Node, s zigScope, path string) {
 	}
 	z.define(id, s.scope, 13, "")
 	if path != "" {
-		z.paths[z.span(id)] = path
+		span := z.span(id)
+		z.paths[span] = path
+		z.zig.locals = append(z.zig.locals, zigLocal{at: span.Start, path: path})
 	}
 }
 
@@ -245,6 +255,7 @@ func (z *zigScanner) function(n *ts.Node, s zigScope, decl *zigDecl) {
 		decl.value = zigAppend(s.result, zigInstance)
 	}
 	body := n.ChildByFieldName("body")
+	decl.sig.body = body != nil && !body.IsMissing()
 	if decl.sig.factory && s.owner != zigAnonymous {
 		// Follow a single direct return, never guess between comptime branches.
 		if value := zigFactory(body); value != nil {
