@@ -58,6 +58,25 @@ func (b *builder) nativeFunctionBody(fn, params *ts.Node, inner *scope) {
 		return
 	}
 	first := len(b.arities)
+	// Constructor arguments have the same parameter and implicit-object
+	// scope as the body. The leading field name has a different lookup.
+	if fn.ChildByFieldName("type") == nil {
+		for i := uint(0); i < fn.NamedChildCount(); i++ {
+			list := fn.NamedChild(i)
+			if list.Kind() != "field_initializer_list" || list.HasError() {
+				continue
+			}
+			for j := uint(0); j < list.NamedChildCount(); j++ {
+				init := list.NamedChild(j)
+				if init.Kind() != "field_initializer" || init.NamedChildCount() != 2 {
+					continue
+				}
+				if args := init.NamedChild(1); args.Kind() == "argument_list" || args.Kind() == "initializer_list" {
+					b.native(args, inner, "")
+				}
+			}
+		}
+	}
 	b.native(body, inner, "")
 	d := params.Parent().ChildByFieldName("declarator")
 	if d != nil && d.Kind() == "qualified_identifier" || fn.Parent() != nil && fn.Parent().Kind() == "field_declaration_list" {

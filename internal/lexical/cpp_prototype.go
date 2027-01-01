@@ -20,7 +20,7 @@ func (f *file) cppBody(path string, r ref) bool {
 	case ".cc", ".cpp", ".cxx", ".C":
 		for _, sym := range f.outline {
 			if sym.span == r.span {
-				return sym.kind == 12
+				return sym.kind == 12 || sym.kind == 13
 			}
 		}
 	}
@@ -372,7 +372,7 @@ func (idx *Index) cppPrototype(ctx context.Context, f *file, at protocol.Positio
 func (q *cppCompletion) headerPrototype(u *cppUnit, id *ts.Node, visible int) protocol.Location {
 	key := q.prototypeKey(u, id, true)
 	if key == "" {
-		return protocol.Location{}
+		return q.externDeclaration(u, id, visible)
 	}
 	name := u.src[id.StartByte():id.EndByte()]
 	if len(name) == 0 {

@@ -25,11 +25,15 @@ type cppMarker struct {
 	owner     *file
 	line      uint32
 	specifier bool
+	namespace bool
 }
 
-var cppClassAttr = regexp.MustCompile(`\b(?:class|struct)[ \t]+([A-Za-z_]\w*)[ \t]+(?:([A-Za-z_]\w*)[ \t]+)?[A-Za-z_]\w*[ \t]*(?:final[ \t]*)?[{:]`)
+var cppClassAttr = regexp.MustCompile(`\b(?:class|struct)[ \t]+([A-Za-z_]\w*)[ \t]+(?:([A-Za-z_]\w*)[ \t]+)?[A-Za-z_]\w*\s*(?:final\s*)?[{:<>]`)
+var cppExternTemplate = regexp.MustCompile(`(?m)^[ \t]*(extern)[ \t]+template[ \t\r\n]+[a-zA-Z_]`)
+var cppVariablePrefix = regexp.MustCompile(`(?m)^[ \t]*([A-Z_][A-Z_0-9]+)\s+(?:static\s+)?[a-zA-Z_]\w*::`)
+var cppFunctionSuffix = regexp.MustCompile(`\)\s+([A-Z_][A-Z_0-9]+)(?:\s+([A-Z_][A-Z_0-9]+))?\s*;`)
 var cppFunctionPrefix = regexp.MustCompile(`(?m)^[ \t]*([A-Z_][A-Z_0-9]+)[ \t]+[a-zA-Z_]\w*[ \t]+[a-zA-Z_]\w*[ \t]*\(`)
-var cppBenignMacro = regexp.MustCompile(`^(?:\[\[[a-zA-Z_]\w*(?:::[a-zA-Z_]\w*)*\]\]|__attribute__\s*\(\([a-zA-Z_]\w*\)\)|inline\s+namespace\s+[a-zA-Z_]\w*\s*\{|\})?$`)
+var cppBenignMacro = regexp.MustCompile(`^(?:\[\[[a-zA-Z_]\w*(?:::[a-zA-Z_]\w*)*\]\]|__attribute__\s*\(\([a-zA-Z_]\w*\)\)|__declspec\s*\(empty_bases\)|constinit|inline\s+namespace\s+[a-zA-Z_]\w*\s*\{|\})?$`)
 
 func (q *cppCompletion) projection(u *cppUnit, visible int, read func(string) []byte) *cppProjection {
 	return &cppProjection{
@@ -63,26 +67,26 @@ func (p *cppProjection) project(u *cppUnit) []byte {
 	}
 	var out []byte
 	local := map[string]cppMarker{}
-	mask := func(begin, end int, line uint32, method bool) {
+	mask := func(begin, end int, line uint32, method, namespace bool) {
 		name := string(u.src[begin:end])
 		marker, known := p.checked[name]
 		if !known {
-			marker = p.marker(name)
+			marker = p.marker(name, 0)
 			p.checked[name] = marker
 		}
 		// Header-local specifiers often end in #undef. Never export these
 		// markers or use one after a possible undefinition.
-		if method && marker.owner == nil && !bytes.Contains(u.src[:begin], []byte("undef")) {
+		if !namespace && marker.owner == nil && !bytes.Contains(u.src[:begin], []byte("undef")) {
 			m, ok := local[name]
 			if !ok {
 				if !slices.ContainsFunc(p.files, func(h *file) bool { _, exists := h.exports[name]; return exists }) {
-					m = p.readMarker(u.file, name)
+					m = p.readMarker(u.file, name, 0, true)
 				}
 				local[name] = m
 			}
 			marker = m
 		}
-		if marker.owner == nil || method != marker.specifier {
+		if marker.owner == nil || method != marker.specifier || !namespace && marker.namespace {
 			return
 		}
 		if marker.owner == u.file {
@@ -114,21 +118,39 @@ func (p *cppProjection) project(u *cppUnit) []byte {
 		line, _, _ := bytes.Cut(u.src[off:], []byte{'\n'})
 		m := singleIdentifier.FindSubmatchIndex(line)
 		if m != nil && string(line[m[2]:m[3]]) == e.name {
-			mask(off+m[2], off+m[3], pos.Line, false)
+			mask(off+m[2], off+m[3], pos.Line, false, true)
 		}
 	}
 	for _, m := range cppClassAttr.FindAllSubmatchIndex(u.src, 128) {
 		line := u.pos(m[2]).Line
-		mask(m[2], m[3], line, false)
+		mask(m[2], m[3], line, false, false)
 		if m[4] >= 0 {
-			mask(m[4], m[5], line, false)
+			mask(m[4], m[5], line, false, false)
 		}
 	}
 	// Some portability headers select constexpr or nothing at the start of a method.
 	// Only the spelling and arity are used for this projection.
 	if u.partial {
+		// Tree-sitter may swallow a preceding namespace while recovering
+		// from explicit instantiation declarations. Preserve the template
+		// tokens but ignore extern for this declaration-only projection.
+		for _, m := range cppExternTemplate.FindAllSubmatchIndex(u.src, 128) {
+			if out == nil {
+				out = bytes.Clone(u.src)
+			}
+			for i := m[2]; i < m[3]; i++ {
+				out[i] = ' '
+			}
+		}
+		for _, pattern := range []*regexp.Regexp{cppVariablePrefix, cppFunctionSuffix} {
+			for _, m := range pattern.FindAllSubmatchIndex(u.src, 128) {
+				for i := 2; i < len(m) && m[i] >= 0; i += 2 {
+					mask(m[i], m[i+1], u.pos(m[i]).Line, false, false)
+				}
+			}
+		}
 		for _, m := range cppFunctionPrefix.FindAllSubmatchIndex(u.src, 128) {
-			mask(m[2], m[3], u.pos(m[2]).Line, true)
+			mask(m[2], m[3], u.pos(m[2]).Line, true, false)
 		}
 	}
 	if out == nil {
@@ -137,8 +159,8 @@ func (p *cppProjection) project(u *cppUnit) []byte {
 	return out
 }
 
-func (p *cppProjection) marker(name string) cppMarker {
-	if name == "final" || len(name) > 256 {
+func (p *cppProjection) marker(name string, depth int) cppMarker {
+	if depth > 1 || name == "final" || len(name) > 256 {
 		return cppMarker{}
 	}
 	var m cppMarker
@@ -154,10 +176,10 @@ func (p *cppProjection) marker(name string) cppMarker {
 	if m.owner == nil {
 		return cppMarker{}
 	}
-	return p.readMarker(m.owner, name)
+	return p.readMarker(m.owner, name, depth, false)
 }
 
-func (p *cppProjection) readMarker(owner *file, name string) cppMarker {
+func (p *cppProjection) readMarker(owner *file, name string, depth int, local bool) cppMarker {
 	m := cppMarker{owner: owner}
 	src := p.source(m.owner)
 	if len(src) == 0 {
@@ -186,10 +208,26 @@ func (p *cppProjection) readMarker(owner *file, name string) cppMarker {
 		switch {
 		case value == "constexpr":
 			m.specifier = true
-		case !cppBenignMacro.MatchString(value):
-			return cppMarker{}
-		case value != "":
+		case cppBenignMacro.MatchString(value):
+			if value != "" {
+				attribute = true
+			}
+			if strings.HasPrefix(value, "inline") || value == "}" {
+				m.namespace = true
+			}
+		case macroIdentifier(value):
+			// An annotation may forward to another annotation in an
+			// earlier header. Reject further nesting or structural bodies.
+			next := p.marker(value, depth+1)
+			if next.owner == nil || next.specifier || next.namespace || next.owner == owner && next.line >= s.span.Start.Line {
+				return cppMarker{}
+			}
+			if next.owner != owner && !slices.Contains(p.walkHeaders(owner, owner.visibleImports(s.span.Start), true), next.owner) {
+				return cppMarker{}
+			}
 			attribute = true
+		default:
+			return cppMarker{}
 		}
 		if m.specifier && attribute {
 			return cppMarker{}
@@ -198,7 +236,7 @@ func (p *cppProjection) readMarker(owner *file, name string) cppMarker {
 		count++
 	}
 	active, exported := m.owner.exports[name]
-	if count == 0 || count == 1 && (!exported || active.module != "") {
+	if count == 0 || count == 1 && (!exported && !local || exported && active.module != "") {
 		return cppMarker{}
 	}
 	return m

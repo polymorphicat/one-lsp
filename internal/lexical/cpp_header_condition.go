@@ -2,6 +2,7 @@ package lexical
 
 import (
 	"bytes"
+	"regexp"
 	"slices"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -20,6 +21,7 @@ func (idx *Index) cppSiteUnit(f *file, at protocol.Position, read func(string) [
 		return nil, 0
 	}
 	u := &cppUnit{file: f, src: src}
+	idx.cppRepairEarlierReturn(u, off)
 	idx.cppHeaderCondition(u, off, read)
 	return u, off
 }
@@ -77,7 +79,11 @@ func (idx *Index) cppHeaderCondition(u *cppUnit, off int, read func(string) []by
 	if pp.active == nil || pp.active[off] != u.src[off] {
 		return
 	}
-	b, err := idx.scanTree(protocol.FilePath(u.uri), pp.active)
+	idx.cppRescan(u, pp.active)
+}
+
+func (idx *Index) cppRescan(u *cppUnit, src []byte) {
+	b, err := idx.scanTree(protocol.FilePath(u.uri), src)
 	if err != nil {
 		return
 	}
@@ -85,7 +91,7 @@ func (idx *Index) cppHeaderCondition(u *cppUnit, off int, read func(string) []by
 	// optional header for a future request, another session or a rename.
 	tmp := New()
 	tmp.finish(u.uri, b)
-	u.file, u.src = b.file, pp.active
+	u.file, u.src = b.file, src
 }
 
 // The last reachable definition must be unconditional and must survive to the
@@ -129,4 +135,62 @@ func confirmedHeaderDefine(p *ts.Parser, h *file, key string, read func(string) 
 		}
 	}
 	return true
+}
+
+var cppGuardedReturn = regexp.MustCompile(`\breturn[ \t]*\r?\n[ \t]*#[ \t]*if`)
+
+// A directive between "return" and the expression may make the C++
+// grammar swallow later functions into an unterminated #if node. Match
+// the actual directives first. We can ignore an optional fragment of an
+// earlier return expression when it cannot declare anything or change
+// preprocessor state. Never do this for a query inside that expression.
+func (idx *Index) cppRepairEarlierReturn(u *cppUnit, off int) {
+	if !u.partial || len(u.src) > 1<<20 || !cppGuardedReturn.Match(u.src[:off]) {
+		return
+	}
+	p := ts.NewParser()
+	defer p.Close()
+	if p.SetLanguage(Grammar("unit.cpp")) != nil {
+		return
+	}
+	tree := p.Parse(u.src, nil)
+	if tree == nil {
+		return
+	}
+	defer tree.Close()
+	root := tree.RootNode()
+	for n := root.NamedDescendantForByteRange(uint(off), uint(off+1)); n != nil; n = n.Parent() {
+		if !n.HasError() || n.Kind() != "preproc_if" && n.Kind() != "preproc_ifdef" {
+			continue
+		}
+		head := bytes.TrimSpace(u.src[:n.StartByte()])
+		before := len(head) - len("return")
+		if !bytes.HasSuffix(head, []byte("return")) || before > 0 && cppWord(head[before-1]) {
+			return
+		}
+		shape := directiveSource(u.src, root)
+		if shape == nil {
+			return
+		}
+		groups := p.Parse(shape, nil)
+		if groups == nil {
+			return
+		}
+		defer groups.Close()
+		group := groups.RootNode().NamedDescendantForByteRange(n.StartByte(), n.StartByte()+1)
+		if group == nil || group.Kind() != n.Kind() || group.HasError() || group.EndByte() >= uint(off) || group.ChildByFieldName("alternative") != nil || group.ChildCount() < 2 {
+			return
+		}
+		end := group.Child(group.ChildCount() - 1)
+		if end.Kind() != "#endif" || end.IsMissing() || bytes.ContainsAny(u.src[group.StartByte()+1:end.StartByte()], "#{};") {
+			return
+		}
+		if !bytes.Contains(u.src[group.EndByte():off], []byte("}")) {
+			return
+		}
+		pp := nativeConditions{src: u.src}
+		pp.mask(group.StartByte(), group.EndByte())
+		idx.cppRescan(u, pp.active)
+		return
+	}
 }

@@ -75,7 +75,7 @@ func (q *cppMemberLookup) methodContext(fn *ts.Node) cppEnclosing {
 		return cppEnclosing{invalid: true}
 	}
 	count := 0
-	rec.fields(false, true, func(name, d, decl *ts.Node, kind int) {
+	rec.fields(false, cppPrivate, func(name, d, decl *ts.Node, kind int) {
 		if kind != 2 || u.text(id) != rec.u.text(name) {
 			return
 		}
@@ -157,7 +157,7 @@ func (q *cppMemberLookup) memberLocation(m cppMember) protocol.Location {
 // Count hidden and unsupported candidates before narrowing by arity.
 // A private or deleted overload can win overload resolution, and an
 // unknown conversion cannot disambiguate two viable overloads.
-func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess) (cppMember, bool) {
+func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess, access cppAccessLevel) (cppMember, bool) {
 	if c.conditionalMember(a.name) {
 		return cppMember{}, true
 	}
@@ -172,6 +172,10 @@ func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess) (cppMember, boo
 			if params == nil || params.HasError() {
 				return
 			}
+			if a.lvalue && c.u.rvalueOnly(params.Parent()) {
+				seen++
+				return
+			}
 			if a.constant && !c.u.qualifier(params.Parent(), "const") && !c.u.storageClass(decl, "static") || excludedArity(params, a.args) {
 				seen++
 				return
@@ -183,14 +187,14 @@ func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess) (cppMember, boo
 		seen++
 		viable = append(viable, cppMember{c, id, d, decl, kind})
 	}
-	total := c.publicFields(false, gather)[a.name]
+	total := c.fields(false, access, gather)[a.name]
 	if total == 0 {
 		return cppMember{}, false
 	}
 	if seen != total && c.admits(q.enclosingMethod().name) {
 		seen = 0
 		viable = nil
-		c.fields(false, true, gather)
+		c.fields(false, cppPrivate, gather)
 	}
 	if seen != total || len(viable) == 0 || len(viable) > 16 {
 		return cppMember{}, true
@@ -223,6 +227,15 @@ func (q *cppMemberLookup) chooseMember(c cppRecord, a cppAccess) (cppMember, boo
 		return cppMember{}, true
 	}
 	return hit, true
+}
+
+func (u *cppUnit) rvalueOnly(d *ts.Node) bool {
+	for i := uint(0); i < d.NamedChildCount(); i++ {
+		if n := d.NamedChild(i); n.Kind() == "ref_qualifier" && u.text(n) == "&&" {
+			return true
+		}
+	}
+	return false
 }
 
 func (c cppRecord) conditionalMember(name string) bool {

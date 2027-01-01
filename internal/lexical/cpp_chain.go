@@ -24,6 +24,9 @@ func (q *cppMemberLookup) objectType(u *cppUnit, n *ts.Node, depth int) string {
 		return env.name + "*"
 	case "identifier":
 		if typ := q.receiverVariable(u, n, false); typ != "" {
+			if typ == "auto*" || typ == "const auto*" {
+				return u.castPointer(n)
+			}
 			return q.boundRecordName(u, n, typ)
 		}
 		r, ok := u.refAt(u.span(n).Start)
@@ -97,7 +100,10 @@ func (q *cppMemberLookup) resultType(m cppMember, constant bool) string {
 			}
 			typ = ns + typ
 		}
-	case "qualified_identifier":
+	case "qualified_identifier", "template_type":
+		if m.kind == 5 && strings.Contains(typ, "<") && typ == raw {
+			return q.smartPointer(c, node)
+		}
 	case "primitive_type", "sized_type_specifier":
 	default:
 		return ""
@@ -133,4 +139,36 @@ func (u *cppUnit) rangeType(n *ts.Node) string {
 		}
 	}
 	return ""
+}
+
+// For "auto* p = static_cast<X*>(...)" the cast fixes the pointee
+// independently of the initializer's value. Do not project auto through
+// arbitrary factories, references, multiple indirections or volatile.
+func (u *cppUnit) castPointer(n *ts.Node) string {
+	decl, d := u.receiverDeclaration(n)
+	if decl == nil || d == nil || d.Kind() != "init_declarator" || d.HasError() {
+		return ""
+	}
+	init := d.ChildByFieldName("value")
+	if init == nil || init.Kind() != "call_expression" {
+		return ""
+	}
+	fn, args := init.ChildByFieldName("function"), init.ChildByFieldName("arguments")
+	if fn == nil || fn.Kind() != "template_function" || u.text(fn.ChildByFieldName("name")) != "static_cast" || args == nil || args.NamedChildCount() != 1 {
+		return ""
+	}
+	types := fn.ChildByFieldName("arguments")
+	if types == nil || types.NamedChildCount() != 1 {
+		return ""
+	}
+	desc := types.NamedChild(0)
+	typ, ptr := desc.ChildByFieldName("type"), desc.ChildByFieldName("declarator")
+	if typ == nil || ptr == nil || ptr.Kind() != "abstract_pointer_declarator" || ptr.NamedChildCount() != 0 || u.qualifier(desc, "volatile") {
+		return ""
+	}
+	result := u.receiverType(desc, ptr)
+	if u.qualifier(desc, "const") || u.qualifier(decl, "const") {
+		result = "const " + result
+	}
+	return result
 }

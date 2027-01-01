@@ -298,9 +298,9 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 			q.expand(q.syntax.RelatedFiles(path))
 		case lexical.Imports:
 			if lexical.Family(path) == "native" && q.nativeDefinition(path, at) {
-				// The type of an overload argument may come from another
-				// included header which does not spell the callee's name.
-				if q.syntax.CPPNeedsCallers(path, at) {
+				// A parameter type or a macro selecting the active branch
+				// can come from a header that never spells the callee's name.
+				if q.syntax.CPPNeedsCallers(path, at) || q.syntax.CPPNeedsImports(path, at) {
 					q.imports(path)
 				}
 				return

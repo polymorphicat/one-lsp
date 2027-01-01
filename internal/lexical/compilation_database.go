@@ -32,7 +32,7 @@ func (profile *nativeFlags) size() uint64 {
 	size := footprint.Size[nativeFlags]() + footprint.Strings(profile.dirs) +
 		footprint.Entries(profile.macros) + uint64(len(profile.cacheID))
 	for key, value := range profile.macros {
-		size += uint64(len(key) + len(value.value))
+		size += uint64(len(key) + len(value.value) + len(value.parameter))
 	}
 	return size
 }

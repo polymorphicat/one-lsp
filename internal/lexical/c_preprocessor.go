@@ -16,26 +16,33 @@ func (idx *Index) parseTree(p *ts.Parser, src []byte, lang, path string) (*ts.Tr
 	if tree == nil || !usesConditions || !bytes.Contains(src, []byte("#")) {
 		return tree, src
 	}
-	flags := idx.flagsFor(path)
-	pp := nativeConditions{src: src, flags: flags}
-	root := tree.RootNode()
+	pp := nativeConditions{src: src, flags: idx.flagsFor(path)}
+	if !pp.apply(p, tree.RootNode(), len(src)) || pp.active == nil {
+		return tree, src
+	}
+	tree.Close()
+	return p.Parse(pp.active, nil), pp.active
+}
+
+// Request-local header replay may stop at a use to ignore later directives.
+func (pp *nativeConditions) apply(p *ts.Parser, root *ts.Node, limit int) bool {
 	// The C grammar may recover an unbalanced conditional across two
 	// different #ifdef blocks (e.g. extern "C" { ... }). Retain only
 	// directives for matching so an #endif cannot swallow live code.
 	if root.HasError() {
-		shape := directiveSource(src, root)
+		shape := directiveSource(pp.src, root)
 		if shape == nil {
-			return tree, src
+			return false
 		}
 		groups := p.Parse(shape, nil)
 		if groups == nil {
-			return tree, src
+			return false
 		}
 		defer groups.Close()
 		root = groups.RootNode()
 	}
-	for pos := 0; pos < len(src); {
-		next := bytes.IndexByte(src[pos:], '#')
+	for pos := 0; pos < limit; {
+		next := bytes.IndexByte(pp.src[pos:limit], '#')
 		if next < 0 {
 			break
 		}
@@ -61,11 +68,7 @@ func (idx *Index) parseTree(p *ts.Parser, src []byte, lang, path string) (*ts.Tr
 			pp.record(n)
 		}
 	}
-	if pp.active == nil {
-		return tree, src
-	}
-	tree.Close()
-	return p.Parse(pp.active, nil), pp.active
+	return true
 }
 
 // Preserve directive positions, line continuations and quoted values.
@@ -95,6 +98,13 @@ func directiveSource(src []byte, root *ts.Node) []byte {
 		if directive {
 			if out == nil {
 				out = bytes.Repeat([]byte{' '}, len(src))
+				// The first directive can follow a banner or license. Preserve
+				// its original row when checking which includes precede it.
+				for i, c := range src[:offset] {
+					if c == '\n' {
+						out[i] = c
+					}
+				}
 			}
 			// A block comment starting here may end on an ordinary line
 			// omitted from this projection.
@@ -116,6 +126,8 @@ type nativeConditions struct {
 	src, active []byte
 	flags       *nativeFlags
 	local       map[string]macroSetting
+	inherited   func(string, uint32) (macroSetting, bool)
+	line        uint32
 }
 
 func (p *nativeConditions) mask(start, end uint) {
@@ -142,6 +154,7 @@ func (p *nativeConditions) selectBranch(group *ts.Node) {
 	if last == nil || last.Kind() != "#endif" || last.IsMissing() {
 		return
 	}
+	p.line = uint32(group.StartPosition().Row)
 	unknown := false
 	for arm := group; arm != nil; arm = arm.ChildByFieldName("alternative") {
 		cond := arm.ChildByFieldName("condition")
@@ -261,10 +274,11 @@ func (p *nativeConditions) record(n *ts.Node) {
 		if op == nil || arg == nil || strings.TrimSpace(strings.TrimPrefix(op.Utf8Text(p.src), "#")) != "undef" {
 			return
 		}
-		name = strings.TrimSpace(arg.Utf8Text(p.src))
-		if !macroIdentifier(name) {
+		match := singleIdentifier.FindStringSubmatch(arg.Utf8Text(p.src))
+		if match == nil {
 			return
 		}
+		name = match[1]
 	} else {
 		id := n.ChildByFieldName("name")
 		if id == nil {
@@ -272,7 +286,14 @@ func (p *nativeConditions) record(n *ts.Node) {
 		}
 		name = id.Utf8Text(p.src)
 		setting.defined = true
-		if body := n.ChildByFieldName("value"); body != nil && n.Kind() == "preproc_def" && body.EndByte()-body.StartByte() <= 128 {
+		if n.Kind() == "preproc_function_def" {
+			// Retain definedness even when this is not a supported predicate.
+			setting.parameter = "*"
+			if params := n.ChildByFieldName("parameters"); params != nil && !params.HasError() && params.ChildCount() == 3 && params.Child(1).Kind() == "identifier" {
+				setting.parameter = params.Child(1).Utf8Text(p.src)
+			}
+		}
+		if body := n.ChildByFieldName("value"); body != nil && body.EndByte()-body.StartByte() <= 128 {
 			setting.value = body.Utf8Text(p.src)
 		}
 	}
@@ -287,6 +308,9 @@ func (p *nativeConditions) record(n *ts.Node) {
 func (p *nativeConditions) macro(name string) (macroSetting, bool) {
 	if v, ok := p.local[name]; ok {
 		return v, !v.unknown
+	}
+	if p.inherited != nil {
+		return p.inherited(name, p.line)
 	}
 	if p.flags == nil {
 		return macroSetting{}, false
@@ -318,7 +342,7 @@ func (p *nativeConditions) expression(n *ts.Node, depth int) ppTruth {
 		if n.NamedChildCount() == 1 {
 			return p.expression(n.NamedChild(0), depth+1)
 		}
-	case "number_literal", "identifier":
+	case "number_literal", "identifier", "call_expression":
 		value, ok := p.integer(n, depth)
 		if ok {
 			return ppBool(value != 0)
