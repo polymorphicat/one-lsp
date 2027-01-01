@@ -201,7 +201,7 @@ func (s *session) rustNavigation(method, uri string, p params) (any, bool) {
 			return nil, true
 		}
 		fallthrough
-	case "oneLsp/expandMacro", "rust-analyzer/expandMacro", "textDocument/hover", "textDocument/completion", "textDocument/implementation", "textDocument/signatureHelp", "textDocument/typeDefinition":
+	case "textDocument/declaration", "oneLsp/expandMacro", "rust-analyzer/expandMacro", "textDocument/hover", "textDocument/completion", "textDocument/implementation", "textDocument/signatureHelp", "textDocument/typeDefinition":
 		raw, _ := s.rustQuery(uri, method, p)
 		return raw, true
 	}

@@ -73,7 +73,7 @@ func (s *session) initialize(p params) (any, *rpcError) {
 	}
 	provider := workProvider(p.Capabilities.Window.WorkDoneProgress && s.manifest.lazy())
 	declarations := provider
-	if !s.enabled("c") && !s.enabled("cpp") {
+	if !s.providesDeclaration() {
 		declarations = false
 	}
 	return map[string]any{

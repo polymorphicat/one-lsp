@@ -50,8 +50,17 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 		}
 		return s.structure(uri, req.Method, p.Positions, p.Formatting), nil
 	case "textDocument/declaration":
-		if path := filePath(uri); sourceLanguage(path) == "c" && s.accepts(path) && s.inScope(path) {
+		path := filePath(uri)
+		if !s.accepts(path) || !s.inScope(path) {
+			return nil, nil
+		}
+		switch sourceLanguage(path) {
+		case "c":
 			return s.syntax.Declaration(uri, p.Position), nil
+		case "go", "java", "kotlin":
+			return s.sourceDefinition(req.ID, uri, p, load)
+		case "csharp":
+			return s.syntax.Definition(uri, p.Position), nil
 		}
 		return nil, nil
 	case "textDocument/typeDefinition":
@@ -174,6 +183,12 @@ func (s *session) definition(id json.RawMessage, uri string, p params, load *loa
 		}
 		return []protocol.Location{l.Location()}, nil
 	}
+	return s.sourceDefinition(id, uri, p, load)
+}
+
+// A declaration follows the source binding, including its library sources.
+// Only a definition request may select an explicit RPC jump instead.
+func (s *session) sourceDefinition(id json.RawMessage, uri string, p params, load *loadQuery) (any, *rpcError) {
 	var defs []protocol.Location
 	if language(filePath(uri)) == "jvm" {
 		defs = load.jvmDefinition(s.index, uri, p.Position, readInput)

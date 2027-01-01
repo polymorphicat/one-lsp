@@ -7,6 +7,7 @@ import (
 
 	"github.com/polymorphicat/one-lsp/internal/jvm"
 	"github.com/polymorphicat/one-lsp/internal/lexical"
+	"github.com/polymorphicat/one-lsp/internal/rust"
 )
 
 // The source language selects a parser and controls client opt-in. The
@@ -54,6 +55,18 @@ func (w *workspace) enabled(language string) bool {
 		return language == "go" || language == "java" || language == "kotlin"
 	}
 	return slices.Contains(w.languages, language)
+}
+
+// Several languages share a declaration site with a definition. Engines
+// with distinct semantics (C/C++, Rust) keep dedicated handlers. Mixed
+// sessions must still reject requests for disabled document languages.
+func (w *workspace) providesDeclaration() bool {
+	for _, lang := range []string{"go", "java", "kotlin", "csharp", "python", "typescript", "javascript", "c", "cpp"} {
+		if w.enabled(lang) {
+			return true
+		}
+	}
+	return w.enabled("rust") && rust.Available
 }
 
 func (w *workspace) jvmEnabled() bool {
