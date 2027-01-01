@@ -12,6 +12,7 @@ from .sources import METHODS, Mutation, PROJECTS, Project, prefix
 
 CASES = {**ORIGINAL, **ADDITIONAL, **BOUNDARIES, **PROJECTS}
 MODES = ("onDemand", "preload")
+SESSIONS = {"workspace": "jumps", "snapshot": "snapshots", "pinned": "pinned"}
 HERE = Path(__file__).resolve().parent
 
 
@@ -28,6 +29,16 @@ def fingerprint(key):
 
 def options_for(key, mode):
     return {"languages": list(CASES[key].languages), "indexMode": mode, "disableIndexCache": True}
+
+
+def session_identity(kind, mode):
+    result = {"indexMode": mode}
+    if kind != "workspace":
+        result.update(oneLspSnapshotFiles=True, oneLspGitBlobs=True)
+    if kind == "pinned":
+        # A pinned connection is the only one that can negotiate coverage.
+        result["referenceCoverageVersion"] = 1
+    return result
 
 
 def mutation(fixture):
@@ -64,14 +75,46 @@ def first_request(fixture, method):
     return next(q for q in fixture.queries if q.method == method)
 
 
-def check_rows(data, key, mode, server, first=None):
+def revision(fixture, stage):
+    files = fixture.files
+    if stage == "absent":
+        edit = mutation(fixture)
+        files = {**files, fixture.tokens[edit.at][0]: edited_text(fixture, edit)}
+    return files
+
+
+def manifest(files):
+    result = {}
+    for name, src in files.items():
+        # Tool-only files are neither source nor eligible snapshot config.
+        if name.endswith((".csproj", "compile_flags.txt", "composer.json")):
+            continue
+        data = src.encode("utf-8")
+        result[name] = sha256(f"blob {len(data)}\0".encode() + data).hexdigest()
+    return result
+
+
+def stages(fixture, first):
+    if first:
+        return {"source": [first_request(fixture, first)]}
+    result = {"source": list(fixture.queries)}
+    for stage, query in edits(fixture):
+        result.setdefault(stage, []).append(query)
+    return result
+
+
+def check_rows(data, key, mode, server, first=None, *, kind="workspace"):
     fixture = CASES[key]
     if (data.get("first") != first or data["key"] != key or data["caseSha256"] != fingerprint(key)
             or data["version"] != server["version"] or data["executableSha256"] != server["sha256"]
             or data["options"] != options_for(key, mode)):
         raise ValueError(f"{mode}/{key}: changed inputs")
-    queries = ([("source", first_request(fixture, first))] if first else
-               [("source", query) for query in fixture.queries] + list(edits(fixture)))
+    expected = stages(fixture, first)
+    blobs = {stage: manifest(revision(fixture, stage)) for stage in expected} if kind == "pinned" else None
+    if (data.get("session") != kind or data.get("blobs") != blobs
+            or data.get("negotiated") != session_identity(kind, mode)):
+        raise ValueError(f"{mode}/{key}: unexpected session or revision")
+    queries = [(stage, q) for stage, qs in expected.items() for q in qs]
     for (stage, query), row in zip(queries, data["rows"], strict=True):
         if (row["method"] != query.method or row["stage"] != stage
                 or row["at"] != query.at or row["label"] != query.label
@@ -110,25 +153,40 @@ def records(base):
         return json.load(stream)
 
 
-def verified(base, server):
-    return verify_records(records(base), server)
+def verified(base, server, kind="workspace"):
+    return verify_records(records(base), server, kind)
 
 
-def verify_records(runs, server):
+def verify_sessions(runs, server):
+    """Each transport must independently meet every handwritten expectation."""
+    workspace = verify_records(runs["workspace"], server)
+    for kind in ("snapshot", "pinned"):
+        if verify_records(runs[kind], server, kind) != workspace:
+            raise ValueError(f"{kind}: inconsistent totals across sessions")
+    return workspace
+
+
+def session_records(base):
+    return {kind: records(base / folder) for kind, folder in SESSIONS.items()}
+
+
+def verify_records(runs, server, kind="workspace"):
+    if kind not in SESSIONS:
+        raise ValueError("unknown navigation session")
     if set(runs) != set(record_names()):
         raise ValueError("missing or unexpected navigation records")
     result = {}
     for mode in MODES:
         rows, initial, projects = [], [], {}
         for key in CASES:
-            cases = check_rows(runs[f"{mode}/{key}.json"], key, mode, server)
+            cases = check_rows(runs[f"{mode}/{key}.json"], key, mode, server, kind=kind)
             rows.extend(cases)
             if key not in PROJECTS:
                 continue
             fresh = []
             for method in METHODS:
                 single = runs[f"{mode}/first/{method}/{key}.json"]
-                fresh.extend(check_rows(single, key, mode, server, method))
+                fresh.extend(check_rows(single, key, mode, server, method, kind=kind))
             projects[key] = {**totals(cases), "first": summary(fresh)}
             initial.extend(fresh)
         for group, directory in ((rows, mode), (initial, f"{mode}/first")):

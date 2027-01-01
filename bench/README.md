@@ -9,7 +9,7 @@ native process trees run concurrently.
 
 | Question | Evidence |
 | --- | --- |
-| Is one result always enough? | [429 handwritten requests](navigation/README.md) require zero, one or multiple targets. The [source projects](navigation/testdata) cover all 17 languages and a separate KTS profile. Each mode also repeats 90 first requests in fresh processes. |
+| Is one result always enough? | [429 handwritten requests](navigation/README.md) require zero, one or multiple targets. The [source projects](navigation/testdata) cover all 17 languages and a separate KTS profile. Workspaces, snapshot overlays and pinned revisions each repeat 90 first requests in fresh processes per mode. |
 | Do those bindings work outside the fixtures? | [Cross-file edits](navigation/sites.json) in 17 pinned upstream projects. Each command runs first in its own process, then the client changes the name and undoes the change. |
 | Can the server navigate these symbols? | Two seeded samples of 800 queries each in eight pinned projects. Within each sample every site has a distinct cross-file destination in its project. The report measures overlap across samples. The native response can itself be wrong. |
 | Can stale links survive an edit? | Change the name, restore it, empty the target in memory and close the target. Repeat with a sibling file held open. A stale or extra location fails the run. |

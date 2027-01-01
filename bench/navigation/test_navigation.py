@@ -20,7 +20,7 @@ OTHER = ("c.go", 1, 1)
 
 class ExactSetTests(unittest.TestCase):
     def status(self, targets, *returned, **flags):
-        return compare(targets, {"locations": returned, **flags})["status"]
+        return compare(targets, {"locations": list(returned), **flags})["status"]
 
     def test_one_and_many_are_different_contracts(self):
         self.assertEqual(self.status([A], A), "exact")
@@ -47,8 +47,8 @@ class ExactSetTests(unittest.TestCase):
     def test_coordinates_and_location_links(self):
         root = Path(__file__).resolve().parent
         uri = (root / "a.go").as_uri()
-        selection = {"start": {"line": 2, "character": 3}}
-        outer = {"start": {"line": 2, "character": 0}}
+        selection = {"start": {"line": 2, "character": 3}, "end": {"line": 2, "character": 4}}
+        outer = {"start": {"line": 2, "character": 0}, "end": {"line": 3, "character": 0}}
         link = {"targetUri": uri, "targetRange": outer, "targetSelectionRange": selection}
         result = normalized(root, [link])
         self.assertEqual(compare([A], result)["status"], "exact")
@@ -56,6 +56,12 @@ class ExactSetTests(unittest.TestCase):
         self.assertEqual(compare([A], normalized(root, [link, location]))["status"], "invalid")
         self.assertEqual(compare([A], normalized(root, [{"uri": uri, "range": outer}]))["status"], "wrong")
         self.assertEqual(compare([], normalized(root, [None]))["status"], "invalid")
+        for bad in ({"uri": uri, "range": {"start": selection["start"]}},
+                    {"uri": uri, "range": {**selection, "end": outer["start"]}},
+                    {**link, "targetRange": {**outer, "end": selection["start"]}}):
+            self.assertEqual(compare([A], normalized(root, [bad]))["status"], "invalid")
+        for bad in ({}, "", None, [None], [["a", False, 1]], [["a", 1]]):
+            self.assertEqual(compare([], {"locations": bad})["status"], "invalid")
 
     def test_unadvertised_never_earns_credit(self):
         unsupported = {"unsupported": True, "locations": []}
@@ -185,7 +191,7 @@ class ExactSetTests(unittest.TestCase):
 
     def test_recheck_recomputes_oracle_and_rejects_stale_metadata(self):
         from copy import deepcopy
-        from navigation.contracts import check_rows, edits, fingerprint, options_for
+        from navigation.contracts import check_rows, edits, fingerprint, options_for, session_identity
 
         key, mode = "go", "onDemand"
         fixture = CASES[key]
@@ -202,13 +208,15 @@ class ExactSetTests(unittest.TestCase):
             })
         good = {
             "key": key, "caseSha256": fingerprint(key), "version": "test", "executableSha256": "digest",
+            "session": "workspace", "negotiated": session_identity("workspace", mode),
             "advertised": sorted({q.method for _, q in cases}), "options": options_for(key, mode),
             "rows": rows, "summary": summary(rows), "byOperation": by_operation(rows),
         }
         self.assertEqual(check_rows(good, key, mode, server), rows)
         for change in ({"version": "old"}, {"executableSha256": "different"},
                        {"caseSha256": "stale"}, {"rows": rows[:-1]}, {"first": "definition"},
-                       {"options": options_for(key, "preload")}, {"summary": {}}):
+                       {"options": options_for(key, "preload")}, {"summary": {}},
+                       {"negotiated": {"indexMode": "preload"}}, {"session": "snapshot"}):
             with self.assertRaises(ValueError):
                 check_rows({**good, **change}, key, mode, server)
         fake = deepcopy(good)

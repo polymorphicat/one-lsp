@@ -26,11 +26,11 @@ class Locations(unittest.TestCase):
         root = Path("/repo")
         start = {"line": 1, "character": 7}
         results = [
-            {"uri": "file:///repo/a%20b.py", "range": {"start": start}},
+            {"uri": "file:///repo/a%20b.py", "range": {"start": start, "end": start}},
             {"targetUri": "file://localhost/repo/a%20b.py",
-             "targetSelectionRange": {"start": start},
-             "targetRange": {"start": {"line": 1, "character": 0}}},
-            {"uri": "file:///repo/a%20b.py", "range": {"start": dict(start, line=4)}},
+             "targetSelectionRange": {"start": start, "end": start},
+             "targetRange": {"start": {"line": 1, "character": 0}, "end": start}},
+            {"uri": "file:///repo/a%20b.py", "range": {"start": dict(start, line=4), "end": dict(start, line=4)}},
         ]
         self.assertEqual(normalized(root, results), {
             "locations": [("a b.py", 1, 7), ("a b.py", 4, 7)],
@@ -40,7 +40,7 @@ class Locations(unittest.TestCase):
         self.assertEqual(normalized(root, None)["locations"], [])
 
     def test_external_malformed_and_traversal_are_not_repo_locations(self):
-        span = {"start": {"line": 2, "character": 3}}
+        span = {"start": {"line": 2, "character": 3}, "end": {"line": 2, "character": 4}}
         items = [{"uri": uri, "range": span} for uri in (
             "file:///repo2/y", "file://remote/repo/x", "https://host/repo/y",
             "file:///repo/%2e%2e/secrets",
@@ -48,6 +48,17 @@ class Locations(unittest.TestCase):
         self.assertEqual(normalized(Path("/repo"), items), {
             "locations": [], "external": 4, "malformed": 2, "duplicates": 0,
         })
+
+    def test_invalid_response_cannot_pass_for_null(self):
+        from probes import validate_response
+        base = {"jsonrpc": "2.0", "id": 1}
+        validate_response({**base, "result": None})
+        valid = {"code": -32003, "message": "test"}
+        validate_response({**base, "error": valid})
+        for patch in ({}, {"error": {}}, {"error": None}, {"result": None, "error": valid},
+                      {"id": True, "result": []}, {"jsonrpc": "1.0", "result": []}):
+            with self.assertRaises(ValueError):
+                validate_response({**base, **patch})
 
     def test_reference_timeout_cancels_exact_request(self):
         client = Mock(serial=29)

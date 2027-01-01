@@ -132,7 +132,7 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
     <div id="sample" aria-live="polite"></div>
     <small data-zh="行、列从 1 开始。列按 UTF-16 计算。显示当前缓冲区与两种模式验证通过的位置。">One-based lines and UTF-16 columns. Code reflects the active buffer. Both modes returned exactly these sites.</small>
   </details>
-  <small data-zh="每个源码工程、每种命令分别用全新进程复查一次，单独计分。同一组用例在两种模式下各跑一次。Shell 标量没有可跳转的类型。真实工程另计。">Each source project repeats one request per method in a fresh process. These repeats are scored separately. Both modes run the same requests. The Shell scalar has no type destination. Real project results follow separately.</small>
+  <small data-zh="每个源码工程、每种命令分别用全新进程复查一次，单独计分。工作区、可叠加编辑的快照和固定 Git 版本的快照各跑两种模式，结果一致。Shell 标量没有可跳转的类型。真实工程另计。">Each source project repeats one request per method in a fresh process. These repeats are scored separately. The scores hold independently for workspaces, snapshot overlays and pinned Git revisions in both modes. The Shell scalar has no type destination. Real project results follow separately.</small>
 </section>
 <section id="projectChecks">
   <h2 data-zh="17 个工程的跨文件编辑回放">Cross-file edits in 17 projects</h2>
@@ -392,11 +392,11 @@ function accuracy() {
 function supplements() {
   if (!data.extra.abseil) return;
   const {abseil:a,codenarc:c} = data.extra;
-  const stable = a.sites-a.drift.length, hits = a.counts.exactAll;
+  const bare = a.profiles.bare, measured = a.profiles.measured;
   el('extended').hidden = false;
   el('extended').textContent = tr(
-    'Separate replays · CodeNarc passed '+num(c.checks)+' checks over '+c.sites+' locations. On Abseil, '+a.drift.length+' of '+a.sites+' clangd targets changed across sessions. One LSP hit '+hits+' of the '+stable+' stable targets, returned no target on the rest and passed all '+a.negative+' negative checks.',
-    '补充实测 · CodeNarc 的 '+c.sites+' 个位置通过了 '+num(c.checks)+' 次校验。Abseil 中的 '+a.sites+' 个 clangd 目标有 '+a.drift.length+' 个随会话变化。One LSP 在 '+stable+' 个稳定目标中命中 '+hits+' 个，其余均返回空。全部 '+a.negative+' 次反例检查通过。');
+    'CodeNarc passed '+num(c.checks)+' checks across '+c.sites+' sites. On Abseil, One LSP found '+bare.activeExact+' of '+a.active+' active targets with basic flags and '+measured.activeExact+' with '+a.flagCount+' verified compiler and macro inputs. All '+a.inactive.length+' inactive sites stayed empty. Separate checks cover '+a.bodies.length+' bodies and their header declarations.',
+    'CodeNarc 的 '+c.sites+' 个位置通过了 '+num(c.checks)+' 次校验。Abseil 的 '+a.active+' 个生效位置中，基础参数命中 '+bare.activeExact+' 个，增加 '+a.flagCount+' 项实测的编译环境与宏初态后命中 '+measured.activeExact+' 个。'+a.inactive.length+' 个未启用位置始终为空，另测 '+a.bodies.length+' 个函数体和头文件声明。');
 }
 
 function editChecks() {

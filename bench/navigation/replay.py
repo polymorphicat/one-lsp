@@ -18,8 +18,8 @@ sys.path.insert(0, str(HERE.parent / "accuracy"))
 from probes import Probe, point, save
 from bench import Client
 from large import changed, opened
-from navigation.contracts import (CASES, MODES, edited_text, edits, fingerprint, first_request,
-                                  mutation, options_for, totals)
+from navigation.contracts import (CASES, MODES, SESSIONS, fingerprint, manifest, mutation,
+                                  options_for, revision, session_identity, stages, totals)
 from navigation.scoring import compare, passed
 from navigation.sources import METHODS as COMMANDS, PROJECTS
 
@@ -34,62 +34,55 @@ def token(site):
     return dict(zip(("path", "line", "character"), site))
 
 
-def prepare(root, fixture):
+def prepare(root, files):
     (root / ".git").mkdir()
-    for name, source in fixture.files.items():
+    for name, source in files.items():
         path = root / name
         path.parent.mkdir(exist_ok=True, parents=True)
         path.write_bytes(source.encode("utf-8"))
 
 
+def request(client, fixture, providers, stage, query, timeout):
+    source = fixture.tokens[query.at]
+    at = point(client.root, token(source))
+    available = query.method in providers
+    reply = (client.request(query.method, at, timeout) if available
+             else {"locations": [], "unsupported": True})
+    return {
+        "method": query.method, "at": query.at, "label": query.label,
+        "stage": stage, "site": source, "advertised": available,
+        "reply": reply, **compare(fixture.expected(query), reply),
+    }
+
+
 def execute(client, fixture, providers, *, timeout=60, first=None):
     result = []
-
-    def one(query, stage="source"):
-        source = fixture.tokens[query.at]
-        at = point(client.root, token(source))
-        available = query.method in providers
-        reply = (client.request(query.method, at, timeout) if available
-                 else {"locations": [], "unsupported": True})
-        result.append({
-            "method": query.method, "at": query.at, "label": query.label,
-            "stage": stage, "site": source, "advertised": available,
-            "reply": reply, **compare(fixture.expected(query), reply),
-        })
-
-    # Open just the callers. Previously unopened definitions must work.
-    queries = [first_request(fixture, first)] if first else fixture.queries
-    for query in queries:
-        source, _, _ = fixture.tokens[query.at]
-        site = point(client.root, token(fixture.tokens[query.at]))
-        uri = site["textDocument"]["uri"]
-        if uri not in client.documents:
-            language = "kotlin" if source.endswith((".kt", ".kts")) else fixture.languages[0]
-            opened(client, site, language, fixture.files[source])
-            client.documents.add(uri)
-        one(query)
-
-    # The wrong spelling exists on another type. Finding it is a false jump.
-    if first:
-        return result
-    edit = mutation(fixture)
-    if edit:
-        source = fixture.tokens[edit.at]
-        at = point(client.root, token(source))
-        changed(client, at, 2, edited_text(fixture, edit))
-        for stage, query in edits(fixture):
-            if stage == "restored":
-                changed(client, at, 3, fixture.files[source[0]])
-            one(query, stage)
+    for stage, queries in stages(fixture, first).items():
+        if stage != "source":
+            edit = mutation(fixture)
+            src = fixture.tokens[edit.at]
+            at = point(client.root, token(src))
+            changed(client, at, 2 if stage == "absent" else 3, revision(fixture, stage)[src[0]])
+        for query in queries:
+            # Open just the callers. Previously unopened definitions must work.
+            source, _, _ = fixture.tokens[query.at]
+            site = point(client.root, token(fixture.tokens[query.at]))
+            uri = site["textDocument"]["uri"]
+            if uri not in client.documents:
+                language = "kotlin" if source.endswith((".kt", ".kts")) else fixture.languages[0]
+                opened(client, site, language, fixture.files[source])
+                client.documents.add(uri)
+            result.append(request(client, fixture, providers, stage, query, timeout))
     return result
 
 
-def initialize(client, fixture, options):
+def initialize(client, fixture, options, kind="workspace"):
     capabilities = {m: {"linkSupport": True} for m in COMMANDS if m != "references"}
     capabilities["references"] = {}
+    pinned = "gitBlobs" in options
+    roots = {"rootUri": None} if pinned else {"rootUri": client.root.as_uri(), "workspaceFolders": [client.folder]}
     init = client.ask("initialize", {
-        "processId": os.getpid(), "rootUri": client.root.as_uri(),
-        "workspaceFolders": [client.folder], "initializationOptions": options,
+        **roots, "processId": os.getpid(), "initializationOptions": options,
         "capabilities": {
             "general": {"positionEncodings": ["utf-16"]},
             "textDocument": capabilities, "workspace": {"workspaceFolders": True},
@@ -99,6 +92,11 @@ def initialize(client, fixture, options):
         raise RuntimeError(("initialize", client.last_error))
     client.send(method="initialized", params={})
     caps = init["capabilities"]
+    fields = ("indexMode", "oneLspSnapshotFiles", "oneLspGitBlobs", "referenceCoverageVersion")
+    features = caps.get("experimental", {})
+    client.negotiated = {k: features[k] for k in fields if k in features}
+    if client.negotiated != session_identity(kind, options["indexMode"]):
+        raise ValueError(f"unexpected {kind} session or mode: {client.negotiated}")
     if caps.get("positionEncoding", "utf-16") != "utf-16":
         raise ValueError("expected UTF-16 positions")
     client.info = init.get("serverInfo", {})
@@ -108,7 +106,7 @@ def initialize(client, fixture, options):
 
 
 @contextmanager
-def session(command, root, temp, fixture, options):
+def session(command, root, temp, fixture, options, kind="workspace"):
     """Start exactly one client with isolated user state and no project downloads."""
     isolated = {
         "HOME": temp, "XDG_CACHE_HOME": temp + "/cache", "XDG_DATA_HOME": temp + "/data",
@@ -118,28 +116,47 @@ def session(command, root, temp, fixture, options):
     with patch.dict(os.environ, isolated), (Path(temp) / "stderr").open("wb") as log:
         with closing(NavigationClient(command, root, log, monitor=False)) as client:
             client.native_key = None
-            advertised = initialize(client, fixture, options)
+            advertised = initialize(client, fixture, options, kind)
             yield client, advertised
 
 
-def run_case(key, command, options, output, ready=None, *, first=None):
+def run_case(key, command, options, output, ready=None, *, first=None, kind="workspace"):
     fixture = CASES[key]
-    with tempfile.TemporaryDirectory() as temp:
-        root = Path(temp).resolve() / "project"
-        root.mkdir()
-        prepare(root, fixture)
-        with session(command, root, temp, fixture, options) as (client, advertised):
-            if ready is not None:
-                ready(client, fixture)
-            rows = execute(client, fixture, advertised, first=first)
-            version = client.info.get("version")
-        for name, source in fixture.files.items():
-            if (root / name).read_bytes() != source.encode("utf-8"):
-                raise ValueError(f"modified fixture: {name}")
+    rows, blobs = [], {}
+    pinned = kind == "pinned"
+    if kind != "workspace":
+        command = [*command, "--snapshot"]
+    # A pinned revision cannot receive didOpen or didChange. Use a new checkout
+    # and process per revision, including the restored version of the input.
+    for stage, queries in (stages(fixture, first) if pinned else {"source": []}).items():
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve() / "project"
+            root.mkdir()
+            files = revision(fixture, stage)
+            prepare(root, files)
+            settings = options
+            if pinned:
+                blobs[stage] = manifest(files)
+                settings = {**options, "snapshotRootUri": root.as_uri(), "gitBlobs": blobs[stage],
+                            "referenceCoverageVersion": 1}
+            with session(command, root, temp, fixture, settings, kind) as (client, caps):
+                if ready is not None:
+                    ready(client, fixture)
+                if rows and (version != client.info.get("version") or advertised != caps):
+                    raise ValueError("server changed across revisions")
+                advertised, version, negotiated = caps, client.info.get("version"), client.negotiated
+                if pinned:
+                    rows.extend(request(client, fixture, caps, stage, query, 60) for query in queries)
+                else:
+                    rows = execute(client, fixture, caps, first=first)
+            for name, source in files.items():
+                if (root / name).read_bytes() != source.encode("utf-8"):
+                    raise ValueError(f"modified fixture: {name}")
     with Path(command[0]).open("rb") as binary:
         executable = file_digest(binary, "sha256").hexdigest()
     data = {
-        "key": key, "version": version, "advertised": advertised,
+        "key": key, "version": version, "session": kind, "blobs": blobs or None,
+        "advertised": advertised, "negotiated": negotiated,
         "caseSha256": fingerprint(key), "executableSha256": executable,
         "options": options, "first": first, **totals(rows), "rows": rows,
     }
@@ -153,6 +170,7 @@ def main():
     parser.add_argument("--one-lsp", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cases", nargs="+", choices=CASES, default=list(CASES))
+    parser.add_argument("--session", choices=SESSIONS, default="workspace")
     parser.add_argument("--mode", choices=MODES, default="onDemand")
     parser.add_argument("--fresh", action="store_true", help="also run each source method first in a new process")
     parser.add_argument("--require-all", action="store_true", help="also fail on unadvertised commands")
@@ -163,11 +181,11 @@ def main():
     all_rows, initial = [], []
     for key in args.cases:
         options = options_for(key, args.mode)
-        data = run_case(key, command, options, args.out)
+        data = run_case(key, command, options, args.out, kind=args.session)
         all_rows.extend(data["rows"])
         if args.fresh and key in PROJECTS:
             for method in COMMANDS:
-                data = run_case(key, command, options, args.out / "first" / method, first=method)
+                data = run_case(key, command, options, args.out / "first" / method, first=method, kind=args.session)
                 initial.extend(data["rows"])
     save(args.out / "summary.json", totals(all_rows))
     if initial:

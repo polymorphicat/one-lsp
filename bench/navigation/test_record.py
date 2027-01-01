@@ -9,7 +9,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from navigation.contracts import (CASES, METHODS, MODES, PROJECTS, edits, fingerprint, first_request,
-                                  options_for, totals, verified, verify_records)
+                                  SESSIONS, manifest, options_for, revision, session_identity, stages, totals,
+                                  verified, verify_records)
 from navigation.record import examples, publish, recheck
 from navigation.scoring import compare
 
@@ -22,19 +23,24 @@ def example_reply(fixture, query, stage):
             **compare(expected, reply)}
 
 
-def example_runs(server):
+def example_runs(server, kind="workspace"):
     runs = {}
     for mode in MODES:
         rows, first = [], []
         for key, fixture in CASES.items():
-            common = {"key": key, "caseSha256": fingerprint(key), "version": server["version"],
+            common = {"key": key, "session": kind, "negotiated": session_identity(kind, mode),
+                      "caseSha256": fingerprint(key), "version": server["version"],
                       "executableSha256": server["sha256"], "advertised": list(METHODS),
                       "options": options_for(key, mode)}
             queries = [("source", q) for q in fixture.queries] + list(edits(fixture))
+            if kind == "pinned":
+                common["blobs"] = {k: manifest(revision(fixture, k)) for k in stages(fixture, None)}
             answers = [example_reply(fixture, q, stage) for stage, q in queries]
             runs[f"{mode}/{key}.json"] = dict(common, rows=answers, first=None, **totals(answers))
             rows.extend(answers)
             if key in PROJECTS:
+                if kind == "pinned":
+                    common["blobs"] = {"source": manifest(fixture.files)}
                 for method in METHODS:
                     single = [example_reply(fixture, first_request(fixture, method), "source")]
                     runs[f"{mode}/first/{method}/{key}.json"] = dict(common, rows=single, first=method,
@@ -56,10 +62,11 @@ class ReportTests(unittest.TestCase):
             out = Path(path)
             (out / "environment.json").write_text(json.dumps({"one": self.server}))
             folder = out / "jumps"
-            for name, value in self.runs.items():
-                target = folder / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(json.dumps(value))
+            for kind, stem in SESSIONS.items():
+                for name, value in example_runs(self.server, kind).items():
+                    target = out / stem / name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(json.dumps(value))
             (folder / "unrelated.json").write_text("ignored")
             expected = publish(out, self.server)
             for mode in MODES:
@@ -82,6 +89,23 @@ class ReportTests(unittest.TestCase):
             report.write_text("wrong")
             with self.assertRaises(ValueError):
                 recheck(out)
+
+    def test_pinned_revision_and_session_cannot_be_substituted(self):
+        pins = example_runs(self.server, "pinned")
+        verify_records(pins, self.server, "pinned")
+        with self.assertRaises(ValueError):
+            verify_records(pins, self.server, "snapshot")
+        sample = pins["onDemand/source-rust.json"]
+        sample["negotiated"] = session_identity("snapshot", "onDemand")
+        with self.assertRaises(ValueError):
+            verify_records(pins, self.server, "pinned")
+        sample["negotiated"] = session_identity("pinned", "onDemand")
+        blobs = sample["blobs"]
+        self.assertEqual(blobs["source"], blobs["restored"])
+        self.assertNotEqual(blobs["absent"], blobs["source"])
+        blobs["absent"] = blobs["source"]
+        with self.assertRaises(ValueError):
+            verify_records(pins, self.server, "pinned")
 
     def test_missing_extra_and_mislabeled_records_are_rejected(self):
         key = "preload/first/implementation/source-java.json"
