@@ -602,11 +602,8 @@ func (w *workspace) prepareCallers(q *loadQuery, method, path string, at protoco
 	lang := language(path)
 	if lang == "lexical" {
 		if method == "textDocument/implementation" && lexical.Family(path) == "native" && w.accepts(path) {
-			if filepath.Ext(path) == ".c" {
-				q.dependencies(path, at)
-				return
-			}
-			q.lexicalReferences(path)
+			// Search for implementations only after the declaration is known.
+			q.imports(path)
 			return
 		}
 		if method == "textDocument/implementation" && sourceLanguage(path) == "python" && w.accepts(path) {

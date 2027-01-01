@@ -219,6 +219,13 @@ func (q *loadQuery) cDeclaration(path string, at protocol.Position) {
 	}
 }
 
+func (q *loadQuery) cppSearch(method string) lexical.CPPBodySearch {
+	if method == "textDocument/implementation" {
+		return q.cppHierarchy
+	}
+	return q.cppBodies
+}
+
 // A definition can be in a source file that includes the selected
 // header. Search in the reverse direction only after declaration lookup.
 // Pending files use the spelling filter. Open files must use live exports.
@@ -248,5 +255,62 @@ func (q *loadQuery) nativeBodies(header, key string, candidate func(*lexical.Ind
 			q.nativeWalk(header, key, roots, needed)
 		}
 	}
+	return !q.cancelled() && q.failed == 0
+}
+
+// A grandchild may mention only its direct parent. Follow reverse include
+// edges, not just the original type's spelling. Candidate basenames can
+// overestimate reachability. The exact graph and base bindings are checked
+// in the lexical query, including late, conditional and shadowed includes.
+func (q *loadQuery) cppHierarchy(header, owner string) bool {
+	if q == nil {
+		return true
+	}
+	if q.loaded >= len(q.files) {
+		return !q.cancelled() && q.failed == 0
+	}
+	related := q.syntax.RelatedFiles(header)
+	if q.peek == nil {
+		q.lexicalReferences(header)
+		return !q.cancelled() && q.failed == 0
+	}
+	parents := map[string][]string{}
+	budget := 4 << 20
+	edges := func(path string) func(string) {
+		return func(base string) {
+			budget -= 96 + len(base)
+			if budget >= 0 {
+				parents[base] = append(parents[base], path)
+			}
+		}
+	}
+	roots := q.scanCandidates(related, func(path string, data []byte) bool {
+		return budget >= 0 && !lexical.HeaderIncludes(path, data, edges(path))
+	})
+	for path := range q.files {
+		if q.cancelled() {
+			return false
+		}
+		if budget < 0 {
+			break
+		}
+		if !q.pending(path) && related(path) && !q.syntax.NativeHeaderIncludes(path, "", edges(path)) {
+			roots = append(roots, path)
+		}
+	}
+	if budget < 0 {
+		q.lexicalReferences(header)
+		return !q.cancelled() && q.failed == 0
+	}
+	roots = append(roots, header)
+	for i := 0; i < len(roots); i++ {
+		if q.cancelled() {
+			return false
+		}
+		base := filepath.Base(roots[i])
+		roots = append(roots, parents[base]...)
+		delete(parents, base)
+	}
+	q.nativeWalk(header, owner, roots, nil)
 	return !q.cancelled() && q.failed == 0
 }

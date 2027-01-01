@@ -59,11 +59,17 @@ func (u *cppUnit) prototype(id *ts.Node, body bool) string {
 	if (decl.Kind() == "function_definition") != body || unknownNativeCondition(decl, u.src, nil) || d.EndByte()-decl.StartByte() > 4096 {
 		return ""
 	}
-	if cppChildKind(d, "trailing_return_type") || cppChildKind(d, "requires_clause") {
-		return ""
-	}
 	key := u.prototypeName(decl, name)
 	if key == "" {
+		return ""
+	}
+	return u.prototypeSignature(decl, d, key)
+}
+
+// For an override, the owning class is verified by declaration identity
+// instead of a qualified name. This also admits anonymous namespaces.
+func (u *cppUnit) prototypeSignature(decl, d *ts.Node, key string) string {
+	if d.HasError() || d.EndByte()-decl.StartByte() > 4096 || cppChildKind(d, "trailing_return_type") || cppChildKind(d, "requires_clause") {
 		return ""
 	}
 	result := u.prototypeResult(decl, d, key)

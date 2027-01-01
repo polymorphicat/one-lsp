@@ -109,7 +109,12 @@ func (idx *Index) cPrototype(f *file, name string, head cHead) (protocol.Locatio
 	}
 	var loc protocol.Location
 	lookup := nativeLookup{Index: idx}
-	visible := f.visibleImports(f.exports[name].span.Start)
+	// A conflicting export has no single source position. Keep all of
+	// its possible edges so it cannot hide a competing body.
+	visible := len(f.imports)
+	if exp := f.exports[name]; exp.module == "" {
+		visible = f.visibleImports(exp.span.Start)
+	}
 	headers := lookup.headersThrough(f, visible)
 	for _, h := range headers[1:] {
 		exp, ok := h.exports[name]
@@ -147,6 +152,9 @@ func (idx *Index) Declaration(uri string, at protocol.Position) []protocol.Locat
 // A failed search leaves a definition at the visible prototype but does
 // not turn that prototype into an implementation.
 func (idx *Index) CBody(ctx context.Context, uri string, at protocol.Position, load func(header, name string) bool) (protocol.Location, bool) {
+	if ctx != nil && ctx.Err() != nil {
+		return protocol.Location{}, false
+	}
 	defs := idx.Definition(uri, at)
 	if len(defs) != 1 {
 		return protocol.Location{}, false

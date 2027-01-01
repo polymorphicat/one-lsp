@@ -64,7 +64,13 @@ func TestColdCPPTypedRequests(t *testing.T) {
 				}
 				return
 			}
-			r, ok := idx.CPPQuery(t.Context(), uri, at, method, false, read)
+			if tc.method == "implementation" && q.loaded != 1 {
+				t.Fatalf("loaded %d files before resolving the virtual method", q.loaded)
+			}
+			r, ok := idx.CPPQuery(t.Context(), uri, at, method, false, read, q.cppSearch(method))
+			if tc.method == "implementation" && q.loaded != 3 {
+				t.Fatalf("expected only the declaration and its two includers, loaded %d", q.loaded)
+			}
 			if !ok || !r.Resolved || len(r.Locations) != 1 || r.Locations[0].URI != fileURI(path(tc.dst)) || r.Locations[0].Range.Start != pos(tc.dst, tc.target) {
 				t.Fatalf("got %+v", r)
 			}
