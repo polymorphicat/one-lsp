@@ -163,6 +163,28 @@ the caller's own file. Large APIs can dominate micro averages.
   is scored as an empty set. One LSP failures return no matches and lose recall
   for all expected locations. An error cannot score an exact match.
 
+## Optional Zig source-only comparison
+
+`zig_source.py` checks both seeds in a temporary workspace containing only
+the pinned ZLS `src/` subtree. It rejects visible `build.zig` files and keeps
+the Zig compiler hidden from ZLS 0.17.1. Each server opens all 41 Zig files
+before answering the same definition and reference requests. One LSP uses
+on-demand indexing. This changes the project scope and lets ZLS follow
+loaded dependants. The results are separate from the standard scores.
+
+```sh
+timeout -k 15 1200 python3 -B bench/accuracy/zig_source.py \
+  --sources "$SOURCES" --one-lsp "$ONE_LSP" --out "$OUT/zig-source"
+python3 -B bench/accuracy/zig_source.py --out "$OUT/zig-source" --verify-only
+```
+
+Each seed writes normalized replies in `plans.json.gz` or `second.json.gz`
+and a matching JSON summary. `differences` lists the zero-based query index
+and the locations unique to each side. The offline check verifies the plan,
+source manifest, open documents and raw reply hashes, checks that both seeds
+used the same binaries, then recomputes all sets. Pass `--one-lsp` during
+verification to also check the local binary's digest. No server starts in
+verification mode.
 
 ## Missing and stale locations
 
