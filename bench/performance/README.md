@@ -264,3 +264,14 @@ returned ranges. The process identity in `server` should differ. The candidate
 also checks the same `dispose` query in two new processes with identical open
 files. One performs an unrelated reference search first, to populate the
 word hints. The returned ranges must match exactly.
+
+Add `--memory-rounds 18` to repeat a common `toString` caller edit in a
+fresh on-demand process. Each cycle opens the caller and declaration,
+checks their definition and references, changes the call in a distinct
+unsaved version, restores it and closes both documents. Each of the three
+versions is queried twice for references. After both closes, the test
+requires stable loaded file counts, estimated TypeScript index size and
+symbol hint bytes. The raw live heap and RSS are reported separately.
+Last-GC live bytes can include an in-progress graph, and process RSS can
+include unused heap pages. This finite check only covers the observed
+workload.

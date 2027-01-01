@@ -33,11 +33,15 @@ def check_change(query, original, edited):
         raise ValueError("expected only the edited occurrence to disappear")
 
 
-def exercise(client, query, timeout):
+def exercise(client, query, timeout, cycle=0):
     use = point(client.root, query)
     decl = point(client.root, query["definition"])
     text = (client.root / query["path"]).read_text(encoding="utf-8")
     edited = renamed(text, query)
+    if cycle:
+        # Give each unsaved buffer a different digest without shifting any
+        # existing position or changing the expected set of references.
+        edited += f"\n// edit {cycle:08d}\n"
 
     def inspect(target):
         if not exact(client.request("definition", use, timeout), target):
@@ -64,6 +68,42 @@ def exercise(client, query, timeout):
     client.release(decl)
     client.release(use)
     return {"count": len(original), "original": range_digest(original), "edited": range_digest(removed)}
+
+
+def stable_after_close(samples):
+    # Compare the index at identical boundaries. The last GC may have run
+    # while checking a batch. Keep its heap sample separate from this test.
+    states = {(s["loaded"], s["tsIndexBytes"], s["hintBytes"]) for s in samples}
+    return len(samples) >= 3 and len(states) == 1 and samples[0]["tsIndexBytes"] > 0
+
+
+def check_retention(args, root, query):
+    """Rebuild a large caller graph, restore the source and close both files."""
+    if query["symbol"] != "toString":
+        raise ValueError("expected the pinned common method")
+    samples = []
+    caller = root / query["path"]
+    original = caller.read_bytes()
+    with session(root, "ts", args.out / "logs" / "retention", args.one_lsp) as client:
+        expected = None
+        for i in range(1, args.memory_rounds + 1):
+            reply = exercise(client, query, args.timeout, cycle=i)
+            if expected is not None and expected != reply:
+                raise ValueError(f"reference ranges changed in cycle {i}")
+            expected = reply
+            status = client.ask("oneLsp/status", {"includeMemory": True}, args.timeout)
+            memory, index = status["processMemory"], status["indexMemory"]
+            samples.append({
+                "cycle": i, "loaded": status["loaded"],
+                "tsIndexBytes": index["typescript"]["estimatedBytes"],
+                "hintBytes": index.get("symbolHintBytes", 0),
+                "rssBytes": memory.get("rssBytes"), "liveBytes": memory["goLastGCLiveBytes"],
+                "gcCycles": memory["gcCycles"],
+            })
+            print("retention", i, samples[-1]["tsIndexBytes"], flush=True)
+    if caller.read_bytes() != original:
+        raise ValueError("unsaved edits reached disk")
+    return {"replies": expected, "samples": samples, "stableIndex": stable_after_close(samples)}
 
 
 def check_order(args, root, queries):
@@ -101,7 +141,11 @@ def main():
     parser.add_argument("--timeout", type=int, default=140)
     parser.add_argument("--check-order", action="store_true",
                         help="also compare cold and primed caller scans at a common method")
+    parser.add_argument("--memory-rounds", type=int, default=0,
+                        help="repeat an unsaved edit, restore and close cycle in a separate process")
     args = parser.parse_args()
+    if args.memory_rounds and args.memory_rounds < 3:
+        parser.error("--memory-rounds needs at least three cycles")
     root = (args.sources / "ts").resolve()
     raw = (BENCH / "accuracy/plans/ts.json").read_bytes()
     plan = json.loads(raw)
@@ -118,7 +162,11 @@ def main():
     if args.check_order:
         result["order"] = check_order(args, root, plan["queries"])
         print("dispose, first and after another search", result["order"]["count"], flush=True)
+    if args.memory_rounds:
+        result["retention"] = check_retention(args, root, plan["queries"][0])
     (args.out / "references.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    if args.memory_rounds and not result["retention"]["stableIndex"]:
+        raise ValueError("the index varied across equivalent close boundaries")
 
 
 if __name__ == "__main__":

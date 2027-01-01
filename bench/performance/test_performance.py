@@ -22,6 +22,17 @@ def location(item):
 
 
 class TraceTests(unittest.TestCase):
+    def test_closed_index_stability_is_independent_of_gc_timing(self):
+        from verify_references import stable_after_close
+        states = [dict(loaded=4, tsIndexBytes=1800, hintBytes=256, liveBytes=n, rssBytes=n*2)
+                  for n in (7200, 9200, 8300)]
+        self.assertTrue(stable_after_close(states))
+        self.assertFalse(stable_after_close(states[:2]))
+        for field in ("loaded", "tsIndexBytes", "hintBytes"):
+            growth = {**states[-1], field: states[-1][field] + 1}
+            self.assertFalse(stable_after_close([*states, growth]))
+        self.assertFalse(stable_after_close([{**s, "tsIndexBytes": 0} for s in states]))
+
     def test_unsaved_reference_edits_preserve_columns_and_other_ranges(self):
         from verify_references import check_change, renamed
         q = {**CALL, "line": 0, "character": 5}
