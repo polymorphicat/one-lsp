@@ -4,6 +4,7 @@ mod completion;
 mod dispatch;
 mod editing;
 mod macros;
+mod modules;
 use cargo_platform::{Cfg, Platform};
 use dispatch::Destination;
 use line_index::WideEncoding;
@@ -83,6 +84,7 @@ pub struct Engine {
     host: AnalysisHost,
     ids: HashMap<String, FileId>,
     uris: Vec<String>,
+    conflicts: Option<modules::ModuleConflicts>,
 }
 
 static PLATFORM: std::sync::LazyLock<Vec<Cfg>> = std::sync::LazyLock::new(|| {
@@ -188,6 +190,7 @@ impl Engine {
         }
         let mut roots = vec![SourceRoot::new_local(local), SourceRoot::new_library(sdk)];
         roots.extend(registry.into_values().map(SourceRoot::new_library));
+        let conflicts = modules::ModuleConflicts::find(&ids, &roots);
         change.set_roots(roots);
         let mut graph = CrateGraphBuilder::default();
         let mut crates = HashMap::new();
@@ -280,7 +283,15 @@ impl Engine {
         change.set_crate_graph(graph);
         change.set_proc_macros(proc_macros);
         host.apply_change(change);
-        Some(Self { host, ids, uris })
+        if let Some(choices) = &conflicts {
+            choices.apply(&mut host);
+        }
+        Some(Self {
+            host,
+            ids,
+            uris,
+            conflicts,
+        })
     }
 
     fn query(&mut self, q: Request) -> Option<Value> {
@@ -289,7 +300,13 @@ impl Engine {
             for (path, text) in edits {
                 change.change_file(*self.ids.get(&path)?, Some(text));
             }
+            if let Some(choices) = &self.conflicts {
+                choices.restore(&mut change);
+            }
             self.host.apply_change(change);
+            if let Some(choices) = &self.conflicts {
+                choices.apply(&mut self.host);
+            }
         }
         let file_id = *self.ids.get(&q.path)?;
         let analysis = self.host.analysis();

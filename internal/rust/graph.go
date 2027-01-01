@@ -140,27 +140,27 @@ func (in *cargoInputs) selected(path string) bool {
 	return false
 }
 
-// A supplied revision may omit Cargo.toml. Give the semantic engine a
-// conventional entry point when it is unique. It still checks actual mod
-// declarations. Two possible crate roots must not be chosen by map order.
-func (in *cargoInputs) standaloneRoot() string {
-	if in.base != "" || filepath.Base(in.target) == "lib.rs" || filepath.Base(in.target) == "main.rs" {
-		return in.target
-	}
-	for dir := filepath.Dir(in.target); ; dir = filepath.Dir(dir) {
-		lib, main := filepath.Join(dir, "lib.rs"), filepath.Join(dir, "main.rs")
-		switch {
-		case in.paths[lib] != "" && in.paths[main] != "":
-			return in.target
-		case in.paths[lib] != "":
-			return lib
-		case in.paths[main] != "":
-			return main
+// Without a Cargo manifest, main.rs and lib.rs are independent crate
+// roots. Supply both when present. A file being in the virtual file set
+// alone does not make its modules reachable from the active crate.
+func (in *cargoInputs) standaloneRoots() []string {
+	if in.base == "" {
+		for dir := filepath.Dir(in.target); ; dir = filepath.Dir(dir) {
+			var entries []string
+			for _, name := range []string{"lib.rs", "main.rs"} {
+				if path := filepath.Join(dir, name); in.paths[path] != "" {
+					entries = append(entries, path)
+				}
+			}
+			if len(entries) > 0 {
+				return entries
+			}
+			if dir == in.root || filepath.Dir(dir) == dir {
+				break
+			}
 		}
-		if dir == in.root || filepath.Dir(dir) == dir {
-			return in.target
-		}
 	}
+	return []string{in.target}
 }
 
 func (in *cargoInputs) library(dir string) string {
@@ -248,8 +248,15 @@ func (in *cargoInputs) resolve() (project, string) {
 	}
 	if len(p.Crates) == 0 {
 		r.incomplete("standaloneRustFile")
-		in.standalone = in.standaloneRoot()
-		p.Crates = []crate{{Name: "one_lsp", Root: in.paths[in.standalone], Edition: "2021", Deps: map[string]string{}}}
+		roots := in.standaloneRoots()
+		in.standalone = roots[0]
+		for _, path := range roots {
+			entry := crate{Name: "one_lsp", Root: in.paths[path], Edition: "2021", Deps: map[string]string{}}
+			if filepath.Base(path) == "main.rs" {
+				entry.Name, entry.Kind = "one_lsp_bin", "bin"
+			}
+			p.Crates = append(p.Crates, entry)
+		}
 	}
 	return p, r.limitation
 }
