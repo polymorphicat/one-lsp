@@ -52,15 +52,14 @@ func (idx *Index) cppImplementations(ctx context.Context, uri string, at protoco
 	if loc.Range == (protocol.Range{}) || f == nil || f.nativeDirectives == nil {
 		return out
 	}
-	// Free functions and static members have one separate body. Only
+	// Free functions and nonvirtual methods have one separate body. Only
 	// virtual methods and classes need an inheritance search.
 	singleBody := func() CPPResult {
 		caller := idx.files[protocol.FilePath(uri)]
 		use, ok := caller.refAt(at)
 		if !ok {
-			return out
-		}
-		if caller != f || use.span != loc.Range {
+			use.span.Start = at
+		} else if caller != f || use.span != loc.Range {
 			call, called := caller.arity(use.span.Start)
 			if use.target.module != included || !called || call.template {
 				return out
@@ -87,7 +86,7 @@ func (idx *Index) cppImplementations(ctx context.Context, uri string, at protoco
 	if u.owners[loc.Range] == "" {
 		for _, overloads := range u.funcs {
 			for _, fn := range overloads {
-				if fn.loc == loc && fn.static {
+				if fn.loc == loc && !fn.virtual && (fn.static || fn.declaredOnly) {
 					return singleBody()
 				}
 				if fn.loc == loc && fn.virtual && !fn.unsupported && fn.overrideKey != "" {

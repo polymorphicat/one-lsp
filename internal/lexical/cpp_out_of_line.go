@@ -44,7 +44,7 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 	h := idx.files[path]
 	direct := caller == h && use.span == decl.Range
 	free := h.cppFreePrototype(decl)
-	if h == nil || cppImplementation(path) || !free && !direct && !idx.cppClassQualifier(caller, use) {
+	if h == nil || cppImplementation(path) || free && !direct && use.target.module != included {
 		return decl
 	}
 	u := &cppUnit{file: h, src: read(path)}
@@ -66,9 +66,8 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 	if !free {
 		// The qualified call already passed member access and overload
 		// checks. A prototype by itself cannot prove the call's owner.
-		if id.Kind() != "field_identifier" || fn == nil || !fn.static || fn.virtual || fn.constMethod ||
-			fn.unsupported || fn.classTemplate || fn.parameter != "" || cppChildKind(id.Parent().Parent(), "delete_method_clause") ||
-			!direct && !caller.cppQualifiedName(use, name) {
+		if id.Kind() != "field_identifier" || fn == nil || fn.owner == "" || fn.virtual || fn.static && fn.constMethod ||
+			fn.unsupported || fn.classTemplate || fn.parameter != "" || cppChildKind(id.Parent().Parent(), "delete_method_clause") {
 			return decl
 		}
 	} else if id.Kind() != "identifier" {
@@ -79,7 +78,17 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 	exact := direct
 	var incompatible bool
 	if !exact {
-		exact, incompatible = q.bodyArguments(caller, use, fn, read, load)
+		switch {
+		case free:
+			exact, incompatible = q.bodyArguments(caller, use, fn, read, load)
+		case fn.static && strings.Contains(use.target.name, "::"):
+			if !idx.cppClassQualifier(caller, use) || !caller.cppQualifiedName(use, name) {
+				return decl
+			}
+			exact, incompatible = q.bodyArguments(caller, use, fn, read, load)
+		case definition:
+			exact = idx.cppMethodArguments(ctx, caller, use.span.Start, decl, read)
+		}
 	}
 	if incompatible {
 		// Ordinary C declarations have no competing overloads. Keep their
@@ -139,6 +148,29 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 		return match
 	}
 	return decl
+}
+
+// A field call may lack an indexed reference. A bare call can also be
+// inherited through an implicit object. Repeat member lookup in the same
+// request-local projection and verify the exact parameter types before
+// using a separate body. No location may be selected by spelling alone.
+func (idx *Index) cppMethodArguments(ctx context.Context, f *file, at protocol.Position, decl protocol.Location, read func(string) []byte) bool {
+	q, u, id := idx.cppMemberSite(ctx, f, at, read)
+	defer q.close()
+	if id == nil {
+		return false
+	}
+	a, typ := q.accessAt(u, id)
+	if typ == "" || len(typ) > 512 || a.args == nil || a.explicit != nil || a.args.HasError() {
+		return false
+	}
+	record, _, _ := strings.Cut(strings.TrimPrefix(typ, "::"), "<")
+	hit := q.resolveAccess(record, a, id.StartByte())
+	if hit.kind != 2 || hit.owner.u.uri != decl.URI || hit.owner.u.span(hit.id) != decl.Range {
+		return false
+	}
+	_, params := declarator(hit.d)
+	return q.exactArguments(hit.owner.u, params, a.args, 0)
 }
 
 // A unique header can still bind a call that needs a conversion. Require

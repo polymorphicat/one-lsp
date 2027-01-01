@@ -57,17 +57,14 @@ func (idx *Index) cppDirectMember(ctx context.Context, f *file, at protocol.Posi
 	return loc
 }
 
-// A declared member hides a same-named free function, even when no
-// overload is callable. Keep this distinction when answering bare calls.
-func (idx *Index) cppMemberChoice(ctx context.Context, f *file, at protocol.Position, read func(string) []byte, free []protocol.Location) (protocol.Location, bool) {
+func (idx *Index) cppMemberSite(ctx context.Context, f *file, at protocol.Position, read func(string) []byte) (*cppMemberLookup, *cppUnit, *ts.Node) {
 	q := cppMemberLookup{
 		cppCompletion: cppCompletion{nativeLookup: nativeLookup{Index: idx, edges: map[*file][]*file{}}, ctx: ctx, budget: 64},
 		loaded:        map[*file]bool{},
 	}
-	defer q.close()
 	u, _ := idx.cppSiteUnit(f, at, read)
 	if u == nil {
-		return protocol.Location{}, true
+		return &q, nil, nil
 	}
 	q.units = append(q.units, u)
 	q.visible = u.visibleImports(at)
@@ -75,6 +72,18 @@ func (idx *Index) cppMemberChoice(ctx context.Context, f *file, at protocol.Posi
 	q.headers = q.hints.files
 	id := q.identifierAt(u, at)
 	if id == nil || id.Parent() == nil || unknownNativeCondition(id, u.src, nil) {
+		return &q, nil, nil
+	}
+	q.site = id
+	return &q, u, id
+}
+
+// A declared member hides a same-named free function, even when no
+// overload is callable. Keep this distinction when answering bare calls.
+func (idx *Index) cppMemberChoice(ctx context.Context, f *file, at protocol.Position, read func(string) []byte, free []protocol.Location) (protocol.Location, bool) {
+	q, u, id := idx.cppMemberSite(ctx, f, at, read)
+	defer q.close()
+	if id == nil {
 		return protocol.Location{}, true
 	}
 	// The persisted file has no reference for the name of a definition
@@ -85,7 +94,7 @@ func (idx *Index) cppMemberChoice(ctx context.Context, f *file, at protocol.Posi
 			return loc, true
 		}
 	}
-	q.site, q.free = id, free
+	q.free = free
 	if id.Kind() == "field_identifier" && id.Parent().Kind() == "field_initializer" {
 		return q.initializedField(u, id), true
 	}

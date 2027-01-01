@@ -14,6 +14,13 @@ func TestCPPDefinitionAndDeclarationAtCall(t *testing.T) {
 	const simple = "int apply(int n, const char* text){ return image::^filter(n); }\n"
 	const ptrHeader = "namespace image {\nint filter(char* name);\nint filter(const char* name);\n}\n"
 	const ptrFuncs = "int image::filter(char *p){return 1;}\nint image::filter(const char*){return 2;}\n"
+	const instance = "namespace image { class Kernel { public:\nint filter(int) const;\nint filter(double) const;\n}; }"
+	const methods = "int image::Kernel::filter(double n) const { return n; }\nint image::Kernel::filter(int n) const { return n; }\n"
+	const onValue = "int run(const image::Kernel& k) { return k.^filter(1); }"
+	const onPointer = "int run(image::Kernel* k) { return k->^filter(2.5); }"
+	const inherited = "namespace image { class Base { protected:\nstatic int filter();\n}; struct Derived : Base { int run(); }; }"
+	const idle = "int image::Base::filter() { return 1; }\n"
+	const implicit = "int image::Derived::run() { return ^filter(); }"
 	const member = "namespace image { class Kernel { public:\nstatic int filter(int);\nstatic int filter(double);\n}; }"
 	const factory = "int image::Kernel::filter(int n) { return n; }\nint image::Kernel::filter(double n){ return n; }\n"
 	const qualified = "int apply(int n) { return image::Kernel::^filter(n); }"
@@ -21,6 +28,20 @@ func TestCPPDefinitionAndDeclarationAtCall(t *testing.T) {
 		name, api, body, use string
 		proto, impl          int
 	}{
+		{"instance reference", instance, include + methods, onValue, 1, 2},
+		{"instance pointer", instance, include + methods, onPointer, 2, 1},
+		{"wrong instance owner", instance, include + strings.ReplaceAll(methods, "Kernel", "Other"), onValue, 1, -1},
+		{"wrong instance operator", instance, include + methods, strings.Replace(onPointer, "->", ".", 1), -1, -1},
+		{"wrong instance receiver", instance, include + methods, strings.Replace(onValue, "Kernel", "Other", 1), -1, -1},
+		{"instance cv mismatch", instance, include + strings.ReplaceAll(methods, " const ", " "), onValue, 1, -1},
+		{"private instance", strings.Replace(instance, "public", "private", 1), include + methods, onValue, -1, -1},
+		{"instance conversion", "struct Kernel { int filter(double); };", include + "int Kernel::filter(double x){ return x; }", "int run(Kernel& k){ return k.^filter(1); }", 0, -1},
+		{"instance conditional", instance, include + "#ifdef MAYBE\n" + methods + "#endif\n", onValue, 1, -1},
+		{"inherited static", inherited, include + idle, implicit, 1, 1},
+		{"private inherited", strings.Replace(inherited, "protected", "private", 1), include + idle, implicit, -1, -1},
+		{"nonmember protected", inherited, include + idle, "int run() { return image::Base::^filter(); }", -1, -1},
+		{"wrong derived name", inherited, include + idle, strings.Replace(implicit, "Derived", "Wrong", 1), -1, -1},
+		{"wrong base body", inherited, include + strings.ReplaceAll(idle, "Base", "Other"), implicit, 1, -1},
 		{"qualified static", member, include + factory, qualified, 1, 1},
 		{"relative static", member, include + factory, "namespace image { int apply() { return Kernel::^filter(1.5); }}", 2, 2},
 		{"wrong static owner", member, include + strings.ReplaceAll(factory, "Kernel", "Other"), qualified, 1, -1},
