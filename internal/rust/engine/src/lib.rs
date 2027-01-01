@@ -1,5 +1,6 @@
 //! Thin, in-process bridge. The host supplies the entire virtual file set.
 //! No Cargo invocation, filesystem discovery, build script, or macro server.
+mod aliases;
 mod completion;
 mod dispatch;
 mod editing;
@@ -21,6 +22,7 @@ use ra_ap_ide::{
     GotoImplementationConfig, HoverConfig, HoverDocFormat, RaFixtureConfig, Severity, SubstTyLen,
     SymbolKind, TextRange,
 };
+use ra_ap_ide_db::search::ReferenceCategory;
 use ra_ap_intern::Symbol;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -410,11 +412,10 @@ impl Engine {
                     }
                 }
                 let mut refs = Vec::new();
+                let mut imports = Vec::new();
                 for r in results {
-                    let field = r
-                        .declaration
-                        .as_ref()
-                        .is_some_and(|decl| decl.nav.kind == Some(SymbolKind::Field));
+                    let kind = r.declaration.as_ref().and_then(|decl| decl.nav.kind);
+                    let field = kind == Some(SymbolKind::Field);
                     if field && dispatch::field_as_method(&sema, pos) {
                         continue;
                     }
@@ -427,7 +428,7 @@ impl Engine {
                         refs.push((decl.nav.file_id, decl.nav.focus_or_full_range()));
                     }
                     for (id, ranges) in r.references {
-                        for (range, _) in ranges {
+                        for (range, category) in ranges {
                             let site = FilePosition {
                                 file_id: id,
                                 offset: range.start(),
@@ -438,10 +439,16 @@ impl Engine {
                             if !blanket || dispatch::destination(&sema, site) == Destination::Known
                             {
                                 refs.push((id, range));
+                                if kind == Some(SymbolKind::Function)
+                                    && category.contains(ReferenceCategory::IMPORT)
+                                {
+                                    imports.push((id, range));
+                                }
                             }
                         }
                     }
                 }
+                aliases::extend(&sema, imports, &mut refs);
                 refs.sort_unstable_by_key(|(id, r)| (id.index(), r.start(), r.end()));
                 refs.dedup();
                 let mut out = Vec::new();

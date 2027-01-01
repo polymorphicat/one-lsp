@@ -541,6 +541,7 @@ dependencies = [
  "ra_ap_hir",
  "ra_ap_hir_expand",
  "ra_ap_ide",
+ "ra_ap_ide_db",
  "ra_ap_intern",
  "ra_ap_span",
  "ra_ap_syntax",
