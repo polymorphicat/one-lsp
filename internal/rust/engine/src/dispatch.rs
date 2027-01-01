@@ -60,6 +60,45 @@ pub(super) fn blanket_trait_method(
     })
 }
 
+// A module and a value can have the same path. When an edit removes
+// the value, a call must not jump to the file that backs the module.
+// Check only the final callee segment. In foo::bar(), foo remains a valid
+// module, including when the complete path occurs inside a macro argument.
+pub(super) fn module_as_callee(sema: &Semantics<'_, RootDatabase>, pos: FilePosition) -> bool {
+    let source = sema.parse_guess_edition(pos.file_id);
+    let mut called = false;
+    for item in sema.find_namelike_at_offset_with_descend(source.syntax(), pos.offset) {
+        let Some(name) = item.as_name_ref() else {
+            return false;
+        };
+        let Some(expr) = name.syntax().ancestors().find_map(ast::PathExpr::cast) else {
+            return false;
+        };
+        if expr
+            .path()
+            .and_then(|p| p.segment())
+            .and_then(|s| s.name_ref())
+            .as_ref()
+            != Some(name)
+        {
+            return false;
+        }
+        let mut node = expr.syntax().clone();
+        while let Some(parent) = node.parent().and_then(ast::ParenExpr::cast) {
+            node = parent.syntax().clone();
+        }
+        let call = node.parent().and_then(ast::CallExpr::cast);
+        if !call
+            .and_then(|c| c.expr())
+            .is_some_and(|e| e.syntax() == &node)
+        {
+            return false;
+        }
+        called = true;
+    }
+    called
+}
+
 // rust-analyzer can suggest a same-named field when a method is unavailable.
 // Rust requires parentheses to call a callable field: (value.field)().
 // Preserve real field uses, including a macro input expanded in both roles.

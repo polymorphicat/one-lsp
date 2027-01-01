@@ -499,6 +499,14 @@ impl Engine {
                 let sema = ra_ap_hir::Semantics::new(self.host.raw_database());
                 let mut out = Vec::new();
                 for item in targets.into_iter().flat_map(|ts| ts.info) {
+                    if matches!(
+                        method,
+                        "textDocument/definition" | "textDocument/declaration"
+                    ) && matches!(item.kind, Some(SymbolKind::Module | SymbolKind::CrateRoot))
+                        && dispatch::module_as_callee(&sema, pos)
+                    {
+                        continue;
+                    }
                     if method == "textDocument/definition"
                         && item.kind == Some(SymbolKind::Field)
                         && dispatch::field_as_method(&sema, pos)
