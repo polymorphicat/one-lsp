@@ -268,6 +268,12 @@ for(const snapshot of [true,false]) test('Rust macro namespaces, Cargo path, lit
     [10,'same!',f,7,'same'],[10,'same()',f,8,'same'],
   ]) {
     const pos=app.split('\n')[from].indexOf(token);
+    if (process.env.ONE_LSP_TEST_RUST==='1' && (token==='Generated' || token==='build')) {
+      const declarations=await l.query('declaration',f,from,pos);
+      assert.deepEqual(declarations.map(d=>[d.uri,d.range.start]), [
+        [l.uri(to),{line,character:l.read(to).split('\n')[line].indexOf(decl)}],
+      ],token);
+    }
     const [def]=await l.query('definition',f,from,pos);
     assert.equal(def?.uri,l.uri(to),token);
     assert.deepEqual(def.range.start,{line,character:l.read(to).split('\n')[line].indexOf(decl)},token);
