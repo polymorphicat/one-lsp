@@ -77,3 +77,27 @@ func (idx *Index) scalaImported(f *file, site *importSite, r *reference, depth i
 	}
 	return idx.selectTargets(f, r, idx.lookup(f, idx.importPath(f, site.path), r.arity()), depth)
 }
+
+// An explicit Scala selector can import both the type and the term of a
+// single name. Companions must share a compilation unit and enclosing scope.
+// A class and its companion also share a JVM path, so their nested declarations
+// can have the same owner string while belonging to different scopes.
+func scalaImportPair(targets []*symbol) bool {
+	if len(targets) != 2 {
+		return false
+	}
+	a, b := targets[0], targets[1]
+	if !a.file.scala || a.file != b.file || a.owner != b.owner || a.name != b.name ||
+		!a.isType() || !b.isType() || a.static == b.static {
+		return false
+	}
+	if a.owner != a.file.pkg {
+		for _, parent := range a.file.symbols {
+			if parent.isType() && parent.path() == a.owner &&
+				parent.extent.Contains(a.selection.Start) != parent.extent.Contains(b.selection.Start) {
+				return false
+			}
+		}
+	}
+	return true
+}

@@ -2,12 +2,73 @@ package server
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
 	"github.com/polymorphicat/one-lsp/internal/jvm"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
+
+func TestScalaCompanionNavigationOverlay(t *testing.T) {
+	const use = "package app\nimport lib.Pen\nobject Use { val pen = new Pen }"
+	const class = "package lib\nclass Pen"
+	const pair = class + "\nobject Pen"
+	root := t.TempDir()
+	write := func(name, src string) string {
+		t.Helper()
+		path := filepath.Join(root, name)
+		if err := os.WriteFile(path, []byte(src), 0600); err != nil {
+			t.Fatal(err)
+		}
+		return fileURI(path)
+	}
+	caller, target := write("Use.scala", use), write("Pen.scala", pair)
+	write("Other.scala", "package other\nclass Pen\nobject Pen")
+	s := &session{workspace: *memoryWorkspace(&Pool{})}
+	t.Cleanup(s.close)
+	var init params
+	init.RootURI = fileURI(root)
+	init.Options.Languages = []string{"scala"}
+	init.Options.IndexMode = onDemand
+	init.Options.DisableCache = true
+	if _, failure := s.initialize(init); failure != nil {
+		t.Fatal(failure)
+	}
+	doc := document{URI: caller, Version: 1, Text: use}
+	s.changeDocument("textDocument/didOpen", params{Document: doc})
+	check := func(at protocol.Position, want ...uint32) {
+		t.Helper()
+		for _, method := range []string{"textDocument/declaration", "textDocument/definition"} {
+			res, err := s.query(request{Method: method}, params{Document: doc, Position: at})
+			got, _ := res.([]protocol.Location)
+			if err != nil || len(got) != len(want) {
+				t.Fatalf("%s at %v: got %v %v, want lines %v", method, at, got, err, want)
+			}
+			for _, line := range want {
+				if !slices.ContainsFunc(got, func(l protocol.Location) bool { return l.URI == target && l.Range.Start.Line == line }) {
+					t.Fatalf("%s at %v: missing line %d of %s in %v", method, at, line, target, got)
+				}
+			}
+		}
+	}
+	selector := protocol.Position{Line: 1, Character: 11}
+	check(selector, 1, 2)
+	check(protocol.Position{Line: 2, Character: 27}, 1)
+	if s.manifest.loaded != 2 {
+		t.Fatalf("direct import loaded %d files", s.manifest.loaded)
+	}
+	s.changeDocument("textDocument/didOpen", params{Document: document{URI: target, Version: 1, Text: pair}})
+	edit := params{Document: document{URI: target, Version: 2}}
+	edit.Changes = []struct {
+		Text string `json:"text"`
+	}{{class}}
+	s.changeDocument("textDocument/didChange", edit)
+	check(selector, 1)
+	s.changeDocument("textDocument/didClose", params{Document: document{URI: target}})
+	check(selector, 1, 2)
+}
 
 func jvmCandidateQuery(t *testing.T, files map[string]string) *loadQuery {
 	t.Helper()

@@ -45,8 +45,19 @@ class Tool {
 }`,
 	}
 	idx := workspace(t, files)
+	selector := pos(t, files[src], "{|Widget =>")
+	selected := idx.Definition(src, selector)
+	if len(selected) != 2 {
+		t.Fatalf("renamed class and companion import: %v", selected)
+	}
+	for _, mark := range []string{"case class |Widget", "object |Widget"} {
+		want := pos(t, files[api], mark)
+		if !slices.ContainsFunc(selected, func(l Location) bool { return l.URI == api && l.Range.Start == want }) ||
+			!slices.ContainsFunc(idx.References(api, want, false), func(l Location) bool { return l.URI == src && l.Range.Contains(selector) }) {
+			t.Errorf("missing import binding for %s: %v", mark, selected)
+		}
+	}
 	for _, c := range []struct{ from, query, to, want string }{
-		{src, "{|Widget =>", api, "case class |Widget"},
 		{src, "w: |W", api, "case class |Widget"},
 		{src, "= |W.make", api, "object |Widget"},
 		{src, "W.|make(1)", api, "def |make(n: Int)"},
@@ -99,5 +110,84 @@ object M:
 	}
 	if hits := idx.Definition(main, pos(t, files[main], "h = new |A")); len(hits) != 0 {
 		t.Fatal("leaked local import", hits)
+	}
+}
+
+func TestScalaCompanionImportTargets(t *testing.T) {
+	const api = "file:///src/domain/Board.scala"
+	const caller = "file:///src/app/Main.scala"
+	const model = `package domain
+class Board[A]
+object Board {def make = new Board[Int]}
+trait View
+object View
+class Lone
+object Only
+object Holder {
+  class Nested
+  object Nested
+}`
+	const use = `package app
+import domain.Board
+import domain.Board.make
+import domain.{View, Lone, Only}
+import domain.Holder.Nested
+object Main {
+  val a: Board[Int] = new Board[Int]
+  val b = Board.make
+  val factory = Board
+  val nested = new Nested
+  def local = { import domain.{View => V}; val c: V = ???; V }
+}`
+	idx := workspace(t, map[string]string{
+		api: model, caller: use,
+		"file:///src/wrong/Board.scala": "package wrong\nclass Board[A]\nobject Board",
+	})
+	for _, tc := range []struct {
+		query        string
+		declarations []string
+	}{
+		{"import domain.|Board\n", []string{"class |Board", "object |Board"}},
+		{"import domain.|Board.make", []string{"object |Board"}},
+		{"import domain.Board.|make", []string{"def |make"}},
+		{"import domain.{|View", []string{"trait |View", "object |View"}},
+		{"View, |Lone", []string{"class |Lone"}},
+		{"Lone, |Only", []string{"object |Only"}},
+		{"Holder.|Nested", []string{"class |Nested", "object |Nested"}},
+		{"a: |Board", []string{"class |Board"}},
+		{"new |Board", []string{"class |Board"}},
+		{"b = |Board", []string{"object |Board"}},
+		{"factory = |Board", []string{"object |Board"}},
+		{"new |Nested", []string{"class |Nested"}},
+		{"domain.{|View => V", []string{"trait |View", "object |View"}},
+		{"c: |V", []string{"trait |View"}},
+		{"???; |V", []string{"object |View"}},
+	} {
+		got := idx.Definition(caller, pos(t, use, tc.query))
+		if len(got) != len(tc.declarations) {
+			t.Errorf("%s got %v, want %v", tc.query, got, tc.declarations)
+			continue
+		}
+		for _, mark := range tc.declarations {
+			target := pos(t, model, mark)
+			if !slices.ContainsFunc(got, func(site Location) bool { return site.URI == api && site.Range.Start == target }) {
+				t.Errorf("%s missing %s, got %v", tc.query, mark, got)
+			}
+		}
+	}
+}
+
+func TestScalaAmbiguousTypeImport(t *testing.T) {
+	const caller = "file:///src/Main.scala"
+	const use = "import lib.Entry\nobject Main"
+	for _, other := range []string{"class Entry", "object Entry"} {
+		idx := workspace(t, map[string]string{
+			caller:                     use,
+			"file:///src/First.scala":  "package lib\nclass Entry",
+			"file:///src/Second.scala": "package lib\n" + other,
+		})
+		if hits := idx.Definition(caller, pos(t, use, "lib.|Entry")); len(hits) != 0 {
+			t.Errorf("different source units do not establish a companion: %v", hits)
+		}
 	}
 }

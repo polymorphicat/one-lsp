@@ -581,6 +581,9 @@ func (idx *Index) DirectImport(uri string, at Position) (path, name string) {
 
 func (idx *Index) DirectSourceHit(uri string, at Position, path string) bool {
 	_, hits := idx.target(uri, at)
+	if scalaImportPair(hits) {
+		return hits[0].file.archive == "" && hits[0].path() == path
+	}
 	if len(hits) != 1 || hits[0].file.archive != "" {
 		return false
 	}
