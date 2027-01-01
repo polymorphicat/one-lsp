@@ -134,15 +134,33 @@ func (l *luaPass) table(n *ts.Node, s *scope) *luaValue {
 	return obj
 }
 
+func (l *luaPass) markImportWrite(module string) {
+	if l.writtenImports == nil {
+		l.writtenImports = make(map[string]bool)
+	}
+	l.writtenImports[module] = true
+}
+
 func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
 	if obj != nil && luaImported(obj.link) && !obj.importedResult() {
-		if l.writtenImports == nil {
-			l.writtenImports = make(map[string]bool)
-		}
-		l.writtenImports[obj.link.module] = true
+		l.markImportWrite(obj.link.module)
 	}
-	if obj != nil && obj.link.module == qualified && (obj.link.name == "package.loaded" || obj.link.name == "package" && id != nil && l.text(id) == "loaded") {
-		l.registryChanged = true
+	if obj != nil && obj.link.module == qualified {
+		switch obj.link.name {
+		case "package.loaded", "package.preload":
+			l.registryChanged = true
+			// An unknown key can affect every module.
+			module := ""
+			if id != nil && !strings.Contains(l.text(id), "\\") {
+				module = l.text(id)
+			}
+			l.markImportWrite(module)
+		case "package":
+			if id == nil || l.text(id) == "loaded" || l.text(id) == "preload" {
+				l.registryChanged = true
+				l.markImportWrite("")
+			}
+		}
 	}
 	if obj != nil && obj.kind == "globalFactory" {
 		if id == nil {
