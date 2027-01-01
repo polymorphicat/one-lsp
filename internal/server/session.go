@@ -164,6 +164,9 @@ func (s *session) watchedFiles(p params) {
 // Returns whether previously loaded classpaths need refreshing.
 func (s *session) watchedFile(uri string, removed bool) bool {
 	path := filePath(uri)
+	if strings.HasSuffix(path, ".go") && !removed {
+		s.watchGoPackage(path)
+	}
 	s.invalidateDiskSource(path)
 	if root := s.compilationRoot(path); root != "" {
 		s.refreshCompilation(root)

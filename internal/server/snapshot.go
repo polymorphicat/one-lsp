@@ -66,8 +66,9 @@ func (s *snapshot) document(uri string) (string, *rpcError) {
 	if path == "" || err != nil || !filepath.IsLocal(rel) || rel == "." {
 		return "", &rpcError{-32602, "outsideSnapshot"}
 	}
-	for _, part := range strings.Split(filepath.ToSlash(rel), "/") {
-		if ignored(part) {
+	parts := strings.Split(filepath.ToSlash(rel), "/")
+	for i, part := range parts {
+		if ignored(part) && !(directGoPackage(parts, i) && s.goIndex.HasModule(filepath.Dir(path))) {
 			return "", &rpcError{-32602, "excludedPath"}
 		}
 	}
@@ -172,7 +173,8 @@ func (s *snapshot) readBytes(rel string) ([]byte, error) {
 }
 
 func (s *snapshot) scan(ctx context.Context) error {
-	return fs.WalkDir(s.source, ".", func(name string, e fs.DirEntry, err error) error {
+	var packageDirs []string
+	visit := func(name string, e fs.DirEntry, err error) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -180,6 +182,9 @@ func (s *snapshot) scan(ctx context.Context) error {
 			return err
 		}
 		if e.IsDir() && ignored(e.Name()) {
+			if goPackageDir(e.Name()) {
+				packageDirs = append(packageDirs, name)
+			}
 			return fs.SkipDir
 		}
 		if !e.Type().IsRegular() || (language(name) == "" && e.Name() != "go.mod" && e.Name() != "go.work" && e.Name() != "Cargo.toml" && !tsConfig(name) && !dartConfig(name) && name != compileCommands) {
@@ -208,7 +213,27 @@ func (s *snapshot) scan(ctx context.Context) error {
 			}
 		}
 		return s.read(name)
-	})
+	}
+	if err := fs.WalkDir(s.source, ".", visit); err != nil {
+		return err
+	}
+	for _, dir := range packageDirs {
+		if !s.goIndex.HasModule(filepath.Join(s.root, filepath.FromSlash(dir))) {
+			continue
+		}
+		entries, err := fs.ReadDir(s.source, dir)
+		if err != nil {
+			return err
+		}
+		for _, e := range entries {
+			if e.Type().IsRegular() && strings.HasSuffix(e.Name(), ".go") {
+				if err := visit(dir+"/"+e.Name(), e, nil); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
 }
 
 func (s *snapshot) initialize(ctx context.Context, p params) (any, *rpcError) {

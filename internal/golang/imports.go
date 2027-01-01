@@ -48,6 +48,10 @@ func (idx *Index) module(dir string) string {
 	}
 	return best
 }
+
+// HasModule only considers module files already supplied to this index.
+func (idx *Index) HasModule(dir string) bool { return idx.module(dir) != "" }
+
 func (idx *Index) pkgPath(dir string) string {
 	root := idx.module(dir)
 	if root == "" {

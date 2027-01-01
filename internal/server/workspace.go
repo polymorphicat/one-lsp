@@ -64,6 +64,7 @@ type workspace struct {
 	reporter    *progressReporter
 	graph       *rpc.Graph
 	goIndex     *golang.Index
+	goOutputs   map[string]bool
 	syntax      *lexical.Index
 	index       *jvm.Index
 	open        map[string]document
@@ -107,6 +108,10 @@ func (w *workspace) scan(uri string) {
 	rescan := slices.Contains(w.roots, root)
 	if rescan {
 		stale = maps.Clone(w.seen)
+		maps.DeleteFunc(w.goOutputs, func(dir string, _ bool) bool {
+			rel, err := filepath.Rel(root, dir)
+			return err == nil && filepath.IsLocal(rel)
+		})
 	} else {
 		w.roots = append(w.roots, root)
 	}
@@ -125,7 +130,8 @@ func (w *workspace) scan(uri string) {
 	}
 	var files []string
 	w.progress("discover", 0, 0)
-	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	var packageDirs []string
+	visit := func(path string, d fs.DirEntry, err error) error {
 		if w.ctx != nil && w.ctx.Err() != nil {
 			return fs.SkipAll
 		}
@@ -134,6 +140,9 @@ func (w *workspace) scan(uri string) {
 			return nil
 		}
 		if d.IsDir() && path != root && ignored(d.Name()) {
+			if w.enabled("go") && goPackageDir(d.Name()) {
+				packageDirs = append(packageDirs, path)
+			}
 			return filepath.SkipDir
 		}
 		if d.Type().IsRegular() && w.tracks(path) {
@@ -156,7 +165,15 @@ func (w *workspace) scan(uri string) {
 			}
 		}
 		return nil
-	})
+	}
+	_ = filepath.WalkDir(root, visit)
+	// A directory such as build/ sorts before the enclosing go.mod.
+	for _, dir := range packageDirs {
+		if w.ctx != nil && w.ctx.Err() != nil {
+			return
+		}
+		w.visitGoPackage(dir, visit)
+	}
 	if w.ctx != nil && w.ctx.Err() != nil {
 		return
 	}
@@ -256,6 +273,7 @@ func (w *workspace) remove(uri string) {
 	case goConfig(path):
 		w.manifest.resetGoGraph()
 		w.goIndex.Config(path, nil)
+		w.refreshGoPackages(path)
 	case strings.HasSuffix(uri, ".go"):
 		w.goIndex.Remove(uri)
 	case language(path) == "lexical":
@@ -291,6 +309,7 @@ func (w *workspace) indexFile(uri string, data []byte, open bool, key indexcache
 	case goConfig(path):
 		w.manifest.resetGoGraph()
 		w.goIndex.Config(path, data)
+		w.refreshGoPackages(path)
 		return state, nil
 	case language(path) == "lexical":
 		return w.indexSource(w.syntax, uri, data, open, key)
@@ -331,8 +350,12 @@ func (w *workspace) inScope(path string) bool {
 			continue
 		}
 		skip := false
-		for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		parts := strings.Split(rel, string(filepath.Separator))
+		for i, part := range parts {
 			if ignored(part) {
+				if directGoPackage(parts, i) && w.goOutputs[filepath.Dir(path)] {
+					continue
+				}
 				skip = true
 				break
 			}
@@ -357,6 +380,9 @@ func (w *workspace) syncs(path string) bool {
 
 func (w *workspace) update(d document) {
 	path := filePath(d.URI)
+	if _, open := w.open[d.URI]; !open && strings.HasSuffix(path, ".go") {
+		w.watchGoPackage(path)
+	}
 	if !w.syncs(path) {
 		return
 	}
