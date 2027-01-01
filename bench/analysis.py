@@ -12,7 +12,7 @@ from accuracy.verification import (assess, assess_outline, check_routes, compare
 from contracts import CASES, CHECKS, stable_index
 from performance.metrics import METHODS, operations
 from navigation.contracts import session_records, verify_sessions
-from navigation.alternatives import verified as verified_alternatives
+from navigation.alternatives import RECEIVERS, verified as verified_alternatives
 from navigation.repositories import verified as verified_workspaces
 from suite import ALL, GROUPS, HERE, PROJECTS
 from supplement import service_lifetime, supplemental
@@ -381,6 +381,7 @@ def analyze(base):
             "jumpSets": verify_sessions(session_records(base), meta["one"]),
             "workspaces": verified_workspaces(base / "workspaces", meta["one"]),
             "alternatives": verified_alternatives(base / "alternatives", meta),
+            "receivers": verified_alternatives(base / "alternatives/receivers", meta, RECEIVERS)["ts"],
             "goBindings": verify_go_bindings(base, meta),
             "zigSource": source_only(base, meta["one"]),
             "strict": strict, "measurements": measurements, "soak": memory, "longSoak": longer,

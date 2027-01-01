@@ -114,7 +114,7 @@ def explorer(results, base, destination):
     data = {**examples(base), "jumpSets": results["jumpSets"],
             "workspaces": upstream_payload(results["workspaces"]),
             "alternatives": {label(k): v for k, v in results["alternatives"].items()},
-            "goBindings": results.get("goBindings"),
+            "goBindings": results.get("goBindings"), "receivers": results.get("receivers"),
             "groups": {}, "runs": results["environment"]["repetitions"],
             "environment": results["environment"], "checks": results["checks"],
             "scores": [], "second": [], "overview": {}, "extra": results.get("extra", {}),

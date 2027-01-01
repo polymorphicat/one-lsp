@@ -171,6 +171,8 @@ def run(args):
     if "alternatives" in select:
         invoke("navigation/replay_alternatives.py", "--sources", sources, "--one-lsp", binary,
                "--out", out / "alternatives", "--require-all")
+        invoke("navigation/replay_alternatives.py", "--sources", sources, "--one-lsp", binary,
+               "--out", out / "alternatives/receivers", "--require-all", "--receivers")
     if "soak" in select:
         invoke("contracts.py", "--one-lsp", binary, "--out", out / "soak",
                "--rounds", "12000", "--distinct-edits")

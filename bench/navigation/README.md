@@ -95,6 +95,49 @@ timeout 1h python3 -B bench/navigation/replay_alternatives.py \
   --sources "$work/sources" --one-lsp "$ONE_LSP" --out "$work/alternatives" --require-all
 ```
 
+## VS Code receiver and documentation checks
+
+A reference disagreement gives us another place to try F12. We froze the
+[745 distinct positions](receivers.json) from a development replay on the
+same VS Code revision. In the two TypeScript samples at server revision
+`9923617`, typescript-language-server reported 2,548 query–position pairs
+absent from the candidate's reference replies. We removed 609 declaration
+names (including object property definitions), then deduplicated the
+remaining 1,939 uses by file and UTF-16 position. The resulting cases span
+254 files. We kept them when later builds found more references.
+
+This is a regression test selected for past differences. It covers same-file
+targets and cross-file targets. A successful F12 here does not add an entry
+to the reference score. Neither the test harness nor the server uses a
+native location as a fallback answer.
+
+The [independent check](check-receivers.cjs) uses TypeScript 5.9.3, the
+project's `src/tsconfig.json` and the public compiler API.
+
+- For ordinary access and documentation links, use the verified definitions
+  at the cursor. Preserve all declarations of a merged symbol.
+- At a union, examine the property on each non-null alternative and
+  deduplicate inherited declarations. Six calls have two local targets.
+  For example, `CellViewModel` can select two different `dispose` bodies.
+- Only the submitted workspace can supply an openable file to this check.
+  There are 59 standard-library-only names and four mixed library/workspace
+  accesses. A native server can return a correct position in a bundled
+  library. We record such positions as external and report the difference.
+
+The expected sets are empty at 59 positions, unique at 678 and multiple at 8.
+Each profile opens the caller, requests a definition and closes it before
+the next query. The two One LSP profiles must pass every case. The runner
+rejects malformed or failed native responses too. Run with the
+[benchmark tools](../README.md) and pinned checkout.
+
+```sh
+NODE_PATH="$tools/node/node_modules" timeout 5m node --max-old-space-size=6144 \
+  bench/navigation/check-receivers.cjs "$work/sources/ts"
+timeout 90m python3 -B bench/navigation/replay_alternatives.py --receivers \
+  --sources "$work/sources" --one-lsp "$ONE_LSP" --require-all \
+  --out "$work/results/alternatives/receivers"
+```
+
 ## Reproduce
 
 Run from the repository root with Python 3.11 or newer and `psutil`.

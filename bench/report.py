@@ -81,6 +81,30 @@ def alternatives(data):
     return lines
 
 
+def receiver_checks(group):
+    counts = group["onDemand"]
+    lines = ["## Checking uses found through TypeScript references", "",
+             f"We opened {counts['requests']} distinct positions in VS Code from two earlier reference "
+             "comparisons. These are deliberately difficult examples. They include same-file uses "
+             "and documentation links. The [locked cases](../../navigation/receivers.json) were "
+             "selected before the current fixes. They are a regression set and cannot estimate "
+             "accuracy on a random edit.", "",
+             *heading("Client profile", "Exact workspace sets", "Missing sites", "Additional sites")]
+    for mode, result in group.items():
+        link = f"[{mode}](alternatives/receivers/{mode}/ts.json)"
+        lines.append(row(link, f"{result.get('exact', 0)}/{result['requests']}",
+                         result["missingSites"], result["extraSites"]))
+    lines += ["", f"Expected sets contain {counts['zero']} empty, {counts['one']} single and "
+              f"{counts['many']} multiple matches. The [TypeScript 5.9.3 check](../../navigation/check-receivers.cjs) "
+              "looks at each non-null union member. Six calls have two local declarations even though "
+              "the native service selects one signature. The two other pairs are documentation links. "
+              "The 59 empty sets refer to bundled declarations outside the submitted tree. A native "
+              "client can open those files. This table counts them as additional destinations under "
+              "One LSP's workspace rule. They are valid library answers. This is a definition check "
+              "and says nothing about the completeness of the reference lists."]
+    return lines
+
+
 def workspaces(data):
     scores = data["workspaces"]
     lines = ["## Real projects in every language", "",
@@ -545,7 +569,8 @@ def render(data):
            "symbol fingerprints, `contracts` and `soak` contain index samples and `performance` contains each trial. "
            "Run `python3 -B bench/report.py --results OUTPUT_DIRECTORY` from the matching source tree "
            "to recheck the raw observations and regenerate this report.", ""]
-    blocks = [intro, jump_sets(data), workspaces(data), alternatives(data), navigation(data),
+    blocks = [intro, jump_sets(data), workspaces(data), alternatives(data),
+              receiver_checks(data["receivers"]), navigation(data),
               edits(data), second_sample(data), reference_context(data), go_bindings(data.get("goBindings")),
               additional(data["extra"]),
               churn(data), service_lifetime(data.get("service")), footprint(data), performance(data), end]

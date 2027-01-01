@@ -153,6 +153,9 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
     <th data-zh="预加载通过 / 总数">Preload</th><th data-zh="原生通过 / 总数">Native</th>
   </tr></thead><tbody></tbody></table></div>
   <small data-zh="VS Code、Tokio、Django 覆盖首组抽样遇到的所有多位置结果。Kong 的 515 处里有 467 个调用可在给定条件下判定。另 7 处是声明，41 处缺少确定的源码绑定，均回放且不计分。不能借此推算整个工程的准确率。">VS Code, Tokio and Django cover all such replies encountered during the first draw. Kong has 467 calls with a reviewed answer under the stated assumptions. Seven declarations and 41 positions without stable source bindings were also replayed and earn no credit. This selection does not estimate project-wide accuracy.</small>
+  <h3 data-zh="VS Code 额外回归 · 从引用位置反查定义">Additional VS Code checks · from use to definition</h3>
+  <p id="receiverProof"></p>
+  <small data-zh="这些难例是根据早期引用差异选定的，包含文件内跳转。6 处联合类型分别绑定两个声明，原生服务只选中一个。另有 59 处只指向标准库，工作区规则预期为空。原生服务打开库文件也合理。这些结果不能估算全部引用的召回率。">These cases came from earlier reference disagreements and include same-file targets. Six union calls have two declarations each while the native service selects one. The 59 library-only uses expect no workspace target. Opening a library declaration is also valid. This check cannot estimate reference recall.</small>
 </section>
 <section id="agreement">
   <div class="line">
@@ -397,6 +400,14 @@ function projectChecks() {
 }
 
 function alternativeChecks() {
+  const g = data.receivers;
+  if (g) {
+    const r = g.onDemand;
+    const scores = ['onDemand','preload','native'].map(mode => cmp(g[mode].exact || 0,g[mode].requests));
+    el('receiverProof').textContent = tr(
+      'Expected sets · '+r.zero+' empty, '+r.one+' unique, '+r.many+' multiple. On demand · '+scores[0]+' · Preload · '+scores[1]+' · Native · '+scores[2]+'.',
+      '预期为空 '+r.zero+' 处，唯一 '+r.one+' 处，多目标 '+r.many+' 处。按需 '+scores[0]+'，预加载 '+scores[1]+'，原生 '+scores[2]+'。');
+  }
   rows('alternativeRows').replaceChildren();
   for (const [name, group] of Object.entries(data.alternatives)) {
     const r = rows('alternativeRows').insertRow();
