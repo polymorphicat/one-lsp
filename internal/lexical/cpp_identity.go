@@ -80,6 +80,10 @@ func cppNullableAliases(p *ts.Parser, root *ts.Node, src []byte) []byte {
 // was written. Require a definite include path there, regardless of other
 // headers visible to the final caller.
 func (q *cppMemberLookup) typeDeclaration(u *cppUnit, n *ts.Node, name string) cppRecord {
+	return q.typeDeclarationFor(u, n, name, cppAnyRecord)
+}
+
+func (q *cppMemberLookup) typeDeclarationFor(u *cppUnit, n *ts.Node, name string, shape cppRecordShape) cppRecord {
 	if name == "" || len(name) > 512 || !q.collectRecords(name) {
 		return cppRecord{}
 	}
@@ -89,7 +93,7 @@ func (q *cppMemberLookup) typeDeclaration(u *cppUnit, n *ts.Node, name string) c
 		use.scope = ""
 	}
 	for key := range use.names() {
-		r := q.record(key)
+		r := q.recordFor(key, shape)
 		if r.node != nil {
 			top := r.node.Parent()
 			if top != nil && top.Kind() == "template_declaration" {
@@ -103,7 +107,7 @@ func (q *cppMemberLookup) typeDeclaration(u *cppUnit, n *ts.Node, name string) c
 			default:
 				return cppRecord{}
 			}
-			if r.u == u {
+			if r.u.file == u.file {
 				if r.node.StartByte() >= n.StartByte() {
 					return cppRecord{}
 				}
