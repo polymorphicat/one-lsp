@@ -11,6 +11,7 @@ from accuracy.verification import (assess, assess_outline, check_routes, compare
 from contracts import CASES, CHECKS, stable_index
 from performance.metrics import METHODS, operations
 from navigation.contracts import verified as verified_jumps
+from navigation.repositories import verified as verified_workspaces
 from suite import ALL, GROUPS, HERE, PROJECTS
 from supplement import supplemental
 
@@ -365,5 +366,6 @@ def analyze(base):
         measurements[group] = pair
     return {"environment": meta, "accuracy": accuracy, "checks": checks, "second": second,
             "jumpSets": verified_jumps(base / "jumps", meta["one"]),
+            "workspaces": verified_workspaces(base / "workspaces", meta["one"]),
             "strict": strict, "measurements": measurements, "soak": memory, "longSoak": longer,
             "extra": supplemental(base / "extra", meta["one"]["sha256"])}

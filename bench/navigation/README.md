@@ -107,6 +107,37 @@ Select a particular project with `--cases source-kts` or a list such as
 `--cases source-go source-java source-kotlin`. The default run also includes
 the inline groups below.
 
+## Cross-file edits in 17 upstream projects
+
+[The request manifest](sites.json) uses project-relative paths and zero-based
+UTF-16 coordinates. It holds 18 distinct use sites in 17 pinned archives.
+For each command at a site, the client opens a fresh process with only
+the caller open. It sends that command first, then the other commands. It
+repeats them after an unsaved change to an unknown name and after undo.
+
+In curl and Abseil, declaration targets a prototype in a header. Definition
+and implementation target a function body in a separate file. The import
+in Scala’s `App.scala` brings a class and a same-name companion object into
+scope. The `new ListBuffer` expression selects only the class. All remaining
+sites check definition and declaration against a single cross-file target.
+
+This gives 38 independent processes and 246 checks per mode. A site can
+contribute several checks. The results describe the specified workflows.
+They cannot establish a project-wide success rate. See the [project
+table](../results/0.28.0/REPORT.md#real-projects-in-every-language).
+
+```sh
+# From the repository root. Fetches 17 archives and verifies each tree.
+work="$(mktemp -d)"
+python3 -B bench/prepare.py --sources "$work/inputs" --extended
+python3 -B bench/navigation/workspaces.py --one-lsp "$ONE_LSP" \
+  --sources "$work/inputs" --out "$work/workspaces"
+```
+
+Run either script with `--projects c cpp` to limit the run to curl and
+Abseil. Omit `--extended` when using `--projects`. The standard suite
+includes this workload as `--phase workspaces`.
+
 ## Frozen cases and scoring
 
 [The first group](cases.py) includes Go, Java, Java with Kotlin, C#, C++,

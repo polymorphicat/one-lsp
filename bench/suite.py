@@ -19,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 ALL = list(PROJECTS)
 GROUPS = [ALL[:4], ALL[4:]]
 PINS = json.loads((HERE / "tools.lock.json").read_bytes())
-PHASES = ["prepare", "native", "contracts", "jumps", "soak", "one", "reverse", "strict", "performance", "report"]
+PHASES = ["prepare", "native", "contracts", "jumps", "workspaces", "soak", "one", "reverse", "strict", "performance", "report"]
 
 
 def output(command):
@@ -132,13 +132,13 @@ def run(args):
         execute([*py, HERE / script, *argv], limit, env)
 
     if "prepare" in select:
-        invoke("prepare.py", "--sources", sources, *(["--verify-only"] if args.offline else []))
+        invoke("prepare.py", "--sources", sources, "--extended", *(["--verify-only"] if args.offline else []))
         if not args.offline:
             execute(["cargo", "fetch", "--locked", "--manifest-path", sources / "rs/Cargo.toml"], 900, env)
     elif select - {"report"}:
         invoke("prepare.py", "--verify-only", "--sources", sources)
 
-    needs_one = select.intersection({"one", "performance", "contracts", "jumps", "soak", "strict", "reverse"})
+    needs_one = select.intersection({"one", "performance", "contracts", "jumps", "workspaces", "soak", "strict", "reverse"})
     binary = args.one_lsp.resolve() if args.one_lsp else out / "bin/one-lsp"
     if needs_one and not args.one_lsp:
         execute([HERE.parent / "scripts/build-server.sh", binary.parent], 3600,
@@ -164,6 +164,9 @@ def run(args):
         for mode in MODES:
             invoke("navigation/replay.py", "--one-lsp", binary, "--mode", mode,
                    "--out", out / "jumps" / mode, "--require-all", "--fresh")
+    if "workspaces" in select:
+        invoke("navigation/workspaces.py", "--sources", sources, "--one-lsp", binary,
+               "--out", out / "workspaces", limit=18000)
     if "soak" in select:
         invoke("contracts.py", "--one-lsp", binary, "--out", out / "soak",
                "--rounds", "12000", "--distinct-edits")

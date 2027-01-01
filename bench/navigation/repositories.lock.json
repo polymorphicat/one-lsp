@@ -1,0 +1,65 @@
+{
+  "js": {
+    "name": "webpack",
+    "language": "javascript",
+    "repo": "webpack/webpack",
+    "revision": "3612d36e44bda5644dc3b353e2cade7fe442ba59",
+    "treeSha256": "c3f43fd0f9caaeed631bcafaae00b6ae59c4b10f774830773f471722dddb578d"
+  },
+  "java": {
+    "name": "Kafka",
+    "language": "java",
+    "repo": "apache/kafka",
+    "revision": "84caaa6e9da06435411510a81fa321d4f99c351f",
+    "treeSha256": "658700eb74feb6694aa8854bbeb4ed85592ff3dcd8a0478c83b1ecaa0de7a69a"
+  },
+  "kt": {
+    "name": "Ktor",
+    "language": "kotlin",
+    "repo": "ktorio/ktor",
+    "revision": "7b5e3138f10d6353ec589fd5fa643bcd23df9c6a",
+    "treeSha256": "83ab47bd7f9d7629315eb30c58b3f4fa49e69378074ab7f5eb3434e6e2c9a72d"
+  },
+  "c": {
+    "name": "curl",
+    "language": "c",
+    "repo": "curl/curl",
+    "revision": "75a2079d5c28debb2eaa848ca9430f1fe0d7844c",
+    "treeSha256": "dfd5d71e89c67cfe717ba0fe7ab1d3462588c5bc89def7b52fbe60acf03848b9"
+  },
+  "cpp": {
+    "name": "Abseil",
+    "language": "cpp",
+    "repo": "abseil/abseil-cpp",
+    "revision": "d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b",
+    "treeSha256": "9d898c98af30a71b3d81d72b6900b70b58e39289229029edcf4661c9fc044bc3"
+  },
+  "Dapper": {
+    "name": "Dapper",
+    "language": "csharp",
+    "repo": "DapperLib/Dapper",
+    "revision": "a0407f36ec3feaeee5619b8aab4db7407646618e",
+    "treeSha256": "61269f66f8a38d60e579374ad72e614786ba21f3218d1de2f87ada319d0bcded"
+  },
+  "bats-core": {
+    "name": "bats-core",
+    "language": "shellscript",
+    "repo": "bats-core/bats-core",
+    "revision": "76427d91811320feb57b36edb6107ef6791af692",
+    "treeSha256": "510dab488b28417cedb7e19f78a693365cc60679b5de5d113b31b75c1bbc5e09"
+  },
+  "monolog": {
+    "name": "Monolog",
+    "language": "php",
+    "repo": "Seldaek/monolog",
+    "revision": "b68d165f6e9fe355967ea5d59da48cb0985b25bd",
+    "treeSha256": "b3cabb2c8a22d4f7b3c4d4c902074837dd371f3df6b5d5cc337ab4240e051255"
+  },
+  "scala": {
+    "name": "Scala 2",
+    "language": "scala",
+    "repo": "scala/scala",
+    "revision": "3f6bdaeafde17d790023cc3f299b81eaaf876ca3",
+    "treeSha256": "de33cebc3fc536ca877885e44d54f031efbed6ff3649972ad08821fdb7706cb4"
+  }
+}

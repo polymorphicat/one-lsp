@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run handwritten navigation contracts over stdio without an editor."""
 import argparse
-from contextlib import closing
+from contextlib import closing, contextmanager
 from hashlib import file_digest
 import json
 import os
@@ -107,25 +107,32 @@ def initialize(client, fixture, options):
     return [m for m in COMMANDS if caps.get(m + "Provider") not in (False, None)]
 
 
+@contextmanager
+def session(command, root, temp, fixture, options):
+    """Start exactly one client with isolated user state and no project downloads."""
+    isolated = {
+        "HOME": temp, "XDG_CACHE_HOME": temp + "/cache", "XDG_DATA_HOME": temp + "/data",
+        "XDG_CONFIG_HOME": temp + "/config", "ONE_LSP_INDEX_CACHE": temp + "/index",
+        "GOPROXY": "off", "CARGO_NET_OFFLINE": "true", "GOTELEMETRY": "off",
+    }
+    with patch.dict(os.environ, isolated), (Path(temp) / "stderr").open("wb") as log:
+        with closing(NavigationClient(command, root, log, monitor=False)) as client:
+            client.native_key = None
+            advertised = initialize(client, fixture, options)
+            yield client, advertised
+
+
 def run_case(key, command, options, output, ready=None, *, first=None):
     fixture = CASES[key]
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp).resolve() / "project"
         root.mkdir()
         prepare(root, fixture)
-        isolated = {
-            "HOME": temp, "XDG_CACHE_HOME": temp + "/cache", "XDG_DATA_HOME": temp + "/data",
-            "XDG_CONFIG_HOME": temp + "/config", "ONE_LSP_INDEX_CACHE": temp + "/index",
-            "GOPROXY": "off", "CARGO_NET_OFFLINE": "true", "GOTELEMETRY": "off",
-        }
-        with patch.dict(os.environ, isolated), (Path(temp) / "stderr").open("wb") as log:
-            with closing(NavigationClient(command, root, log, monitor=False)) as client:
-                client.native_key = None
-                advertised = initialize(client, fixture, options)
-                if ready is not None:
-                    ready(client, fixture)
-                rows = execute(client, fixture, advertised, first=first)
-                version = client.info.get("version")
+        with session(command, root, temp, fixture, options) as (client, advertised):
+            if ready is not None:
+                ready(client, fixture)
+            rows = execute(client, fixture, advertised, first=first)
+            version = client.info.get("version")
         for name, source in fixture.files.items():
             if (root / name).read_bytes() != source.encode("utf-8"):
                 raise ValueError(f"modified fixture: {name}")

@@ -4,7 +4,8 @@ import json
 from pathlib import Path
 
 from analysis import CACHES, GROUP_NAMES, NAMES, PROJECTS, SIDES, read
-from navigation.record import examples
+from navigation.record import NAMES as LANGUAGES, examples, score
+from navigation.repositories import MODES, REPOS, SITES, methods
 
 COLORS = ["#00695f", "#8745bd"]
 LABELS = {"one": "One LSP", "native": "Native"}
@@ -82,8 +83,22 @@ def envelope(points, bins=540):
     return rows
 
 
+def upstream_payload(scores):
+    result = []
+    for key, repo in REPOS.items():
+        project = f"{LANGUAGES[repo['language']]} · {repo['name']}"
+        count = [score(scores[m]["projects"][key]["summary"]) for m in MODES]
+        sites = SITES[key]
+        result.append({"project": project, "revision": repo["revision"][:8], "scores": count,
+                       "symbols": [site["symbol"] for site in sites],
+                       "totals": [len(site["definition"]) for site in sites],
+                       "commands": list(dict.fromkeys(name for site in sites for name in methods(site)))})
+    return result
+
+
 def explorer(results, base, destination):
     data = {**examples(base), "jumpSets": results["jumpSets"],
+            "workspaces": upstream_payload(results["workspaces"]),
             "groups": {}, "runs": results["environment"]["repetitions"],
             "environment": results["environment"], "checks": results["checks"],
             "scores": [], "overview": {}, "extra": results.get("extra", {}),

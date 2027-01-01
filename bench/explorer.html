@@ -62,6 +62,7 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
   <a href="#workloads" data-zh="项目对比">Workloads</a>
   <a href="#detail" data-zh="单轮回放">Trial details</a>
   <a href="#jumpChecks" data-zh="精确目标">Exact targets</a>
+  <a href="#projectChecks" data-zh="真实工程">Project edits</a>
   <a href="#agreement" data-zh="跳转与引用">Navigation</a>
   <a href="#checks" data-zh="语言功能">Editing checks</a>
   <a href="#soak" data-zh="持续编辑">Repeated edits</a>
@@ -132,6 +133,16 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
     <small data-zh="行、列从 1 开始。列按 UTF-16 计算。显示当前缓冲区与两种模式验证通过的位置。">One-based lines and UTF-16 columns. Code reflects the active buffer. Both modes returned exactly these sites.</small>
   </details>
   <small data-zh="每个源码工程、每种命令分别用全新进程复查一次，单独计分。同一组用例在两种模式下各跑一次。Shell 标量没有可跳转的类型。真实工程另计。">Each source project repeats one request per method in a fresh process. These repeats are scored separately. Both modes run the same requests. The Shell scalar has no type destination. Real project results follow separately.</small>
+</section>
+<section id="projectChecks">
+  <h2 data-zh="17 个工程的跨文件编辑回放">Cross-file edits in 17 projects</h2>
+  <p data-zh="每种语言锁定一个真实项目，只打开调用方。每个命令都在独立进程中先查一次，再查其他命令。随后改名、重新查询、撤销、再查。每一列统计带重复的检查次数。">Each language uses a pinned upstream project. Only the caller opens. Each command takes a turn going first in a fresh process. Checks repeat after an unsaved rename and after undo. Counts include the repeats.</p>
+  <div class="scroll"><table id="projectRows"><thead><tr>
+    <th data-zh="语言 · 工程">Language · project</th><th data-zh="版本">Revision</th>
+    <th data-zh="符号 → 定义数">Symbol → definitions</th><th data-zh="命令">Commands</th>
+    <th data-zh="按需通过 / 总数">On demand</th><th data-zh="预加载通过 / 总数">Preload</th>
+  </tr></thead><tbody></tbody></table></div>
+  <small data-zh="Scala 的导入同时绑定同名类和伴生对象，new 表达式只选类。curl 和 Abseil 的声明在头文件中，实现和定义在源文件中。这组回放覆盖固定位置，不能推算整个工程的正确率。">The Scala import binds a class and its companion. The constructor selects only the class. In curl and Abseil, declaration resolves to the header while definition and implementation lead to the body. These are specific positions with no estimate of project-wide accuracy.</small>
 </section>
 <section id="agreement">
   <h2 data-zh="跨文件定义与引用">Cross-file definitions and references</h2>
@@ -346,6 +357,15 @@ fixture.onchange = jumpChecks;
 method.onchange = selectCases;
 caseNo.onchange = displayCase;
 
+function projectChecks() {
+  rows('projectRows').replaceChildren();
+  for (const x of data.workspaces) {
+    const r = rows('projectRows').insertRow();
+    const expected = x.symbols.map((name,i) => name+' → '+x.totals[i]).join(' · ');
+    for (const n of [x.project,x.revision,expected,x.commands.join(', '),...x.scores]) cell(r,n);
+  }
+}
+
 function accuracy() {
   rows('accuracy').replaceChildren();
   rows('mutations').replaceChildren();
@@ -410,10 +430,10 @@ function translate() {
   const meta = data.environment, count = Object.keys(data.groups).length*data.runs*4;
   el('brand').textContent = 'One LSP  /  '+meta.one.version+'  ·  '+meta.one.revision.slice(0,8);
   el('summary').textContent = tr(
-    data.scores.length+' real projects · '+num(count)+' single and mixed trials · '+Object.keys(data.checks).length+' languages checked. Direct LSP over stdio on '+meta.host.platform+' '+meta.host.arch+'.',
-    data.scores.length+' 个真实项目 · '+num(count)+' 次单项目与混合测试 · '+Object.keys(data.checks).length+' 种语言的功能验证。通过标准输入输出直接调用 LSP，平台为 '+meta.host.platform+' '+meta.host.arch+'。');
+    data.scores.length+' paired workloads · '+num(count)+' single and mixed trials · '+Object.keys(data.checks).length+' languages checked. Direct LSP over stdio on '+meta.host.platform+' '+meta.host.arch+'.',
+    data.scores.length+' 组配对负载 · '+num(count)+' 次单项目与混合测试 · '+Object.keys(data.checks).length+' 种语言的功能验证。通过标准输入输出直接调用 LSP，平台为 '+meta.host.platform+' '+meta.host.arch+'。');
   el('versions').textContent = JSON.stringify(meta,null,2);
-  update();jumpChecks();accuracy();editChecks();supplements();
+  update();jumpChecks();projectChecks();accuracy();editChecks();supplements();
 }
 for (const name of Object.keys(data.groups)) project.add(new Option(name,name));
 for (let i=1;i<=data.runs;i++) trial.add(new Option(String(i),String(i)));

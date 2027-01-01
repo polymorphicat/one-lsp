@@ -10,14 +10,16 @@ native process trees run concurrently.
 | Question | Evidence |
 | --- | --- |
 | Is one result always enough? | [429 handwritten requests](navigation/README.md) require zero, one or multiple targets. The [source projects](navigation/testdata) cover all 17 languages and a separate KTS profile. Each mode also repeats 90 first requests in fresh processes. |
+| Do those bindings work outside the fixtures? | [Cross-file edits](navigation/sites.json) in 17 pinned upstream projects. Each command runs first in its own process, then the client changes the name and undoes the change. |
 | Can the server navigate these symbols? | Two seeded samples of 800 queries each in eight pinned projects. Within each sample every site has a distinct cross-file destination in its project. The report measures overlap across samples. The native response can itself be wrong. |
 | Can stale links survive an edit? | Change the name, restore it, empty the target in memory and close the target. Repeat with a sibling file held open. A stale or extra location fails the run. |
 | Will a quick answer be useful? | Verify the startup target before crediting the time. Publish counts for valid, empty, mismatched, failed and timed-out replies alongside P50, P95 and P99. |
 | What happens under load? | Open 20 real files, send 50 unsaved edits and issue 100 requests for each of four operations, with up to eight requests in flight. Sample RSS of each process and its descendants. Compare cold and warm restarts separately. |
 | How broad is the editing check? | All 17 languages run the same 25 checks, including rename, formatting, completion, diagnostics, negative cases and 120 edits per language. A second workload changes the text 12,000 times per language and records index, RSS, Go and Rust heap samples. Bounded runs cannot exclude a long-term leak. |
 
-Projects and tools are locked in [projects.lock.json](projects.lock.json)
-and [tools.lock.json](tools.lock.json). The two mixed groups are Kubernetes,
+Project versions are locked for the [eight paired workloads](projects.lock.json)
+and [nine additional repositories](navigation/repositories.lock.json). See the
+[tool versions](tools.lock.json). The two mixed groups are Kubernetes,
 VS Code, Tokio and Django, then ZLS, Kong, Pub and CodeNarc. These multi-root
 runs do not model a common build graph. All projects use public source trees.
 The report links to the selected revisions and states the tool versions and
