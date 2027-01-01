@@ -46,15 +46,30 @@ for (const indexMode of ['onDemand', 'preload']) {
           expected ? [expected] : [], method);
       }
     };
+    const verifyPrimary = async exact => {
+      for (const [method, from, to] of [
+        ['implementation', decl, target],
+        ['declaration', target, decl],
+      ]) {
+        const name = method === 'implementation' ? 'codec.hpp' : 'codec.cc';
+        const hits = await client.query(method, name, from[1], from[2]);
+        assert.deepEqual((hits || []).map(h => [h.uri, h.range.start.line, h.range.start.character]),
+          exact ? [to] : [], method + ' on the primary template');
+      }
+    };
     await client.open('use.cc');
     await verify(true);
+    await client.open('codec.hpp');
     await client.open('codec.cc');
+    await verifyPrimary(true);
     await client.change('codec.cc', 2, impl.replace('pack<8>', 'pack<7>'));
     await verify(false);
+    await verifyPrimary(false);
     await client.change('codec.cc', 3, '');
     await verify(false);
     await client.change('codec.cc', 4, impl);
     await verify(true);
+    await verifyPrimary(true);
     await client.open('types.hpp');
     await client.change('types.hpp', 2, types.replace('Tag = T', 'Tag = T*'));
     await verify(false);

@@ -65,6 +65,9 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 	}
 	key := q.prototypeKey(u, id, false)
 	name, _, ok := strings.Cut(key, "\x00")
+	if !ok && direct && free && definition && cppExternTemplate.Match(u.src) {
+		return idx.cppInstantiatedBody(ctx, caller, use, decl, read, load)
+	}
 	if !ok || id == nil || u.span(id) != decl.Range {
 		return decl
 	}
