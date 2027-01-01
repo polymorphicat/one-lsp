@@ -1,0 +1,7 @@
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.example</groupId>
+  <artifactId>other</artifactId>
+  <version>1.0</version>
+  <properties><draw>red</draw><wipe>gray</wipe></properties>
+</project>

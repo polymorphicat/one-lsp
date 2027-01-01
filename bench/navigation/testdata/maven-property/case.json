@@ -1,0 +1,16 @@
+{
+  "languages": ["java"],
+  "files": ["pom.xml", "other/pom.xml"],
+  "tokens": {
+    "call": ["pom.xml", 6, 10, "draw"],
+    "target": ["pom.xml", 5, 15, "draw"],
+    "missing": ["pom.xml", 7, 17, "wipe"]
+  },
+  "checks": [
+    ["definition", "call", "target"],
+    ["declaration", "call", "target"],
+    ["definition", "missing"],
+    ["declaration", "missing"]
+  ],
+  "mutation": {"at": "call", "replace": "wipe", "empty": ["definition", "declaration"], "restore": ["definition", "declaration"]}
+}

@@ -1,0 +1,16 @@
+{
+  "languages": ["groovy"],
+  "files": ["build.gradle", "other/build.gradle"],
+  "tokens": {
+    "call": ["build.gradle", 1, 13, "draw"],
+    "target": ["build.gradle", 0, 16, "draw"],
+    "missing": ["build.gradle", 2, 13, "wipe"]
+  },
+  "checks": [
+    ["definition", "call", "target"],
+    ["declaration", "call", "target"],
+    ["definition", "missing"],
+    ["declaration", "missing"]
+  ],
+  "mutation": {"at": "call", "replace": "wipe", "empty": ["definition", "declaration"], "restore": ["definition", "declaration"]}
+}

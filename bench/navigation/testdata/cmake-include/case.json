@@ -1,0 +1,16 @@
+{
+  "languages": ["cpp"],
+  "files": ["CMakeLists.txt", "api.cmake", "other.cmake"],
+  "tokens": {
+    "call": ["CMakeLists.txt", 1, 0, "DrAw"],
+    "target": ["api.cmake", 0, 9, "draw"],
+    "missing": ["CMakeLists.txt", 2, 0, "wipe"]
+  },
+  "checks": [
+    ["definition", "call", "target"],
+    ["declaration", "call", "target"],
+    ["definition", "missing"],
+    ["declaration", "missing"]
+  ],
+  "mutation": {"at": "call", "replace": "wipe", "empty": ["definition", "declaration"], "restore": ["definition", "declaration"]}
+}
