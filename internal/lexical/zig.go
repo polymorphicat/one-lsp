@@ -16,6 +16,7 @@ const (
 	zigSelf      = "."
 	zigCall      = "()"
 	zigInstance  = "*"
+	zigTypeOf    = "^"
 	zigAnonymous = "<anonymous>"
 )
 
@@ -417,6 +418,12 @@ func (z *zigScanner) walk(n *ts.Node, s zigScope, expected string) string {
 			} else {
 				z.local(id, s, z.initializer(n, s, ""))
 			}
+		} else if lhs, rhs := n.NamedChild(0), zigInit(n); lhs != nil && rhs != nil &&
+			lhs.EndByte() < rhs.StartByte() && zigChild(n, ",") == nil {
+			// An ordinary assignment is also a variable_declaration in the
+			// grammar. Its result location supplies the type of a dot literal.
+			path := z.walk(lhs, s, "")
+			z.walk(rhs, s, zigAppend(path, zigTypeOf))
 		} else {
 			z.children(n, s, "")
 		}
@@ -469,7 +476,7 @@ func (z *zigScanner) walk(n *ts.Node, s zigScope, expected string) string {
 		z.children(n, s, zigAppend(expected, zigInstance))
 	case "assignment_expression":
 		lhs := z.walk(n.ChildByFieldName("left"), s, expected)
-		z.walk(n.ChildByFieldName("right"), s, lhs)
+		z.walk(n.ChildByFieldName("right"), s, zigAppend(lhs, zigTypeOf))
 	case "error_union_type":
 		z.walk(n.ChildByFieldName("error"), s, "")
 		return z.walk(n.ChildByFieldName("ok"), s, expected)
