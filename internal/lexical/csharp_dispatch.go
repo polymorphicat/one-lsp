@@ -3,7 +3,6 @@ package lexical
 import (
 	"context"
 	"slices"
-	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
@@ -77,29 +76,6 @@ func (idx *Index) csDispatch(ctx context.Context, def protocol.Location) ([]prot
 		}
 	}
 	return group, safe
-}
-
-func (idx *Index) CSharpImplementations(ctx context.Context, uri string, at protocol.Position) []protocol.Location {
-	out := []protocol.Location{}
-	defs := idx.Definition(uri, at)
-	if len(defs) != 1 {
-		return out
-	}
-	group, _ := idx.csDispatch(ctx, defs[0])
-	for _, loc := range group {
-		f := idx.files[protocol.FilePath(loc.URI)]
-		m := f.csMethodAt(loc.Range)
-		if m != nil && !f.cs.types[m.owner].contract && loc != defs[0] {
-			out = append(out, loc)
-		}
-	}
-	slices.SortFunc(out, func(a, b protocol.Location) int {
-		if n := strings.Compare(a.URI, b.URI); n != 0 {
-			return n
-		}
-		return protocol.Compare(a.Range.Start, b.Range.Start)
-	})
-	return out
 }
 
 // Refuse to emit a partial rename if the receiver of even one plausible

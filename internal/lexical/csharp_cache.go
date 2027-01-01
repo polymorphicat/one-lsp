@@ -22,7 +22,7 @@ func (c *csFile) size() uint64 {
 		n += uint64(len(key)) + footprint.Strings(t.bases)
 	}
 	for _, m := range c.methods {
-		n += uint64(len(m.owner)+len(m.name)+len(m.result)+len(m.modes)) + footprint.Strings(m.parameters) + footprint.Strings(m.names) + footprint.Slice(m.parameterSpans)
+		n += uint64(len(m.owner)+len(m.name)+len(m.result)+len(m.modes)+len(m.qualification)) + footprint.Strings(m.parameters) + footprint.Strings(m.names) + footprint.Slice(m.parameterSpans)
 	}
 	for _, v := range c.locals {
 		n += uint64(len(v))
@@ -40,6 +40,7 @@ func (c *csFile) save(e *indexcache.Encoder) {
 	for name, t := range c.types {
 		e.Text(name)
 		e.Bool(t.contract)
+		e.Bool(t.abstract)
 		e.Bool(t.partial)
 		e.Bool(t.restricted)
 		e.Strings(t.bases)
@@ -60,6 +61,11 @@ func (c *csFile) save(e *indexcache.Encoder) {
 		e.Bool(m.requiresTypeArgs)
 		e.Text(m.modes)
 		e.Bool(m.explicit)
+		e.Text(m.qualification)
+		e.Bool(m.virtual)
+		e.Bool(m.override)
+		e.Bool(m.abstract)
+		e.Bool(m.dispatchable)
 		e.Bool(m.internal)
 		e.Bool(m.public)
 		e.Bool(m.static)
@@ -114,19 +120,20 @@ func (c *csFile) save(e *indexcache.Encoder) {
 
 func restoreCSharp(d *indexcache.Decoder) *csFile {
 	c := &csFile{namespace: d.Text(), statics: d.Strings(), types: make(map[string]csType), locals: make(map[protocol.Range]string)}
-	for range d.Count(5) {
+	for range d.Count(6) {
 		name := d.Text()
-		c.types[name] = csType{contract: d.Bool(), partial: d.Bool(), restricted: d.Bool(), bases: d.Strings()}
+		c.types[name] = csType{contract: d.Bool(), abstract: d.Bool(), partial: d.Bool(), restricted: d.Bool(), bases: d.Strings()}
 	}
 	for range d.Count(5) {
 		span := d.Range()
 		c.locals[span] = d.Text()
 	}
-	for range d.Count(20) {
+	for range d.Count(25) {
 		m := csMethod{
 			owner: d.Text(), name: d.Text(), result: d.Text(), callSignature: restoreCallSignature(d), span: d.Range(),
 			generic: d.Int(), requiresTypeArgs: d.Bool(), modes: d.Text(),
-			explicit: d.Bool(), internal: d.Bool(), public: d.Bool(), static: d.Bool(),
+			explicit: d.Bool(), qualification: d.Text(), virtual: d.Bool(), override: d.Bool(), abstract: d.Bool(), dispatchable: d.Bool(),
+			internal: d.Bool(), public: d.Bool(), static: d.Bool(),
 			extension: d.Bool(), unsupported: d.Bool(),
 		}
 		for range d.Count(4) {
