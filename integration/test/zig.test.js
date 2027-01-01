@@ -112,3 +112,62 @@ for (const indexMode of ['onDemand', 'preload']) {
     await l.stop();
   });
 }
+
+for (const indexMode of ['onDemand', 'preload']) {
+  test('Zig result locations follow the declared field and insertion slot ' + indexMode, async t => {
+    const types = [
+      'pub const Key = struct {',
+      '    pub fn init() !Key { return .{}; }',
+      '    pub fn tag(_: Key) u8 { return 1; }',
+      '};',
+      'pub const Value = struct {',
+      '    pub fn init() !Value { return .{}; }',
+      '    pub fn tag(_: Value) u8 { return 2; }',
+      '};',
+    ];
+    const body = [
+      'const std = @import("std");',
+      'const api = @import("helper.zig");',
+      'const Pair = struct { key: api.Key, value: api.Value };',
+      'pub fn store(gpa: std.mem.Allocator, list: *std.ArrayList(Pair),',
+      '    map: *std.array_hash_map.Auto(api.Key, api.Value)) !u8 {',
+      '    const pair = try gpa.create(Pair);',
+      '    defer gpa.destroy(pair);',
+      '    pair.key = try .init();',
+      '    pair.value = try .init();',
+      '    try list.append(gpa, .{ .key = try .init(), .value = pair.value });',
+      '    try map.put(gpa, pair.key, try .init());',
+      '    return pair.key.tag();',
+      '}',
+      'pub fn pick(s: union(enum) { key: api.Key, value: api.Value }) u8 {',
+      '    return switch (s) {',
+      '        .key => |k| k.tag(),',
+      '        .value => |v| v.tag(),',
+      '    };',
+      '}',
+    ];
+    const contents = types.join('\n');
+    const l = await fixture(t, {[app]: body.join('\n'), [lib]: contents, 'other/helper.zig': contents},
+      {languages: ['zig'], indexMode});
+    const location = (file, line, name) => {
+      const character = (file === lib ? types : body)[line].indexOf(name);
+      assert(character >= 0);
+      return {uri: l.uri(file), range: {start: {line, character}, end: {line, character: character + name.length}}};
+    };
+    const go = (line, name) => l.query('definition', app, line, location(app, line, name).range.start.character);
+    await l.open(app);
+    for (const [name, target, callers] of [['init', 1, [7, 9]], ['init', 5, [8, 10]], ['tag', 2, [11, 15]], ['tag', 6, [16]]]) {
+      const decl = location(lib, target, name);
+      for (const line of callers) assert.deepEqual(await go(line, name), [decl]);
+      const refs = await l.query('references', lib, target, decl.range.start.character, {context: {includeDeclaration: false}});
+      assert.deepEqual(refs, callers.map(line => location(app, line, name)));
+    }
+    await l.open(lib);
+    await l.change(lib, 2, contents.replace('fn init', 'fn make'));
+    assert.deepEqual(await go(9, 'init'), []);
+    assert.deepEqual(await go(10, 'init'), [location(lib, 5, 'init')]);
+    await l.change(lib, 3, contents);
+    assert.deepEqual(await go(9, 'init'), [location(lib, 1, 'init')]);
+    await l.stop();
+  });
+}

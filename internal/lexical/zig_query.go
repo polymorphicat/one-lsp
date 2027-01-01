@@ -113,6 +113,13 @@ func (r *zigResolver) eval(src *file, expr string, args *zigBindings) zigValue {
 		switch {
 		case key == zigInstance:
 			v.instance = true
+		case key == zigTypeOf:
+			// A field's value supplies the namespace for .init or .tag.
+			// Looking up a method on the value itself still requires self.
+			if !v.instance || v.tuple {
+				return zigValue{}
+			}
+			v.instance, v.bound = false, false
 		case key == zigSlice:
 			v.depth++
 		case key == zigElement && v.depth > 0:
@@ -127,7 +134,7 @@ func (r *zigResolver) eval(src *file, expr string, args *zigBindings) zigValue {
 		case strings.HasPrefix(key, zigArgument):
 			v = r.parameter(v, zigSlot(key, zigArgument))
 		default:
-			projected := v.key == zigList || v.key == zigMapEntry || v.key == zigMapKV
+			projected := v.key == zigList || v.key == zigManagedList || v.key == zigMapEntry || v.key == zigMapKV
 			v = r.member(v, src, key)
 			if projected && rest == "" {
 				// The stdlib field is not a reference to the element's
@@ -178,6 +185,28 @@ func (r *zigResolver) tupleField(v zigValue, slot int) zigValue {
 }
 
 func (r *zigResolver) parameter(v zigValue, slot int) zigValue {
+	// Only project parameters of a resolved standard-library container.
+	// An allocator is not an element and a map key is not the value.
+	switch v.key {
+	case zigList + ".append":
+		if slot == 1 {
+			return r.typeArgument(v.args, 0)
+		}
+	case zigManagedList + ".append", zigList + ".appendAssumeCapacity", zigManagedList + ".appendAssumeCapacity":
+		if slot == 0 {
+			return r.typeArgument(v.args, 0)
+		}
+	case zigMap + ".put", zigMap + ".putNoClobber":
+		if slot == 1 || slot == 2 {
+			return r.typeArgument(v.args, slot-1)
+		}
+	case zigMap + ".putAssumeCapacity", zigMap + ".putAssumeCapacityNoClobber",
+		zigManagedMap + ".put", zigManagedMap + ".putNoClobber",
+		zigManagedMap + ".putAssumeCapacity", zigManagedMap + ".putAssumeCapacityNoClobber":
+		if slot == 0 || slot == 1 {
+			return r.typeArgument(v.args, slot)
+		}
+	}
 	if v.decl == nil || v.decl.sig == nil || slot < 0 {
 		return zigValue{}
 	}
@@ -193,10 +222,12 @@ func (r *zigResolver) parameter(v zigValue, slot int) zigValue {
 // Standard library containers project their argument types. These synthetic
 // operations never produce locations or require loading stdlib sources.
 const (
-	zigMap      = "@arrayHashMap"
-	zigMapEntry = "@arrayHashMapEntry"
-	zigMapKV    = "@arrayHashMapKV"
-	zigList     = "@arrayList"
+	zigMap         = "@arrayHashMap"
+	zigManagedMap  = "@managedArrayHashMap"
+	zigMapEntry    = "@arrayHashMapEntry"
+	zigMapKV       = "@arrayHashMapKV"
+	zigList        = "@arrayList"
+	zigManagedList = "@managedArrayList"
 )
 
 // Removed or replaced entries are copies (KV). Live entries and insertion
@@ -235,13 +266,27 @@ func (r *zigResolver) call(v zigValue, src *file, index int, outer *zigBindings)
 		}
 	}
 	switch v.key {
-	case zigStd + ".ArrayList", zigStd + ".ArrayListUnmanaged", zigStd + ".array_list.Managed", zigStd + ".array_list.Aligned", zigStd + ".array_list.AlignedManaged":
+	case zigStd + ".ArrayList", zigStd + ".ArrayListUnmanaged", zigStd + ".array_list.Aligned":
 		return zigValue{file: src, key: zigList, args: args}
-	case zigStd + ".array_hash_map.Custom", zigStd + ".array_hash_map.Auto", zigStd + ".ArrayHashMap", zigStd + ".AutoArrayHashMap",
+	case zigStd + ".array_list.Managed", zigStd + ".array_list.AlignedManaged":
+		return zigValue{file: src, key: zigManagedList, args: args}
+	case zigStd + ".mem.Allocator.create":
+		if args == nil || len(args.paths) != 1 {
+			return zigValue{}
+		}
+		result := r.typeArgument(args, 0)
+		result.instance = true
+		return result
+	case zigStd + ".ArrayHashMap", zigStd + ".AutoArrayHashMap":
+		return zigValue{file: src, key: zigManagedMap, args: args}
+	case zigStd + ".array_hash_map.Custom", zigStd + ".array_hash_map.Auto",
 		zigStd + ".ArrayHashMapUnmanaged", zigStd + ".AutoArrayHashMapUnmanaged":
 		return zigValue{file: src, key: zigMap, args: args}
 	}
 	if method, ok := strings.CutPrefix(v.key, zigMap+"."); ok {
+		return r.mapCall(v, method)
+	}
+	if method, ok := strings.CutPrefix(v.key, zigManagedMap+"."); ok {
 		return r.mapCall(v, method)
 	}
 	if v.decl == nil || v.decl.sig == nil || v.tuple {
@@ -257,13 +302,20 @@ func (r *zigResolver) call(v zigValue, src *file, index int, outer *zigBindings)
 func (r *zigResolver) member(v zigValue, src *file, key string) zigValue {
 	name := zigJoin(v.key, key)
 	switch v.key {
-	case zigStd, zigStd + ".array_hash_map", zigStd + ".array_list":
+	case zigStd, zigStd + ".array_hash_map", zigStd + ".array_list", zigStd + ".mem":
 		return zigValue{file: v.file, key: name, args: v.args}
-	case zigMap:
+	case zigStd + ".mem.Allocator":
+		if v.instance && key == "create" {
+			return zigValue{file: v.file, key: name}
+		}
+	case zigMap, zigManagedMap:
 		if v.instance {
 			return zigValue{file: v.file, key: name, args: v.args}
 		}
-	case zigList:
+	case zigList, zigManagedList:
+		if v.instance && (key == "append" || key == "appendAssumeCapacity") {
+			return zigValue{file: v.file, key: name, args: v.args}
+		}
 		if v.instance && key == "items" {
 			element := r.typeArgument(v.args, 0)
 			element.depth++

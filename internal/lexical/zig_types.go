@@ -59,7 +59,12 @@ func (z *zigScanner) parameters(list *ts.Node, s zigScope, sig *zigSignature) {
 		}
 		typ := param.ChildByFieldName("type")
 		raw := z.text(typ)
-		path := z.typePath(typ, s)
+		var path string
+		if zigContainerKind(typ) != 0 && zigTupleFields(typ) == nil {
+			path = z.inlineType(typ, s)
+		} else {
+			path = z.typePath(typ, s)
+		}
 		local := zigAppend(path, zigInstance)
 		if sig.factory && raw == "type" && zigChild(param, "comptime") != nil {
 			local = zigStepIndex(zigTypeVar, len(sig.params))
@@ -68,6 +73,15 @@ func (z *zigScanner) parameters(list *ts.Node, s zigScope, sig *zigSignature) {
 		sig.params = append(sig.params, raw)
 		sig.types = append(sig.types, path)
 	}
+}
+
+// Inline parameter types and type arguments each have a private namespace.
+// This keeps captures from different anonymous unions independent.
+func (z *zigScanner) inlineType(n *ts.Node, s zigScope) string {
+	child := s.child()
+	child.owner = zigStepIndex(zigAnonymous, int(n.StartByte()))
+	z.container(n, child)
+	return child.owner
 }
 
 // Tuple fields carry a name expression and no ":" type annotation.
@@ -128,7 +142,7 @@ func zigMayConstructType(n *ts.Node, s zigScope) bool {
 			return zigVariable(parent) != nil
 		case "return_expression":
 			return s.resultType == "type"
-		case "field_expression", "call_expression", "nullable_type", "error_union_type", "pointer_type", "array_type", "slice_type", "parenthesized_expression":
+		case "field_expression", "call_expression", "nullable_type", "error_union_type", "pointer_type", "array_type", "slice_type", "parenthesized_expression", "try_expression":
 			parent = parent.Parent()
 		default:
 			return false
@@ -159,17 +173,13 @@ func (z *zigScanner) call(n *ts.Node, s zigScope, expected string) string {
 			continue
 		}
 		hint := ""
-		if arg.Kind() == "call_expression" || arg.Kind() == "field_expression" || arg.Kind() == "anonymous_struct_initializer" {
+		switch arg.Kind() {
+		case "call_expression", "field_expression", "anonymous_struct_initializer", "try_expression", "parenthesized_expression":
 			hint = zigAppend(path, zigStepIndex(zigArgument, slot))
 		}
 		var value string
 		if retain && slot < maxCallArgs && zigContainerKind(arg) != 0 && zigTupleFields(arg) == nil {
-			// Each inline type argument owns a namespace, including its
-			// @This() and nested fields. Only this file stores the key.
-			child := s.child()
-			child.owner = zigStepIndex(zigAnonymous, int(arg.StartByte()))
-			z.container(arg, child)
-			value = child.owner
+			value = z.inlineType(arg, s)
 		} else {
 			value = z.walk(arg, s, hint)
 		}

@@ -81,7 +81,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "shellscript-v5:" // function shadowing and unset across sourced scripts
 		}
 		if id == "zig" {
-			ns = "zig-v5:" // local type paths and function bodies
+			ns = "zig-v6:" // result locations, inline parameters and allocator arguments
 		}
 		if id == "dart" {
 			ns = "dart-v7:" // getter reads and references held by inferred values
