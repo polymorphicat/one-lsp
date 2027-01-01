@@ -184,6 +184,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		return javascriptNavigation(ctx, prog, service, host, doc, file, node, files, q)
 	}
 	var locations []lsproto.Location
+	var omit []Site
 	switch q.Method {
 	case "textDocument/definition":
 		q.Cache.remember(name, prog.SourceFiles())
@@ -207,12 +208,18 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 			}
 		}
 	case "textDocument/references":
-		out.ReferenceTarget = referenceTarget(ctx, prog, file, node, host)
+		var methods []Site
+		out.ReferenceTarget, methods = referenceTarget(ctx, prog, file, node, host)
 		q.Cache.remember(name, prog.SourceFiles())
 		include := q.IncludeDeclaration
 		if !include && q.ReserveImports == nil && ast.IsDeclarationName(node) && node.Parent.Parent != nil && ast.IsObjectLiteralExpression(node.Parent.Parent) {
 			out.OmitDeclaration = memberSite(host.Converters(), file, node)
 			include = true
+		} else if !include && len(methods) != 0 {
+			// Implementations and overrides refer to the selected method.
+			// Ask the checker for these related symbols and remove every
+			// declaration of the selected symbol, including overloads.
+			omit, include = methods, true
 		}
 		reply, err := service.ProvideReferences(ctx, &lsproto.ReferenceParams{TextDocument: doc, Position: q.At, Context: &lsproto.ReferenceContext{IncludeDeclaration: include}}, nil)
 		if err != nil || reply.Locations == nil {
@@ -242,34 +249,48 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 			}
 			continue
 		}
-		out.Sites = append(out.Sites, Site{path, loc.Range})
+		site := Site{path, loc.Range}
+		if !slices.Contains(omit, site) {
+			out.Sites = append(out.Sites, site)
+		}
 	}
 	return out, len(out.Sites) > 0
 }
 
 // Only follow a single declared member or overloads of that same member.
 // In particular, a union can have unrelated properties with the same name.
-func referenceTarget(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, node *ast.Node, host memberHost) Site {
+func referenceTarget(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, node *ast.Node, host memberHost) (Site, []Site) {
 	c, done := prog.GetTypeCheckerForFile(ctx, file)
 	defer done()
 	s := c.GetSymbolAtLocation(node)
 	if s == nil || len(s.Declarations) == 0 {
-		return Site{}
+		return Site{}, nil
 	}
 	first := s.Declarations[0]
 	if first == nil || first.Parent == nil {
-		return Site{}
+		return Site{}, nil
 	}
+	methods := ast.IsClassLike(first.Parent) || ast.IsInterfaceDeclaration(first.Parent)
 	for _, d := range s.Declarations {
 		if d == nil || d.Parent != first.Parent {
-			return Site{}
+			return Site{}, nil
 		}
+		methods = methods && (ast.IsMethodDeclaration(d) || d.Kind == ast.KindMethodSignature)
 		id := d.Name()
 		if !(isMember(id) || namespaceFunction(id)) || id.Text() != node.Text() {
-			return Site{}
+			return Site{}, nil
 		}
 	}
-	return memberSite(host.Converters(), ast.GetSourceFileOfNode(first), first.Name())
+	f, conv := ast.GetSourceFileOfNode(first), host.Converters()
+	target := memberSite(conv, f, first.Name())
+	if !methods {
+		return target, nil
+	}
+	sites := []Site{target}
+	for _, d := range s.Declarations[1:] {
+		sites = append(sites, memberSite(conv, f, d.Name()))
+	}
+	return target, sites
 }
 
 // Namespace functions have a plain local declaration but callers use a
