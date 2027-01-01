@@ -102,3 +102,53 @@ for (const indexMode of ['onDemand','preload']) {
     });
   }
 }
+
+for (const indexMode of ['onDemand', 'preload']) {
+  for (const valid of [true, false]) {
+    test('C++ cold declaration with ' + (valid ? 'a reopened' : 'an unknown') +
+      ' namespace in ' + indexMode, async t => {
+      const header = 'namespace text { namespace parse_detail { int width(int value); } }\n';
+      const extras = [
+        '#ifdef WITH_EXTRA',
+        'namespace text {',
+        'TEXT_NAMESPACE_BEGIN',
+        'namespace parse_detail {',
+        '',
+        'int known(int x);',
+        '}  // namespace parse_detail',
+        'TEXT_NAMESPACE_END',
+        '}  // namespace text',
+        '#endif',
+        '',
+      ].join('\n');
+      const program = [
+        '#include "text.hpp"',
+        '#include "extra.h"',
+        'int use(int n) { return text::parse_detail::width(n); }',
+        '',
+      ].join('\n');
+      const unknown = program.replace('parse_detail', 'other_detail');
+      const client = await fixture(t, {
+        'use.cc': valid ? program : unknown,
+        'text.hpp': header,
+        'extra.h': extras,
+        'unrelated.hpp': header.replace('parse_detail', 'other_detail'),
+      }, {indexMode, languages: ['cpp']});
+      await client.open('use.cc');
+      const check = async (text, found) => {
+        for (const method of ['declaration', 'definition']) {
+          const hits = await client.query(method, 'use.cc', 2, text.split('\n')[2].indexOf('width'));
+          assert.deepEqual((hits || []).map(h => [h.uri, h.range.start.line, h.range.start.character]),
+            found ? [[client.uri('text.hpp'), 0, header.indexOf('width')]] : [], method);
+        }
+      };
+      // Ask for the declaration first, before opening either header.
+      await check(valid ? program : unknown, valid);
+      await client.change('use.cc', 2, valid ? unknown : program);
+      await check(valid ? unknown : program, !valid);
+      await client.change('use.cc', 3, valid ? program : unknown);
+      await check(valid ? program : unknown, valid);
+      await client.stop();
+    });
+  }
+}

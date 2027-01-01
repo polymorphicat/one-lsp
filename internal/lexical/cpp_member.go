@@ -39,7 +39,12 @@ func (idx *Index) cppClassQualifier(f *file, r ref) bool {
 	headers := (nativeLookup{Index: idx}).headersThrough(f, use.visible)
 	for name := range use.names() {
 		for _, h := range headers {
-			if _, ok := h.exports[name]; ok {
+			// Recovery around namespace annotation macros can index the
+			// namespace name as a variable. Only type declarations can
+			// require class lookup instead of a qualified free function.
+			if _, ok := h.exports[name]; ok && slices.ContainsFunc(h.outline, func(sym symbol) bool {
+				return sym.kind == 5 && sym.name == name
+			}) {
 				return true
 			}
 		}

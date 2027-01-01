@@ -214,3 +214,57 @@ func TestCPPVirtualOverridePrefersProvenBody(t *testing.T) {
 		})
 	}
 }
+
+func TestCPPQualifiedFunctionAndRecoveredNamespace(t *testing.T) {
+	const source = "#include \"api.hpp\"\n#include \"extra.h\"\n" +
+		"int use(int n) { return text::parse_detail::width(n); }\n" +
+		"int bad(int n) { return text::Reader::width(n); }\n" +
+		"int wrong(int n) { return text::other::width(n); }\n"
+	const api = "namespace text { namespace parse_detail { int width(int value); } }\n" +
+		"namespace text { struct Reader { int width(int value); }; }\n" +
+		"int text::Reader::width(int value) { return value; }\n"
+	// An optional namespace wrapper can produce a variable-shaped recovery
+	// node with the same name as the enclosing namespace of the function.
+	const extra = `#ifdef WITH_EXTRA
+namespace text {
+TEXT_NAMESPACE_BEGIN
+namespace parse_detail {
+
+int known(int x);
+}  // namespace parse_detail
+TEXT_NAMESPACE_END
+}  // namespace text
+#endif
+`
+	files := map[string]string{"/app/run.cpp": source, "/app/api.hpp": api, "/app/extra.h": extra}
+	idx := New("/app")
+	read := func(path string) []byte { return []byte(files[path]) }
+	for path := range files {
+		if err := idx.Update(protocol.FileURI(path), read(path)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const uri = "file:///app/run.cpp"
+	for _, test := range []struct {
+		prefix string
+		match  bool
+	}{
+		{"text::parse_detail::", true},
+		{"text::Reader::", false}, // A non-static member needs an instance.
+		{"text::other::", false},
+	} {
+		before, _, _ := strings.Cut(source, test.prefix+"width(n)")
+		at := renamePosition(before + test.prefix)
+		for _, method := range []string{"textDocument/declaration", "textDocument/definition"} {
+			got, handled := idx.CPPQuery(t.Context(), uri, at, method, false, read)
+			if !test.match {
+				if len(got.Locations) != 0 || !handled && len(idx.Definition(uri, at)) != 0 {
+					t.Errorf("%s %s returned an invalid target: %+v", test.prefix, method, got)
+				}
+			} else if !handled || len(got.Locations) != 1 || got.Locations[0].URI != "file:///app/api.hpp" ||
+				got.Locations[0].Range.Start != nativePosition(t, api, "width(") {
+				t.Errorf("%s %s lost the namespace declaration: %+v", test.prefix, method, got)
+			}
+		}
+	}
+}
