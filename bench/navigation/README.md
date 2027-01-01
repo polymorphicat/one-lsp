@@ -46,15 +46,11 @@ stdio to a new process per fixture. No editor is involved. Output is JSON.
 work="$(mktemp -d)"
 for mode in onDemand preload; do
   python3 -B bench/navigation/replay.py --one-lsp "$ONE_LSP" \
-    --mode "$mode" --out "$work/$mode" --require-all
+    --mode "$mode" --out "$work/$mode" --require-all --fresh
 done
-python3 -B bench/navigation/replay.py --universal-lsp "$ULSP" \
-  --out "$work/universal" --require-all
 ```
 
-`$ULSP` names the [Universal LSP](https://github.com/developerz-ai/universal-lsp)
-executable. Its comparison is optional. The runner waits for `ulsp/settle`
-on the fixture. One LSP receives the requested index mode with disk index
+One LSP receives the requested index mode with disk index
 caching disabled. Use `--cases go go-receivers` to select just those fixtures.
 Without `--require-all`, unsupported requests still appear in the totals
 and never earn a pass, but the exit code allows unsupported methods if
@@ -63,8 +59,38 @@ at least one method was exercised and every exercised request passed.
 The [standard suite](../README.md) includes both One LSP runs under
 `--phase jumps`. It checks the hash of each fixture source and the
 server binary, the request sequence and the recomputed target sets
-before building the report. The comparison server is never required for
-the One LSP release check.
+before building the report.
+
+## Source projects for every language
+
+[Open the test projects](testdata). Each directory is a separate workspace.
+Kotlin has both an ordinary source project and a Gradle Kotlin script using
+a class from `buildSrc`. Each `case.json` records the source files, the
+zero-based UTF-16 positions and spellings of tokens, and the expected
+destinations. A row lists the command, the cursor token and then every
+allowed destination. An empty tail requires an empty reply.
+
+For example, [C](testdata/c/case.json) sends definition and declaration
+from one call. The expected body is in `impl.c` and the prototype is in
+`api.h`. [JavaScript](testdata/javascript/case.json) binds the JSDoc parameter,
+includes its reference and expects the base method as well as both overrides
+when asking for implementations. [Shell](testdata/shellscript/case.json)
+resolves only the visible function. It has no nominal type for the scalar.
+[Zig](testdata/zig/case.json) distinguishes the local alias and the actual
+type. A known Shell or Zig function body is a valid implementation.
+
+All 18 projects include a wrong spelling that exists in another context.
+The client makes one unsaved change, checks definition, declaration and
+implementation, restores the original text and checks definition again.
+These projects add 279 requests per mode. The earlier 150 below remain a
+separate group. With `--fresh`, the first example of each command in each
+project runs in a separate process with a new temporary workspace and no
+prior navigation. The 90 repeats per mode are scored separately. They do
+not increase the number of distinct cases.
+
+Select a particular project with `--cases source-kts` or a list such as
+`--cases source-go source-java source-kotlin`. The default run also includes
+the inline groups below.
 
 ## Frozen cases and scoring
 
@@ -101,5 +127,5 @@ All reference requests exclude declarations. Results include the exact
 missing and extra sites. A missing position on a positive is a miss.
 
 These cases test explicit expectations. The [real-project sample](../accuracy/README.md)
-selects cross-file calls with a single native target. Its selection excludes
+selects source positions with a single cross-file native target. Its selection excludes
 native multi-target responses. Report the two workloads separately.

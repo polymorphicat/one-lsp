@@ -163,7 +163,7 @@ def run(args):
     if "jumps" in select:
         for mode in MODES:
             invoke("navigation/replay.py", "--one-lsp", binary, "--mode", mode,
-                   "--out", out / "jumps" / mode, "--require-all")
+                   "--out", out / "jumps" / mode, "--require-all", "--fresh")
     if "soak" in select:
         invoke("contracts.py", "--one-lsp", binary, "--out", out / "soak",
                "--rounds", "12000", "--distinct-edits")

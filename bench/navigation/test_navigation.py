@@ -9,6 +9,7 @@ from navigation.supplement import ADDITIONAL
 from navigation.boundaries import BOUNDARIES
 from navigation.scoring import by_operation, compare, passed, summary
 from navigation.replay import execute
+from navigation.sources import METHODS, PROJECTS, ROOT, read_project
 from probes import normalized
 
 
@@ -99,7 +100,7 @@ class ExactSetTests(unittest.TestCase):
             def send(self, method, params):
                 self.sent.append((method, params))
 
-        for group, count in ((CASES, 109), (ADDITIONAL, 25), (BOUNDARIES, 16)):
+        for group, count in ((CASES, 109), (ADDITIONAL, 25), (BOUNDARIES, 16), (PROJECTS, 279)):
             n = 0
             for item in group.values():
                 client = SilentClient()
@@ -107,11 +108,68 @@ class ExactSetTests(unittest.TestCase):
                 n += len(rows)
                 self.assertTrue(all(r["status"] == "unsupported" for r in rows))
                 changes = [p for m, p in client.sent if m == "textDocument/didChange"]
+                if group is PROJECTS:
+                    self.assertEqual([p["textDocument"]["version"] for p in changes], [2, 3])
+                    self.assertEqual([r["method"] for r in rows if r["stage"] == "absent"],
+                                     list(item.mutation.empty))
+                    target = item.files[item.tokens[item.mutation.at][0]]
+                    self.assertNotEqual(changes[0]["contentChanges"][0]["text"], target)
+                    self.assertEqual(changes[1]["contentChanges"][0]["text"], target)
+                    self.assertEqual(rows[-1]["stage"], "restored")
+                    for command in METHODS:
+                        fresh = SilentClient()
+                        check = execute(fresh, item, [], first=command)
+                        self.assertEqual([r["method"] for r in check], [command])
+                        self.assertEqual([m for m, _ in fresh.sent], ["textDocument/didOpen"])
                 if "unused" in item.tokens:
                     self.assertEqual([p["textDocument"]["version"] for p in changes], [2, 3])
                     self.assertEqual([r["stage"] for r in rows[-2:]], ["absent", "restored"])
                     self.assertEqual(changes[1]["contentChanges"][0]["text"], item.files[item.tokens["call"][0]])
             self.assertEqual(n, count)
+
+    def test_raw_projects_cover_each_language_and_wrong_spelling(self):
+        from navigation.contracts import edits
+        from navigation.scoring import cardinality
+        import re
+
+        expected = {"go", "java", "kotlin", "groovy", "scala", "typescript", "javascript", "python",
+                    "c", "cpp", "csharp", "rust", "php", "lua", "dart", "zig", "shellscript"}
+        self.assertEqual(set(PROJECTS), {"source-" + key for key in expected | {"kts"}})
+        for key, case in PROJECTS.items():
+            language = key.removeprefix("source-")
+            self.assertEqual(case.languages, ("kotlin" if language == "kts" else language,))
+            self.assertEqual({q.method for q in case.queries}, set(METHODS))
+            all_queries = [*case.queries, *(q for _, q in edits(case))]
+            self.assertEqual({cardinality(q.targets) for q in all_queries}, {"zero", "one", "many"})
+            self.assertTrue(any(q.method == "definition" and case.tokens[q.at][0] != case.tokens[t][0]
+                                for q in case.queries for t in q.targets), key)
+            wrong_name = re.compile(r"\b" + re.escape(case.mutation.after) + r"\b")
+            self.assertTrue(any(wrong_name.search(text) for name, text in case.files.items()
+                                if name != case.tokens[case.mutation.at][0]), key)
+
+    def test_source_manifest_fails_on_stale_coordinates_and_duplicate_sites(self):
+        import json
+        import shutil
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "go"
+            shutil.copytree(ROOT / "go", root)
+            original = read_project(root)
+            file = root / "caller.go"
+            source = file.read_text()
+            file.write_text(source + "// A new revision\n")
+            self.assertNotEqual(read_project(root).digest, original.digest)
+            file.write_text(source.replace("brush.Draw", "other.Draw"))
+            with self.assertRaisesRegex(ValueError, "stale source token"):
+                read_project(root)
+            file.write_text(source)
+            manifest = root / "case.json"
+            spec = json.loads(manifest.read_text())
+            spec["checks"][0].append(spec["checks"][0][-1])
+            manifest.write_text(json.dumps(spec))
+            with self.assertRaisesRegex(ValueError, "invalid query"):
+                read_project(root)
 
     def test_all_five_methods_have_negative_unique_and_set_cases(self):
         from navigation.contracts import CASES as fixtures, edits
@@ -149,7 +207,7 @@ class ExactSetTests(unittest.TestCase):
         }
         self.assertEqual(check_rows(good, key, mode, server), rows)
         for change in ({"version": "old"}, {"executableSha256": "different"},
-                       {"caseSha256": "stale"}, {"rows": rows[:-1]},
+                       {"caseSha256": "stale"}, {"rows": rows[:-1]}, {"first": "definition"},
                        {"options": options_for(key, "preload")}, {"summary": {}}):
             with self.assertRaises(ValueError):
                 check_rows({**good, **change}, key, mode, server)

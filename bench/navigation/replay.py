@@ -18,10 +18,10 @@ sys.path.insert(0, str(HERE.parent / "accuracy"))
 from probes import Probe, point, save
 from bench import Client
 from large import changed, opened
-from navigation.contracts import CASES, MODES, edits, fingerprint, options_for
-from navigation.scoring import by_operation, compare, passed, summary
-
-COMMANDS = ("definition", "declaration", "typeDefinition", "implementation", "references")
+from navigation.contracts import (CASES, MODES, edited_text, edits, fingerprint, first_request,
+                                  mutation, options_for, totals)
+from navigation.scoring import compare, passed
+from navigation.sources import METHODS as COMMANDS, PROJECTS
 
 
 class NavigationClient(Probe):
@@ -42,7 +42,7 @@ def prepare(root, fixture):
         path.write_bytes(source.encode("utf-8"))
 
 
-def execute(client, fixture, providers, *, timeout=60):
+def execute(client, fixture, providers, *, timeout=60, first=None):
     result = []
 
     def one(query, stage="source"):
@@ -58,29 +58,28 @@ def execute(client, fixture, providers, *, timeout=60):
         })
 
     # Open just the callers. Previously unopened definitions must work.
-    for query in fixture.queries:
+    queries = [first_request(fixture, first)] if first else fixture.queries
+    for query in queries:
         source, _, _ = fixture.tokens[query.at]
         site = point(client.root, token(fixture.tokens[query.at]))
         uri = site["textDocument"]["uri"]
         if uri not in client.documents:
-            language = "kotlin" if source.endswith(".kt") else fixture.languages[0]
+            language = "kotlin" if source.endswith((".kt", ".kts")) else fixture.languages[0]
             opened(client, site, language, fixture.files[source])
             client.documents.add(uri)
         one(query)
 
     # The wrong spelling exists on another type. Finding it is a false jump.
-    if "unused" in fixture.tokens:
-        source, line, col = fixture.tokens["call"]
-        text = fixture.files[source]
-        lines = text.splitlines(keepends=True)
-        prefix = lines[line].encode("utf-16-le")[:col * 2].decode("utf-16-le")
-        rest = lines[line][len(prefix):]
-        if not rest.startswith(("draw(", "Draw(")):
-            raise ValueError(f"no baseline method at {source}:{line}")
-        lines[line] = prefix + ("Erase" if rest[0] == "D" else "erase") + rest[4:]
-        at = point(client.root, token(fixture.tokens["call"]))
-        for version, (stage, query) in enumerate(edits(fixture), start=2):
-            changed(client, at, version, "".join(lines) if stage == "absent" else text)
+    if first:
+        return result
+    edit = mutation(fixture)
+    if edit:
+        source = fixture.tokens[edit.at]
+        at = point(client.root, token(source))
+        changed(client, at, 2, edited_text(fixture, edit))
+        for stage, query in edits(fixture):
+            if stage == "restored":
+                changed(client, at, 3, fixture.files[source[0]])
             one(query, stage)
     return result
 
@@ -108,7 +107,7 @@ def initialize(client, fixture, options):
     return [m for m in COMMANDS if caps.get(m + "Provider") not in (False, None)]
 
 
-def run_case(key, command, options, output, ready=None):
+def run_case(key, command, options, output, ready=None, *, first=None):
     fixture = CASES[key]
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp).resolve() / "project"
@@ -118,7 +117,6 @@ def run_case(key, command, options, output, ready=None):
             "HOME": temp, "XDG_CACHE_HOME": temp + "/cache", "XDG_DATA_HOME": temp + "/data",
             "XDG_CONFIG_HOME": temp + "/config", "ONE_LSP_INDEX_CACHE": temp + "/index",
             "GOPROXY": "off", "CARGO_NET_OFFLINE": "true", "GOTELEMETRY": "off",
-            "ULSP_NO_UPDATE_CHECK": "1",
         }
         with patch.dict(os.environ, isolated), (Path(temp) / "stderr").open("wb") as log:
             with closing(NavigationClient(command, root, log, monitor=False)) as client:
@@ -126,7 +124,7 @@ def run_case(key, command, options, output, ready=None):
                 advertised = initialize(client, fixture, options)
                 if ready is not None:
                     ready(client, fixture)
-                rows = execute(client, fixture, advertised)
+                rows = execute(client, fixture, advertised, first=first)
                 version = client.info.get("version")
         for name, source in fixture.files.items():
             if (root / name).read_bytes() != source.encode("utf-8"):
@@ -136,51 +134,39 @@ def run_case(key, command, options, output, ready=None):
     data = {
         "key": key, "version": version, "advertised": advertised,
         "caseSha256": fingerprint(key), "executableSha256": executable,
-        "options": options, "summary": summary(rows), "byOperation": by_operation(rows), "rows": rows,
+        "options": options, "first": first, **totals(rows), "rows": rows,
     }
     save(output / (key + ".json"), data)
     print(key, data["summary"], flush=True)
     return data
 
 
-def settled(client, fixture):
-    """Universal LSP offers a readiness barrier. It must cover this workspace."""
-    result = client.ask("ulsp/settle", {"timeoutMs": 60000}, 120)
-    if (client.last_error or not result or not result.get("settled")
-            or len(result.get("folders", [])) != 1
-            or result["folders"][0].get("uri", "").rstrip("/") != client.root.as_uri()):
-        raise RuntimeError(("unfinished workspace", result, client.last_error))
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    choose = parser.add_mutually_exclusive_group(required=True)
-    choose.add_argument("--one-lsp", type=Path)
-    choose.add_argument("--universal-lsp", type=Path, help="path to the ulsp executable")
+    parser.add_argument("--one-lsp", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cases", nargs="+", choices=CASES, default=list(CASES))
     parser.add_argument("--mode", choices=MODES, default="onDemand")
+    parser.add_argument("--fresh", action="store_true", help="also run each source method first in a new process")
     parser.add_argument("--require-all", action="store_true", help="also fail on unadvertised commands")
     args = parser.parse_args()
-    if args.universal_lsp and args.mode != "onDemand":
-        parser.error("--mode is a One LSP initialization option")
     if len(set(args.cases)) != len(args.cases):
         parser.error("a fixture cannot appear twice")
-    all_rows = []
+    command = [str(args.one_lsp.resolve()), "--stdio"]
+    all_rows, initial = [], []
     for key in args.cases:
-        if args.one_lsp:
-            command = [str(args.one_lsp.resolve()), "--stdio"]
-            options = options_for(key, args.mode)
-            ready = None
-        else:
-            command = [str(args.universal_lsp.resolve()), "serve", "--lsp", "--no-daemon"]
-            options, ready = {}, settled
-        data = run_case(key, command, options, args.out, ready)
+        options = options_for(key, args.mode)
+        data = run_case(key, command, options, args.out)
         all_rows.extend(data["rows"])
-    totals = {"summary": summary(all_rows), "byOperation": by_operation(all_rows)}
-    save(args.out / "summary.json", totals)
-    print(json.dumps(totals, indent=2))
-    return int(not passed(all_rows, args.require_all))
+        if args.fresh and key in PROJECTS:
+            for method in COMMANDS:
+                data = run_case(key, command, options, args.out / "first" / method, first=method)
+                initial.extend(data["rows"])
+    save(args.out / "summary.json", totals(all_rows))
+    if initial:
+        save(args.out / "first" / "summary.json", totals(initial))
+    print(json.dumps({**totals(all_rows), "first": totals(initial)}, indent=2))
+    return int(not passed(all_rows + initial, args.require_all))
 
 
 if __name__ == "__main__":
