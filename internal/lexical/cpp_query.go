@@ -132,7 +132,7 @@ func (idx *Index) CPPNeedsCallers(path string, at protocol.Position) bool {
 
 // CPPBodySearch asks a lazy manifest to load matching implementations and
 // their include edges. A failed or cancelled search cannot prove uniqueness.
-type CPPBodySearch func(header, name string) bool
+type CPPBodySearch func(header, name string, hierarchy bool) bool
 
 // Resolve a call against visible declarations before searching for a
 // separate definition or derived classes. Unopened implementations must

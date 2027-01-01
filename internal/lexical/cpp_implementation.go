@@ -52,6 +52,26 @@ func (idx *Index) cppImplementations(ctx context.Context, uri string, at protoco
 	if loc.Range == (protocol.Range{}) || f == nil || f.nativeDirectives == nil {
 		return out
 	}
+	// A free function has one separate body, while a virtual method
+	// can have several overrides. Only the latter needs a class search.
+	if f.cppFreePrototype(loc) {
+		caller := idx.files[protocol.FilePath(uri)]
+		use, ok := caller.refAt(at)
+		if !ok {
+			return out
+		}
+		if caller != f || use.span != loc.Range {
+			call, called := caller.arity(use.span.Start)
+			if use.target.module != included || !called || call.template {
+				return out
+			}
+		}
+		if body := idx.cppCallTarget(ctx, caller, use, loc, true, read, search); body.URI != "" && body != loc {
+			out.Resolved = true
+			out.Locations = append(out.Locations, body)
+		}
+		return out
+	}
 	v := newCPPView(ctx, idx, read)
 	v.hierarchy = true
 	defer v.close()
@@ -73,7 +93,7 @@ func (idx *Index) cppImplementations(ctx context.Context, uri string, at protoco
 			return out
 		}
 	}
-	if !u.indexedRecord(target.Range) || search != nil && !search(path, u.owners[target.Range]) {
+	if !u.indexedRecord(target.Range) || search != nil && !search(path, u.owners[target.Range], true) {
 		return out
 	}
 	out.Resolved = true

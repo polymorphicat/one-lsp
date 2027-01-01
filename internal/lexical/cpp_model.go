@@ -15,13 +15,14 @@ import (
 // inferred from a header must not survive an unsaved change to that header.
 type cppView struct {
 	nativeLookup
-	ctx        context.Context
-	read       func(string) []byte
-	units      map[*file]*cppUnit
-	bytes      int
-	nodes      int
-	incomplete bool
-	hierarchy  bool
+	ctx          context.Context
+	read         func(string) []byte
+	units        map[*file]*cppUnit
+	bytes        int
+	nodes        int
+	incomplete   bool
+	hierarchy    bool
+	recoverCalls bool
 }
 
 type cppUnit struct {
@@ -102,7 +103,8 @@ func (v *cppView) load(f *file) *cppUnit {
 		return nil
 	}
 	parsed := src
-	if v.hierarchy && f.partial {
+	recoverSyntax := v.hierarchy || v.recoverCalls
+	if recoverSyntax && f.partial {
 		q := cppCompletion{nativeLookup: v.nativeLookup, ctx: v.ctx}
 		u := &cppUnit{file: f, src: src, pos: syntax.Positions(src)}
 		projection := q.projection(u, len(f.imports), v.read)
@@ -111,7 +113,7 @@ func (v *cppView) load(f *file) *cppUnit {
 		v.bytes = 4<<20 - projection.remaining
 	}
 	tree, _ := v.parseTree(p, parsed, "cpp", protocol.FilePath(f.uri))
-	if tree == nil || v.bytes > 4<<20 || !v.hierarchy && tree.RootNode().HasError() {
+	if tree == nil || v.bytes > 4<<20 || !recoverSyntax && tree.RootNode().HasError() {
 		if tree != nil {
 			tree.Close()
 		}
@@ -141,9 +143,9 @@ func (v *cppView) load(f *file) *cppUnit {
 		n := cursor.Node()
 		// Unknown preprocessor alternatives cannot establish a unique overload.
 		skip := (n.Kind() == "preproc_if" || n.Kind() == "preproc_ifdef") && !headerGuard(n, src)
-		// Hierarchy queries need intact class declarations. Syntax errors
-		// in an unrelated function must not discard all classes in the file.
-		if v.hierarchy && (n.IsError() || n.HasError() && (n.Kind() == "struct_specifier" || n.Kind() == "class_specifier")) {
+		// Local navigation can use intact classes and calls even when
+		// a different declaration needs recovery. Skip damaged subtrees.
+		if recoverSyntax && (n.IsError() || n.HasError() && (n.Kind() == "struct_specifier" || n.Kind() == "class_specifier")) {
 			skip = true
 		}
 		if skip {

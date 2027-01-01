@@ -56,7 +56,7 @@ func (u *cppUnit) prototype(id *ts.Node, body bool) string {
 	default:
 		return ""
 	}
-	if (decl.Kind() == "function_definition") != body || unknownNativeCondition(decl, u.src, nil) || d.EndByte()-decl.StartByte() > 4096 {
+	if (decl.Kind() == "function_definition") != body || d.EndByte()-decl.StartByte() > 4096 {
 		return ""
 	}
 	key := u.prototypeName(decl, name)
@@ -210,7 +210,7 @@ func (u *cppUnit) prototypeName(decl, name *ts.Node) string {
 			}
 			member = member || p.Kind() != "namespace_definition"
 			key = u.text(owner) + "::" + key
-		case "declaration_list", "field_declaration_list", "preproc_if", "preproc_ifdef", "translation_unit":
+		case "declaration_list", "field_declaration_list", "preproc_if", "preproc_ifdef", "preproc_else", "preproc_elif", "translation_unit":
 		default:
 			return ""
 		}
@@ -271,6 +271,16 @@ func (v *cppView) definitionLocation(fn *cppFunction) protocol.Location {
 }
 
 func (q *cppCompletion) prototypeKey(u *cppUnit, id *ts.Node, body bool) string {
+	if id == nil || unknownNativeCondition(id, u.src, nil) {
+		return ""
+	}
+	return q.possiblePrototypeKey(u, id, body)
+}
+
+// A declaration in an undecided branch can veto uniqueness but can
+// never establish a binding. Check the full signature before rejecting
+// a competing body so a different overload remains independent.
+func (q *cppCompletion) possiblePrototypeKey(u *cppUnit, id *ts.Node, body bool) string {
 	key := u.prototype(id, body)
 	if key == "" {
 		return ""
@@ -351,11 +361,11 @@ func (q *cppCompletion) matchingSignature(u *cppUnit, word []byte, key string, b
 		if id == nil || id.StartByte() != uint(at) || id.EndByte() != uint(start) {
 			continue
 		}
-		got := q.prototypeKey(u, id, body)
+		got := q.possiblePrototypeKey(u, id, body)
 		if got != key && (body || !q.qualifiedReturn(u, id, got, key)) {
 			continue
 		}
-		if match.URI != "" {
+		if match.URI != "" || unknownNativeCondition(id, u.src, nil) {
 			return false
 		}
 		*match = protocol.Location{URI: u.uri, Range: u.span(id)}

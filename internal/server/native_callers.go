@@ -219,11 +219,11 @@ func (q *loadQuery) cDeclaration(path string, at protocol.Position) {
 	}
 }
 
-func (q *loadQuery) cppSearch(method string) lexical.CPPBodySearch {
-	if method == "textDocument/implementation" {
-		return q.cppHierarchy
+func (q *loadQuery) cppSearch(header, name string, hierarchy bool) bool {
+	if hierarchy {
+		return q.cppHierarchy(header, name)
 	}
-	return q.cppBodies
+	return q.cppBodies(header, name)
 }
 
 // A definition can be in a source file that includes the selected
