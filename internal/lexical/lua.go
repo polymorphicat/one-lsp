@@ -17,6 +17,7 @@ type luaPass struct {
 	loops      int
 	variadic   bool
 	depth      int
+	deferred   int
 	installing *luaInitializer
 	reassigned map[protocol.Range]bool
 }
@@ -78,8 +79,16 @@ func (l *luaPass) visit(n *ts.Node, s *scope) *luaValue {
 	case "assignment_statement":
 		l.assign(n, s, false)
 	case "function_declaration":
+		if n.Child(0) != nil && n.Child(0).Kind() == "local" {
+			l.deferred++
+			defer func() { l.deferred-- }()
+		}
 		l.method(n, s)
 	case "function_definition":
+		if p := n.Parent(); p != nil && p.Kind() == "arguments" {
+			l.deferred++
+			defer func() { l.deferred-- }()
+		}
 		return l.function(n, s, nil)
 	case "identifier":
 		return l.read(n, s)
@@ -140,7 +149,7 @@ func (l *luaPass) local(s *scope, id *ts.Node, v *luaValue, kind int) binding {
 	name := l.text(id)
 	l.declareBinding(s, name, span, to)
 	l.reference(id, to)
-	if v != nil && (v.table != nil || v.kind == "function") && v.anchor == (protocol.Range{}) {
+	if v != nil && (v.table != nil || v.kind == "function" || v.importedResult()) && v.anchor == (protocol.Range{}) {
 		v.anchor = span
 	}
 	l.values[span] = v
@@ -307,6 +316,11 @@ func (l *luaPass) method(n *ts.Node, s *scope) {
 	} else {
 		obj, key := l.selector(name, s)
 		id = key
+		// A method declared on a factory result belongs to that value.
+		// Other invocations of the same factory keep their own methods.
+		if obj.importedResult() && obj.table == nil && obj.global == "" {
+			obj.table = &scope{}
+		}
 		if !l.branchMethod(n, obj, id, v) {
 			l.setField(obj, id, v)
 		}
