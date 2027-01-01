@@ -125,6 +125,34 @@ python3 -B bench/contracts.py --one-lsp "$ONE_LSP" --out "$work/longer" \
   --rounds 120000 --distinct-edits --languages typescript rust
 ```
 
+### Independent Go bindings
+
+Run this after both samples of reference requests and before generating
+the final report. Use the same Linux amd64 Go toolchain with cgo enabled.
+This probe is independent of the timed trials.
+
+```sh
+timeout 90m python3 -B bench/accuracy/go_bindings.py --sources "$work/sources" \
+  --one-lsp "$ONE_LSP" --out "$work/results"
+python3 -B bench/report.py --results "$work/results"
+```
+
+The [checker](accuracy/gobind) uses `go/types` without importing the One LSP
+server. It resolves physical UTF-16 positions in Kubernetes, including test
+packages, nested modules, workspace members and vendored source. It checks
+bodies only in packages with sampled uses, reads the Go SDK from source,
+tolerates unused imports and uses `FakeImportC`. It neither runs project
+builds nor models generated cgo bindings.
+
+For every query, it checks the union of returned references. Where gopls
+reports additional locations it also checks One LSP's associated calls.
+A shared declaration, compatible method sets and a compatible *different*
+instantiation of a generic type are separate outcomes. None establishes
+runtime dispatch. The compressed audit stores the results in [probe order](accuracy/go_bindings.py)
+and records a digest of that input. Offline regeneration verifies the order,
+counts and input identities. Rerun the checker to verify the type bindings
+from source. Uses missed by both servers remain outside this check.
+
 ### Optional shared daemon run on Linux
 
 Fetch [the pinned Kafka checkout](../integration/test/build-projects.json)

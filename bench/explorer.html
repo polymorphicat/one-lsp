@@ -168,6 +168,11 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
     <th data-zh="精确率">Precision</th><th data-zh="召回率">Recall</th><th data-zh="额外引用反查通过">Extra refs verified</th>
   </tr></thead><tbody></tbody></table></div>
   <p class="note" id="exceptions"></p>
+  <details id="goProof" hidden>
+    <summary data-zh="Kubernetes 的直接引用与接口调用 · 两轮合计">Kubernetes direct references and interface calls · both seeds</summary>
+    <p id="goTotals"></p>
+    <small data-zh="每个查询分别计数，抽样有重叠。静态类型兼容不能证明运行时调用。这里只核验服务返回过的位置，不改变上方与原生服务的一致率。">Counts are per query and the samples overlap. Type compatibility cannot establish runtime dispatch. This audit only covers returned sites and leaves native agreement scores unchanged.</small>
+  </details>
   <h3 data-zh="编辑前后与反例">Edits and missing targets</h3>
   <p id="totals"></p>
   <p id="rebinding" class="note"></p>
@@ -400,6 +405,16 @@ function alternativeChecks() {
   }
 }
 
+function goProof() {
+  const g = data.goBindings;
+  if (!g) return;
+  el('goProof').hidden = false;
+  const generic = (g['generic-concrete-interface'] || 0) + (g['generic-interface-concrete'] || 0);
+  el('goTotals').textContent = tr(
+    'go/types confirmed the same declaration for all '+num(g.direct)+' direct uses, including '+num(g.onlyOne || 0)+' absent from gopls. Of '+num(g.nativeOnly || 0)+' extra gopls locations, '+num(g.nativeInImpact || 0)+' are separate associated calls and '+num(generic)+' require a different generic instantiation. Impact responses marked incomplete · '+cmp(g.incomplete,g.impactQueries)+'.',
+    'go/types 确认 '+num(g.direct)+' 个直接引用都绑定到目标声明，其中 '+num(g.onlyOne || 0)+' 个未出现在 gopls 结果里。gopls 多出的 '+num(g.nativeOnly || 0)+' 个位置中，'+num(g.nativeInImpact || 0)+' 个属于另列的关联调用，'+num(generic)+' 个需要更换泛型实参才能匹配。影响分析标为不完整的次数为 '+cmp(g.incomplete,g.impactQueries)+'。');
+}
+
 function accuracy() {
   rows('accuracy').replaceChildren();
   rows('mutations').replaceChildren();
@@ -494,7 +509,7 @@ function translate() {
     data.scores.length+' paired workloads · '+num(count)+' single and mixed trials · '+Object.keys(data.checks).length+' languages checked. Direct LSP over stdio on '+meta.host.platform+' '+meta.host.arch+'.',
     data.scores.length+' 组配对负载 · '+num(count)+' 次单项目与混合测试 · '+Object.keys(data.checks).length+' 种语言的功能验证。通过标准输入输出直接调用 LSP，平台为 '+meta.host.platform+' '+meta.host.arch+'。');
   el('versions').textContent = JSON.stringify(meta,null,2);
-  update();jumpChecks();projectChecks();alternativeChecks();accuracy();editChecks();supplements();
+  update();jumpChecks();projectChecks();alternativeChecks();goProof();accuracy();editChecks();supplements();
 }
 for (const name of Object.keys(data.groups)) project.add(new Option(name,name));
 for (let i=1;i<=data.runs;i++) trial.add(new Option(String(i),String(i)));

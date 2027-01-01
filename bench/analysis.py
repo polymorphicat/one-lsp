@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import statistics
 
+from accuracy.go_bindings import verified as verify_go_bindings
 from accuracy.score import summarize
 from accuracy.verification import (assess, assess_outline, check_routes, compare_search, edit_targets, exact, reference_probes,
                                    review_probes, roundtrip_probes, safe, search_queries, shifted_starts, strict_module_paths)
@@ -380,6 +381,7 @@ def analyze(base):
             "jumpSets": verify_sessions(session_records(base), meta["one"]),
             "workspaces": verified_workspaces(base / "workspaces", meta["one"]),
             "alternatives": verified_alternatives(base / "alternatives", meta),
+            "goBindings": verify_go_bindings(base, meta),
             "zigSource": source_only(base, meta["one"]),
             "strict": strict, "measurements": measurements, "soak": memory, "longSoak": longer,
             "service": service_lifetime(base / "service/kafka.json", meta["one"]),

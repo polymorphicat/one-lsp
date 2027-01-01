@@ -191,6 +191,34 @@ def navigation(data):
     return lines
 
 
+def go_bindings(checks):
+    if not checks:
+        return []
+    generic = checks.get("generic-concrete-interface", 0) + checks.get("generic-interface-concrete", 0)
+    return ["## Which Go declaration does a reference use?", "",
+            f"Across both Kubernetes samples ({checks['queries']} queries), a separate `go/types` run "
+            f"bound all {checks['direct']:,} One LSP direct references to their expected declarations. "
+            "Counts are query–position pairs. The two samples can overlap. This check covers the union "
+            "of returned sites and cannot find uses omitted by both servers.", "",
+            *heading("Position set", "Pairs", "What was checked"),
+            row("Both reference replies", f"{checks.get('common', 0):,}", "Same declaration"),
+            row("One LSP references only", f"{checks.get('onlyOne', 0):,}", "Same declaration"),
+            row("gopls references only", f"{checks.get('nativeOnly', 0):,}",
+                f"{checks.get('same', 0):,} bound to the queried declaration"),
+            row("Also in One LSP associated calls", f"{checks.get('nativeInImpact', 0):,}",
+                "Subset of the gopls-only row with statically compatible receivers"),
+            row("Different generic arguments", f"{generic:,}",
+                "A different instantiation satisfies the interface"),
+            row("Associated calls outside both reference replies", f"{checks.get('onlyImpact', 0):,}",
+                "Compatible receivers, distinct declarations"), "",
+            f"We requested `oneLsp/impact` on the {checks['impactQueries']} queries with additional gopls "
+            f"locations. {checks['incomplete']} responses marked the result incomplete. Type compatibility "
+            "does not prove a call will execute at runtime. No related calls are added to direct references "
+            "or to the native agreement score.", "",
+            "[Reproduce the check](../../README.md#independent-go-bindings) · "
+            "[Type checks and impact replies](go-bindings.json.gz)", ""]
+
+
 def reference_context(data):
     dart = data["accuracy"]["dart"], data["second"]["dart"]["accuracy"]
     cases = sum(batch["shiftedStarts"] for batch in dart)
@@ -518,7 +546,8 @@ def render(data):
            "Run `python3 -B bench/report.py --results OUTPUT_DIRECTORY` from the matching source tree "
            "to recheck the raw observations and regenerate this report.", ""]
     blocks = [intro, jump_sets(data), workspaces(data), alternatives(data), navigation(data),
-              edits(data), second_sample(data), reference_context(data), additional(data["extra"]),
+              edits(data), second_sample(data), reference_context(data), go_bindings(data.get("goBindings")),
+              additional(data["extra"]),
               churn(data), service_lifetime(data.get("service")), footprint(data), performance(data), end]
     return "\n\n".join("\n".join(block).rstrip() for block in blocks if block) + "\n"
 
