@@ -15,6 +15,7 @@ type luaFile struct {
 	exported map[string]binding
 	bases    map[protocol.Range]binding
 	methods  map[protocol.Range]luaMethod
+	branches map[protocol.Range]luaBranch
 }
 
 type luaMethod struct {
@@ -28,6 +29,7 @@ func newLuaFile() *luaFile {
 		exported: make(map[string]binding),
 		bases:    make(map[protocol.Range]binding),
 		methods:  make(map[protocol.Range]luaMethod),
+		branches: make(map[protocol.Range]luaBranch),
 	}
 }
 
@@ -87,6 +89,9 @@ func (l *luaPass) navigation(root *luaValue) {
 			// A shared function alias is not a separate method body.
 			if fn != nil && fn.kind == "function" && fn.anchor == field.span && !l.reassigned[field.span] {
 				data.methods[field.span] = luaMethod{owner: owner, name: name}
+				if alt, ok := data.branches[field.span]; ok {
+					data.methods[alt.other] = data.methods[field.span]
+				}
 			}
 		}
 	}
