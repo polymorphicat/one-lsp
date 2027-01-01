@@ -26,12 +26,15 @@ type unit struct {
 	// Preserve declaration identity in refs, keeping a separate signature
 	// only for generic instantiations and explicit method expressions.
 	signatures map[protocol.Position]*types.Signature
-	owner      *types.Package
-	problems   []protocol.Diagnostic
-	file       *token.File
-	cols       corrections
-	refs       []binding
-	imports    []importSite
+	// Embedded interfaces can expose a method declared by a weaker interface.
+	// Keep the selector's contract separately from the declaration identity.
+	receivers map[protocol.Position]types.Type
+	owner     *types.Package
+	problems  []protocol.Diagnostic
+	file      *token.File
+	cols      corrections
+	refs      []binding
+	imports   []importSite
 }
 
 func (u *unit) recordSignature(pos protocol.Position, t types.Type) {
@@ -41,6 +44,27 @@ func (u *unit) recordSignature(pos protocol.Position, t types.Type) {
 		}
 		u.signatures[pos] = sig
 	}
+}
+
+func (u *unit) recordSelection(id *ast.Ident, sel *types.Selection) {
+	if sel == nil || sel.Kind() == types.FieldVal {
+		return
+	}
+	if sel.Kind() == types.MethodExpr {
+		// T.M takes an explicit T even when M is promoted.
+		u.recordSignature(u.cols.position(u.file, id.Pos()), sel.Type())
+	}
+	if _, ok := sel.Recv().Underlying().(*types.Interface); !ok {
+		return
+	}
+	fn, ok := sel.Obj().(*types.Func)
+	if !ok || fn.Signature().Recv() == nil || types.Identical(fn.Signature().Recv().Type(), sel.Recv()) {
+		return
+	}
+	if u.receivers == nil {
+		u.receivers = make(map[protocol.Position]types.Type)
+	}
+	u.receivers[u.cols.position(u.file, id.Pos())] = sel.Recv()
 }
 
 type importSite struct {
@@ -352,10 +376,7 @@ func (idx *Index) load(dir, path, root string, v variant) *checked {
 				case *ast.CallExpr:
 					calls[baseName(expr.Fun)] = true
 				case *ast.SelectorExpr:
-					if sel := info.Selections[expr]; sel != nil && sel.Kind() == types.MethodExpr {
-						// T.M takes an explicit T even when M is promoted.
-						u.recordSignature(u.cols.position(u.file, expr.Sel.Pos()), sel.Type())
-					}
+					u.recordSelection(expr.Sel, info.Selections[expr])
 				}
 				return true
 			})
