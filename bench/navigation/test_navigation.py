@@ -106,7 +106,7 @@ class ExactSetTests(unittest.TestCase):
             def send(self, method, params):
                 self.sent.append((method, params))
 
-        for group, count in ((CASES, 109), (ADDITIONAL, 25), (BOUNDARIES, 16), (PROJECTS, 279)):
+        for group, count in ((CASES, 109), (ADDITIONAL, 25), (BOUNDARIES, 16), (PROJECTS, 311)):
             n = 0
             for item in group.values():
                 client = SilentClient()
@@ -122,7 +122,7 @@ class ExactSetTests(unittest.TestCase):
                     self.assertNotEqual(changes[0]["contentChanges"][0]["text"], target)
                     self.assertEqual(changes[1]["contentChanges"][0]["text"], target)
                     self.assertEqual(rows[-1]["stage"], "restored")
-                    for command in METHODS:
+                    for command in item.methods:
                         fresh = SilentClient()
                         check = execute(fresh, item, [], first=command)
                         self.assertEqual([r["method"] for r in check], [command])
@@ -140,9 +140,21 @@ class ExactSetTests(unittest.TestCase):
 
         expected = {"go", "java", "kotlin", "groovy", "scala", "typescript", "javascript", "python",
                     "c", "cpp", "csharp", "rust", "php", "lua", "dart", "zig", "shellscript"}
-        self.assertEqual(set(PROJECTS), {"source-" + key for key in expected | {"kts"}})
+        builds = {"cmake-include": "cpp", "maven-property": "java", "gradle-task": "groovy",
+                  "gradle-kts-task": "kotlin"}
+        self.assertEqual(set(PROJECTS), {"source-" + key for key in expected | {"kts"} | set(builds)})
         for key, case in PROJECTS.items():
             language = key.removeprefix("source-")
+            if language in builds:
+                self.assertEqual(case.languages, (builds[language],))
+                self.assertEqual(case.methods, ("definition", "declaration"))
+                changes = list(edits(case))
+                self.assertEqual([(stage, q.method, len(q.targets)) for stage, q in changes],
+                                 [(stage, m, n) for stage, n in [("absent", 0), ("restored", 1)]
+                                  for m in case.methods])
+                self.assertTrue(any(case.mutation.after in text for name, text in case.files.items()
+                                    if name != case.tokens[case.mutation.at][0]), key)
+                continue
             self.assertEqual(case.languages, ("kotlin" if language == "kts" else language,))
             self.assertEqual({q.method for q in case.queries}, set(METHODS))
             all_queries = [*case.queries, *(q for _, q in edits(case))]

@@ -118,11 +118,17 @@ type. A known Shell or Zig function body is a valid implementation.
 All 18 projects include a wrong spelling that exists in another context.
 The client makes one unsaved change, checks definition, declaration and
 implementation, restores the original text and checks definition again.
-These projects add 279 requests per mode. The earlier 150 below remain a
-separate group. With `--fresh`, the first example of each command in each
-project runs in a separate process with a new temporary workspace and no
-prior navigation. The 90 repeats per mode are scored separately. They do
-not increase the number of distinct cases.
+These projects add 279 requests per mode. Four more projects test
+[CMake includes](testdata/cmake-include), [Maven properties](testdata/maven-property),
+[Groovy tasks](testdata/gradle-task) and [Kotlin tasks](testdata/gradle-kts-task).
+Each tests a valid binding and a same-name negative for definition and
+declaration. Both commands repeat after changing the use and after undo.
+That adds 32 requests. Together with the earlier 150 below this gives 461.
+
+With `--fresh`, the first example of each tested command in each source
+project runs in a new process and workspace with no prior navigation.
+There are 90 repeats for languages and eight for build scripts. The
+98 repeats per mode do not increase the number of distinct cases.
 
 Select a particular project with `--cases source-kts` or a list such as
 `--cases source-go source-java source-kotlin`. The default run also includes

@@ -18,12 +18,17 @@ class Mutation:
     before: str
     after: str
     empty: tuple[str, ...]
+    restore: tuple[str, ...] = ("definition",)
 
 
 @dataclass
 class Project(Fixture):
     mutation: Mutation
     digest: str
+
+    @property
+    def methods(self):
+        return tuple(dict.fromkeys(q.method for q in self.queries))
 
 
 def prefix(line, column):
@@ -69,11 +74,14 @@ def read_project(root):
         queries.append(Query(method, source, tuple(targets), f"{method} at {source}"))
     edit = spec["mutation"]
     at = edit["at"]
-    mutation = Mutation(at, spec["tokens"][at][3], edit["replace"], tuple(edit["empty"]))
+    mutation = Mutation(at, spec["tokens"][at][3], edit["replace"], tuple(edit["empty"]),
+                        tuple(edit.get("restore", ["definition"])))
+    bound = {q.method for q in queries if q.at == at and q.targets}
     if (not WORD.fullmatch(mutation.after) or mutation.before == mutation.after
             or not mutation.empty or not set(mutation.empty) <= set(METHODS)
             or len(mutation.empty) != len(set(mutation.empty))
-            or not any(q.at == at and q.method == "definition" and q.targets for q in queries)):
+            or not mutation.restore or not set(mutation.restore) <= bound or "definition" not in bound
+            or len(mutation.restore) != len(set(mutation.restore))):
         raise ValueError(f"{root.name}: invalid edit at {at}")
     return Project(tuple(spec["languages"]), files, tokens, tuple(queries), mutation, digest.hexdigest())
 

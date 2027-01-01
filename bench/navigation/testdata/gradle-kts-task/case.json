@@ -1,0 +1,16 @@
+{
+  "languages": ["kotlin"],
+  "files": ["build.gradle.kts", "other/build.gradle.kts"],
+  "tokens": {
+    "call": ["build.gradle.kts", 1, 13, "draw"],
+    "target": ["build.gradle.kts", 0, 16, "draw"],
+    "missing": ["build.gradle.kts", 2, 13, "wipe"]
+  },
+  "checks": [
+    ["definition", "call", "target"],
+    ["declaration", "call", "target"],
+    ["definition", "missing"],
+    ["declaration", "missing"]
+  ],
+  "mutation": {"at": "call", "replace": "wipe", "empty": ["definition", "declaration"], "restore": ["definition", "declaration"]}
+}

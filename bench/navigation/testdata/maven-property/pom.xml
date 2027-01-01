@@ -1,0 +1,9 @@
+<project>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.example</groupId>
+  <artifactId>palette</artifactId>
+  <version>1.0</version>
+  <properties><draw>blue</draw></properties>
+  <name>${draw}</name>
+  <description>${wipe}</description>
+</project>

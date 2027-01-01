@@ -12,6 +12,8 @@ NAMES = {
     "java": "Java", "javascript": "JavaScript", "kotlin": "Kotlin", "kts": "Gradle KTS", "lua": "Lua",
     "php": "PHP", "python": "Python", "rust": "Rust", "scala": "Scala", "shellscript": "Shell",
     "typescript": "TypeScript", "zig": "Zig",
+    "cmake-include": "CMake include", "maven-property": "Maven property",
+    "gradle-task": "Gradle Groovy task", "gradle-kts-task": "Gradle Kotlin task",
 }
 NAV = "../../navigation"
 
@@ -48,7 +50,7 @@ def intro(counts):
         "revision, with no document overlays. Missing, duplicate, malformed or "
         "unexpected sites, errors and unsupported methods all fail.", "",
         f"**First request in a fresh process** · On demand {first[0]} · Preload {first[1]}. "
-        f"Each of the {len(PROJECTS)} source projects repeats one query per command without a prior lookup. "
+        f"Each of the {len(PROJECTS)} source projects repeats one query per tested command with no prior lookup. "
         "Disk index caching is disabled. These repeats do not increase the distinct request count.", "",
         f"See the [rules and replay instructions]({NAV}/README.md). These results cover fixed examples. "
         "Real project measurements and their selection limits are reported separately.", "",
@@ -59,7 +61,8 @@ def source_table(counts):
     lines = ["## Source projects", "",
              "Each project has a separate workspace and a same-name decoy. The last column counts "
              "first requests per mode. Shell’s type query expects an empty result for a scalar. "
-             "Shell and Zig implementation checks use directly bound functions.", "",
+             "Shell and Zig implementation checks use directly bound functions. The four build script "
+             "projects check only definition and declaration, including edit and undo.", "",
              "| Source and expected sites | Empty | Unique | Multiple | On demand | Preload | Fresh (each mode) |",
              "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for key in PROJECTS:
@@ -69,7 +72,7 @@ def source_table(counts):
         if a != b:
             raise ValueError(f"{key}: index modes disagree")
         lines.append(f"| [{NAMES[slug]}]({NAV}/testdata/{slug}/case.json) | {s['zero']} | {s['one']} | "
-                     f"{s['many']} | {score(s)} | {score(b['summary'])} | {score(a['first'])} |")
+                     f"{s.get('many', 0)} | {score(s)} | {score(b['summary'])} | {score(a['first'])} |")
     return lines + [""]
 
 

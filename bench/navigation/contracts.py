@@ -65,10 +65,11 @@ def edits(fixture):
     if edit is None:
         return
     for method in edit.empty:
-        yield "absent", Query(method, edit.at, (), "member only on an unrelated type")
-    prior = next(q for q in fixture.queries if q.method == "definition" and q.at == edit.at)
-    yield "restored", Query("definition", edit.at, prior.targets, "restored binding" if isinstance(fixture, Project)
-                            else "restored interface member")
+        yield "absent", Query(method, edit.at, (), "no binding at this position")
+    for method in edit.restore:
+        prior = next(q for q in fixture.queries if q.method == method and q.at == edit.at)
+        yield "restored", Query(method, edit.at, prior.targets, "restored binding" if isinstance(fixture, Project)
+                                else "restored interface member")
 
 
 def first_request(fixture, method):
@@ -140,8 +141,8 @@ def record_names():
         yield f"{mode}/first/summary.json"
         for key in CASES:
             yield f"{mode}/{key}.json"
-        for key in PROJECTS:
-            for method in METHODS:
+        for key, project in PROJECTS.items():
+            for method in project.methods:
                 yield f"{mode}/first/{method}/{key}.json"
 
 
@@ -184,7 +185,7 @@ def verify_records(runs, server, kind="workspace"):
             if key not in PROJECTS:
                 continue
             fresh = []
-            for method in METHODS:
+            for method in PROJECTS[key].methods:
                 single = runs[f"{mode}/first/{method}/{key}.json"]
                 fresh.extend(check_rows(single, key, mode, server, method, kind=kind))
             projects[key] = {**totals(cases), "first": summary(fresh)}

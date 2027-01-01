@@ -55,6 +55,16 @@ def request(client, fixture, providers, stage, query, timeout):
     }
 
 
+def document_language(source, default):
+    if source.endswith((".kt", ".kts")):
+        return "kotlin"
+    if source.endswith((".cmake", "CMakeLists.txt")):
+        return "cmake"
+    if source.endswith("pom.xml"):
+        return "xml"
+    return default
+
+
 def execute(client, fixture, providers, *, timeout=60, first=None):
     result = []
     for stage, queries in stages(fixture, first).items():
@@ -69,7 +79,7 @@ def execute(client, fixture, providers, *, timeout=60, first=None):
             site = point(client.root, token(fixture.tokens[query.at]))
             uri = site["textDocument"]["uri"]
             if uri not in client.documents:
-                language = "kotlin" if source.endswith((".kt", ".kts")) else fixture.languages[0]
+                language = document_language(source, fixture.languages[0])
                 opened(client, site, language, fixture.files[source])
                 client.documents.add(uri)
             result.append(request(client, fixture, providers, stage, query, timeout))
@@ -184,7 +194,7 @@ def main():
         data = run_case(key, command, options, args.out, kind=args.session)
         all_rows.extend(data["rows"])
         if args.fresh and key in PROJECTS:
-            for method in COMMANDS:
+            for method in PROJECTS[key].methods:
                 data = run_case(key, command, options, args.out / "first" / method, first=method, kind=args.session)
                 initial.extend(data["rows"])
     save(args.out / "summary.json", totals(all_rows))

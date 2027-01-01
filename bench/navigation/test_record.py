@@ -41,7 +41,7 @@ def example_runs(server, kind="workspace"):
             if key in PROJECTS:
                 if kind == "pinned":
                     common["blobs"] = {"source": manifest(fixture.files)}
-                for method in METHODS:
+                for method in PROJECTS[key].methods:
                     single = [example_reply(fixture, first_request(fixture, method), "source")]
                     runs[f"{mode}/first/{method}/{key}.json"] = dict(common, rows=single, first=method,
                                                                      **totals(single))
@@ -70,12 +70,12 @@ class ReportTests(unittest.TestCase):
             (folder / "unrelated.json").write_text("ignored")
             expected = publish(out, self.server)
             for mode in MODES:
-                self.assertEqual(expected[mode]["summary"]["exact"], 429)
-                self.assertEqual(expected[mode]["first"]["summary"]["exact"], 90)
+                self.assertEqual(expected[mode]["summary"]["exact"], 461)
+                self.assertEqual(expected[mode]["first"]["summary"]["exact"], 98)
             folder.rename(out / "original")
             self.assertEqual(verified(folder, self.server), expected)
             items = examples(out)["examples"]
-            self.assertEqual(len(items), 429)
+            self.assertEqual(len(items), 461)
             probe = [x for x in items if x["fixture"] == "source-go" and x["method"] == "definition"
                      and x["source"][:3] == ["caller.go", 3, 12]]
             self.assertEqual([x["stage"] for x in probe], ["source", "absent", "restored"])
