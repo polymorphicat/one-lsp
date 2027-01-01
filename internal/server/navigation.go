@@ -254,8 +254,31 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 		}
 		return s.syntax.DartTypeDefinition(uri, p.Position, read), true
 	}
-	if method == "textDocument/implementation" && sourceLanguage(path) == "csharp" && s.accepts(path) {
-		return s.syntax.CSharpImplementations(s.ctx, uri, p.Position), true
+	if lang == "csharp" && s.accepts(path) && s.inScope(path) {
+		switch method {
+		case "textDocument/typeDefinition":
+			var suppliers func([]string)
+			if load != nil {
+				load.load(path)
+				suppliers = func(names []string) { load.namespaceSuppliers(path, names) }
+			}
+			return s.syntax.CSharpTypeDefinition(uri, p.Position, suppliers), true
+		case "textDocument/implementation":
+			// Follow the names discovered on each pass. Bound cold scans for
+			// deep hierarchies by loading the remaining C# files in this root.
+			for pass := 0; load != nil && load.loaded < len(load.files); pass++ {
+				if pass == 4 {
+					load.lexicalReferences(path)
+					break
+				}
+				before := load.loaded
+				load.namespaceSuppliers(path, s.syntax.CSharpImplementationInputs(path, p.Position))
+				if load.loaded == before {
+					break
+				}
+			}
+			return s.syntax.CSharpImplementations(s.ctx, uri, p.Position), true
+		}
 	}
 	switch method {
 	case "textDocument/definition", "textDocument/references":

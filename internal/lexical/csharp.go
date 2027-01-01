@@ -23,6 +23,7 @@ type csFile struct {
 }
 
 type csType struct {
+	abstract   bool
 	contract   bool
 	partial    bool
 	restricted bool
@@ -30,12 +31,14 @@ type csType struct {
 }
 
 type csMethod struct {
-	parameterSpans      []protocol.Range
-	modes               string
-	requiresTypeArgs    bool
-	owner, name, result string
-	generic             int
-	explicit, internal  bool
+	parameterSpans                            []protocol.Range
+	modes                                     string
+	requiresTypeArgs                          bool
+	owner, name, result                       string
+	generic                                   int
+	explicit, internal                        bool
+	qualification                             string
+	virtual, override, abstract, dispatchable bool
 	callSignature
 	span                                   protocol.Range
 	public, static, extension, unsupported bool
@@ -61,6 +64,8 @@ func (b *builder) csDeclareType(n *ts.Node, s *scope, owner string) {
 			switch b.text(c) {
 			case "partial":
 				t.partial = true
+			case "abstract":
+				t.abstract = true
 			case "public", "internal":
 				t.restricted = false
 			}
@@ -83,11 +88,15 @@ func (b *builder) csTypeName(n *ts.Node, s *scope) string {
 	if _, ok := s.lookup(csTypeUse + name); ok {
 		return ""
 	}
-	if alias, ok := s.lookup(name); ok {
+	first, rest, nested := strings.Cut(name, ".")
+	if alias, ok := s.lookup(first); ok {
 		if alias.module == ambiguous {
 			return ""
 		}
 		if alias.module == qualified && !strings.Contains(alias.name, "\x00.") {
+			if nested {
+				return alias.name + "." + rest
+			}
 			return alias.name
 		}
 	}
@@ -131,8 +140,12 @@ func (b *builder) csLocal(n, id *ts.Node, s *scope, prefix string) {
 		if b.cs.locals == nil {
 			b.cs.locals = make(map[protocol.Range]string)
 		}
-		b.cs.locals[b.span(id)] = b.csTypeName(typ, s)
-
+		span := b.span(id)
+		b.cs.locals[span] = b.csTypeName(typ, s)
+		// Resolve declared types in their original lexical owner, including
+		// nested classes and files containing more than one namespace.
+		site := b.csSite(span.Start, prefix)
+		b.cs.sites[span.Start] = site
 	}
 }
 
@@ -157,7 +170,7 @@ func (b *builder) csDeclareMethod(n, id *ts.Node, prefix string, s *scope) {
 			m.unsupported = true
 		case "explicit_interface_specifier":
 			m.explicit = true
-			m.unsupported = true
+			m.qualification = b.csTypeName(c.NamedChild(0), s)
 		case "modifier":
 			switch b.text(c) {
 			case "static":
@@ -166,13 +179,23 @@ func (b *builder) csDeclareMethod(n, id *ts.Node, prefix string, s *scope) {
 				m.public = true
 			case "internal":
 				m.internal = true
-			case "new", "override", "abstract", "virtual", "partial":
+			case "abstract":
+				m.abstract = true
+			case "virtual":
+				m.virtual = true
+			case "override":
+				m.override = true
+			case "new", "partial":
 				m.unsupported = true
 			}
 		case "parameter_list":
 			b.csParameters(c, s, &m)
 		}
 	}
+	// A directed navigation edge can be proven in cases where an entire
+	// connected group is still unsafe to rename.
+	m.dispatchable = !m.unsupported && !m.static && (m.public || m.explicit)
+	m.unsupported = m.unsupported || m.virtual || m.override || m.abstract || m.explicit
 	b.cs.methods = append(b.cs.methods, m)
 	if m.extension {
 		// Secondary index by name, shared with namespace membership. The

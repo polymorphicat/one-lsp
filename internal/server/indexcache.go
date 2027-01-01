@@ -69,7 +69,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "ecma-v4:" + id + ":" // anonymous default declarations
 		}
 		if id == "csharp" {
-			ns = "csharp-v8:" // recover contextual async identifiers in expressions
+			ns = "csharp-v9:" // declaration scopes and directed implementation metadata
 		}
 		if id == "php" {
 			ns = "php-v6:" // dispatch paths, parent classes and scoped imports
