@@ -48,7 +48,9 @@ func (b *builder) groovyFile(root *node) {
 			b.importSites = append(b.importSites, site)
 		}
 	}
-	b.walkGroovy(root, nil, groovyScope{owner: b.pkg, block: root})
+	var predicates []groovyPredicateCall
+	b.walkGroovy(root, nil, groovyScope{owner: b.pkg, block: root, pending: &predicates})
+	b.bindGroovyPredicates(predicates)
 }
 
 // A script variable is local to its generated run() method. Closures can
@@ -57,6 +59,8 @@ type groovyScope struct {
 	owner                       string
 	block                       *node
 	closure, static, implicitIt bool
+	pending                     *[]groovyPredicateCall
+	predicateReceiver           *node
 }
 
 func (b *builder) groovyDeclare(n, id *node, sc groovyScope, kind int) *symbol {
@@ -141,7 +145,7 @@ func (b *builder) walkGroovy(n, parent *node, sc groovyScope) {
 			sk = iface
 		}
 		if s := b.groovyDeclare(n, b.field(n, "name"), sc, sk); s != nil {
-			sc = groovyScope{owner: s.path()}
+			sc = groovyScope{owner: s.path(), pending: sc.pending}
 			outer := b.javaTypeParams
 			b.javaTypeParams = b.generics[s].params
 			defer func() { b.javaTypeParams = outer }()
@@ -164,6 +168,23 @@ func (b *builder) walkGroovy(n, parent *node, sc groovyScope) {
 			sc.static = true
 		}
 	case "closure":
+		sc.predicateReceiver = nil
+		if !sc.closure && sc.static && sc.owner != b.pkg && !b.partial && b.build == "" {
+			sc.predicateReceiver = b.groovyPredicateReceiver(parent)
+		}
+		if sc.predicateReceiver != nil {
+			first, checkpoint := len(b.refs), len(*sc.pending)
+			defer func() {
+				// Rebinding can occur after a call and affect a later iteration.
+				for _, r := range b.refs[first:] {
+					switch r.name {
+					case "delegate", "resolveStrategy", "setDelegate", "setResolveStrategy", "rehydrate":
+						*sc.pending = (*sc.pending)[:checkpoint]
+						return
+					}
+				}
+			}()
+		}
 		sc.block, sc.closure = n, true
 		params := child(n, "closure_parameters")
 		if params == nil {
@@ -229,7 +250,7 @@ func (b *builder) walkGroovy(n, parent *node, sc groovyScope) {
 	}
 	switch kind {
 	case "method_invocation", "object_creation_expression", "command_chain":
-		b.groovyCall(n)
+		b.groovyCall(n, sc)
 	case "assignment_expression":
 		// A dynamic local that is assigned again is not a reliable receiver.
 		// Keep the declaration and all its uses, discard its inferred type.
@@ -326,7 +347,7 @@ func (b *builder) groovyInterpolation(n *node, sc groovyScope) {
 	}
 }
 
-func (b *builder) groovyCall(n *node) {
+func (b *builder) groovyCall(n *node, sc groovyScope) {
 	fn := b.field(n, "function")
 	args := b.field(n, "arguments")
 	start := uint(0)
@@ -364,6 +385,108 @@ func (b *builder) groovyCall(n *node) {
 	}
 	if b.field(n, "closure") != nil {
 		r.arguments = append(r.arguments, argument{})
+	} else if sc.predicateReceiver != nil && b.kind(n) == "method_invocation" && fn != nil && b.kind(fn) == "identifier" &&
+		!r.qualified && r.groovyKind == groovyValue {
+		*sc.pending = append(*sc.pending, groovyPredicateCall{r, sc.predicateReceiver})
+	}
+}
+
+// Predicate calls are pending only during extraction. No syntax nodes are
+// retained in the file index or cache.
+type groovyPredicateCall struct {
+	call     *reference
+	receiver *node
+}
+
+func (b *builder) groovyPredicateReceiver(call *node) *node {
+	if call == nil || b.kind(call) != "method_invocation" || b.field(call, "arguments") != nil {
+		return nil
+	}
+	fn := b.field(call, "function")
+	if fn == nil || b.kind(fn) != "field_access" {
+		return nil
+	}
+	switch b.text(b.field(fn, "field")) {
+	case "any", "every":
+		return b.field(fn, "object")
+	}
+	return nil
+}
+
+// Standard any/every call their predicate without changing its delegate.
+// Never assume that contract for an untyped receiver or a custom DSL.
+func (b *builder) groovyPredicateSource(p groovyPredicateCall, members map[string]*symbol) bool {
+	obj := p.receiver
+	property := b.kind(obj) == "field_access"
+	if property {
+		obj = b.field(obj, "object")
+		if obj == nil {
+			return false
+		}
+	}
+	switch b.kind(obj) {
+	case "list_literal", "map_literal":
+		return !property
+	case "identifier":
+		s := b.local(b.text(obj), b.span(obj).Start)
+		if s == nil || s.typ == "" || b.javaTypeVariable(s.selection.Start, s.typ) {
+			return false
+		}
+		typ := s.typ
+		if path, ok := b.imports[typ]; ok {
+			typ = path
+		}
+		// User declarations can shadow the implicit collection imports.
+		if _, found := members[join(b.pkg, typ)]; found {
+			return false
+		}
+		if _, found := members[join(p.call.owner, typ)]; found {
+			return false
+		}
+		if property {
+			// Recognize direct properties on Java reflection and Groovy
+			// metadata objects. A Map key or script property can instead
+			// hold an arbitrary object with its own any/every method.
+			return typ == "java.lang.Class" || strings.HasPrefix(typ, "java.lang.reflect.") ||
+				strings.HasPrefix(typ, "groovy.lang.Meta") || strings.HasPrefix(typ, "org.codehaus.groovy.ast.")
+		}
+		switch strings.TrimPrefix(typ, "java.util.") {
+		case "List", "Set", "Map", "Collection", "Iterator", "Iterable", "java.lang.Iterable":
+			return true
+		}
+		return strings.HasSuffix(typ, "[]")
+	}
+	return false
+}
+
+// Delay binding until all members, including later overloads, are known.
+// Only reopen ordinary lookup for a unique static method of this exact class.
+// Existing local shadowing, argument checking and visibility rules still apply.
+func (b *builder) bindGroovyPredicates(calls []groovyPredicateCall) {
+	if len(calls) == 0 || len(b.stars) != 0 {
+		return
+	}
+	members := make(map[string]*symbol)
+	for _, s := range b.symbols {
+		if s.local {
+			continue
+		}
+		name := s.path()
+		if _, found := members[name]; found {
+			members[name] = nil
+		} else {
+			members[name] = s
+		}
+	}
+	for _, p := range calls {
+		r := p.call
+		if _, imported := b.imports[r.name]; imported {
+			continue
+		}
+		s := members[join(r.owner, r.name)]
+		if s != nil && s.kind == method && s.static && accepts(s, r.name, r.arity(), b.file) && b.groovyPredicateSource(p, members) {
+			r.groovyClosure = false
+		}
 	}
 }
 

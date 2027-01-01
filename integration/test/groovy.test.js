@@ -172,3 +172,56 @@ for (const snapshot of [false, true]) {
     await l.stop();
   });
 }
+
+for (const indexMode of ['onDemand', 'preload']) {
+  test('Groovy static predicate references and delegate changes ' + indexMode, async t => {
+    const lib = 'demo/Check.groovy';
+    const app = 'client/User.groovy';
+    const library = [
+      'package demo',
+      'class Check {',
+      '    static boolean scan(List rows) {',
+      '        rows.any { row -> accepts(row) }',
+      '    }',
+      '    static boolean accepts(Object item) { item != null }',
+      '}',
+      'class Other { boolean accepts(Object item) { false } }',
+    ];
+    const client = [
+      'package client',
+      'import demo.Check',
+      'class User { boolean use() { Check.accepts(1) } }',
+    ];
+    const text = library.join('\n');
+    const l = await fixture(t, {[lib]: text, [app]: client.join('\n')}, {languages: ['groovy'], indexMode});
+    const site = (file, line, name, source = file === lib ? library : client) => {
+      const character = source[line].indexOf(name);
+      assert(character >= 0);
+      return {uri: l.uri(file), range: {
+        start: {line, character}, end: {line, character: character + name.length},
+      }};
+    };
+    const call = site(app, 2, 'accepts');
+    const predicate = site(lib, 3, 'accepts');
+    const decl = site(lib, 5, 'accepts');
+    const references = includeDeclaration => l.query('references', app, 2, call.range.start.character,
+      {context: {includeDeclaration}});
+    const definition = use => l.query('definition', lib, 3, use.range.start.character);
+    await l.open(app);
+    assert.deepEqual(await references(false), [call, predicate]);
+    assert.deepEqual(await references(true), [call, predicate, decl]);
+    assert.deepEqual(await definition(predicate), [decl]);
+    // An import references the type at its own name, excluding the keyword.
+    assert.deepEqual(await l.query('references', app, 1, client[1].indexOf('Check'),
+      {context: {includeDeclaration: false}}), [site(app, 1, 'Check'), site(app, 2, 'Check')]);
+    await l.open(lib);
+    const redirected = text.replace('row -> ', 'row -> delegate = new Other(); resolveStrategy = Closure.DELEGATE_FIRST; ');
+    await l.change(lib, 2, redirected);
+    assert.deepEqual(await references(false), [call]);
+    assert.deepEqual(await definition(site(lib, 3, 'accepts', redirected.split('\n'))), []);
+    await l.change(lib, 3, text);
+    assert.deepEqual(await references(false), [call, predicate]);
+    assert.deepEqual(await definition(predicate), [decl]);
+    await l.stop();
+  });
+}
