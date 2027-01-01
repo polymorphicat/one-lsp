@@ -504,7 +504,8 @@ func (w *workspace) prepare(q *loadQuery, method, uri, itemURI string, at protoc
 			q.cDeclaration(path, at)
 		case "cpp":
 			q.imports(path)
-		case "go", "java", "kotlin", "scala", "groovy", "python", "csharp", "typescript", "javascript", "lua", "php", "shellscript", "zig", "dart":
+		case "go", "java", "kotlin", "scala", "groovy", "maven", "gradle", "cmake",
+			"python", "csharp", "typescript", "javascript", "lua", "php", "shellscript", "zig", "dart":
 			w.prepareDocument(q, "textDocument/definition", uri, at)
 		}
 	case "textDocument/prepareRename":
