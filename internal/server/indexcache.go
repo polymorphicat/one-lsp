@@ -66,10 +66,10 @@ func fileKey(path string, data []byte) indexcache.Key {
 			ns = "lua-v5:" // factory-local methods and callback writes
 		}
 		if id == "javascript" {
-			ns = "javascript-v6:" // CommonJS export preambles and property imports
+			ns = "javascript-v7:" // JSDoc parameters and namespace import aliases
 		}
 		if id == "typescript" {
-			ns = "ecma-v4:" + id + ":" // anonymous default declarations
+			ns = "ecma-v5:" + id + ":" // namespace import aliases
 		}
 		if id == "csharp" {
 			ns = "csharp-v9:" // declaration scopes and directed implementation metadata

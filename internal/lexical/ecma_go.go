@@ -258,11 +258,29 @@ func (e *ecmaBuilder) Import(id, original tsbridge.Token, spec, name string, up 
 	}
 	t := binding{module: strings.Clone(spec), name: strings.Clone(name)}
 	span := e.token(id)
+	if name == "*" {
+		t.span = span
+	}
 	e.declareBinding(e.localScope(up), id.Text, span, t)
 	e.refs = append(e.refs, ref{span, t})
 	if original.Text != "" {
 		e.refs = append(e.refs, ref{e.token(original), t})
 	}
+}
+
+// ECMANamespaceAlias returns the local name of an import * as declaration
+// for display at a use. The declaration itself still opens the module.
+// Keep resolution for references and rename independent of this display range.
+func (idx *Index) ECMANamespaceAlias(path string, at protocol.Position) (protocol.Range, bool) {
+	f := idx.files[path]
+	if f == nil || f.partial || f.lang != "javascript" && f.lang != "typescript" {
+		return protocol.Range{}, false
+	}
+	r, ok := f.refAt(at)
+	if !ok || r.target.name != "*" || r.target.module == "" || r.target.span == (protocol.Range{}) || r.target.span == r.span {
+		return protocol.Range{}, false
+	}
+	return r.target.span, true
 }
 
 func (e *ecmaBuilder) Export(id, original tsbridge.Token, spec, name string) {
