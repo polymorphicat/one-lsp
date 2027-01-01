@@ -27,6 +27,7 @@ type luaPass struct {
 
 	topMethods      map[protocol.Range]bool
 	registryChanged bool
+	writtenImports  map[string]bool
 	flags           map[protocol.Range]string
 }
 
@@ -58,6 +59,7 @@ func (b *builder) lua(root *ts.Node) {
 	l.navigation(value)
 	l.export(value)
 	l.alternateModule(root, value)
+	l.finishDictionaries(root)
 }
 
 func (l *luaPass) block(n *ts.Node, s *scope) *luaValue {
@@ -110,12 +112,17 @@ func (l *luaPass) visit(n *ts.Node, s *scope) *luaValue {
 		// Preserve it only when the left side has no static identity.
 		left := l.visit(n.ChildByFieldName("left"), s)
 		right := l.visit(n.ChildByFieldName("right"), s)
-		if op := n.ChildByFieldName("operator"); op != nil && op.Kind() == "or" && left == nil {
+		if op := n.ChildByFieldName("operator"); op != nil && op.Kind() == "or" && (left == nil || left.kind == "globalFactory") {
 			return right
 		}
 	case "table_constructor":
 		return l.table(n, s)
 	case "dot_index_expression", "method_index_expression", "bracket_index_expression":
+		if n.Kind() == "bracket_index_expression" {
+			if key := n.ChildByFieldName("field"); key != nil && key.Kind() == "dot_index_expression" {
+				return l.dictionaryRead(n, key, s)
+			}
+		}
 		obj, key := l.selector(n, s)
 		return l.member(obj, key, s)
 	case "function_call":
@@ -247,6 +254,9 @@ func (l *luaPass) assign(n *ts.Node, s *scope, local bool) {
 			}
 			if !l.lazyPatch(s, n, id, key, obj, v) && !l.factoryField(n, s, obj, key, v) {
 				l.setField(obj, key, v)
+				if v != nil && v.kind == "function" && v.result != nil && v.result.kind == "globalFactory" {
+					l.wrapperFields(n, id, key, obj, v.result)
+				}
 			}
 			if len(rhs) == 1 && key != nil && v != nil && v.kind == "function" && v.anchor == l.span(key) {
 				l.documented(n, key)
@@ -453,6 +463,13 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 			}
 		case "assert":
 			return first
+		}
+		if name.Kind() == "identifier" {
+			if _, _, ok := luaInstalledPath(fn.link.name); ok {
+				if saved, local := s.lookup(l.text(name)); local && !l.reassigned[saved.span] {
+					return &luaValue{kind: "globalFactory", link: binding{module: qualified, name: fn.link.name + "()", span: saved.span}}
+				}
+			}
 		}
 		return nil
 	}

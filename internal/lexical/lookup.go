@@ -19,7 +19,7 @@ func (idx *Index) LookupName(path string, at protocol.Position) string {
 	case qualified, included:
 		if f.lang == "lua" {
 			if receiver, _, ok := luaInstalledPath(r.target.name); ok {
-				return lookupName(f.lang, receiver)
+				return lookupName(f.lang, strings.TrimSuffix(receiver, "()"))
 			}
 		}
 		return lookupName(f.lang, r.target.name)

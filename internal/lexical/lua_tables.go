@@ -61,6 +61,12 @@ func (l *luaPass) member(obj *luaValue, id *ts.Node, s *scope) *luaValue {
 	}
 	l.offer(id, obj.table, obj.link)
 	key := l.text(id)
+	if obj.kind == "globalFactory" && obj.table == nil {
+		if luaMemberName(key) && obj.link.module == qualified {
+			l.reference(id, binding{module: qualified, name: luaJoin(obj.link.name, key)})
+		}
+		return nil
+	}
 	if obj.table != nil {
 		if to, ok := obj.table.lookup(key); ok {
 			if alt, ok := l.file.lua.branches[to.span]; ok && alt.otherwise.Contains(l.span(id).Start) {
@@ -129,8 +135,22 @@ func (l *luaPass) table(n *ts.Node, s *scope) *luaValue {
 }
 
 func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
+	if obj != nil && luaImported(obj.link) && !obj.importedResult() {
+		if l.writtenImports == nil {
+			l.writtenImports = make(map[string]bool)
+		}
+		l.writtenImports[obj.link.module] = true
+	}
 	if obj != nil && obj.link.module == qualified && (obj.link.name == "package.loaded" || obj.link.name == "package" && id != nil && l.text(id) == "loaded") {
 		l.registryChanged = true
+	}
+	if obj != nil && obj.kind == "globalFactory" {
+		if id == nil {
+			obj.link = binding{}
+		}
+		if obj.table == nil {
+			obj.table = &scope{}
+		}
 	}
 	if id == nil || obj == nil || id.IsMissing() {
 		return
@@ -325,6 +345,13 @@ func (l *luaPass) export(v *luaValue) {
 
 // Preserve an unresolved path through a re-export, e.g. return require("api").
 func luaExport(dep *file, key string) (binding, bool) {
+	if member, indexed := strings.CutPrefix(key, luaSingleEntry+"."); indexed {
+		item := dep.exports[luaSingleEntry]
+		if item.name == "" || !luaMemberName(member) {
+			return binding{}, false
+		}
+		key = luaJoin(item.name, member)
+	}
 	if hit, ok := dep.exports[key]; ok {
 		return hit, true
 	}

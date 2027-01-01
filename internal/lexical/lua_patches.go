@@ -120,18 +120,7 @@ func (l *luaPass) gateApplies(s *scope, id *ts.Node, gate binding) bool {
 	return true
 }
 
-// A returned installer can wrap a global and replace itself on the first
-// call. The nested assignment is a write, not a second declaration. Keep
-// this separate from ordinary globals until a matching invocation is known.
-func (l *luaPass) lazyPatch(s *scope, n, id, field *ts.Node, obj, v *luaValue) bool {
-	if l.guarded == 0 || v == nil || v.kind != "function" || field == nil || obj == nil || obj.link.module != qualified || l.file.partial {
-		return false
-	}
-	branch := n.Parent().Parent()
-	if branch == nil || branch.Kind() != "if_statement" || branch.ChildByFieldName("alternative") != nil {
-		return false
-	}
-	block := branch.Parent()
+func luaInstallerBlock(block *ts.Node) bool {
 	if block == nil || block.Kind() != "block" {
 		return false
 	}
@@ -143,6 +132,23 @@ func (l *luaPass) lazyPatch(s *scope, n, id, field *ts.Node, obj, v *luaValue) b
 			return false
 		}
 		block = block.Parent()
+	}
+	return true
+}
+
+// A returned installer can wrap a global and replace itself on the first
+// call. The nested assignment is a write, not a second declaration. Keep
+// this separate from ordinary globals until a matching invocation is known.
+func (l *luaPass) lazyPatch(s *scope, n, id, field *ts.Node, obj, v *luaValue) bool {
+	if l.guarded == 0 || v == nil || v.kind != "function" || field == nil || obj == nil || obj.link.module != qualified || l.file.partial {
+		return false
+	}
+	branch := n.Parent().Parent()
+	if branch == nil || branch.Kind() != "if_statement" || branch.ChildByFieldName("alternative") != nil {
+		return false
+	}
+	if !luaInstallerBlock(branch.Parent()) {
+		return false
 	}
 	key := luaJoin(obj.link.name, l.text(field))
 	root, _, _ := strings.Cut(key, ".")
@@ -208,6 +214,20 @@ func (l *luaPass) lazyReplacement(s *scope, n, id, field *ts.Node, key, gate str
 }
 
 func (idx *Index) luaPatchSource(f *file, receiver, member string, gate protocol.Range) (*file, binding) {
+	if ctor, ok := strings.CutSuffix(receiver, "()"); ok {
+		factory, unique := idx.memberAt(f, idx.root(f.dir), luaGlobal+ctor, protocol.Location{})
+		if !unique || factory.URI == "" || factory.URI == f.uri {
+			return nil, binding{}
+		}
+		dep := idx.files[protocol.FilePath(factory.URI)]
+		if dep == nil || dep.lua == nil {
+			return nil, binding{}
+		}
+		if t, ok := dep.exports[luaPatch+receiver+"."+member]; ok && t.module == "" {
+			return dep, t
+		}
+		return nil, binding{}
+	}
 	guard := f.exports[luaGate+receiver]
 	if guard.name == "" || guard.span != gate {
 		return nil, binding{}
@@ -276,4 +296,44 @@ func (idx *Index) luaPatchMember(f *file, receiver, member string, gate protocol
 		}
 	}
 	return protocol.Location{}
+}
+
+// An installer can replace a factory with a wrapper around a saved local
+// copy. Only publish functions assigned directly to the object it returns.
+func (l *luaPass) wrapperFields(n, id, field *ts.Node, obj, result *luaValue) {
+	if obj == nil || obj.link.module != qualified || result.table == nil || field == nil || l.guarded != 0 || l.file.partial || !luaInstallerBlock(n.Parent()) {
+		return
+	}
+	key := luaJoin(obj.link.name, l.text(field))
+	if l.text(id) != "_G."+key || result.link.name != key+"()" || protocol.Compare(result.link.span.Start, l.span(n).Start) >= 0 {
+		return
+	}
+	list := n.NamedChild(1)
+	if list == nil || list.NamedChildCount() != 1 || list.NamedChild(0).Kind() != "function_definition" {
+		return
+	}
+	body := list.NamedChild(0).ChildByFieldName("body")
+	if body == nil {
+		return
+	}
+	for i, count := uint(0), body.NamedChildCount(); i < count; i++ {
+		stmt := body.NamedChild(i)
+		if stmt.Kind() != "assignment_statement" || stmt.NamedChildCount() != 2 || stmt.NamedChild(0).NamedChildCount() != 1 {
+			continue
+		}
+		target := stmt.NamedChild(0).NamedChild(0).ChildByFieldName("field")
+		if target == nil || target.Kind() != "identifier" {
+			continue
+		}
+		name := l.text(target)
+		to, ok := result.table.names[name]
+		if !ok || to.span != l.span(target) || l.reassigned[to.span] {
+			continue
+		}
+		fn := l.values[to.span]
+		if fn == nil || fn.kind != "function" || l.reassigned[fn.anchor] {
+			continue
+		}
+		l.exports[luaPatch+result.link.name+"."+name] = to
+	}
 }
