@@ -112,7 +112,7 @@ func (idx *Index) PythonDefinition(uri string, at protocol.Position, load func(s
 	if !ok || f.py == nil || f.partial {
 		return nil
 	}
-	if r.target.module == "" {
+	if r.target.module == "" || r.target.module == ambiguous {
 		if writes, tracked := f.py.reaching[r.span]; tracked {
 			sites := make([]protocol.Location, 0, len(writes))
 			for _, span := range writes {

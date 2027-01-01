@@ -11,6 +11,8 @@ const (
 	pyQueryBudget = 96
 	pyMethodOwner = "\x00python-method-owner"
 	pyClassScope  = "\x00python-class-scope"
+	pyGlobal      = "\x00python-global"
+	pyNonlocal    = "\x00python-nonlocal"
 	pythonSuper   = "\x00python-super"
 	pythonStar    = "\x00python-star"
 )
@@ -48,7 +50,30 @@ func (b *builder) pyVisible(u use, t binding, ok bool) (binding, bool) {
 }
 
 func (b *builder) bindPython(u use, t binding, ok bool) (binding, bool) {
+	// Resolve explicit directives after the complete enclosing body has
+	// been scanned. A captured variable may be declared below a nested def.
+	redirectedWrite := pyRedirect(t) && t.span != (protocol.Range{})
+	if t.module == pyNonlocal {
+		ok = false
+		for s := u.scope; s != nil && s != b.top; s = s.parent {
+			if parent, found := s.names[u.name]; found && parent.module != pyNonlocal {
+				t, ok = parent, true
+				break
+			}
+		}
+		if !ok {
+			return binding{}, false
+		}
+	}
+	if t.module == pyGlobal {
+		t, ok = b.top.names[u.name]
+	}
 	t, ok = b.pyVisible(u, t, ok)
+	if redirectedWrite && (!ok || t.module != "") {
+		// Rebinding a module or enclosing import does not write the
+		// exporting file. Only a proven local write can answer F12.
+		return binding{module: ambiguous}, true
+	}
 	if u.member == "" {
 		return t, ok
 	}
