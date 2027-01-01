@@ -438,3 +438,140 @@ func TestTypeScriptImplementationDirectImports(t *testing.T) {
 	checkTSNavigation(t, s, "implementation", tsPoint(app, main, "Item()"), tsPoint(lib, api, "Item"))
 	checkTSNavigation(t, s, "implementation", tsPoint(app, main, "run()"), tsPoint(lib, api, "run"))
 }
+
+func TestTypeScriptSuperNavigation(t *testing.T) {
+	const model = `export class Base {
+  constructor(name: string);
+  constructor(id: number);
+  constructor(value: string | number) {}
+  protected perform(x: number): number;
+  protected perform(x: string): string;
+  protected perform(x: string | number) { return x }
+}
+export class Middle extends Base {}
+export class Empty {}
+export class Unrelated { missing() {} }`
+	const main = `import {Base, Middle, Empty} from "./model";
+class Direct extends Base {
+  constructor() { super(0) }
+  run() { return super.perform("value") }
+  absent() { return super.missing() }
+}
+class Indirect extends Middle { constructor() { super("name") } }
+class Implicit extends Empty { constructor() { super() } }
+class Unbound extends MissingBase { constructor() { super(123) } }
+class Root { run() { return super.absent() } }`
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	lib := write("model.ts", model)
+	app := write("app.ts", main)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	s.changeDocument("textDocument/didOpen", params{Document: document{URI: app, Version: 1, Text: main}})
+	a := func(text string) tsNavigationPoint { return tsPoint(app, main, text) }
+	d := func(text string) tsNavigationPoint { return tsPoint(lib, model, text) }
+
+	// A constructor signature can come from an ancestor of the direct base.
+	for _, method := range []string{"definition", "declaration"} {
+		checkTSNavigation(t, s, method, a("super(0)"), d("Base {"), d("constructor(id:"))
+		checkTSNavigation(t, s, method, a(`super("name")`), d("Middle extends"), d("constructor(name:"))
+	}
+	for _, method := range []string{"typeDefinition", "implementation"} {
+		checkTSNavigation(t, s, method, a("super(0)"), d("Base {"))
+		checkTSNavigation(t, s, method, a(`super("name")`), d("Middle extends"))
+	}
+	for _, method := range []string{"definition", "declaration", "typeDefinition", "implementation"} {
+		checkTSNavigation(t, s, method, a("super()"), d("Empty {"))
+		checkTSNavigation(t, s, method, a("super.perform"), d("Base {"))
+		checkTSNavigation(t, s, method, a("super.missing"), d("Base {"))
+		for _, token := range []string{"missing()", "super(123)", "super.absent", "absent() } }"} {
+			checkTSNavigation(t, s, method, a(token))
+		}
+	}
+	// TypeScript distinguishes the selected signature, method body and
+	// symbol's value declaration at the member name of a super call.
+	call := a(`perform("value")`)
+	checkTSNavigation(t, s, "definition", call, d("perform(x: string):"))
+	checkTSNavigation(t, s, "typeDefinition", call, d("perform(x: string |"))
+	checkTSNavigation(t, s, "implementation", call, d("perform(x: number):"))
+}
+
+func TestJavaScriptSuperNavigation(t *testing.T) {
+	const model = `export class Base { constructor(x) {} run() {return 1} }`
+	const main = `import {Base} from "./model";
+class Child extends Base { constructor() { super(0) } run() { return super.run() } }`
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	lib := write("model.js", model)
+	app := write("app.js", main)
+	s := tsSession(t, root, "javascript")
+	s.ctx = t.Context()
+	a := func(text string) tsNavigationPoint { return tsPoint(app, main, text) }
+	d := func(text string) tsNavigationPoint { return tsPoint(lib, model, text) }
+	checkTSNavigation(t, s, "definition", a("super(0)"), d("Base {"), d("constructor("))
+	for _, method := range []string{"definition", "typeDefinition", "implementation"} {
+		checkTSNavigation(t, s, method, a("super.run"), d("Base {"))
+		checkTSNavigation(t, s, method, a("run() } }"), d("run()"))
+	}
+}
+
+func TestJavaScriptSuperRequireBinding(t *testing.T) {
+	for _, tc := range []struct{ name, export, imported string }{
+		{"direct", "module.exports = Base", "const Base = require('./base');"},
+		{"destructured", "exports.Base = Base", "const {Base} = require('./base');"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const child = "class Child extends Base { constructor() { super(0) } run() { return super.run() } }"
+			model := "class Base { constructor(v) {} run() {return 0} }\n" + tc.export
+			main := tc.imported + "\n" + child
+			shadow := "function make(require) {\n" + main + "\nreturn Child }"
+			root := t.TempDir()
+			write := tsGraphWriter(t, root)
+			lib := write("base.js", model)
+			app := write("child.js", main)
+			s := tsSession(t, root, "javascript")
+			s.ctx = t.Context()
+			s.changeDocument("textDocument/didOpen", params{Document: document{URI: app, Version: 1, Text: main}})
+			a := func(text string) tsNavigationPoint { return tsPoint(app, main, text) }
+			d := func(text string) tsNavigationPoint { return tsPoint(lib, model, text) }
+			checkTSNavigation(t, s, "definition", a("super(0)"), d("Base {"), d("constructor("))
+			for _, method := range []string{"definition", "typeDefinition", "implementation"} {
+				checkTSNavigation(t, s, method, a("super.run"), d("Base {"))
+				checkTSNavigation(t, s, method, a("run() } }"), d("run()"))
+			}
+			change := params{Document: document{URI: app, Version: 2}}
+			change.Changes = []struct {
+				Text string `json:"text"`
+			}{{shadow}}
+			s.changeDocument("textDocument/didChange", change)
+			for _, method := range []string{"definition", "typeDefinition", "implementation"} {
+				for _, token := range []string{"super(0)", "super.run", "run() } }"} {
+					checkTSNavigation(t, s, method, tsPoint(app, shadow, token))
+				}
+			}
+		})
+	}
+}
+
+func TestTypeScriptConstructorDeclarationTargets(t *testing.T) {
+	const source = `export class Example {
+  constructor(value: string)
+  constructor(value: number)
+  constructor(value: number | string) {}
+}
+export declare class External {
+  constructor(name: string)
+  constructor(id: number)
+}`
+	root := t.TempDir()
+	app := tsGraphWriter(t, root)("model.ts", source)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	pos := func(text string) tsNavigationPoint { return tsPoint(app, source, text) }
+	for _, method := range []string{"definition", "declaration", "typeDefinition"} {
+		for _, token := range []string{"constructor(value: string)", "constructor(value: number)"} {
+			checkTSNavigation(t, s, method, pos(token), pos("constructor(value: number |"))
+		}
+		checkTSNavigation(t, s, method, pos("constructor(name:"), pos("constructor(id:"))
+	}
+}

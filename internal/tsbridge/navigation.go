@@ -220,6 +220,9 @@ func (w *walker) visit(n *ast.Node) bool {
 		w.depth++
 		if ast.IsFunctionLike(n) {
 			w.functionDepth = w.depth
+			if w.js {
+				w.jsdocParameters(n)
+			}
 		}
 		if ast.IsClassExpression(n) || ast.IsFunctionExpression(n) {
 			w.declare(n, 13)

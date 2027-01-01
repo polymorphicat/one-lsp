@@ -56,6 +56,28 @@ func localSymbol(id *ast.Node) *ast.Symbol {
 	return nil
 }
 
+// A super access has no explicit module alias. Validate the expression in
+// the enclosing extends clause before trusting a CommonJS base class.
+func invalidSuperRequire(file *ast.SourceFile, node *ast.Node) bool {
+	if !strings.Contains(file.Text(), "require") {
+		return false
+	}
+	container := ast.GetSuperContainer(node, false)
+	if container == nil || container.Parent == nil || !ast.IsClassLike(container.Parent) {
+		return false
+	}
+	base := ast.GetClassExtendsHeritageElement(container.Parent)
+	if base == nil {
+		return false
+	}
+	binder.BindSourceFile(file)
+	var member string
+	if ast.IsIdentifier(node) {
+		member = node.Text()
+	}
+	return javascriptBindings{}.invalidRequire(base.Expression(), member)
+}
+
 func (w *commonJSFacts) inspectCommonJS(file *ast.SourceFile) {
 	if !strings.Contains(file.Text(), "require") && !strings.Contains(file.Text(), "exports") {
 		return

@@ -20,16 +20,26 @@ type javascriptBindings map[*ast.SourceFile]commonJSFacts
 // A JS property can be synthesized from an assignment or merged across
 // unrelated objects. Only navigate to a single concrete member. The lexical
 // index already handled module aliases and their property accesses.
-func (files javascriptBindings) memberName(c *checker.Checker, n *ast.Node) *ast.Node {
+func (files javascriptBindings) memberName(c *checker.Checker, n *ast.Node, accessors bool) *ast.Node {
 	if n == nil || n.Parent == nil || !ast.IsIdentifier(n) {
 		return nil
 	}
 	symbol := c.GetSymbolAtLocation(n)
-	if symbol == nil || len(symbol.Declarations) != 1 {
+	if symbol == nil || len(symbol.Declarations) == 0 {
 		return nil
 	}
 	d := symbol.Declarations[0]
-	if !isMember(n) {
+	accessor := accessors && ast.IsAccessor(d) && ast.IsClassLike(d.Parent)
+	if len(symbol.Declarations) != 1 {
+		if !accessor || len(symbol.Declarations) != 2 {
+			return nil
+		}
+		other := symbol.Declarations[1]
+		if !ast.IsAccessor(other) || other.Parent != d.Parent || other.Kind == d.Kind {
+			return nil
+		}
+	}
+	if !isMember(n) && !(accessor && ast.IsAccessor(n.Parent)) {
 		return files.destructuredStaticMethod(c, n, d)
 	}
 	if ast.IsPropertyAccessExpression(n.Parent) {
@@ -45,10 +55,11 @@ func (files javascriptBindings) memberName(c *checker.Checker, n *ast.Node) *ast
 	if ast.IsBinaryExpression(d) {
 		return staticAssignment(n, d)
 	}
-	if !isMember(d.Name()) || ast.IsPropertyAccessExpression(d) || n.Text() != d.Name().Text() {
+	id := d.Name()
+	if id == nil || !ast.IsIdentifier(id) || !isMember(id) && !accessor || ast.IsPropertyAccessExpression(d) || n.Text() != id.Text() {
 		return nil
 	}
-	return d.Name()
+	return id
 }
 
 // The checker recognizes the spelling require even when it is a parameter.
@@ -187,7 +198,7 @@ func (files javascriptBindings) staticCalls(ctx context.Context, c *checker.Chec
 		}
 		if ast.IsCallExpression(n) {
 			callee := n.Expression()
-			if ast.IsIdentifier(callee) && callee.Text() == name.Text() && files.memberName(c, callee) == name {
+			if ast.IsIdentifier(callee) && callee.Text() == name.Text() && files.memberName(c, callee, false) == name {
 				emit(callee)
 			}
 		}
@@ -196,11 +207,75 @@ func (files javascriptBindings) staticCalls(ctx context.Context, c *checker.Chec
 	file.ForEachChild(visit)
 }
 
+// For a CommonJS object export the definition service may return the
+// property key. The checked constructor type identifies the class itself,
+// even when its selected constructor was inherited from an ancestor.
+func jsConstructorSites(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, id *ast.Node, host memberHost, files *FileSet) []Site {
+	if !ast.IsNewExpressionTarget(id, true, true) {
+		return nil
+	}
+	c, done := prog.GetTypeCheckerForFile(ctx, file)
+	defer done()
+	expr := ast.FindAncestor(id, ast.IsNewExpression)
+	if expr == nil || (javascriptBindings{}).invalidRequire(expr.Expression(), "") {
+		return nil
+	}
+	typ := c.GetTypeAtLocation(expr.Expression())
+	if typ == nil || typ.Symbol() == nil {
+		return nil
+	}
+	class := typ.Symbol().ValueDeclaration
+	if class == nil || !ast.IsClassLike(class) || class.Name() == nil {
+		return nil
+	}
+	sig := c.GetResolvedSignature(expr)
+	if sig == nil || sig.Declaration() == nil || !ast.IsConstructorDeclaration(sig.Declaration()) {
+		return nil
+	}
+	sites, _ := checkedDeclarationSites(ctx, host, files, []*ast.Node{class, sig.Declaration()})
+	return sites
+}
+
+func jsInstanceMethod(name *ast.Node) bool {
+	return name != nil && name.Parent != nil && ast.IsMethodDeclaration(name.Parent) &&
+		!ast.IsStatic(name.Parent) && ast.IsClassLike(name.Parent.Parent)
+}
+
+// An override refers to its base method. Compare actual declarations along
+// the checked extends chain. Classes merely sharing a grandparent without
+// this member, or two modules exporting a class of the same name, stay apart.
+func jsMethodOrigin(c *checker.Checker, name *ast.Node) *ast.Node {
+	current := name
+	for depth := 0; depth < 32; depth++ {
+		class := current.Parent.Parent
+		if class.Symbol() == nil || ast.GetClassExtendsHeritageElement(class) == nil {
+			return current
+		}
+		if invalidSuperRequire(ast.GetSourceFileOfNode(current), current) {
+			return name
+		}
+		bases := c.GetBaseTypes(c.GetDeclaredTypeOfSymbol(class.Symbol()))
+		if len(bases) != 1 {
+			return current
+		}
+		member := c.GetPropertyOfType(bases[0], name.Text())
+		if member == nil || len(member.Declarations) != 1 {
+			return current
+		}
+		id := member.Declarations[0].Name()
+		if !jsInstanceMethod(id) || !ast.IsIdentifier(id) || id.Text() != name.Text() {
+			return current
+		}
+		current = id
+	}
+	return name
+}
+
 func javascriptNavigation(ctx context.Context, prog *compiler.Program, service *ls.LanguageService, host memberHost, doc lsproto.TextDocumentIdentifier, file *ast.SourceFile, node *ast.Node, files *FileSet, q MemberQuery) (MemberResult, bool) {
 	var out MemberResult
 	c, done := prog.GetTypeCheckerForFile(ctx, file)
 	bindings := javascriptBindings{}
-	name := bindings.memberName(c, node)
+	name := bindings.memberName(c, node, q.Method == "textDocument/definition")
 	done()
 	if name == nil || ctx.Err() != nil {
 		return out, false
@@ -212,6 +287,10 @@ func javascriptNavigation(ctx context.Context, prog *compiler.Program, service *
 	q.Cache.remember(file.FileName(), prog.SourceFiles())
 	conv := host.Converters()
 	if q.Method == "textDocument/definition" {
+		if ast.IsAccessor(name.Parent) {
+			out.Sites, _ = checkedDeclarationSites(ctx, host, files, name.Parent.Symbol().Declarations)
+			return out, len(out.Sites) > 0
+		}
 		out.Sites = []Site{memberSite(conv, target, name)}
 		return out, true
 	}
@@ -224,12 +303,18 @@ func javascriptNavigation(ctx context.Context, prog *compiler.Program, service *
 		doc.Uri = lsconv.FileNameToDocumentURI(target.FileName())
 		q.At = memberSite(conv, target, name).Range.Start
 	}
-	reply, err := service.ProvideReferences(ctx, &lsproto.ReferenceParams{TextDocument: doc, Position: q.At, Context: &lsproto.ReferenceContext{IncludeDeclaration: q.IncludeDeclaration}}, nil)
+	method := jsInstanceMethod(name)
+	reply, err := service.ProvideReferences(ctx, &lsproto.ReferenceParams{TextDocument: doc, Position: q.At, Context: &lsproto.ReferenceContext{IncludeDeclaration: q.IncludeDeclaration || method}}, nil)
 	if err != nil || reply.Locations == nil {
 		return out, false
 	}
 	c, done = prog.GetTypeCheckerForFile(ctx, file)
 	defer done()
+	var origin *ast.Node
+	if method {
+		origin = jsMethodOrigin(c, name)
+	}
+	related := map[*ast.Node]bool{}
 	expanded := map[*ast.SourceFile]bool{}
 	seen := map[Site]bool{}
 	add := func(site Site) {
@@ -249,7 +334,17 @@ func javascriptNavigation(ctx context.Context, prog *compiler.Program, service *
 			continue
 		}
 		other := astnav.GetTouchingPropertyName(f, int(pos[0].Position))
-		if bindings.memberName(c, other) == name {
+		if !q.IncludeDeclaration && other == name {
+			continue
+		}
+		candidate := bindings.memberName(c, other, false)
+		if method && candidate != name && jsInstanceMethod(candidate) {
+			if _, checked := related[candidate]; !checked {
+				related[candidate] = jsMethodOrigin(c, candidate) == origin &&
+					!replacedJSMember(ast.GetSourceFileOfNode(candidate), candidate)
+			}
+		}
+		if candidate == name || related[candidate] {
 			add(Site{path, loc.Range})
 		} else if other != nil && other.Parent != nil && ast.IsBindingElement(other.Parent) &&
 			ast.IsMethodDeclaration(name.Parent) && ast.IsStatic(name.Parent) && !expanded[f] {

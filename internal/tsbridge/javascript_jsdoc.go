@@ -57,3 +57,42 @@ func jsdocIssue(file *ast.SourceFile, issue *ast.Diagnostic) bool {
 	token := astnav.GetTokenAtPosition(file, issue.Pos())
 	return token != nil && ast.FindAncestor(token, (*ast.Node).IsJSDoc) != nil
 }
+
+// The parser copies JSDoc parameter types into the signature but leaves
+// the tag's name in the comment. Bind it only to a matching formal in this
+// function. Prose, nested properties and unmatched tags are not references.
+func (w *walker) jsdocParameters(fn *ast.Node) {
+	if len(fn.Parameters()) == 0 {
+		return
+	}
+	docs := fn.JSDoc(nil)
+	if len(docs) == 0 && ast.IsFunctionExpressionOrArrowFunction(fn) {
+		host := fn.Parent
+		if ast.IsVariableDeclaration(host) && host.Initializer() == fn && ast.IsVariableDeclarationList(host.Parent) {
+			list := host.Parent.AsVariableDeclarationList().Declarations.Nodes
+			if len(list) > 0 && list[0] == host && ast.IsVariableStatement(host.Parent.Parent) {
+				docs = host.Parent.Parent.JSDoc(nil)
+			}
+		} else if (ast.IsPropertyDeclaration(host) || ast.IsPropertyAssignment(host)) && host.Initializer() == fn {
+			docs = host.JSDoc(nil)
+		}
+	}
+	if len(docs) == 0 {
+		return
+	}
+	tags := docs[len(docs)-1].AsJSDoc().Tags
+	if tags == nil {
+		return
+	}
+	for _, tag := range tags.Nodes {
+		if !ast.IsJSDocParameterTag(tag) || tag.Name() == nil || !ast.IsIdentifier(tag.Name()) {
+			continue
+		}
+		for _, param := range fn.Parameters() {
+			if id := param.Name(); id != nil && ast.IsIdentifier(id) && id.Text() == tag.Name().Text() {
+				w.Use(w.token(tag.Name()), id.Text(), "")
+				break
+			}
+		}
+	}
+}

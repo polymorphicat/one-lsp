@@ -181,12 +181,27 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	if node == nil || node.Parent == nil {
 		return out, false
 	}
-	super := q.Method == "textDocument/implementation" && (node.Kind == ast.KindSuperKeyword ||
-		ast.IsPropertyAccessExpression(node.Parent) && node.Parent.Name() == node && ast.IsSuperProperty(node.Parent))
-	if !ast.IsIdentifier(node) && !super {
+	super := node.Kind == ast.KindSuperKeyword && (extra || q.Method == "textDocument/definition")
+	constructor := node.Kind == ast.KindConstructorKeyword && ast.IsConstructorDeclaration(node.Parent) &&
+		(q.Method == "textDocument/definition" || q.Method == "textDocument/typeDefinition")
+	if !ast.IsIdentifier(node) && !super && !constructor {
 		return out, false
 	}
-	if (extra || q.MergedDeclaration || q.CallableBinding) && (len(file.Diagnostics()) != 0 || len(file.JSDiagnostics()) != 0) {
+	superMember := ast.IsPropertyAccessExpression(node.Parent) && node.Parent.Name() == node && ast.IsSuperProperty(node.Parent)
+	if (extra || super || constructor || q.MergedDeclaration || q.CallableBinding) && (len(file.Diagnostics()) != 0 || len(file.JSDiagnostics()) != 0) {
+		return out, false
+	}
+	if constructor {
+		// On an overload declaration, both commands select the body or
+		// the last signature of an ambient constructor.
+		_, done := prog.GetTypeCheckerForFile(ctx, file)
+		defer done()
+		if symbol := node.Parent.Symbol(); symbol != nil {
+			out.Sites, _ = checkedDeclarationSites(ctx, host, files, signatureDeclarations(symbol))
+		}
+		return out, len(out.Sites) > 0
+	}
+	if q.JavaScript && (super || superMember) && (extra || q.Method == "textDocument/definition") && invalidSuperRequire(file, node) {
 		return out, false
 	}
 	if q.MergedDeclaration && q.Method == "textDocument/definition" {
@@ -194,19 +209,23 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		return out, len(out.Sites) > 1
 	}
 	direct := q.Method == "textDocument/definition" || q.JavaScript && q.Method == "textDocument/references"
-	call := direct && ast.IsCallExpression(node.Parent) && node.Parent.AsCallExpression().Expression == node
+	call := direct && !super && ast.IsCallExpression(node.Parent) && node.Parent.AsCallExpression().Expression == node
 	namespace := q.Method == "textDocument/references" && !q.JavaScript && namespaceFunction(node)
 	if q.CallableBinding && !ast.IsCallOrNewExpressionTarget(node, true, true) {
 		return out, false
 	}
-	accessor := q.Method == "textDocument/definition" && !q.JavaScript && ast.IsAccessor(node.Parent) && node.Parent.Name() == node
-	if !extra && !call && !q.CallableBinding && !accessor && !isMember(node) && !namespace {
+	if q.JavaScript && q.CallableBinding {
+		out.Sites = jsConstructorSites(ctx, prog, file, node, host, files)
+		return out, len(out.Sites) == 2
+	}
+	accessor := q.Method == "textDocument/definition" && ast.IsAccessor(node.Parent) && node.Parent.Name() == node
+	if !extra && !super && !call && !q.CallableBinding && !accessor && !isMember(node) && !namespace {
 		return out, false
 	}
 	if unresolvedReceiver(ctx, prog, file, node) {
 		return out, false
 	}
-	if q.JavaScript && !extra {
+	if q.JavaScript && !extra && !super {
 		return javascriptNavigation(ctx, prog, service, host, doc, file, node, files, q)
 	}
 	var locations []lsproto.Location
@@ -226,7 +245,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		case "textDocument/implementation":
 			// A super access invokes the base value directly. Searching
 			// subclasses here would include the current override itself.
-			if super {
+			if super || superMember {
 				c, done := prog.GetTypeCheckerForFile(ctx, file)
 				defer done()
 				symbol := resolvedNavigationSymbol(c, node)
@@ -259,7 +278,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		if q.CallableBinding && len(locations) < 2 {
 			return out, false
 		}
-		if !extra && !q.CallableBinding && (call || len(locations) > 1) {
+		if !extra && !super && !q.CallableBinding && (call || len(locations) > 1) {
 			if selected, resolved := selectOverload(ctx, prog, file, host, node, locations); resolved {
 				locations = []lsproto.Location{selected}
 			} else if call {
