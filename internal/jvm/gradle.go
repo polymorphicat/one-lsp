@@ -134,8 +134,10 @@ func (b *builder) gradleNode(n *node) {
 		if args == nil {
 			return
 		}
+		fn := n.NamedChild(0)
+		callee := b.text(fn)
 		var kind string
-		switch b.text(n.NamedChild(0)) {
+		switch callee {
 		case "project", "include":
 			kind = "module"
 		case "includeBuild":
@@ -149,11 +151,22 @@ func (b *builder) gradleNode(n *node) {
 		default:
 			return
 		}
+		receiver, _, _ := strings.Cut(callee, ".")
+		if b.scriptShadow(receiver, b.span(fn).Start) {
+			return
+		}
+		first := true
 		for i := uint(0); i < args.NamedChildCount(); i++ {
 			arg := args.NamedChild(i)
 			if arg.Kind() != "value_argument" {
 				continue
 			}
+			// A task constructor may itself take string arguments. Only the
+			// first argument to register, create or named identifies the task.
+			if !first && receiver == "tasks" {
+				return
+			}
+			first = false
 			if kind == "apply" && b.text(child(arg, "identifier")) != "from" {
 				continue
 			}
