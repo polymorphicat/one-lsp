@@ -86,6 +86,21 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(self.status("edit", [dict(item, name="old")]), "miss")
         self.assertEqual(self.status("edit", []), "empty")
 
+    def test_symbol_target_needs_an_exact_token_range_and_retains_duplicates(self):
+        from verify_symbols import matches
+        root = Path("/root")
+        loc = location(CALL["definition"])
+        loc["range"]["end"] = {"line": 1, "character": 8}
+        hit = {"name": "jump", "location": loc}
+        other = {"name": "jump", "location": location(dict(CALL["definition"], line=30))}
+        foreign = {"name": "jump", "location": dict(loc, uri="file:///outside/target.py")}
+        self.assertEqual(matches(root, CALL, [other, hit, foreign]), 1)
+        self.assertEqual(matches(root, CALL, [hit, hit]), 2)
+        self.assertEqual(matches(root, CALL, [foreign, other, dict(hit, name="prefixjump")]), 0)
+        loc["range"]["end"]["character"] = 7
+        self.assertEqual(matches(root, CALL, [hit]), 0)
+        self.assertEqual(matches(root, dict(CALL, symbol="a𐐀"), [dict(hit, name="a𐐀")]), 1)
+
     def test_percentiles_include_empty_results_and_keep_failures_visible(self):
         result = counts([{"status": status, "ms": ms} for status, ms in (
             ("valid", 8), ("miss", 3), ("empty", 1), ("error", 4), ("timeout", 100))])
