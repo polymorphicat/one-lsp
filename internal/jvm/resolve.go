@@ -287,6 +287,15 @@ func (idx *Index) selectTargets(f *file, r *reference, candidates []*symbol, dep
 		return candidates
 	}
 	if f.scala {
+		// A final import selector has no expression name or term preference.
+		// Keep both namespaces there. Uses, new expressions and qualifiers
+		// still select their respective type or term below.
+		if r.name == "" && !r.scalaTerm && !slices.ContainsFunc(candidates, func(s *symbol) bool { return !s.file.scala || !s.isType() }) {
+			if scalaImportPair(candidates) {
+				return candidates
+			}
+			return nil
+		}
 		if best := idx.scalaSpecialized(f, r, candidates, depth); best != nil {
 			return []*symbol{best}
 		}

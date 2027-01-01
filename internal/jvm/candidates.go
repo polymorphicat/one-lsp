@@ -78,7 +78,7 @@ func hintName(src []byte) string {
 // exhaustive resolver.
 func (idx *Index) ReferenceName(uri string, at Position) string {
 	_, targets := idx.target(uri, at)
-	if len(targets) != 1 {
+	if len(targets) != 1 && !scalaImportPair(targets) {
 		return ""
 	}
 	s := targets[0]
