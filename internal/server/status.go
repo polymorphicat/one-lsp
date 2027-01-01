@@ -104,6 +104,15 @@ func (w *workspace) stats() serverStatus {
 	for lang, usage := range lexicalUsage {
 		*usage = w.syntax.Usage(lang)
 	}
+	if w.manifest != nil && w.manifest.tsEditor != nil {
+		for _, entry := range w.manifest.tsEditor.definitions {
+			if entry != nil {
+				if usage := lexicalUsage[sourceLanguage(entry.active)]; usage != nil {
+					usage.Bytes += uint64(entry.size)
+				}
+			}
+		}
+	}
 	if w.manifest != nil && w.manifest.tsReferences != nil {
 		entry := w.manifest.tsReferences
 		if usage := lexicalUsage[sourceLanguage(entry.target.Path)]; usage != nil {

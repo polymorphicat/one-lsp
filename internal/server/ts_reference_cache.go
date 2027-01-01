@@ -14,32 +14,46 @@ import (
 // No source text, compiler host or program is retained.
 const tsReferenceCacheBudget = 2 << 20
 
-type tsReferenceCache struct {
-	target  tsbridge.Site
-	config  string
-	include bool
-	inputs  map[string][sha256.Size]byte
-	sites   []tsbridge.Site
-	size    int
+type tsQuerySnapshot struct {
+	target tsbridge.Site
+	config string
+	inputs map[string][sha256.Size]byte
+	size   int
+	active string
+	at     tsbridge.Position
+}
 
-	active  string
-	at      tsbridge.Position
+func newTSQuerySnapshot(target tsbridge.Site, config, active string, at tsbridge.Position) *tsQuerySnapshot {
+	// Compiler paths can be slices of a larger input. Own every string kept
+	// beyond this request and charge it to the same cache budget.
+	target.Path = strings.Clone(target.Path)
+	return &tsQuerySnapshot{
+		target: target, config: strings.Clone(config),
+		active: strings.Clone(active), at: at, inputs: make(map[string][sha256.Size]byte),
+		size: len(target.Path) + len(config) + len(active) + 160,
+	}
+}
+
+type tsReferenceCache struct {
+	*tsQuerySnapshot
+	include bool
+	sites   []tsbridge.Site
 	primary []tsbridge.Site
 }
 
 func newTSReferenceCache(target tsbridge.Site, config, active string, q tsbridge.MemberQuery) *tsReferenceCache {
-	// Compiler paths can be slices of a larger input. Own every string
-	// kept beyond this request and charge it to the same cache budget.
-	target.Path = strings.Clone(target.Path)
 	return &tsReferenceCache{
-		target: target, config: strings.Clone(config), include: q.IncludeDeclaration,
-		active: strings.Clone(active), at: q.At, inputs: make(map[string][sha256.Size]byte),
-		size: len(target.Path) + len(config) + len(active),
+		tsQuerySnapshot: newTSQuerySnapshot(target, config, active, q.At),
+		include:         q.IncludeDeclaration,
 	}
 }
 
 func (c *tsReferenceCache) valid(v *typeView, in *tsInput, target tsbridge.Site, include bool) bool {
-	if c == nil || c.target != target || c.config != in.config || c.include != include {
+	return c != nil && c.target == target && c.include == include && c.validInputs(v, in)
+}
+
+func (c *tsQuerySnapshot) validInputs(v *typeView, in *tsInput) bool {
+	if c.config != in.config {
 		return false
 	}
 	for name, digest := range c.inputs {
@@ -63,7 +77,10 @@ func (c *tsReferenceCache) valid(v *typeView, in *tsInput, target tsbridge.Site,
 	return in.ctx.Err() == nil
 }
 
-func (c *tsReferenceCache) remember(graph *tsInput) bool {
+func (c *tsQuerySnapshot) remember(graph *tsInput) bool {
+	if graph.oversized {
+		return false
+	}
 	for name, text := range graph.loaded {
 		if graph.ctx.Err() != nil {
 			return false

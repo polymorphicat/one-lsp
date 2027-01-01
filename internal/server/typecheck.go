@@ -148,6 +148,9 @@ type tsInput struct {
 	large       bool
 	limited     bool
 	unavailable bool
+	// A skipped input could fit the byte budget after an edit. Its bytes
+	// did not enter the graph so the cache cannot revalidate it.
+	oversized bool
 }
 
 // Config names are resolution candidates, not source files. Keep them out
@@ -280,6 +283,7 @@ func (s *typeView) tsGraph(project *tsInput, name, active string) (*tsInput, str
 		}
 		data := s.read(filepath.FromSlash(name))
 		if data == nil || len(data) > remaining {
+			in.oversized = true
 			in.unavailable = in.unavailable || data == nil || tsConfig(name)
 			in.limited = true
 			return "", false
