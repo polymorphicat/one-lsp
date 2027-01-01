@@ -25,3 +25,23 @@ func (q *loadQuery) dartReferences(path string, at protocol.Position) bool {
 	q.syntax.DartCallers(q.ctx, path, name, q.load)
 	return true
 }
+
+// A descendant can name only an intermediate class or an imported alias.
+// Use inheritance keywords to shortlist unopened files, then let lexical
+// resolution verify every edge and follow imports through the manifest.
+func (q *loadQuery) dartSubtypes(path string) bool {
+	if q == nil {
+		return true
+	}
+	if q.loaded < len(q.files) {
+		related := q.syntax.RelatedFiles(path)
+		if q.peek == nil {
+			q.expand(related)
+		} else {
+			q.loadFiles(q.scanCandidates(related, func(_ string, data []byte) bool {
+				return bytes.Contains(data, []byte("extends")) || bytes.Contains(data, []byte("implements")) || bytes.Contains(data, []byte("with"))
+			}))
+		}
+	}
+	return !q.cancelled() && q.failed == 0
+}

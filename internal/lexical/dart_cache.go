@@ -9,6 +9,13 @@ import (
 func (f *dartFile) size() uint64 {
 	n := footprint.Size[dartFile]() + footprint.Entries(f.decls) + footprint.Slice(f.edges) + footprint.Slice(f.checks)
 	n += footprint.Entries(f.projections) + footprint.Entries(f.rules) + footprint.Entries(f.arguments)
+	n += footprint.Entries(f.bases)
+	for _, bases := range f.bases {
+		n += footprint.Slice(bases.others)
+		for _, b := range bases.others {
+			n += uint64(len(b.name) + len(b.module))
+		}
+	}
 	for _, inputs := range f.arguments {
 		n += footprint.Slice(inputs)
 		for _, in := range inputs {
@@ -67,6 +74,15 @@ func (f *dartFile) save(e *indexcache.Encoder, write func(binding)) {
 			e.Range(p.span)
 		}
 	}
+	e.Count(len(f.bases))
+	for span, bases := range f.bases {
+		e.Range(span)
+		e.Bool(bases.alias)
+		e.Count(len(bases.others))
+		for _, b := range bases.others {
+			write(b)
+		}
+	}
 	e.Count(len(f.projections))
 	for id, pr := range f.projections {
 		e.Range(id)
@@ -120,6 +136,17 @@ func restoreDart(d *indexcache.Decoder, read func() binding) *dartFile {
 			decl.params = append(decl.params, dartParam{name: d.Text(), label: d.Text(), typ: d.Text(), named: d.Bool(), required: d.Bool(), span: d.Range()})
 		}
 		f.decls[span] = decl
+	}
+	for range d.Count(6) {
+		if f.bases == nil {
+			f.bases = make(map[protocol.Range]dartBases)
+		}
+		span := d.Range()
+		bases := dartBases{alias: d.Bool()}
+		for range d.Count(6) {
+			bases.others = append(bases.others, read())
+		}
+		f.bases[span] = bases
 	}
 	for range d.Count(11) {
 		if f.projections == nil {

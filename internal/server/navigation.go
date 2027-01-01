@@ -247,10 +247,13 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 			return raw, true
 		}
 	}
-	if method == "textDocument/typeDefinition" && lang == "dart" && s.accepts(path) && s.inScope(path) {
+	if (method == "textDocument/typeDefinition" || method == "textDocument/implementation") && lang == "dart" && s.accepts(path) && s.inScope(path) {
 		var read func(string)
 		if load != nil {
 			read = load.load
+		}
+		if method == "textDocument/implementation" {
+			return s.syntax.DartImplementations(s.ctx, uri, p.Position, read, load.dartSubtypes), true
 		}
 		return s.syntax.DartTypeDefinition(uri, p.Position, read), true
 	}
