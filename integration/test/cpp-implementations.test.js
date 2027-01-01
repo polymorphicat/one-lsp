@@ -69,3 +69,89 @@ for (const indexMode of ['onDemand', 'preload']) {
     });
   }
 }
+
+for (const indexMode of ['onDemand', 'preload']) {
+  test('C++ follows bases across namespace wrappers and intermediate files in ' + indexMode, async t => {
+    const header = 'api.h', middle = 'bridge.h', leaf = 'driver.cpp';
+    const wrap = lines => ['namespace media {', 'BEGIN_ABI', 'namespace output {',
+      ...lines, '}', 'END_ABI', '}', ''].join('\n');
+    const common = '#include "version.h"\n' + wrap([
+      'struct Writer { virtual int push(int n) const = 0; };',
+    ]);
+    const derived = '#include "bridge.h"\n' + wrap([
+      'namespace {',
+      'struct Driver : Bridge { int push(int n) const override {return n;} };',
+      '}',
+    ]);
+    const client = await fixture(t, {
+      'version.h': '#define BEGIN_ABI inline namespace abi_v2 {\n#define END_ABI }\n',
+      [header]: common,
+      [middle]: '#include "api.h"\n' + wrap(['struct Bridge : Writer {};']),
+      [leaf]: derived,
+      'stray.cpp': '#if ENABLE\n#include "api.h"\n#endif\nstruct Stray : media::output::Writer {};',
+      ...Object.fromEntries(Array.from({length: 110}, (_, i) =>
+        ['clients/' + i + '.cpp', '#include "../api.h"\nint client' + i + '(int n){ return n; }'])),
+      ...Object.fromEntries(Array.from({length: 35}, (_, i) =>
+        ['other/' + i + '.cpp', 'struct Unrelated' + i + ' {};'])),
+    }, {indexMode, languages: ['cpp'], onProgress: () => {}});
+    const sites = async (file, code, token, method = 'implementation') => {
+      const before = code.slice(0, code.indexOf(token)).split('\n');
+      const hits = await client.query(method, file, before.length - 1, before.at(-1).length);
+      return (hits || []).map(h => [h.uri, h.range.start.line, h.range.start.character]);
+    };
+    const position = (file, code, token) => {
+      const before = code.slice(0, code.indexOf(token)).split('\n');
+      return [client.uri(file), before.length - 1, before.at(-1).length];
+    };
+    await client.open(header);
+    const expected = [position(leaf, derived, 'push')];
+    assert.deepEqual(await sites(header, common, 'push'), expected);
+    assert.deepEqual(await sites(header, common, 'Writer'), [
+      position(middle, client.read(middle), 'Bridge'), position(leaf, derived, 'Driver'),
+    ]);
+    assert.deepEqual(await sites(middle, client.read(middle), 'Writer', 'typeDefinition'),
+      [position(header, common, 'Writer')]);
+    if (indexMode === 'onDemand') {
+      const status = await client.send('oneLsp/status', {});
+      assert(status.discovered - status.loaded >= 35, JSON.stringify(status));
+    }
+    await client.open(middle);
+    await client.change(middle, 2, client.read(middle).replace('Writer', 'Ghost'));
+    assert.deepEqual(await sites(header, common, 'push'), []);
+    await client.close(middle);
+    assert.deepEqual(await sites(header, common, 'push'), expected);
+    await client.stop();
+  });
+}
+
+for (const indexMode of ['onDemand', 'preload']) {
+  test('C++ verifies a separate virtual body against its declaration in ' + indexMode, async t => {
+    const src = 'main.cpp', header = 'buffer.hpp', impl = 'buffer.cc', extra = 'unrelated.cpp';
+    const code = '#include "input.hpp"\nint run(const data::Input &src) { return src.fetch(1); }';
+    const head = '#include "input.hpp"\nnamespace data { struct Buffer : Input { int fetch(int n) const override; }; }';
+    const method = 'int data::Buffer::fetch(int count) const { return count; }';
+    const full = '#include "buffer.hpp"\n' + method;
+    const client = await fixture(t, {
+      'input.hpp': 'namespace data { struct Input { virtual int fetch(int n) const = 0; }; }',
+      [src]: code, [header]: head, [impl]: full, [extra]: method,
+    }, {languages: ['cpp'], indexMode});
+    await client.open(src);
+    const check = async target => {
+      const hits = await client.query('implementation', src, 1, code.split('\n')[1].indexOf('fetch'));
+      assert.deepEqual((hits || []).map(h => [h.uri, h.range.start.line, h.range.start.character]),
+        [[client.uri(target), 1, client.read(target).split('\n')[1].indexOf('fetch')]]);
+    };
+    await check(impl);
+    await client.open(impl);
+    await client.change(impl, 2, full.replace('int count', 'double count'));
+    await check(header);
+    await client.close(impl);
+    await check(impl);
+    await client.open(extra);
+    await client.change(extra, 2, full);
+    await check(header);
+    await client.close(extra);
+    await check(impl);
+    await client.stop();
+  });
+}

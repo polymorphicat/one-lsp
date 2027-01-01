@@ -258,7 +258,7 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 				return items, true
 			}
 		}
-		if r, ok := s.syntax.CPPQuery(s.ctx, uri, p.Position, method, p.Context.IncludeDeclaration, s.typeView().read, load.cppBodies); ok {
+		if r, ok := s.syntax.CPPQuery(s.ctx, uri, p.Position, method, p.Context.IncludeDeclaration, s.typeView().read, load.cppSearch(method)); ok {
 			if method == "textDocument/hover" {
 				return r.Hover, true
 			}

@@ -21,6 +21,7 @@ type cppView struct {
 	bytes      int
 	nodes      int
 	incomplete bool
+	hierarchy  bool
 }
 
 type cppUnit struct {
@@ -47,13 +48,13 @@ type cppVariable struct {
 }
 
 type cppFunction struct {
-	loc                                             protocol.Location
-	record                                          protocol.Range
-	overrideKey                                     string
-	name, namespace, owner, parameter, result, args string
-	types                                           []string
-	constMethod, virtual, classTemplate             bool
-	unavailable, unsupported                        bool
+	loc                                               protocol.Location
+	record                                            protocol.Range
+	overrideKey                                       string
+	name, namespace, owner, parameter, result, args   string
+	types                                             []string
+	constMethod, virtual, classTemplate, declaredOnly bool
+	unavailable, unsupported                          bool
 }
 
 type cppMacro struct {
@@ -100,8 +101,17 @@ func (v *cppView) load(f *file) *cppUnit {
 		v.incomplete = true
 		return nil
 	}
-	tree, _ := v.parseTree(p, src, "cpp", protocol.FilePath(f.uri))
-	if tree == nil || tree.RootNode().HasError() {
+	parsed := src
+	if v.hierarchy && f.partial {
+		q := cppCompletion{nativeLookup: v.nativeLookup, ctx: v.ctx}
+		u := &cppUnit{file: f, src: src, pos: syntax.Positions(src)}
+		projection := q.projection(u, len(f.imports), v.read)
+		projection.remaining = 4<<20 - v.bytes
+		parsed = projection.project(u)
+		v.bytes = 4<<20 - projection.remaining
+	}
+	tree, _ := v.parseTree(p, parsed, "cpp", protocol.FilePath(f.uri))
+	if tree == nil || v.bytes > 4<<20 || !v.hierarchy && tree.RootNode().HasError() {
 		if tree != nil {
 			tree.Close()
 		}
@@ -131,12 +141,17 @@ func (v *cppView) load(f *file) *cppUnit {
 		n := cursor.Node()
 		// Unknown preprocessor alternatives cannot establish a unique overload.
 		skip := (n.Kind() == "preproc_if" || n.Kind() == "preproc_ifdef") && !headerGuard(n, src)
+		// Hierarchy queries need intact class declarations. Syntax errors
+		// in an unrelated function must not discard all classes in the file.
+		if v.hierarchy && (n.IsError() || n.HasError() && (n.Kind() == "struct_specifier" || n.Kind() == "class_specifier")) {
+			skip = true
+		}
 		if skip {
 			if body := n.Parent(); body != nil && body.Kind() == "field_declaration_list" {
 				u.access[body.Id()] = false
 			}
 		} else if n.IsNamed() {
-			u.collect(n)
+			u.collect(n, v.hierarchy)
 		}
 		if !skip && cursor.GotoFirstChild() {
 			continue
@@ -160,7 +175,7 @@ func (u *cppUnit) span(n *ts.Node) protocol.Range {
 	return protocol.Range{Start: u.pos(int(n.StartByte())), End: u.pos(int(n.EndByte()))}
 }
 
-func (u *cppUnit) collect(n *ts.Node) {
+func (u *cppUnit) collect(n *ts.Node, hierarchy bool) {
 	switch n.Kind() {
 	case "class_specifier", "struct_specifier":
 		id := n.ChildByFieldName("name")
@@ -171,7 +186,9 @@ func (u *cppUnit) collect(n *ts.Node) {
 			if id != nil {
 				key := u.enclosingScope(n, true) + u.text(id)
 				u.records[key]++
-				u.owners[u.span(id)] = key
+				if hierarchy {
+					u.owners[u.span(id)] = key
+				}
 			}
 		}
 	case "access_specifier":
@@ -180,6 +197,12 @@ func (u *cppUnit) collect(n *ts.Node) {
 		}
 	case "function_declarator":
 		if fn := u.signature(n); fn != nil {
+			if hierarchy && fn.owner != "" && !u.storageClass(n.Parent(), "static") && !cppChildKind(n.Parent(), "delete_method_clause") {
+				// Calls permit values for const references. Overrides need
+				// identical parameter declarators and method qualifiers.
+				fn.overrideKey = u.prototypeSignature(n.Parent(), n, fn.name)
+				fn.declaredOnly = n.Parent().Kind() == "field_declaration"
+			}
 			u.funcs[fn.name] = append(u.funcs[fn.name], fn)
 		}
 	case "call_expression":
@@ -198,7 +221,9 @@ func (u *cppUnit) collect(n *ts.Node) {
 			u.vars[u.span(id)] = cppVariable{typ: typ, value: d.ChildByFieldName("value")}
 		}
 	case "base_class_clause":
-		u.collectBase(n)
+		if hierarchy {
+			u.collectBase(n)
+		}
 	case "preproc_function_def":
 		u.forwardMacro(n)
 	}
@@ -269,11 +294,6 @@ func (u *cppUnit) signature(n *ts.Node) *cppFunction {
 		fn.unavailable = fn.unavailable || !public
 		fn.record = u.span(record.ChildByFieldName("name"))
 		fn.virtual = cppChildKind(parent, "virtual") || cppChildKind(n, "virtual_specifier")
-		if !u.storageClass(parent, "static") {
-			// A call can accept a value for a const reference. An override
-			// must instead have exactly the same parameter declarators.
-			_, fn.overrideKey, _ = strings.Cut(u.prototype(id, parent.Kind() == "function_definition"), "\x00")
-		}
 		fn.constMethod = u.qualifier(n, "const")
 		if t := record.Parent(); t != nil && t.Kind() == "template_declaration" {
 			fn.classTemplate = true

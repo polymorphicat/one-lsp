@@ -603,11 +603,11 @@ func (w *workspace) prepareCallers(q *loadQuery, method, path string, at protoco
 	if lang == "lexical" {
 		if method == "textDocument/implementation" && w.accepts(path) {
 			switch lexical.Family(path) {
-			case "native", "lua", "php":
-				if filepath.Ext(path) == ".c" {
-					q.dependencies(path, at)
-					return
-				}
+			case "native":
+				// Search for implementations only after the declaration is known.
+				q.imports(path)
+				return
+			case "lua", "php":
 				q.lexicalReferences(path)
 				return
 			case "python", "zig":

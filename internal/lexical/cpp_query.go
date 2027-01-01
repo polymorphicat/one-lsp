@@ -134,11 +134,18 @@ func (idx *Index) CPPNeedsCallers(path string, at protocol.Position) bool {
 // their include edges. A failed or cancelled search cannot prove uniqueness.
 type CPPBodySearch func(header, name string) bool
 
-// First resolve the call against declarations visible in this translation
-// unit. Only a definition request may then search for an implementation.
-// This keeps unopened bodies out of overload resolution and edit identity.
+// Resolve a call against visible declarations before searching for a
+// separate definition or derived classes. Unopened implementations must
+// not participate in overload resolution or change edit identity.
 func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position, method string, include bool, read func(string) []byte, bodies ...CPPBodySearch) (CPPResult, bool) {
 	f := idx.files[protocol.FilePath(uri)]
+	var load CPPBodySearch
+	if len(bodies) != 0 {
+		load = bodies[0]
+	}
+	if method == "textDocument/implementation" && f != nil && cppSource(protocol.FilePath(uri)) {
+		return idx.cppImplementations(ctx, uri, at, read, load), true
+	}
 	if f == nil || f.lang != "cpp" || method != "textDocument/definition" && method != "textDocument/declaration" {
 		return idx.cppVisibleQuery(ctx, uri, at, method, include, read)
 	}
@@ -150,10 +157,6 @@ func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position
 	result, handled := idx.cppVisibleQuery(ctx, uri, at, "textDocument/definition", include, read)
 	if !handled || call.template || len(result.Locations) != 1 {
 		return result, handled
-	}
-	var load CPPBodySearch
-	if len(bodies) != 0 {
-		load = bodies[0]
 	}
 	loc := idx.cppCallTarget(ctx, f, r, result.Locations[0], method == "textDocument/definition", read, load)
 	if loc.URI == "" {
@@ -198,7 +201,7 @@ func (idx *Index) cppVisibleQuery(ctx context.Context, uri string, at protocol.P
 		}
 	}
 	switch method {
-	case "textDocument/definition", "textDocument/references", "textDocument/implementation", "textDocument/hover":
+	case "textDocument/definition", "textDocument/references", "textDocument/hover":
 	default:
 		return out, false
 	}
@@ -264,12 +267,6 @@ func (idx *Index) cppVisibleQuery(ctx context.Context, uri string, at protocol.P
 		return out, true
 	}
 	if fn == nil || !overloaded && fn.owner == "" {
-		if method == "textDocument/implementation" {
-			if defs := idx.Definition(uri, at); len(defs) == 1 {
-				out.Locations = v.derivedRecords(defs[0])
-				return out, true
-			}
-		}
 		return direct()
 	}
 	out.Resolved = true
@@ -285,11 +282,7 @@ func (idx *Index) cppVisibleQuery(ctx context.Context, uri string, at protocol.P
 			out.Resolved = false
 		}
 	case "textDocument/references":
-		out.Locations = v.related(fn, false, include, "")
-	case "textDocument/implementation":
-		if fn.virtual {
-			out.Locations = v.related(fn, true, false, "")
-		}
+		out.Locations = v.related(fn, include, "")
 	}
 	if v.incomplete {
 		return CPPResult{Locations: []protocol.Location{}}, true
@@ -355,16 +348,11 @@ func (idx *Index) cppImplicitCall(ctx context.Context, f *file, r ref, at protoc
 	return out, true
 }
 
-func (v *cppView) related(target *cppFunction, implementations, include bool, next string) []protocol.Location {
-	return v.relatedUnits(target.loc, include, func(s cppScope) []protocol.Location {
-		if implementations {
-			var hits []protocol.Location
-			for _, fn := range s.local.funcs[target.name] {
-				if s.overrides(fn, target) {
-					hits = append(hits, fn.loc)
-				}
-			}
-			return hits
+func (v *cppView) related(target *cppFunction, include bool, next string) []protocol.Location {
+	return v.relatedUnits(target.loc, include, func(f *file) []protocol.Location {
+		s := v.scope(f)
+		if v.incomplete {
+			return nil
 		}
 		hits, safe := s.callers(target, next)
 		if next != "" && !safe {
@@ -376,7 +364,7 @@ func (v *cppView) related(target *cppFunction, implementations, include bool, ne
 
 // Only a translation unit that reaches this declaration can refer to it.
 // A same-named declaration from an unrelated header must remain independent.
-func (v *cppView) relatedUnits(target protocol.Location, include bool, visit func(cppScope) []protocol.Location) []protocol.Location {
+func (v *cppView) relatedUnits(target protocol.Location, include bool, visit func(*file) []protocol.Location) []protocol.Location {
 	path := protocol.FilePath(target.URI)
 	dst := v.files[path]
 	related := v.RelatedFiles(path)
@@ -409,15 +397,15 @@ func (v *cppView) relatedUnits(target protocol.Location, include bool, visit fun
 				queue = append(queue, parent)
 			}
 		}
-		s := v.scope(f)
-		if v.incomplete {
-			return nil
-		}
-		out = append(out, visit(s)...)
+		out = append(out, visit(f)...)
 		if v.incomplete {
 			return nil
 		}
 	}
+	return sortedCPPLocations(out)
+}
+
+func sortedCPPLocations(out []protocol.Location) []protocol.Location {
 	slices.SortFunc(out, func(a, b protocol.Location) int {
 		if order := strings.Compare(a.URI, b.URI); order != 0 {
 			return order
@@ -503,7 +491,7 @@ func (idx *Index) cppRename(ctx context.Context, f *file, at protocol.Position, 
 	if next == fn.name {
 		return fn.name, span, []protocol.Location{{URI: f.uri, Range: span}}, nil
 	}
-	refs := v.related(fn, false, true, next)
+	refs := v.related(fn, true, next)
 	if v.incomplete || len(refs) < 2 {
 		return fail()
 	}

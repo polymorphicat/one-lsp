@@ -67,7 +67,7 @@ func TestCBodyRequiresVisibleUniquePrototype(t *testing.T) {
 	}
 	check(true)
 	for _, tc := range []struct{ path, text string }{
-		{"dup.c", inc + body}, {"impl.c", inc + "int length(double x){ return 0; }"},
+		{"dup.c", inc + body}, {"dup.c", inc + body + body}, {"impl.c", inc + "int length(double x){ return 0; }"},
 		{"impl.c", inc + "static " + body}, {"impl.c", "#if UNKNOWN\n" + inc + "#endif\n" + body},
 		{"impl.c", inc + "#ifdef UNKNOWN\n" + body + "#endif\n"},
 	} {
@@ -176,5 +176,41 @@ func TestCPPImplementationFollowsDeclaredBase(t *testing.T) {
 			t.Fatal(err)
 		}
 		check("/app/use.cpp", "write(2)", methods...)
+	}
+}
+
+func TestCPPVirtualOverridePrefersProvenBody(t *testing.T) {
+	const base = "namespace data { struct Source { virtual int fetch(int n) const = 0; }; }"
+	const header = "#include \"api.hpp\"\nnamespace data { struct Buffer : Source { int fetch(int n) const override; }; }"
+	const inc = "#include \"buffer.hpp\"\n"
+	const body = "int data::Buffer::fetch(int count) const {return count;}"
+	for _, tc := range []struct {
+		name, source, duplicate string
+		expectBody              bool
+	}{
+		{"exact", inc + body, "", true},
+		{"another namespace", inc + strings.Replace(body, "data::", "other::", 1), "", false},
+		{"changing cv", inc + strings.Replace(body, " const", "", 1), "", false},
+		{"changing return", inc + "double" + body[3:], "", false},
+		{"late include", body + "\n" + inc, "", false},
+		{"unknown flag", inc + "#if OPTION\n" + body + "\n#endif\n", "", false},
+		{"two bodies", inc + body, inc + body, false},
+		{"unrelated same name", inc + body, body, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := map[string]string{
+				"/app/api.hpp": base, "/app/buffer.hpp": header,
+				"/app/buffer.cpp": tc.source, "/app/extra.cpp": tc.duplicate,
+			}
+			idx, read := nativeNavigationIndex(t, files)
+			out, _ := idx.CPPQuery(t.Context(), "file:///app/api.hpp", nativePosition(t, base, "fetch"), "textDocument/implementation", false, read)
+			want := "/app/buffer.hpp"
+			if tc.expectBody {
+				want = "/app/buffer.cpp"
+			}
+			if len(out.Locations) != 1 || out.Locations[0].URI != protocol.FileURI(want) || out.Locations[0].Range.Start != nativePosition(t, files[want], "fetch") {
+				t.Fatalf("got %v, want %s", out, want)
+			}
+		})
 	}
 }
