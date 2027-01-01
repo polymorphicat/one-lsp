@@ -97,3 +97,50 @@ func TestCPPInstantiatedBody(t *testing.T) {
 		})
 	}
 }
+
+func TestCPPPrimaryInstantiation(t *testing.T) {
+	const h = "namespace pixel {\ntemplate<int N> int blend(int x);\n" +
+		"extern template int blend<4>(int x);\n" +
+		"extern template int blend<8>(int x);\n}\n"
+	const b = "#include \"api.hpp\"\nnamespace pixel {\ntemplate<int K> int blend(int value) {return value*K;}\n" +
+		"template int blend<8>(int value);\n" +
+		"template int blend<4>(int value);\n}\n"
+	for _, tc := range []struct {
+		name, header, body string
+		exact              bool
+	}{
+		{"same instantiations reordered", h, b, true},
+		{"different instantiation", h, strings.Replace(b, "<4>", "<2>", 1), false},
+		{"only one instantiated", h, strings.Replace(b, "template int blend<4>(int value);", "", 1), false},
+		{"duplicate instantiation", h, strings.Replace(b, "<4>", "<8>", 1), false},
+		{"missing extern", strings.Replace(h, "extern template int blend<8>(int x);", "", 1), b, false},
+		{"wrong declaration", h, strings.Replace(b, "blend<8>(int value)", "blend<8>(double value)", 1), false},
+		{"same name in another namespace", h, strings.Replace(b, "namespace pixel", "namespace other", 1), false},
+		{"extra optional instance", h, strings.Replace(b, "\n}\n", "\n#if MAYBE\ntemplate int blend<2>(int);\n#endif\n}\n", 1), false},
+		{"nonadjacent specialization", h, strings.Replace(b, "\n}\n", "\nint unrelated;\ntemplate<> int blend<8>(int v) {return v;}\n}\n", 1), false},
+		{"unknown condition", h, strings.Replace(b, "template int blend<4>(int value);", "#if CHOOSE\ntemplate int blend<4>(int value);\n#endif", 1), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			idx := New("/app")
+			files := map[string]string{"/app/api.hpp": tc.header, "/app/api.cc": tc.body}
+			read := func(path string) []byte { return []byte(files[path]) }
+			for p := range files {
+				if err := idx.Update(protocol.FileURI(p), read(p)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for method, src := range map[string]string{"implementation": "/app/api.hpp", "declaration": "/app/api.cc"} {
+				dst := "/app/api.hpp"
+				if src == dst {
+					dst = "/app/api.cc"
+				}
+				at := nativePosition(t, files[src], "blend(")
+				result, ok := idx.CPPQuery(t.Context(), protocol.FileURI(src), at, "textDocument/"+method, false, read)
+				got := result.Locations
+				if !ok || !tc.exact && len(got) != 0 || tc.exact && (len(got) != 1 || got[0].URI != protocol.FileURI(dst) || got[0].Range.Start != nativePosition(t, files[dst], "blend(")) {
+					t.Errorf("%s got %+v handled=%v, expect match=%v", method, got, ok, tc.exact)
+				}
+			}
+		})
+	}
+}

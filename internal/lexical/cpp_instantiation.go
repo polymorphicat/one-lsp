@@ -150,22 +150,24 @@ func (idx *Index) cppInstantiatedBody(ctx context.Context, caller *file, use ref
 	if id == nil || id.Kind() != "identifier" || q.macroShadow(u, id) {
 		return decl
 	}
-	value := u.intArgument(id.Parent())
-	if value == "" {
-		return decl
-	}
-	call := nativeQualifiedName(id.Parent()).Parent()
-	if call == nil || call.Kind() != "call_expression" || call.HasError() {
-		return decl
-	}
-	args := call.ChildByFieldName("arguments")
-	if args == nil || args.NamedChildCount() > 16 {
-		return decl
-	}
 	path := protocol.FilePath(decl.URI)
 	h := idx.files[path]
-	if !slices.Contains(q.walkHeaders(u.file, q.visible, true), h) {
-		return decl
+	direct := caller == h && use.span == decl.Range
+	var value string
+	var args *ts.Node
+	if !direct {
+		value = u.intArgument(id.Parent())
+		if value == "" {
+			return decl
+		}
+		call := nativeQualifiedName(id.Parent()).Parent()
+		if call == nil || call.Kind() != "call_expression" || call.HasError() {
+			return decl
+		}
+		args = call.ChildByFieldName("arguments")
+		if args == nil || args.NamedChildCount() > 16 || !slices.Contains(q.walkHeaders(u.file, q.visible, true), h) {
+			return decl
+		}
 	}
 	header := &cppUnit{file: h, src: q.hints.source(h)}
 	if len(header.src) == 0 {
@@ -175,13 +177,19 @@ func (idx *Index) cppInstantiatedBody(ctx context.Context, caller *file, use ref
 	if header.tree != nil {
 		defer header.tree.Close()
 	}
-	name, signature := q.instantiatedSignature(header, hid, value, false)
-	if name == "" || !caller.cppQualifiedName(use, name) || len(signature) != 1+int(args.NamedChildCount()) {
+	signature := q.instantiatedSignature(header, hid, value, false)
+	name := signature.name
+	if name == "" {
 		return decl
 	}
-	for i, want := range signature[1:] {
-		if got := q.boundArgument(u, args.NamedChild(uint(i))); got != want {
+	if !direct {
+		if !caller.cppQualifiedName(use, name) || len(signature.types) != 1+int(args.NamedChildCount()) {
 			return decl
+		}
+		for i, want := range signature.types[1:] {
+			if got := q.boundArgument(u, args.NamedChild(uint(i))); got != want {
+				return decl
+			}
 		}
 	}
 	if load != nil && !load(path, name, CPPFunctionBodies) {
@@ -195,99 +203,162 @@ func (idx *Index) cppInstantiatedBody(ctx context.Context, caller *file, use ref
 		match := cppCompletion{nativeLookup: q.nativeLookup, ctx: ctx}
 		match.hints = match.projection(body, len(body.imports), read)
 		bid := match.identifierAt(body, binding.span.Start)
-		found, types := match.instantiatedSignature(body, bid, value, true)
-		if found != name || !slices.Equal(signature, types) {
+		if !signature.same(match.instantiatedSignature(body, bid, value, true)) {
 			return protocol.Location{}, false
 		}
 		return protocol.Location{URI: body.uri, Range: body.span(bid)}, true
 	})
 }
 
-func (q *cppCompletion) instantiatedSignature(u *cppUnit, id *ts.Node, value string, body bool) (string, []cppBoundType) {
+type cppInstantiation struct {
+	name   string
+	types  []cppBoundType
+	values []string
+}
+
+func (a cppInstantiation) same(b cppInstantiation) bool {
+	return a.name != "" && a.name == b.name && slices.Equal(a.types, b.types) && slices.Equal(a.values, b.values)
+}
+
+// At a primary template name there is no selected value. Require every
+// adjacent explicit instantiation to have a counterpart on the other side.
+func (q *cppCompletion) instantiatedDeclaration(u *cppUnit, id *ts.Node, visible int) protocol.Location {
+	primary := q.instantiatedSignature(u, id, "", true)
+	if primary.name == "" || q.hints == nil {
+		return protocol.Location{}
+	}
+	var found protocol.Location
+	for _, h := range q.hints.files[1:] {
+		b, ok := h.exports[primary.name]
+		if !ok {
+			continue
+		}
+		if b.module != "" || found.URI != "" || !q.definiteHeader(u.file, h, visible, q.hints.files) {
+			return protocol.Location{}
+		}
+		header := &cppUnit{file: h, src: q.hints.source(h)}
+		at := q.identifierAt(header, b.span.Start)
+		signature := q.instantiatedSignature(header, at, "", false)
+		if header.tree != nil {
+			header.tree.Close()
+		}
+		if !primary.same(signature) {
+			return protocol.Location{}
+		}
+		found = protocol.Location{URI: h.uri, Range: b.span}
+	}
+	return found
+}
+
+func (q *cppCompletion) instantiatedSignature(u *cppUnit, id *ts.Node, value string, body bool) cppInstantiation {
 	if id == nil || id.Kind() != "identifier" || id.Parent() == nil || id.Parent().Kind() != "function_declarator" || unknownNativeCondition(id, u.src, nil) {
-		return "", nil
+		return cppInstantiation{}
 	}
 	d := id.Parent()
 	decl := d.Parent()
 	if decl == nil || d.HasError() || d.NamedChildCount() != 2 || (body && decl.Kind() != "function_definition") || (!body && decl.Kind() != "declaration") || cppChildKind(decl, "storage_class_specifier") || cppChildKind(decl, "type_qualifier") {
-		return "", nil
+		return cppInstantiation{}
 	}
 	outer := decl.Parent()
 	if outer == nil || outer.Kind() != "template_declaration" || outer.NamedChildCount() != 2 || d.EndByte()-outer.StartByte() > 4096 {
-		return "", nil
+		return cppInstantiation{}
 	}
 	tpl := outer.ChildByFieldName("parameters")
 	if tpl == nil || tpl.NamedChildCount() != 1 || tpl.HasError() {
-		return "", nil
+		return cppInstantiation{}
 	}
 	p := tpl.NamedChild(0)
 	if p.Kind() != "parameter_declaration" || u.prototypeParameter(p) != "int" {
-		return "", nil
+		return cppInstantiation{}
 	}
 	name := u.prototypeName(outer, id)
 	if b := u.exports[name]; name == "" || b.module != "" || b.span != u.span(id) {
-		return "", nil
+		return cppInstantiation{}
 	}
 	result := decl.ChildByFieldName("type")
 	types := []cppBoundType{q.boundType(u, result)}
 	params := d.ChildByFieldName("parameters")
 	if types[0] == (cppBoundType{}) || params == nil || params.NamedChildCount() > 16 || cppChildKind(params, "...") {
-		return "", nil
+		return cppInstantiation{}
 	}
 	for i := uint(0); i < params.NamedChildCount(); i++ {
 		t := q.boundParameter(u, params.NamedChild(i))
 		if t == (cppBoundType{}) {
-			return "", nil
+			return cppInstantiation{}
 		}
 		types = append(types, t)
 	}
-	found := false
+	// No other declaration in the surrounding scope may introduce a
+	// competing specialization, including in an unresolved directive.
+	word := u.src[id.StartByte():id.EndByte()]
+	for n, count := outer.PrevNamedSibling(), 0; n != nil; n, count = n.PrevNamedSibling(), count+1 {
+		if count > 256 || u.competingTemplate(n, word) {
+			return cppInstantiation{}
+		}
+	}
+	var values []string
+	adjacent := true
 	for n, count := outer.NextNamedSibling(), 0; n != nil; n, count = n.NextNamedSibling(), count+1 {
-		if count > 64 {
-			return "", nil
+		if count > 256 || q.ctx != nil && q.ctx.Err() != nil {
+			return cppInstantiation{}
 		}
 		if n.Kind() == "comment" {
 			continue
 		}
-		if n.Kind() != "template_instantiation" {
-			// A specialization or a second declaration can alter which
-			// template this value denotes.
-			if n.Kind() == "template_declaration" && bytes.Contains(u.src[n.StartByte():n.EndByte()], u.src[id.StartByte():id.EndByte()]) {
-				return "", nil
+		if n.Kind() != "template_instantiation" || !adjacent {
+			if u.competingTemplate(n, word) {
+				return cppInstantiation{}
 			}
-			break
+			adjacent = false
+			continue
 		}
 		inst := n.ChildByFieldName("declarator")
 		if n.HasError() || n.NamedChildCount() != 2 || inst == nil || inst.Kind() != "function_declarator" || inst.NamedChildCount() != 2 || n.EndByte()-n.StartByte() > 4096 {
-			return "", nil
+			return cppInstantiation{}
 		}
 		fn := inst.ChildByFieldName("declarator")
-		if fn == nil || u.text(fn.ChildByFieldName("name")) != u.text(id) || u.intArgument(fn) != value {
+		if fn == nil || u.text(fn.ChildByFieldName("name")) != u.text(id) {
+			continue
+		}
+		literal := u.intArgument(fn)
+		if literal == "" || len(values) >= 64 {
+			return cppInstantiation{}
+		}
+		if value != "" && literal != value {
 			continue
 		}
 		start := bytes.LastIndexByte(u.src[:n.StartByte()], '\n') + 1
 		prefix := strings.TrimSpace(string(u.src[start:n.StartByte()]))
-		if found || body && prefix != "" || !body && prefix != "extern" || unknownNativeCondition(n, u.src, nil) {
-			return "", nil
+		if slices.Contains(values, literal) || body && prefix != "" || !body && prefix != "extern" || unknownNativeCondition(n, u.src, nil) {
+			return cppInstantiation{}
 		}
 		typ := n.ChildByFieldName("type")
 		if typ == nil || u.text(typ) != u.text(result) && q.boundType(u, typ) != types[0] {
-			return "", nil
+			return cppInstantiation{}
 		}
 		actual := inst.ChildByFieldName("parameters")
 		if actual == nil || actual.NamedChildCount() != params.NamedChildCount() || cppChildKind(actual, "...") {
-			return "", nil
+			return cppInstantiation{}
 		}
 		for i := uint(0); i < params.NamedChildCount(); i++ {
 			a, b := u.prototypeParameter(actual.NamedChild(i)), u.prototypeParameter(params.NamedChild(i))
 			if a == "" || a != b || actual.NamedChild(i).Kind() != "parameter_declaration" {
-				return "", nil
+				return cppInstantiation{}
 			}
 		}
-		found = true
+		values = append(values, literal)
 	}
-	if !found {
-		return "", nil
+	if len(values) == 0 {
+		return cppInstantiation{}
 	}
-	return name, types
+	slices.Sort(values)
+	return cppInstantiation{name, types, values}
+}
+
+func (u *cppUnit) competingTemplate(n *ts.Node, word []byte) bool {
+	switch n.Kind() {
+	case "template_declaration", "template_instantiation", "preproc_if", "preproc_ifdef":
+		return bytes.Contains(u.src[n.StartByte():n.EndByte()], word)
+	}
+	return false
 }

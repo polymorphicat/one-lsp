@@ -50,13 +50,29 @@ Linux x86_64、Go 1.27.5、Node.js 24.22.3。新增 [C++ stdio 用例](../../int
 
 对于 `pack<8>(data, mode)` 这样的调用，服务可以跟踪一个 `int` 模板参数对应的十进制整数字面量。头文件的主模板声明后要有相应的 `extern template`，实现文件中的模板函数体后也要有对应的显式实例化。服务还会检查参数、返回类型和调用实参的声明，允许不同的命名空间限定写法和保持底层类型不变的别名。缺少对应实例、存在冲突或需要代入复杂类型时，已确认的声明仍可用于 F12，查询实现返回空。
 
-[Go 测试](../../internal/lexical/cpp_instantiation_test.go)覆盖了 22 种情况，包括不同实例值、同名类型、显式特化、别名改变指针层数、缺少包含指令和重复实现。[stdio 测试](../../integration/test/cpp-instantiation.test.js)修改实例化定义及别名，并检查恢复后的目标。
+选中主模板的名字时，光标没有指定实例值。此时从声明查实现、从实现查声明都要求两侧的实例值集合完全一致，顺序可以不同。存在未决分支中的其他实例、重复值或单独的特化时，服务不会推断唯一目标。
+
+[Go 测试](../../internal/lexical/cpp_instantiation_test.go)覆盖 22 种调用场景和 10 种主模板匹配场景，包括不同实例值、同名类型、显式特化、别名改变指针层数、缺少包含指令和重复实现。[stdio 测试](../../integration/test/cpp-instantiation.test.js)修改实例化定义及别名，检查调用点、主模板名称和恢复后的目标。
 
 ### 捕获变量的回调
 
 当调用点把一个局部 lambda 传给 `Handler<void(Node*, int)>` 这样的函数包装类时，服务会核对每个形参的类型声明、类模板偏特化、公开的隐式转换构造函数和 `const` 调用运算符。此路径支持没有返回语句、参数类型明确的捕获 lambda。构造函数要求的类型别名由条件分支提供时，服务必须在每个可能分支中确认同样的调用签名。
 
 [Go 测试](../../internal/lexical/cpp_lambda_test.go)检查同名类型、构造函数约束、不同偏特化和条件分支。[stdio 测试](../../integration/test/cpp-lambda.test.js)会把构造函数改成私有或显式，清空实现文件，再恢复原文。这个判断用于查询函数体，不能代替完整的模板推导或安全重命名检查。
+
+### Abseil 的跨文件回放
+
+在 Linux x86_64 上，用 Abseil 20250127.1 和 C++17 配置，分别以按需和预加载模式通过 stdio 复查下表七个调用。行号从 1 开始。每次先只打开调用文件，再打开、清空、还原和关闭实现文件。清空期间 F12 回到头文件，查询实现返回空。其他阶段 F12 和查询实现都命中函数体，查询声明始终指向头文件。每种索引模式各通过 105 次位置检查。
+
+| 调用点 | 函数体 | 声明 |
+|---|---|---|
+| `stdcpp_waiter.cc` 第 54 行的 `ToChronoDuration` | `kernel_timeout.cc` 第 216 行 | `kernel_timeout.h` 第 129 行 |
+| `stdcpp_waiter.cc` 第 48 行的 `MaybeBecomeIdle` | `waiter_base.cc` 第 28 行 | `waiter_base.h` 第 71 行 |
+| `log_message.cc` 第 509 行的 `EncodeMessageLength` | `proto.cc` 第 142 行 | `proto.h` 第 179 行 |
+| `cord_rep_btree.cc` 第 1060 行的 `Consume` | `cord_rep_consume.cc` 第 45 行 | `cord_rep_consume.h` 第 38 行 |
+| `time_zone_if.cc` 第 26 行的 `TimeZoneInfo::UTC` | `time_zone_info.cc` 第 829 行 | `time_zone_info.h` 第 69 行 |
+| `time_zone_impl.cc` 第 102 行的 `TimeZoneIf::UTC` | `time_zone_if.cc` 第 26 行 | `time_zone_if.h` 第 37 行 |
+| `charconv.cc` 第 910 行的 `ParseFloat<16>` | `charconv_parse.cc` 第 355 行 | `charconv_parse.h` 第 88 行 |
 
 ## 通过编译配置选择定义
 

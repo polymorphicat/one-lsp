@@ -393,6 +393,9 @@ func (idx *Index) cppPrototype(ctx context.Context, f *file, at protocol.Positio
 func (q *cppCompletion) headerPrototype(u *cppUnit, id *ts.Node, visible int) protocol.Location {
 	key := q.prototypeKey(u, id, true)
 	if key == "" {
+		if loc := q.instantiatedDeclaration(u, id, visible); loc.URI != "" {
+			return loc
+		}
 		return q.externDeclaration(u, id, visible)
 	}
 	name := u.src[id.StartByte():id.EndByte()]
