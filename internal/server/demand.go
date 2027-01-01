@@ -606,10 +606,10 @@ func (w *workspace) prepareCallers(q *loadQuery, method, path string, at protoco
 			case "native", "lua", "php":
 				q.lexicalReferences(path)
 				return
-			case "python":
+			case "python", "zig":
 				q.load(path)
 				return
-			case "shellscript", "zig":
+			case "shellscript":
 				q.dependencies(path, at)
 				return
 			}

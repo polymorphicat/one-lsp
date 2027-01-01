@@ -288,6 +288,16 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 		}
 		return s.syntax.DartTypeDefinition(uri, p.Position, read), true
 	}
+	if lang == "shellscript" && method == "textDocument/implementation" && s.accepts(path) && s.inScope(path) {
+		return s.syntax.ShellImplementation(uri, p.Position), true
+	}
+	if lang == "zig" && (method == "textDocument/typeDefinition" || method == "textDocument/implementation") && s.accepts(path) && s.inScope(path) {
+		var read func(string)
+		if load != nil {
+			read = load.load
+		}
+		return s.syntax.ZigNavigation(uri, p.Position, method == "textDocument/implementation", read), true
+	}
 	if lang == "csharp" && s.accepts(path) && s.inScope(path) {
 		switch method {
 		case "textDocument/typeDefinition":

@@ -3,7 +3,6 @@ package lexical
 import (
 	"iter"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -307,6 +306,9 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 // Unqualified C/C++, PHP and shell names can come only from reachable includes.
 // Two different declarations are ambiguous. Cycles do not imply ownership.
 func (idx *Index) included(start *file, name string, at protocol.Position) protocol.Location {
+	if start.lang == "shellscript" && !strings.HasPrefix(name, "$") {
+		return idx.sourcedFunction(start, name, at)
+	}
 	var match protocol.Location
 	for dep := range idx.includesAt(start, at) {
 		if t, ok := dep.exports[name]; ok {
@@ -317,12 +319,6 @@ func (idx *Index) included(start *file, name string, at protocol.Position) proto
 				return protocol.Location{}
 			}
 			match = protocol.Location{URI: dep.uri, Range: t.span}
-		}
-	}
-	if match.URI == "" && start.lang == "shellscript" && !strings.HasPrefix(name, "$") {
-		if t, ok := start.exports[name]; ok && t.module == "" && protocol.Compare(t.span.Start, at) < 0 &&
-			!slices.Contains(start.visibleShellSources(at, true), shellUnknownSource) {
-			return protocol.Location{URI: start.uri, Range: t.span}
 		}
 	}
 	return match

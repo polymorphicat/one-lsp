@@ -24,7 +24,7 @@ func (b *shellScan) read(id *ts.Node, s *scope, name string) {
 	span := b.span(id)
 	b.uses = append(b.uses, use{span: span, scope: s, name: name})
 	target, ok := s.lookup(name)
-	if ok && target.module == "" && !strings.HasPrefix(name, "$") && b.exports[name] == target &&
+	if ok && (target.module == "" || target.module == ambiguous) && !strings.HasPrefix(name, "$") && b.exports[name] == target &&
 		protocol.Compare(target.span.Start, b.source.Start) < 0 {
 		// A later sourced file may have replaced this function. Decide
 		// against the current project revision, not the scan-time index.
@@ -58,7 +58,12 @@ func (b *shellScan) unset(n *ts.Node, s *scope, disabled bool) {
 			// imported binding to a subsequent use.
 			s.put(key, binding{module: ambiguous, span: b.span(child)})
 			if s == b.top {
-				delete(b.exports, key)
+				if prefix == "" {
+					// A sourced unset must mask an earlier script's function.
+					b.exports[key] = binding{module: ambiguous, span: b.span(child)}
+				} else {
+					delete(b.exports, key)
+				}
 			}
 		default:
 			b.walk(child, s, false, disabled)
@@ -88,6 +93,10 @@ func (b *shellScan) addSource(n *ts.Node) {
 // Only unconditional file-level directives survive a transitive include.
 // Both spans are file-relative, so this works unchanged after cache restore.
 func (f *file) visibleShellSources(at protocol.Position, direct bool) []string {
+	return f.shellSourcesAfter(at, direct, protocol.Position{})
+}
+
+func (f *file) shellSourcesAfter(at protocol.Position, direct bool, after protocol.Position) []string {
 	if len(f.imports) == 0 {
 		return nil
 	}
@@ -103,7 +112,7 @@ func (f *file) visibleShellSources(at protocol.Position, direct bool) []string {
 		if direct {
 			visible = protocol.Compare(r.span.Start, at) <= 0 && (global || t.span.Contains(at))
 		}
-		if visible {
+		if visible && protocol.Compare(r.span.Start, after) >= 0 {
 			if t.module == shellUnknownSource {
 				paths = paths[:0]
 			}
@@ -118,7 +127,7 @@ func (f *file) visibleShellSources(at protocol.Position, direct bool) []string {
 }
 
 // Complete in the command or variable namespace of the cursor. Hide names
-// invalidated by unset, as well as conflicting definitions from two sources.
+// invalidated by unset. Only a known effective function wins a conflict.
 func (idx *Index) suggestShell(f *file, u use, items *suggestions) {
 	variable := strings.HasPrefix(u.name, "$")
 	kind := 3
@@ -149,7 +158,9 @@ func (idx *Index) suggestShell(f *file, u use, items *suggestions) {
 			if origin == "local" || !matches(name) {
 				continue
 			}
-			if exists || t.module == ambiguous {
+			if !variable && (exists || t.module == ambiguous) {
+				origins[name] = idx.sourcedFunction(f, name, u.span.Start).URI
+			} else if exists || t.module == ambiguous {
 				origins[name] = ""
 			} else {
 				origins[name] = dep.uri
