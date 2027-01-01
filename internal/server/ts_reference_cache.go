@@ -9,10 +9,12 @@ import (
 	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
 )
 
-// Keep one declaration's checked batches. Only an identical query can also
-// reuse the primary graph's sites. Revalidate all input contents on a hit.
-// No source text, compiler host or program is retained.
-const tsReferenceCacheBudget = 2 << 20
+// Bound both the number of cursors and the total retained cost. Revalidate
+// every graph input on each hit. These caches own no programs or source text.
+const (
+	tsQueryHistory         = 16
+	tsReferenceCacheBudget = 2 << 20
+)
 
 type tsQuerySnapshot struct {
 	target tsbridge.Site
@@ -36,6 +38,7 @@ func newTSQuerySnapshot(target tsbridge.Site, config, active string, at tsbridge
 
 type tsReferenceCache struct {
 	*tsQuerySnapshot
+	older   *tsReferenceCache
 	include bool
 	sites   []tsbridge.Site
 	primary []tsbridge.Site
@@ -50,6 +53,46 @@ func newTSReferenceCache(target tsbridge.Site, config, active string, q tsbridge
 
 func (c *tsReferenceCache) valid(v *typeView, in *tsInput, target tsbridge.Site, include bool) bool {
 	return c != nil && c.target == target && c.include == include && c.validInputs(v, in)
+}
+
+// The primary graph belongs to the exact caller and cursor. Supplemental
+// batches can also be reused after a fresh query verifies the same target.
+func (v *typeView) cachedTSReferences(match func(*tsReferenceCache) bool) *tsReferenceCache {
+	var previous *tsReferenceCache
+	for entry := v.manifest.tsReferences; entry != nil; entry = entry.older {
+		if !match(entry) {
+			previous = entry
+			continue
+		}
+		if previous != nil {
+			previous.older = entry.older
+			entry.older = v.manifest.tsReferences
+			v.manifest.tsReferences = entry
+		}
+		return entry
+	}
+	return nil
+}
+
+func (m *manifest) storeTSReferences(fresh *tsReferenceCache) {
+	remaining := tsReferenceCacheBudget - fresh.size
+	if remaining < 0 {
+		return
+	}
+	tail := fresh
+	count := 1
+	for older := m.tsReferences; older != nil && count < tsQueryHistory; older = older.older {
+		if older.size > remaining || older.target == fresh.target ||
+			(fresh.active != "" && older.active == fresh.active && older.at == fresh.at) {
+			continue
+		}
+		tail.older = older
+		tail = older
+		remaining -= older.size
+		count++
+	}
+	tail.older = nil
+	m.tsReferences = fresh
 }
 
 func (c *tsQuerySnapshot) validInputs(v *typeView, in *tsInput) bool {

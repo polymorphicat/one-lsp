@@ -171,7 +171,7 @@ func (m *manifest) storeCompletion(c *tsCompletion, open bool) {
 
 // Each ordered session owns at most one hot editor state.
 type tsEditor struct {
-	definitions [4]*tsQuerySnapshot
+	definitions [tsQueryHistory]*tsQuerySnapshot
 	root        string
 	roots       []string
 	configs     []string

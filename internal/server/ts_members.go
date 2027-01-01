@@ -122,11 +122,15 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 			return hit, true
 		}
 	}
-	if c := v.manifest.tsReferences; q.Method == "textDocument/references" && c != nil &&
-		c.active == name && c.at == q.At && c.valid(v, in, c.target, q.IncludeDeclaration) {
-		sites := mergeTSSites(append(slices.Clone(c.sites), c.primary...))
-		sites = v.tsProjectReferences(in, sites)
-		return tsbridge.MemberResult{ReferenceTarget: c.target, Sites: sites}, len(sites) > 0 && in.ctx.Err() == nil
+	if q.Method == "textDocument/references" {
+		c := v.cachedTSReferences(func(c *tsReferenceCache) bool {
+			return c.active == name && c.at == q.At && c.valid(v, in, c.target, q.IncludeDeclaration)
+		})
+		if c != nil {
+			sites := mergeTSSites(append(slices.Clone(c.sites), c.primary...))
+			sites = v.tsProjectReferences(in, sites)
+			return tsbridge.MemberResult{ReferenceTarget: c.target, Sites: sites}, len(sites) > 0 && in.ctx.Err() == nil
+		}
 	}
 	reverse := q.Method == "textDocument/references" || implementation
 	navigation := q.Method == "textDocument/definition" || typed || reverse

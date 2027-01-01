@@ -462,8 +462,17 @@ new B().save();`
 		}
 	}
 	check(2, a)
+	first := s.manifest.tsReferences
 	check(2, a)
 	check(3, b)
+	second := s.manifest.tsReferences
+	if first == nil || second == nil || first == second || second.older != first {
+		t.Fatal("expected independent cursors for declarations sharing a method name")
+	}
+	check(2, a)
+	if s.manifest.tsReferences != first || first.older != second || second.older != nil {
+		t.Fatal("did not promote the revalidated caller")
+	}
 	doc.Version++
 	doc.Text = strings.NewReplacer("new A", "new B", "new B", "new A").Replace(caller)
 	s.changeDocument("textDocument/didChange", params{Document: doc, Changes: []struct {
@@ -471,6 +480,50 @@ new B().save();`
 	}{{doc.Text}}})
 	check(3, a)
 	check(2, b)
+	for entry := s.manifest.tsReferences; entry != nil; entry = entry.older {
+		if entry == first || entry == second {
+			t.Fatal("an edit must discard every reference snapshot")
+		}
+	}
+}
+
+func TestScriptReferenceHistoryBudget(t *testing.T) {
+	var m manifest
+	insert := func(number, size int) {
+		path := fmt.Sprintf("file%d.ts", number)
+		entry := newTSReferenceCache(tsbridge.Site{Path: path}, "", path, tsbridge.MemberQuery{})
+		entry.size = size
+		m.storeTSReferences(entry)
+	}
+	check := func(want int) {
+		t.Helper()
+		count, cost := 0, 0
+		seen := map[tsbridge.Site]bool{}
+		for entry := m.tsReferences; entry != nil; entry = entry.older {
+			if seen[entry.target] {
+				t.Fatal("duplicate entry or cycle")
+			}
+			seen[entry.target] = true
+			count++
+			cost += entry.size
+		}
+		if count != want || cost > tsReferenceCacheBudget {
+			t.Fatalf("%d entries (%d bytes), want %d within budget", count, cost, want)
+		}
+	}
+	for i := range tsQueryHistory * 3 {
+		insert(i, 100)
+	}
+	check(tsQueryHistory)
+	insert(100, tsReferenceCacheBudget-100)
+	check(2)
+	insert(100, tsReferenceCacheBudget)
+	check(1)
+	insert(101, tsReferenceCacheBudget+1)
+	check(1)
+	if m.tsReferences.target.Path != "file100.ts" {
+		t.Fatal("oversized query displaced cached results")
+	}
 }
 
 func TestScriptClosedReferenceBatchCancellation(t *testing.T) {
