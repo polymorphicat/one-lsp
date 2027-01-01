@@ -79,7 +79,7 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 	exact := direct
 	var incompatible bool
 	if !exact {
-		exact, incompatible = q.bodyArguments(caller, use, fn, read)
+		exact, incompatible = q.bodyArguments(caller, use, fn, read, load)
 	}
 	if incompatible {
 		// Ordinary C declarations have no competing overloads. Keep their
@@ -90,7 +90,7 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 		return protocol.Location{}
 	}
 	word := u.src[id.StartByte():id.EndByte()]
-	if !definition || !exact || load != nil && !load(path, name, false) {
+	if !definition || !exact || load != nil && !load(path, name, CPPFunctionBodies) {
 		return decl
 	}
 	related := idx.RelatedFiles(path)
@@ -144,7 +144,7 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 // A unique header can still bind a call that needs a conversion. Require
 // exact argument types before proceeding to a separate body. When an edit
 // removes one overload, do not redirect the call to an incompatible one.
-func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read func(string) []byte) (exact, incompatible bool) {
+func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read func(string) []byte, load CPPBodySearch) (exact, incompatible bool) {
 	if fn == nil || fn.unsupported || !fn.static && (fn.unavailable || fn.owner != "") || fn.parameter != "" {
 		return false, false
 	}
@@ -184,10 +184,13 @@ func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read fu
 	} else if call.namespace != fn.namespace {
 		return false, false
 	}
+	args := expr.ChildByFieldName("arguments")
+	if args != nil {
+		q.bodyArgumentTypes(u, args, call.args, read, load)
+	}
 	if _, match := fn.match(call); match {
 		return true, false
 	}
-	args := expr.ChildByFieldName("arguments")
 	if args == nil || int(args.NamedChildCount()) != len(fn.types) {
 		return false, false
 	}

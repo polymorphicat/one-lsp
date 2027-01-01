@@ -287,6 +287,10 @@ const (
 )
 
 func (c cppRecord) fields(constant bool, access cppAccessLevel, visit func(*ts.Node, *ts.Node, *ts.Node, int)) map[string]int {
+	return c.declarators(constant, access, false, visit)
+}
+
+func (c cppRecord) declarators(constant bool, access cppAccessLevel, callOperator bool, visit func(*ts.Node, *ts.Node, *ts.Node, int)) map[string]int {
 	hidden := map[string]int{}
 	u, n := c.u, c.node
 	body := n.ChildByFieldName("body")
@@ -327,10 +331,16 @@ func (c cppRecord) fields(constant bool, access cppAccessLevel, visit func(*ts.N
 			}
 			d := decl.Child(j)
 			id, params := declarator(d)
-			if id == nil || id.EndByte()-id.StartByte() > 256 || id.Kind() == "operator_name" || u.text(id) == u.text(n.ChildByFieldName("name")) {
+			if id == nil || id.EndByte()-id.StartByte() > 256 || (id.Kind() == "operator_name") != callOperator || u.text(id) == u.text(n.ChildByFieldName("name")) {
 				continue
 			}
 			name := u.text(id)
+			if callOperator {
+				name = strings.Join(strings.Fields(name), "")
+				if name != "operator()" {
+					continue
+				}
+			}
 			hidden[name]++
 			if level > access || cppChildKind(decl, "delete_method_clause") {
 				continue

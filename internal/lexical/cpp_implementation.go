@@ -99,7 +99,7 @@ func (idx *Index) cppImplementations(ctx context.Context, uri string, at protoco
 			return out
 		}
 	}
-	if !u.indexedRecord(target.Range) || search != nil && !search(path, u.owners[target.Range], true) {
+	if !u.indexedRecord(target.Range) || search != nil && !search(path, u.owners[target.Range], CPPDerivedClasses) {
 		return out
 	}
 	out.Resolved = true

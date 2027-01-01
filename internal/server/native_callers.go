@@ -219,11 +219,22 @@ func (q *loadQuery) cDeclaration(path string, at protocol.Position) {
 	}
 }
 
-func (q *loadQuery) cppSearch(header, name string, hierarchy bool) bool {
-	if hierarchy {
-		return q.cppHierarchy(header, name)
+func (q *loadQuery) cppSearch(path, name string, kind lexical.CPPDependency) bool {
+	switch kind {
+	case lexical.CPPFunctionBodies:
+		return q.cppBodies(path, name)
+	case lexical.CPPDerivedClasses:
+		return q.cppHierarchy(path, name)
+	case lexical.CPPArgumentHeaders:
+		if q == nil {
+			return true
+		}
+		// A member or macro can be declared in a header that never
+		// mentions the caller's function name.
+		q.imports(path)
+		return !q.cancelled() && q.failed == 0
 	}
-	return q.cppBodies(header, name)
+	return false
 }
 
 // A definition can be in a source file that includes the selected

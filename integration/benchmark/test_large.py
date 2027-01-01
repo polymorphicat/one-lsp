@@ -9,7 +9,7 @@ from large import CASES, declaration, errors_at, flags_for, initialize, inputs, 
 from large_audit import candidates
 from large_native_sessions import Group, measure
 from large_check import BASE, check_audit, check_cold, load
-from single_memory import fingerprint, locations, navigate, verify_references
+from single_memory import fingerprint, locations, navigate, verify_edits, verify_references
 
 
 class LargeProjectsTest(unittest.TestCase):
@@ -38,6 +38,50 @@ class LargeProjectsTest(unittest.TestCase):
         client = SimpleNamespace(root=root, ask=lambda *args: [good])
         with self.assertRaisesRegex(AssertionError, "changed baseline spans"):
             verify_references(client, {"side": "one", "revision": "a"}, [shifted], use, use, expected)
+
+    def test_configured_references_preserve_the_full_cpp_sample(self):
+        case = CASES["cpp"]
+        expected = json.loads(Path(__file__).with_name("additional_spans.json").read_text())["cpp"]
+        row = next(r for r in load(BASE / "audit.jsonl") if r["project"] == "cpp")
+        spans = sorted(p["at"] + [p["at"][1], p["at"][2] + len(case["symbol"])]
+                       for p in row["points"] if p["expected"])
+        self.assertEqual(fingerprint(spans), {k: expected[k] for k in ("count", "sha256")})
+        inactive = case["inactive"]["configured"]
+        active = [s for s in spans if s[:3] not in inactive]
+        self.assertEqual((len(spans), len(active), len(inactive)), (10, 8, 2))
+        self.assertEqual(fingerprint(active), case["configuredReferences"])
+
+    def test_edits_query_the_prototype_and_reject_inactive_references(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            case = dict(caller="use.cc", target="body.cc", declaration="api.h",
+                        callLine=1, defLine=1, declLine=1, symbol="shade", original="shade(1)")
+            (root / "use.cc").write_text("shade(1)")
+            (root / "api.h").write_text("int shade(int value);")
+            (root / "body.cc").write_text("int shade(int v){return v;}")
+            data = inputs(root, case)
+            pos = data[3]["position"]
+            hit = {"uri": data[3]["textDocument"]["uri"],
+                   "range": {"start": pos, "end": {**pos, "character": 5}}}
+            inactive = {**hit, "uri": (root / "off.cc").as_uri()}
+
+            def ask(method, params, limit):
+                if method == "oneLsp/status":
+                    return dict(loaded=3, processMemory=dict(rssBytes=1, goLastGCLiveBytes=1, gcCycles=1))
+                self.assertEqual(method, "textDocument/references")
+                self.assertEqual(params["textDocument"]["uri"], (root / "api.h").as_uri())
+                return next(responses)
+
+            client = SimpleNamespace(root=root, ask=ask, latest={}, send=lambda **msg: None)
+            check = dict(at=["off.cc", 1, 1], checks=0, hits=0)
+            row = dict(loaded=3, inactiveReferences=[check])
+            responses = iter([[hit], [], [hit]])
+            verify_edits(client, row, case, data, 1)
+            self.assertEqual((check["checks"], check["hits"]), (3, 0))
+            responses = iter([[hit], [inactive], [hit]])
+            with self.assertRaisesRegex(AssertionError, "inactive reference"):
+                verify_edits(client, row, case, data, 1)
+            self.assertEqual(check["hits"], 1)
 
     def test_navigation_samples_match_pinned_references(self):
         cases = json.loads(Path(__file__).with_name("navigation_cases.json").read_text())
