@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parent / "accuracy"))
 
-from navigation.alternatives import CASES, PROFILES, inputs, scored, verify_record
+from navigation.alternatives import CASES, EXCLUDED, PROFILES, inputs, scored, verify_record
 from navigation.scoring import summary
 from navigation.workspaces import read, token
 from prepare import verify
@@ -22,17 +22,24 @@ def exercise(root, key, profile, args):
     binary = None if profile == "native" else args.one_lsp.resolve()
     info = describe(key, binary)
     server = {k: info[k] for k in ("version", "sha256") if k in info}
-    rows = []
+    rows, ungraded = [], []
     with session(root, key, args.out / "logs" / profile, binary,
                  mode=profile if binary else "onDemand") as client:
-        for case in CASES[key]:
-            for site in [case["token"], *case["expected"]]:
+        cases = sorted(CASES[key] + EXCLUDED.get(key, []), key=lambda case: case["rank"])
+        for case in cases:
+            for site in [case["token"], *case.get("expected", [])]:
                 read(root, site[:3], site[3])
             at = point(root, token(case["token"][:3]))
             client.open(at)
-            rows.append(scored(case, client.request("definition", at, 180)))
+            reply = client.request("definition", at, 180)
+            if "expected" in case:
+                rows.append(scored(case, reply))
+            else:
+                ungraded.append({**case, "reply": reply})
     stats = summary(rows)
     record = {**inputs(key, profile, server), "rows": rows, "summary": stats}
+    if ungraded:
+        record["ungraded"] = ungraded
     save(args.out / profile / f"{key}.json", record)
     print(key, profile, stats, flush=True)
     if args.require_all:

@@ -7,16 +7,20 @@ from navigation.scoring import compare, summary
 from navigation.repositories import MODES, REPOS
 
 CASES = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+EXCLUDED = {"lua": json.loads(Path(__file__).with_name("lua-exclusions.json").read_bytes())}
 PROFILES = (*MODES, "native")
 
 
 def inputs(key, profile, server):
     project = REPOS[key]
-    return {
+    metadata = {
         "key": key, "revision": project["revision"], "treeSha256": project["treeSha256"],
         "casesSha256": sha256(json.dumps(CASES[key], sort_keys=True).encode()).hexdigest(),
         "profile": profile, "server": server,
     }
+    if key in EXCLUDED:
+        metadata["excludedSha256"] = sha256(json.dumps(EXCLUDED[key], sort_keys=True).encode()).hexdigest()
+    return metadata
 
 
 def scored(case, reply):
@@ -31,6 +35,10 @@ def verify_record(record, key, profile, server):
     for name, value in inputs(key, profile, server).items():
         if record[name] != value:
             raise ValueError(f"{key}/{profile}: different {name}")
+    for case, row in zip(EXCLUDED.get(key, []), record.get("ungraded", []), strict=True):
+        if row != {**case, "reply": row["reply"]} or compare([], row["reply"])["status"] in (
+                "error", "invalid", "unsupported"):
+            raise ValueError(f"{key}/{case['rank']}: invalid ungraded reply")
     checked = []
     for case, row in zip(CASES[key], record["rows"], strict=True):
         actual = scored(case, row["reply"])

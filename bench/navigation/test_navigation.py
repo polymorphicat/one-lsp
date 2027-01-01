@@ -36,6 +36,7 @@ class ExactSetTests(unittest.TestCase):
         self.assertEqual(self.status([]), "exact")
         self.assertEqual(self.status([], A), "extra")
         self.assertEqual(self.status([], external=1), "extra")
+        self.assertEqual(self.status([], external=-1), "invalid")
         self.assertEqual(self.status([], error="timeout"), "error")
         self.assertEqual(self.status([], unsupported=True), "unsupported")
         self.assertEqual(self.status([], malformed=1), "invalid")
