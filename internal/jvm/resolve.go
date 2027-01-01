@@ -259,7 +259,9 @@ func (idx *Index) selectTargets(f *file, r *reference, candidates []*symbol, dep
 			// a same-named factory taking a different number of arguments.
 			return true
 		}
-		if f.scala && s.file.scala && r.name != "" && !r.scalaTerm && (!s.isType() || s.static) {
+		// A Scala type identifier cannot bind a field or method inherited
+		// from another JVM language. Scala objects occupy the term namespace.
+		if f.scala && r.name != "" && !r.scalaTerm && (!s.isType() || s.file.scala && s.static) {
 			return true
 		}
 		// A single loaded declaration is not evidence that the overload

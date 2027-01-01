@@ -2,6 +2,7 @@ package jvm
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -230,4 +231,73 @@ func (idx *Index) KotlinCallHit(uri string, at Position, path string) bool {
 	}
 	s := hits[0]
 	return s.file.kotlin && s.file.archive == "" && s.kind == function && s.owner == s.file.pkg && s.path() == path && s.extension == ""
+}
+
+// MissingScalaName returns a spelling that any as-yet unloaded Scala source
+// binding this selector or bare type must contain. Leave aliases, wildcard
+// imports, local imports, non-ASCII names and external classes to the resolver.
+func (idx *Index) MissingScalaName(uri string, at Position) string {
+	f := idx.files[uri]
+	if f == nil || !f.scala || f.partial || len(f.stars) != 0 || strings.HasSuffix(uri, ".sbt") {
+		return ""
+	}
+	var name string
+	var span Range
+	site := f.importAt(at)
+	if site != nil {
+		if site.star || site.qualifier || site.scoped != nil || site.name != site.span {
+			return ""
+		}
+		_, name = split(site.path)
+		span = site.name
+		if f.imports[name] != site.path {
+			return ""
+		}
+	} else {
+		r := f.at(at)
+		if r == nil || r.qualified || r.scalaTerm || r.decl != nil || r.label || f.imports[r.name] != "" || f.local(r.name, at) != nil {
+			return ""
+		}
+		if _, found := f.scalaImportAt(r); found {
+			return ""
+		}
+		name, span = r.name, r.span
+	}
+	// The parser strips backticks. Check the source width as well as the
+	// decoded name before using a literal byte filter.
+	if name == "" || span.Start.Line != span.End.Line || int(span.End.Character-span.Start.Character) != len(name) {
+		return ""
+	}
+	for _, ch := range name {
+		if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '_') {
+			return ""
+		}
+	}
+	if lib := idx.binding(f); lib != nil {
+		if site == nil {
+			// A base class can supply a nested type in a different package.
+			if lib.classes.HasSimpleName(name) {
+				return ""
+			}
+		} else {
+			// A final selector can name a class or a member. Loading a new
+			// source may make a relative import visible in an enclosing package.
+			path := strings.TrimPrefix(site.path, "_root_.")
+			owner, _ := split(path)
+			external := func(pkg string) bool {
+				return lib.classes.Has(join(pkg, path)) || lib.classes.Has(join(pkg, owner))
+			}
+			if external("") || external(f.pkg) || slices.ContainsFunc(f.scalaPackages, external) {
+				return ""
+			}
+		}
+	}
+	// Existing members, including overlays, might become reachable when a
+	// base type, package or receiver is loaded. Never discard that search.
+	for _, group := range idx.members {
+		if len(group[name]) != 0 {
+			return ""
+		}
+	}
+	return name
 }
