@@ -129,6 +129,19 @@ def reference_probes(queries, native, one):
                                           p["site"]["character"], p["query"]))
 
 
+def shifted_starts(native, one):
+    """Count unmatched starts one UTF-16 unit apart in the same query. Never rescore them."""
+    count = 0
+    for control, candidate in zip(native, one, strict=True):
+        refs = control["references"], candidate["references"]
+        if any("error" in r or r.get("malformed") for r in refs):
+            continue
+        expected, returned = (set(map(tuple, r["locations"])) for r in refs)
+        missing = expected - returned
+        count += sum((path, line, column - 1) in missing for path, line, column in returned - expected)
+    return count
+
+
 def roundtrip_probes(queries, one):
     """Cover all reported references, including native failures, with a fresh server."""
     baseline = []

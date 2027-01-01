@@ -7,7 +7,7 @@ import statistics
 
 from accuracy.score import summarize
 from accuracy.verification import (assess, assess_outline, check_routes, compare_search, edit_targets, exact, reference_probes,
-                                   review_probes, roundtrip_probes, safe, search_queries, strict_module_paths)
+                                   review_probes, roundtrip_probes, safe, search_queries, shifted_starts, strict_module_paths)
 from contracts import CASES, CHECKS, stable_index
 from performance.metrics import METHODS, operations
 from navigation.contracts import session_records, verify_sessions
@@ -83,6 +83,8 @@ def agreement(base, meta, key, sample="plans"):
             and self_check["confirmed"] == self_check["total"],
             f"{key}: One LSP could not resolve a reported reference")
     summary["reverseOne"] = self_check
+    if key == "dart":
+        summary["shiftedStarts"] = shifted_starts(control["replies"], candidate["replies"])
     if key == "gvy":
         all_refs = roundtrip_probes(queries, candidate["replies"])
         summary["roundtrip"] = {}
@@ -339,6 +341,14 @@ def second_sample(base, meta):
     return result
 
 
+def source_only(base, server):
+    folder = base / "zig-source"
+    if not folder.exists():
+        return None
+    from accuracy.zig_source import verified
+    return verified(folder, server)
+
+
 def analyze(base):
     meta = read(base / "environment.json")
     require(1 <= meta["repetitions"] <= 10, "invalid trial count")
@@ -370,5 +380,6 @@ def analyze(base):
             "jumpSets": verify_sessions(session_records(base), meta["one"]),
             "workspaces": verified_workspaces(base / "workspaces", meta["one"]),
             "alternatives": verified_alternatives(base / "alternatives", meta),
+            "zigSource": source_only(base, meta["one"]),
             "strict": strict, "measurements": measurements, "soak": memory, "longSoak": longer,
             "extra": supplemental(base / "extra", meta["one"]["sha256"])}

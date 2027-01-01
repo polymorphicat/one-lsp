@@ -191,6 +191,42 @@ def navigation(data):
     return lines
 
 
+def reference_context(data):
+    dart = data["accuracy"]["dart"], data["second"]["dart"]["accuracy"]
+    cases = sum(batch["shiftedStarts"] for batch in dart)
+    lines = ["### Dart reference starts", "",
+             f"In Pub the first and second samples contain {dart[0]['shiftedStarts']} and "
+             f"{dart[1]['shiftedStarts']} unmatched pairs separated by one UTF-16 column on the "
+             f"same line of the same query ({cases} pairs in total). "
+             "For example, at [Pubspec.parse](https://github.com/dart-lang/pub/blob/"
+             + PROJECTS["dart"]["revision"] + "/lib/src/command/add.dart#L282), "
+             "the Dart server starts the reference at the dot and One LSP at the name. "
+             "The [reverse definition lookup](accuracy/reverse/dart.json.gz) checks the name. "
+             "Proximity alone does not establish that two ranges have the same binding. "
+             "Every offset difference stays in the original score."]
+    source = data.get("zigSource")
+    if not source:
+        return lines
+    lines += ["", "### Zig reference scope", "",
+              "In the complete ZLS checkout the benchmark disables the compiler and project builds. "
+              "ZLS 0.17.1 skips the search for dependants of an unresolved build and found only "
+              "same-file references in this setup. "
+              "A [separate replay](../../accuracy/README.md) opens all 41 Zig documents from the "
+              "same source subtree without the ancestor build file. Each server starts a fresh session. "
+              "The table shows reference locations across all 100 queries in each sample. "
+              "It does not change the main scores or measure a configured Zig build.", "",
+              *heading("Source-only sample", "All, same / One / ZLS", "Other files, same / One / ZLS",
+                       "Identical complete sets")]
+    def counts(field):
+        return " / ".join(f"{field[stat]:,}" for stat in ("matched", "one", "native"))
+
+    for key, name in (("plans", "First"), ("second", "Second")):
+        batch = source[key]
+        lines.append(row(name, counts(batch["references"]), counts(batch["otherFileReferences"]),
+                         f"{batch['references']['exact']} / {batch['queries']}"))
+    return lines
+
+
 def second_sample(data):
     samples = data["second"]
     callers = sum(v["counts"]["callers"] for v in samples.values())
@@ -450,7 +486,9 @@ def render(data):
            "symbol fingerprints, `contracts` and `soak` contain index samples and `performance` contains each trial. "
            "Run `python3 -B bench/report.py --results OUTPUT_DIRECTORY` from the matching source tree "
            "to recheck the raw observations and regenerate this report.", ""]
-    blocks = [intro, jump_sets(data), workspaces(data), alternatives(data), navigation(data), edits(data), second_sample(data), additional(data["extra"]), churn(data), footprint(data), performance(data), end]
+    blocks = [intro, jump_sets(data), workspaces(data), alternatives(data), navigation(data),
+              edits(data), second_sample(data), reference_context(data), additional(data["extra"]),
+              churn(data), footprint(data), performance(data), end]
     return "\n\n".join("\n".join(block).rstrip() for block in blocks if block) + "\n"
 
 
