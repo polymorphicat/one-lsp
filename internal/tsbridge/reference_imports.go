@@ -2,9 +2,14 @@ package tsbridge
 
 import (
 	"context"
+	"runtime"
+	"sync"
 
 	"github.com/microsoft/typescript-go/internal/ast"
+	"github.com/microsoft/typescript-go/internal/binder"
 	"github.com/microsoft/typescript-go/internal/compiler"
+	"github.com/microsoft/typescript-go/internal/core"
+	"github.com/microsoft/typescript-go/internal/parser"
 	"github.com/microsoft/typescript-go/internal/tspath"
 )
 
@@ -34,24 +39,86 @@ type ReceiverImports func(name, member string) (direct, contextual []string)
 // Inspect classes after loading configuration and ambient declarations.
 // Reuse these source files only when the compiler asks for exactly the
 // same parse options and content. This cache lives for one batch.
-func prepareReferenceImports(ctx context.Context, opts compiler.ProgramOptions, reserve func(ReceiverImports), implementation bool) compiler.CompilerHost {
-	files := map[ast.SourceFileParseOptions]*ast.SourceFile{}
+func prepareReferenceImports(ctx context.Context, opts compiler.ProgramOptions, roots []string, reserve func(ReceiverImports), implementation bool) compiler.CompilerHost {
+	files := parseReferenceRoots(ctx, opts, roots)
 	reserve(func(name, member string) (direct, contextual []string) {
 		if ctx.Err() != nil {
 			return nil, nil
 		}
-		options := ast.SourceFileParseOptions{
-			FileName: name, Path: tspath.Path(name),
-			ExternalModuleIndicatorOptions: ast.GetExternalModuleIndicatorOptions(name, opts.Config.CompilerOptions(), ast.SourceFileMetaData{}),
-		}
-		f := opts.Host.GetSourceFile(options)
+		options := referenceParseOptions(opts, name)
+		f := files[options]
 		if f == nil {
-			return nil, nil
+			f = opts.Host.GetSourceFile(options)
+			if f == nil {
+				return nil, nil
+			}
+			files[options] = f
 		}
-		files[options] = f
 		return receiverImports(ctx, f, member, implementation)
 	})
 	return reuseHost{opts.Host, files}
+}
+
+func referenceParseOptions(opts compiler.ProgramOptions, name string) ast.SourceFileParseOptions {
+	return ast.SourceFileParseOptions{
+		FileName: name, Path: tspath.Path(name),
+		ExternalModuleIndicatorOptions: ast.GetExternalModuleIndicatorOptions(name, opts.Config.CompilerOptions(), ast.SourceFileMetaData{}),
+	}
+}
+
+// The server already reserved these roots in one bounded batch. Read them
+// on the session loop, in order. Only immutable source strings and parser
+// options enter the workers. The program still resolves imports and checks
+// types serially, with the original byte and file limits.
+func parseReferenceRoots(ctx context.Context, opts compiler.ProgramOptions, roots []string) map[ast.SourceFileParseOptions]*ast.SourceFile {
+	files := make(map[ast.SourceFileParseOptions]*ast.SourceFile)
+	workers := min(4, runtime.GOMAXPROCS(0))
+	if len(roots) < 16 || workers == 1 {
+		return files
+	}
+	type job struct {
+		opts ast.SourceFileParseOptions
+		text string
+		file *ast.SourceFile
+	}
+	jobs := make([]job, 0, len(roots))
+	for _, name := range roots {
+		if ctx.Err() != nil {
+			return files
+		}
+		if text, ok := opts.Host.FS().ReadFile(name); ok {
+			jobs = append(jobs, job{opts: referenceParseOptions(opts, name), text: text})
+		}
+	}
+	var wg sync.WaitGroup
+	for w := range workers {
+		wg.Go(func() {
+			for i := w; i < len(jobs) && ctx.Err() == nil; i += workers {
+				j := &jobs[i]
+				j.file = parseReferenceRoot(j.opts, j.text)
+			}
+		})
+	}
+	wg.Wait()
+	for _, j := range jobs {
+		if j.file != nil {
+			files[j.opts] = j.file
+		}
+	}
+	return files
+}
+
+// A compiler panic in speculative work must fall back to the same guarded
+// host path as an uncached file. Never expose a partially bound tree.
+func parseReferenceRoot(opts ast.SourceFileParseOptions, text string) (file *ast.SourceFile) {
+	defer func() {
+		if recover() != nil {
+			file = nil
+		}
+	}()
+	file = javascriptSource(parser.ParseSourceFile(opts, text, core.EnsureScriptKindFromFileName(opts.FileName)))
+	binder.BindSourceFile(file)
+	return file
 }
 
 // An unannotated callback parameter can receive its type from a registration
