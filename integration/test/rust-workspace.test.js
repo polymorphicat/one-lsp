@@ -37,6 +37,23 @@ const sites = async l => {
   return refs.map(r => [r.uri, r.range.start.line]).sort();
 };
 
+async function aliasProject(t, files, snapshot) {
+  const l = await fixture(t, files, {...options, snapshot});
+  const at = (file, line, word, occurrence = 0) => {
+    const text = files[file].split('\n')[line];
+    const character = Array.from(text.matchAll(new RegExp(word, 'g')))[occurrence].index;
+    return {uri:l.uri(file), range:{start:{line, character}, end:{line, character:character + word.length}}};
+  };
+  const check = async (method, cursor, expected, includeDeclaration = false) => {
+    const params = l.point(cursor.uri, cursor.range.start);
+    if (method === 'references') params.context = {includeDeclaration};
+    const actual = await l.send('textDocument/' + method, params);
+    assert.equal(actual.length, expected.length, JSON.stringify(actual));
+    assert.deepEqual(new Set(actual), new Set(expected));
+  };
+  return {l, at, check};
+}
+
 for (const snapshot of [false, true]) {
   const mode = snapshot ? 'snapshot' : 'workspace';
   test('Rust ' + mode + ' follows chained function aliases without collecting shadowed calls', embedded, async t => {
@@ -54,37 +71,56 @@ for (const snapshot of [false, true]) {
         'mod client { use crate::other::ping as run; pub fn call() { run(); } }',
       ].join('\n'),
     };
-    const l = await fixture(t, files, {...options, snapshot});
-    const source = (file, line, word) => {
-      const character = files[file].split('\n')[line].indexOf(word);
-      assert(character >= 0);
-      return {uri:l.uri(file), range:{start:{line, character}, end:{line, character:character + word.length}}};
-    };
-    const decl = source(tools, 0, 'ping');
+    const {l, at, check} = await aliasProject(t, files, snapshot);
+    const decl = at(tools, 0, 'ping');
     const expected = [
-      source(api, 0, 'ping'), source(api, 0, 'relay'),
-      source(main, 1, 'relay'), source(main, 1, 'run'), source(main, 2, 'run'),
+      at(api, 0, 'ping'), at(api, 0, 'relay'),
+      at(main, 1, 'relay'), at(main, 1, 'run'), at(main, 2, 'run'),
     ];
-    const references = async (site, includeDeclaration, want) => {
-      const hits = await l.send('textDocument/references', {
-        ...l.point(site.uri, site.range.start), context:{includeDeclaration},
-      });
-      assert.equal(hits.length, want.length, JSON.stringify(hits));
-      assert.deepEqual(new Set(hits), new Set(want));
-    };
     if (!snapshot) await l.open(main);
-    await references(decl, false, expected);
+    await check('references', decl, expected);
     if (!snapshot) assert(await l.query('hover', tools, 0, decl.range.start.character));
     const call = expected[4];
-    assert.deepEqual(await l.send('textDocument/definition', l.point(call.uri, call.range.start)), [decl]);
-    await references(decl, true, [decl, ...expected]);
-    await references(expected[4], false, expected);
+    await check('definition', call, [decl]);
+    await check('references', decl, [decl, ...expected], true);
+    await check('references', call, expected);
     if (!snapshot) {
       await l.change(main, 2, files[main].replace('start() { run(); }', 'start() {}'));
-      await references(decl, false, expected.slice(0, 4));
+      await check('references', decl, expected.slice(0, 4));
       await l.change(main, 3, files[main]);
-      await references(decl, false, expected);
+      await check('references', decl, expected);
     }
+    await l.stop();
+  });
+
+  test('Rust ' + mode + ' keeps the type and value of a re-exported alias separate', embedded, async t => {
+    const api = 'src/api.rs', model = 'src/model.rs', main = 'src/main.rs';
+    const files = {
+      'Cargo.toml': manifest('namespaces'),
+      [model]: [
+        'pub struct Item { pub value: u32 }',
+        '#[allow(non_snake_case)]',
+        'pub fn Item() -> Item { Item { value: 2 } }',
+      ].join('\n'),
+      [api]: 'pub use crate::model::{Item as Export};',
+      [main]: [
+        'mod model; mod api;',
+        'use crate::api::Export as Handle;',
+        'fn main() { let obj: Handle = Handle(); let _ = obj.value; }',
+      ].join('\n'),
+    };
+    const {l, at, check} = await aliasProject(t, files, snapshot);
+    const both = [
+      at(api, 0, 'Item'), at(api, 0, 'Export'),
+      at(main, 1, 'Export'), at(main, 1, 'Handle'),
+    ];
+    const type = at(model, 0, 'Item'), value = at(model, 2, 'Item');
+    const annotation = at(main, 2, 'Handle'), call = at(main, 2, 'Handle', 1);
+    await check('references', value, [...both, call]);
+    await check('references', type, [...both, at(model, 2, 'Item', 1), at(model, 2, 'Item', 2), annotation]);
+    for (const middle of both) await check('definition', middle, [type, value]);
+    await check('definition', call, [value]);
+    await check('definition', annotation, [type]);
     await l.stop();
   });
 }
