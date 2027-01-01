@@ -1,5 +1,7 @@
 # One LSP 与各语言原生服务的能力差距
 
+**[0.28 导航范围](navigation.md)** 列出 17 种语言支持的文件、命令和典型限制。[逐条测试](../bench/navigation/README.md)分别检查唯一、多项和空目标。
+
 **[0.24 进展](language-features.md)** 已复测 13 种语言的基础编辑、语义专项和 240 轮连续编辑。下方较早的大工程测量保留原始版本。
 
 起点为 0.22.0 的 dev 提交。参见[按语言的诊断边界](diagnostics.md)、[小工程对照](native-benchmark-0.22.md)、[真实工程的逐点抽查](large-projects-0.22.md)。下表按影响排序。标有“实测”的项目有失败样本，其余是代码范围或待验证场景。通过某个样本只关闭这一条回归。
@@ -53,7 +55,7 @@ Linux x86-64，本地直接发 LSP 请求。默认单进程构建静态链接 ru
 | Rust / rustc | 默认构建没有完整借用检查，额外的编译器构建有输入限制，Tokio 实测 unsupportedInput | 在实际依赖图上对照移动、可变借用、返回引用生命周期、异步捕获和跨 crate 泛型。分别记录 IDE 诊断与编译器结果 |
 | Java / Eclipse JDT LS | 标量实参、赋值、返回、部分条件检查、部分单输入泛型返回值推断。继承、接口、访问控制及重载决议不全 | 用多模块 Maven、Gradle 的实际源集对比泛型替换、通配符、装箱与扩宽、重载、异常、lambda、注解处理器生成类。覆盖 JAR 和源码结果一致性 |
 | Kotlin / Kotlin LSP | 有基础可空类型和部分 Java 互调。已覆盖源码命名参数、默认值和部分单输入泛型。接收者、智能转换和推断覆盖不足 | 以 Ktor 和 Java/Kotlin 混合工程对照空安全、扩展优先级、协变逆变、挂起函数、KMP 源集和 KTS 插件 DSL。原生服务无推送时单独记录，不能当作无错 |
-| C/C++ / clangd | 基于语法树、包含关系和字面量参数，缺少完整编译单元语义 | 输入 compile_commands.json 的每文件参数，核对 include 优先级、条件编译、宏展开、模板推导与偏特化、重载、ADL、用户转换、生命周期和头文件多配置 |
+| C/C++ / clangd | 基于语法树、包含关系、部分 `compile_commands.json` 配置和字面量参数，缺少完整编译单元语义 | 继续核对 include 优先级、条件编译、宏展开、模板推导与偏特化、重载、ADL、用户转换、生命周期和头文件多配置 |
 | TS/JS / TypeScript | 使用内置编译器的单文档入口。实测 VS Code 和 webpack 的原文各有两个额外错误 | 核对 extends、项目引用、路径别名、包 exports、声明文件和 JSX。检查修改被导入文件后所有受影响文件有正确的诊断、引用和补全 |
 | Go / gopls | 有 go/types 和工作区编辑支持。离线模块图、构建生成文件、cgo 和 vet 类诊断仍不完整 | 对照多模块选版、replace、vendor、构建标签、测试变体、泛型接口、分析器诊断和快速修复 |
 | Python、C#、Scala、PHP、Shell | 0.24 已覆盖部分类型驱动导航和直接调用诊断，Shell 可提示未加引号的展开。仍缺完整项目和数据流分析 | 分别以 Pyright、OmniSharp、Scala 3 LSP 或 Metals、Intelephense、Bash Language Server 建立正反例。覆盖环境和包解析、类型或脚本检查、跨文件补全和重命名 |
