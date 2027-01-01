@@ -20,6 +20,7 @@ type luaPass struct {
 	deferred   int
 	guarded    int
 	installed  map[string]binding
+	captures   []luaCapture
 	installing *luaInitializer
 	reassigned map[protocol.Range]bool
 	factories  map[*luaValue]map[string]luaFactoryField
@@ -49,6 +50,7 @@ func (b *builder) lua(root *ts.Node) {
 	l := luaPass{builder: b, values: make(map[protocol.Range]*luaValue), variadic: true}
 	b.file.lua = newLuaFile()
 	value := l.block(root, b.top)
+	l.finishCaptures(root)
 	l.navigation(value)
 	l.export(value)
 }
@@ -245,6 +247,9 @@ func (l *luaPass) assign(n *ts.Node, s *scope, local bool) {
 				l.documented(n, key)
 			}
 			continue
+		}
+		if !local && len(rhs) == 1 && vars.NamedChildCount() == 1 {
+			l.noteCapture(s, n, id, v)
 		}
 		last = l.setName(s, id, v, local)
 	}
