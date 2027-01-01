@@ -60,6 +60,8 @@ type Range = lsproto.Range
 type MemberQuery struct {
 	Cache              *CompletionCache
 	ReserveImports     func(ReceiverImports)
+	CollectReceivers   func() bool
+	ReceiverCalls      []ReceiverCall
 	Method             string
 	At                 Position
 	Offset             int
@@ -105,6 +107,9 @@ type MemberResult struct {
 	// MemberOrder holds the complete list before prefix ranking, only when
 	// typing more of the current property name can reuse the same members.
 	MemberOrder []Candidate
+
+	// Preserve only syntax coordinates and import paths across batches.
+	MissingReceivers []MissingReceiver
 }
 
 // Members is request-local. Never return a node, symbol, or service to the
@@ -320,6 +325,12 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 	case "textDocument/references":
 		var methods []Site
 		out.ReferenceTarget, methods = referenceTarget(ctx, prog, file, node, host)
+		if len(q.ReceiverCalls) > 0 {
+			if !q.JavaScript && len(methods) > 0 && reason != "typescriptConfigPartial" {
+				out.Sites = checkedReceiverCalls(ctx, prog, file, node, host, files, q.ReceiverCalls)
+			}
+			return out, len(out.Sites) > 0
+		}
 		q.Cache.remember(name, prog.SourceFiles())
 		include := q.IncludeDeclaration
 		if !include && q.ReserveImports == nil && ast.IsDeclarationName(node) && node.Parent.Parent != nil && ast.IsObjectLiteralExpression(node.Parent.Parent) {
@@ -338,6 +349,9 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		locations = *reply.Locations
 		if !q.JavaScript && len(methods) != 0 {
 			locations = explicitObjectMethodReferences(ctx, prog, file, node, host, locations, false)
+			if q.CollectReceivers != nil && q.CollectReceivers() {
+				out.MissingReceivers = missingReceivers(ctx, prog, file, roots[1:], node.Text())
+			}
 		}
 	case "textDocument/rename":
 		if reason == "typescriptConfigPartial" {

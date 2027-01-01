@@ -155,6 +155,7 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 	// At most one extra graph for callers missing their callback type.
 	// Never replace an answer already proved in a regular batch.
 	var deferred []tsCaller
+	var retries []tsReceiverGroup
 	for len(callers) > 0 || len(deferred) > 0 {
 		rechecking := len(callers) == 0
 		if rechecking {
@@ -206,6 +207,10 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 			continue
 		}
 		var hints []tsContextImport
+		q.CollectReceivers = nil
+		if !rechecking && q.Method == "textDocument/references" && !q.JavaScript {
+			q.CollectReceivers = func() bool { return graph.limited }
+		}
 		q.ReserveImports = func(inspect tsbridge.ReceiverImports) {
 			hints = v.tsBatchImports(graph, roots, word, inspect, q.Method == "textDocument/implementation", rechecking)
 		}
@@ -221,6 +226,9 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 		}
 		if ok {
 			sites = append(sites, part.Sites...)
+		}
+		if len(part.MissingReceivers) > 0 {
+			retries = v.tsMissingReceivers(retries, graph, part.MissingReceivers)
 		}
 		if graph.limited && len(hints) > 0 {
 			last := ""
@@ -242,6 +250,16 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 	if in.ctx.Err() != nil {
 		return nil
 	}
+	if len(retries) > 0 && q.Method == "textDocument/references" && !q.JavaScript {
+		extra, graph := v.tsRecheckReceivers(in, target, text, word, q, retries)
+		if in.ctx.Err() != nil {
+			return nil
+		}
+		sites = append(sites, extra...)
+		if graph == nil || pending != nil && !pending.remember(graph) {
+			pending = nil
+		}
+	}
 	sites = mergeTSSites(sites)
 	if pending != nil && pending.remember(in) && pending.save(sites, initial) && in.ctx.Err() == nil {
 		v.manifest.tsReferences = pending
@@ -262,7 +280,7 @@ type tsContextImport struct{ root, dep string }
 
 // Scope each batch to the declarations that can describe a receiver.
 // Common imports and modules beside the target break ties deterministically.
-func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, inspect tsbridge.ReceiverImports, implementation, rechecking bool) (hints []tsContextImport) {
+func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, inspect tsbridge.ReceiverImports, implementation, rechecking bool, priority ...string) (hints []tsContextImport) {
 	dir := path.Dir(roots[0])
 	hasHeritage := func(text string) bool {
 		return strings.Contains(text, "extends") || implementation && strings.Contains(text, "implements")
@@ -280,6 +298,9 @@ func (v *typeView) tsBatchImports(in *tsInput, roots []string, word string, insp
 			}
 		}
 		scores[name] += weight
+	}
+	for _, dep := range priority {
+		prioritize(dep, len(roots)*4)
 	}
 	for i, root := range roots {
 		if in.ctx.Err() != nil {
