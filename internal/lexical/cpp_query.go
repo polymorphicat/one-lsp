@@ -130,7 +130,40 @@ func (idx *Index) CPPNeedsCallers(path string, at protocol.Position) bool {
 	return false
 }
 
-func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position, method string, include bool, read func(string) []byte) (CPPResult, bool) {
+// CPPBodySearch asks a lazy manifest to load matching implementations and
+// their include edges. A failed or cancelled search cannot prove uniqueness.
+type CPPBodySearch func(header, name string) bool
+
+// First resolve the call against declarations visible in this translation
+// unit. Only a definition request may then search for an implementation.
+// This keeps unopened bodies out of overload resolution and edit identity.
+func (idx *Index) CPPQuery(ctx context.Context, uri string, at protocol.Position, method string, include bool, read func(string) []byte, bodies ...CPPBodySearch) (CPPResult, bool) {
+	f := idx.files[protocol.FilePath(uri)]
+	if f == nil || f.lang != "cpp" || method != "textDocument/definition" && method != "textDocument/declaration" {
+		return idx.cppVisibleQuery(ctx, uri, at, method, include, read)
+	}
+	r, found := f.refAt(at)
+	call, called := f.arity(r.span.Start)
+	if !found || r.target.module != included || !called {
+		return idx.cppVisibleQuery(ctx, uri, at, method, include, read)
+	}
+	result, handled := idx.cppVisibleQuery(ctx, uri, at, "textDocument/definition", include, read)
+	if !handled || call.template || len(result.Locations) != 1 {
+		return result, handled
+	}
+	var load CPPBodySearch
+	if len(bodies) != 0 {
+		load = bodies[0]
+	}
+	loc := idx.cppCallTarget(ctx, f, r, result.Locations[0], method == "textDocument/definition", read, load)
+	if loc.URI == "" {
+		return CPPResult{Locations: []protocol.Location{}}, true
+	}
+	result.Locations[0] = loc
+	return result, true
+}
+
+func (idx *Index) cppVisibleQuery(ctx context.Context, uri string, at protocol.Position, method string, include bool, read func(string) []byte) (CPPResult, bool) {
 	path := protocol.FilePath(uri)
 	out := CPPResult{Locations: []protocol.Location{}}
 	f := idx.files[path]

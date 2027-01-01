@@ -218,3 +218,27 @@ func (q *loadQuery) cDeclaration(path string, at protocol.Position) {
 		q.imports(path)
 	}
 }
+
+// A C++ definition can be in a source file that includes the selected
+// header. Search in the reverse direction only after overload selection.
+// Pending files use the spelling filter. Open files must use live exports.
+func (q *loadQuery) cppBodies(header, key string) bool {
+	if q == nil {
+		return true
+	}
+	if q.loaded < len(q.files) {
+		related := q.syntax.RelatedFiles(header)
+		if q.peek == nil {
+			q.expand(related)
+		} else {
+			roots, needed := q.nativeCandidates(header, key, &callerSearch{})
+			for p := range q.files {
+				if !q.pending(p) && related(p) && q.syntax.CPPBodyCandidate(p, key) {
+					roots = append(roots, p)
+				}
+			}
+			q.nativeWalk(header, key, roots, needed)
+		}
+	}
+	return !q.cancelled() && q.failed == 0
+}

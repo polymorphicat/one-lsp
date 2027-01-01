@@ -13,16 +13,21 @@ import (
 // Selecting a definition in an implementation file asks for its declaration
 // in a header. Keep the implementation's own identity for callers and edits.
 func (f *file) cppBody(path string, r ref) bool {
-	if f.lang != "cpp" || r.target.module != "" || r.span != r.target.span {
+	if f.lang != "cpp" || r.target.module != "" || r.span != r.target.span || !cppImplementation(path) {
 		return false
 	}
+	for _, sym := range f.outline {
+		if sym.span == r.span {
+			return sym.kind == 12 || sym.kind == 13
+		}
+	}
+	return false
+}
+
+func cppImplementation(path string) bool {
 	switch filepath.Ext(path) {
 	case ".cc", ".cpp", ".cxx", ".C":
-		for _, sym := range f.outline {
-			if sym.span == r.span {
-				return sym.kind == 12 || sym.kind == 13
-			}
-		}
+		return true
 	}
 	return false
 }

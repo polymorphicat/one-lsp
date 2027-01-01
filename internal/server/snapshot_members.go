@@ -15,7 +15,7 @@ type memberResult struct {
 
 // Plain and coverage requests must use identical bindings and revision checks.
 // A handled empty result is significant (for example an ambiguous overload).
-func (s *snapshot) memberLocations(ctx context.Context, method, uri string, p params) (*memberResult, *rpcError) {
+func (s *snapshot) memberLocations(ctx context.Context, method, uri string, p params, load *loadQuery) (*memberResult, *rpcError) {
 	path := filePath(uri)
 	var result *memberResult
 	var v *typeView
@@ -31,7 +31,7 @@ func (s *snapshot) memberLocations(ctx context.Context, method, uri string, p pa
 			return nil, nil
 		}
 		v = s.typeView(ctx)
-		r, ok := s.syntax.CPPQuery(ctx, uri, p.Position, method, p.Context.IncludeDeclaration, v.read)
+		r, ok := s.syntax.CPPQuery(ctx, uri, p.Position, method, p.Context.IncludeDeclaration, v.read, load.cppBodies)
 		if ok {
 			result = &memberResult{sites: r.Locations, resolved: r.Resolved}
 		}
@@ -41,7 +41,7 @@ func (s *snapshot) memberLocations(ctx context.Context, method, uri string, p pa
 	if ctx.Err() != nil {
 		return nil, requestCancelled()
 	}
-	if v.invalid && s.blobs != nil {
+	if len(s.unavailable) > 0 || v.invalid && s.blobs != nil {
 		return nil, versionUnavailable()
 	}
 	return result, nil

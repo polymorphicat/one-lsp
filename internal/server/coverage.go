@@ -67,7 +67,7 @@ func (s *snapshot) referencesWithCoverage(ctx context.Context, req request, uri 
 			analysis, reason = check.State, check.Reason
 		}
 	case "lexical":
-		members, failure := s.memberLocations(ctx, "textDocument/references", uri, p)
+		members, failure := s.memberLocations(ctx, "textDocument/references", uri, p, nil)
 		if failure != nil {
 			return nil, failure
 		}
