@@ -157,6 +157,10 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		q.Cache = v.tsParseCache(path, in)
 	}
 	result, ok := tsbridge.Members(in.ctx, roots, in.config, in.files, in.read, q)
+	if !ok && in.limited && !in.unavailable && access && !q.JavaScript && q.Method == "textDocument/definition" {
+		end := len(text) - len(strings.TrimLeftFunc(text[offset:], tsIdentifierPart))
+		return v.retryTSDefinition(in, name, text, text[len(left):end], q)
+	}
 	if reverse && !ok && in.limited && len(roots) > 1 && in.ctx.Err() == nil {
 		// A few large sources can exhaust the byte budget before the file
 		// limit. Resolve the receiver alone and batch the callers as usual.
@@ -247,8 +251,16 @@ func possibleMember(left, rest, method string) bool {
 	// Include generic methods and fields with an initializer, type or
 	// definite assignment assertion. The checker decides the node kind.
 	tail := strings.TrimLeftFunc(rest, tsIdentifierPart)
-	if method == "textDocument/definition" && rest[:len(rest)-len(tail)] == "super" {
-		return true
+	if method == "textDocument/definition" {
+		if rest[:len(rest)-len(tail)] == "super" {
+			return true
+		}
+		// Only the checker can validate that this is a real JSDoc name.
+		for _, tag := range []string{"@see", "{@link", "{@linkcode", "{@linkplain"} {
+			if strings.HasSuffix(left, tag) {
+				return true
+			}
+		}
 	}
 	right := strings.TrimLeftFunc(tail, unicode.IsSpace)
 	return len(right) > 0 && strings.ContainsRune(":(?<=!", rune(right[0]))

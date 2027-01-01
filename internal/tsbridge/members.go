@@ -234,10 +234,11 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		}
 	}
 	accessor := q.Method == "textDocument/definition" && ast.IsAccessor(node.Parent) && node.Parent.Name() == node
-	if !extra && !super && !call && !q.CallableBinding && !accessor && !isMember(node) && !namespace {
+	docRef := !q.JavaScript && q.Method == "textDocument/definition" && ast.IsJSDocNameReferenceContext(node)
+	if !extra && !super && !call && !q.CallableBinding && !accessor && !isMember(node) && !namespace && !docRef {
 		return out, false
 	}
-	if unresolvedReceiver(ctx, prog, file, node) {
+	if unresolvedReceiver(ctx, prog, file, node, q.Method == "textDocument/definition" && !q.JavaScript) {
 		return out, false
 	}
 	if q.JavaScript && !super && strings.Contains(file.Text(), "@param") && strings.Contains(file.Text(), "require") &&
@@ -293,7 +294,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 			out.ReferenceTarget, out.MemberImplementation, out.KeepReceiver = implementationTarget(ctx, prog, file, node, host)
 			reply, err = service.ProvideImplementations(ctx, &lsproto.ImplementationParams{TextDocument: doc, Position: q.At}, nil)
 		default:
-			if sites := unionSites(ctx, prog, file, node, host, files); len(sites) > 1 {
+			if sites := unionSites(ctx, prog, file, node, host, files); len(sites) > 0 {
 				out.Sites = sites
 				return out, true
 			}
@@ -313,7 +314,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		if q.CallableBinding && len(locations) < 2 {
 			return out, false
 		}
-		if !extra && !super && !q.CallableBinding && (call || len(locations) > 1) {
+		if !extra && !super && !q.CallableBinding && !docRef && (call || len(locations) > 1) {
 			if selected, resolved := selectOverload(ctx, prog, file, host, node, locations); resolved {
 				locations = []lsproto.Location{selected}
 			} else if call {
@@ -392,12 +393,12 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 			}
 			continue
 		}
-		if extra {
+		if extra || docRef {
 			target := prog.GetSourceFile(path)
 			if target == nil || len(target.Diagnostics()) != 0 || len(target.JSDiagnostics()) != 0 {
 				continue
 			}
-			if q.Method == "textDocument/implementation" && importOrExportAlias(host, target, loc.Range.Start) {
+			if (docRef || q.Method == "textDocument/implementation") && importOrExportAlias(host, target, loc.Range.Start) {
 				continue
 			}
 		}
@@ -473,7 +474,7 @@ func NamespaceFunctionAt(path, text string, offset int) (ok bool) {
 // A missing constructor passed to make<T extends Base>() can cause the
 // checker to recover T as Base. Do not turn that fallback into navigation
 // or edits. An explicit annotation on the receiver still owns its type.
-func unresolvedReceiver(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, name *ast.Node) bool {
+func unresolvedReceiver(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, name *ast.Node, definition bool) bool {
 	if !ast.IsPropertyAccessExpression(name.Parent) || name.Parent.Name() != name {
 		return false
 	}
@@ -495,6 +496,9 @@ func unresolvedReceiver(ctx context.Context, prog *compiler.Program, file *ast.S
 	missing = func(n *ast.Node) bool {
 		if ctx.Err() != nil {
 			return true
+		}
+		if definition && ast.IsFunctionLikeDeclaration(n.Parent) && n.Parent.Body() == n && fixedReceiverResult(c, receiver) {
+			return false
 		}
 		if !ast.IsIdentifier(n) {
 			return n.ForEachChild(missing)
