@@ -8,11 +8,33 @@ import (
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
+type memberCase struct {
+	uri, name, container string
+	kind                 int
+}
+
+func checkMember(t *testing.T, idx *Index, files map[string]string, tc memberCase) {
+	t.Helper()
+	got := idx.Symbols("", strings.ToUpper(tc.name))
+	before, _, ok := strings.Cut(files[tc.uri], tc.name)
+	if !ok {
+		t.Fatal("missing test token", tc.name)
+	}
+	span := protocol.Range{Start: renamePosition(before), End: renamePosition(before + tc.name)}
+	want := protocol.SymbolInfo{Name: tc.name, Kind: tc.kind, Container: tc.container,
+		Location: protocol.Location{URI: tc.uri, Range: span}}
+	if !slices.Equal(got, []protocol.SymbolInfo{want}) {
+		t.Errorf("%s: got %v, want %v", tc.name, got, want)
+	}
+}
+
 func TestMemberSymbolsDoNotCreateBindings(t *testing.T) {
 	const api = "file:///src/api.ts"
 	const consumer = "file:///src/main.ts"
 	const js = "file:///src/widget.cjs"
-	const ts = `export interface Reader { readOnce(): void; readonly active: boolean }
+	const ts = `export namespace Registry { export function findEditors() {} }
+declare module "library" { interface Document { lineAt(index: number): string } }
+export interface Reader { readOnce(): void; readonly active: boolean }
 export type Config = { wrapOnce(): void; nested: { innerField: number } };
 export enum Direction { North, South }
 export class Writer {
@@ -32,21 +54,12 @@ module.exports = Widget;`
 	files := map[string]string{api: ts, js: common, consumer: "import { saveOnce } from './api'; saveOnce()"}
 	for _, cached := range []bool{false, true} {
 		idx := namespaceProject(t, files, cached)
-		for _, tc := range []struct {
-			uri, name, container string
-			kind                 int
-		}{
+		for _, tc := range []memberCase{
 			{api, "active", "Reader", 7}, {api, "wrapOnce", "Config", 6}, {api, "North", "Direction", 22},
 			{api, "saveOnce", "Writer", 6}, {api, "#privateField", "Writer", 8}, {api, "rawValue", "Writer", 8},
-			{js, "drawOnce", "Widget", 6},
+			{js, "drawOnce", "Widget", 6}, {api, "lineAt", "Document", 6}, {api, "findEditors", "Registry", 12},
 		} {
-			got := idx.Symbols("", strings.ToUpper(tc.name))
-			before, _, _ := strings.Cut(files[tc.uri], tc.name)
-			want := protocol.SymbolInfo{Name: tc.name, Kind: tc.kind, Container: tc.container,
-				Location: protocol.Location{URI: tc.uri, Range: protocol.Range{Start: renamePosition(before), End: renamePosition(before + tc.name)}}}
-			if !slices.Equal(got, []protocol.SymbolInfo{want}) {
-				t.Errorf("cached=%t %s: got %v, want %v", cached, tc.name, got, want)
-			}
+			checkMember(t, idx, files, tc)
 		}
 		for _, absent := range []string{"scratchValue", "computedKey", "innerField", "literalOnly", "localOnly"} {
 			if got := idx.Symbols("", absent); len(got) > 0 {
@@ -100,21 +113,13 @@ return M
 	}
 	for _, cached := range []bool{false, true} {
 		idx := namespaceProject(t, files, cached)
-		for _, tc := range []struct {
-			uri, name, owner string
-			kind             int
-		}{
+		for _, tc := range []memberCase{
 			{rs, "poll_complete", "Stream", 6}, {rs, "Response", "Stream", 26},
 			{rs, "remaining", "Buffer", 8}, {rs, "assume_init", "Buffer", 6}, {rs, "Connected", "Outcome", 22},
 			{rs, "made_progress", "Service (macro input)", 6}, {rs, "reset_progress", "Service (macro input)", 6},
 			{lua, "encode", "", 8}, {lua, "decode", "", 6}, {lua, "constant_field", "", 8},
 		} {
-			before, _, _ := strings.Cut(files[tc.uri], tc.name)
-			want := protocol.SymbolInfo{Name: tc.name, Kind: tc.kind, Container: tc.owner,
-				Location: protocol.Location{URI: tc.uri, Range: protocol.Range{Start: renamePosition(before), End: renamePosition(before + tc.name)}}}
-			if got := idx.Symbols("", tc.name); !slices.Equal(got, []protocol.SymbolInfo{want}) {
-				t.Errorf("cached=%t %s: got %v, want %v", cached, tc.name, got, want)
-			}
+			checkMember(t, idx, files, tc)
 		}
 		for _, name := range []string{"internal_helper", "bogus_member", "hidden_member"} {
 			if got := idx.Symbols("", name); len(got) != 0 {

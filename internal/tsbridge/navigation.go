@@ -95,17 +95,33 @@ func (w *walker) declare(n *ast.Node, kind int) {
 		if flags&ast.ModifierFlagsDefault != 0 {
 			export = "default"
 		}
+	} else if container := moduleContainer(n); container != "" {
+		w.OutlineMember(container, id, kind)
 	}
 	w.Declare(id, kind, export, w.hoist(n))
+}
+
+// A namespace or ambient module is a scope, but its direct declarations
+// are searchable. Blocks and function-local declarations stay private.
+func moduleContainer(n *ast.Node) string {
+	if ast.IsVariableDeclaration(n) && ast.IsVariableDeclarationList(n.Parent) {
+		n = n.Parent.Parent
+	}
+	parent := n.Parent
+	if parent == nil || !ast.IsModuleBlock(parent) || !ast.IsModuleDeclaration(parent.Parent) {
+		return ""
+	}
+	name := parent.Parent.Name()
+	if name == nil || (!ast.IsIdentifier(name) && !ast.IsStringLiteral(name)) {
+		return ""
+	}
+	return name.Text()
 }
 
 // Only direct members of named types belong in workspace search. In
 // particular, do not introduce a lexical binding for a method or descend
 // into its body, object literals, or computed property expressions.
 func (w *walker) outlineMembers(n *ast.Node) {
-	if w.depth != 0 {
-		return
-	}
 	owner, body := n.Name(), n
 	switch n.Kind {
 	case ast.KindTypeAliasDeclaration:
@@ -117,9 +133,10 @@ func (w *walker) outlineMembers(n *ast.Node) {
 		if !ast.IsVariableDeclaration(n.Parent) {
 			return
 		}
-		owner = n.Parent.Name()
+		n = n.Parent
+		owner = n.Name()
 	}
-	if owner == nil || !ast.IsIdentifier(owner) {
+	if owner == nil || !ast.IsIdentifier(owner) || (w.depth != 0 && moduleContainer(n) == "") {
 		return
 	}
 	body.ForEachChild(func(member *ast.Node) bool {
