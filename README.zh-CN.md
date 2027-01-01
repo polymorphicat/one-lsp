@@ -4,9 +4,13 @@
 
 **VS Code 插件 One Code**（`polymorphicat.one-code`）由 [one-code 仓库](https://github.com/polymorphicat/one-code) 提供。[安装指南](https://github.com/polymorphicat/one-code/blob/main/README.zh-CN.md#安装-vs-code-扩展) · [插件源码](https://github.com/polymorphicat/one-code/tree/main/vscode-client)
 
-**`dev` 开发预览版 · 扩展 0.27.6 · Server 0.27.3** 支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
+**开发预览版 · 从源码构建 One LSP 0.28.0**
 
-One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 Go、Java、Kotlin 和 [10 种可选导航语言](docs/navigation.md)，共 13 种。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
+One Code 0.27.6 默认下载 One LSP 0.27.3，可用 13 种语言。Zig、Lua、Dart 和 Groovy 需要 0.28.0 源码版服务端和支持这些语言的客户端。
+
+扩展支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
+
+One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。源码版支持 Go、Java、Kotlin 和 [14 种可选导航语言](docs/navigation.md)，共 17 种。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
 
 维护入口见[请求路径、扩展点和代码整理报告](docs/cleanup-report.md)。
 
@@ -38,7 +42,7 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。支持 G
 
 ## 安装
 
-**VS Code 只需安装一个 [One Code 扩展](https://github.com/polymorphicat/one-code/tree/main/vscode-client)**。三个系统共用一个轻量 VSIX，含 13 种语言的编辑器资源。首次在受信任的工作区打开支持的文件时，扩展会优先复用本机程序。未找到时，默认询问是否从 [GitHub Releases](https://github.com/polymorphicat/one-lsp/releases) 下载对应平台的服务端。安装前检查扩展内固定的 SHA-256、版本和程序自测结果。旧的独立 Server 扩展和 One Code 语言包可以卸载。
+**VS Code 只需安装一个 [One Code 扩展](https://github.com/polymorphicat/one-code/tree/main/vscode-client)**。三个系统共用一个轻量 VSIX。0.27.6 包含 13 种语言的编辑器资源。首次在受信任的工作区打开支持的文件时，扩展会优先复用本机程序。未找到时，默认询问是否从 [GitHub Releases](https://github.com/polymorphicat/one-lsp/releases) 下载对应平台的服务端。安装前检查扩展内固定的 SHA-256、版本和程序自测结果。旧的独立 Server 扩展和 One Code 语言包可以卸载。
 
 Windows、macOS 和 Linux 均支持 x64 和 arm64。Windows 默认使用 `%LOCALAPPDATA%\one-lsp\one-lsp.exe`，macOS 和 Linux 使用 `~/.local/share/one-lsp/one-lsp`。可以通过 **One Code: 关联已安装的服务端** 选择其他位置。默认按需启动。可选的用户级注册不会在登录时启动进程。
 
@@ -70,7 +74,7 @@ rustup component add rust-src
 ONE_LSP_RUST=1 ./install.sh --server-only
 ```
 
-默认启用 Rust。对自定义工具链，将 `RUST_SRC_PATH` 设为标准库的 `library` 绝对路径并传给服务进程。普通工作区首次请求语义功能时才加载分析库。VS Code 状态栏详情会显示引擎、项目源文件数和进程内 Rust 堆用量。快照、`ONE_LSP_RUST=0` 和直接 `go build` 使用轻量检查。详见[单进程 Rust 分析](docs/diagnostics.md#rust-语义分析)及[13 种语言的原生服务对照](docs/native-benchmark.md)。
+默认启用 Rust。对自定义工具链，将 `RUST_SRC_PATH` 设为标准库的 `library` 绝对路径并传给服务进程。普通工作区首次请求语义功能时才加载分析库。VS Code 状态栏详情会显示引擎、项目源文件数和进程内 Rust 堆用量。快照、`ONE_LSP_RUST=0` 和直接 `go build` 使用轻量检查。详见[单进程 Rust 分析](docs/diagnostics.md#rust-语义分析)及[早期 13 种语言的原生服务对照](docs/native-benchmark.md)。
 
 0.22 可选接入同一进程中的 rustc 借用检查器，构建方法见[借用检查](docs/diagnostics.md#借用检查)。这个构建依赖固定版本的本机工具链。默认安装继续使用静态链接的 rust-analyzer。
 
@@ -84,23 +88,23 @@ ONE_LSP_RUST=1 ./install.sh --server-only
 
 `./scripts/build-server.sh <输出目录>` 生成可执行文件 `one-lsp` 和 `THIRD_PARTY_NOTICES.txt`。客户端可在自己的临时目录调用此入口。构建脚本不访问任何编辑器仓库，交叉编译由调用方设置目标平台和 C 工具链。
 
-在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `npm run vsix` 构建单个 VSIX，运行 `npm test` 检查激活和状态栏。选择语言由普通会话的 `initializationOptions.languages` 控制，可用 ID 见[语言列表](docs/navigation.md)。省略该选项时保持原有 Go、Java 和 Kotlin 范围。空数组不索引任何语言。只读快照按文件后缀识别这 13 种语言。
+在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `npm run vsix` 构建单个 VSIX，运行 `npm test` 检查激活和状态栏。选择语言由普通会话的 `initializationOptions.languages` 控制，可用 ID 见[语言列表](docs/navigation.md)。省略该选项时保持原有 Go、Java 和 Kotlin 范围。空数组不索引任何语言。0.28.0 的只读快照可从收到的文件识别这 17 种语言。
 
 ## 补全与格式化
 
-在已启用语言的文件里运行 VS Code 的“触发建议”命令，或在成员访问符后查看候选。选择“使用…格式化文档”并指定 One LSP，可以比较不同扩展的输出。Go 使用标准库格式化，其他语言按各自语法规则处理常见的参数、运算符和代码块缩进，支持范围见 [13 个真实工程的正确性、耗时与内存对照](docs/editing-performance.md)。
+在已启用语言的文件里运行 VS Code 的“触发建议”命令，或在成员访问符后查看候选。选择“使用…格式化文档”并指定 One Code，可以比较不同扩展的输出。Go 使用标准库格式化，其他语言按各自语法规则处理常见的参数、运算符和代码块缩进，支持范围见 [13 个真实工程的正确性、耗时与内存对照](docs/editing-performance.md)。
 
 ## 重命名
 
-在受信任工作区把光标放在已启用语言的声明或引用上，按 F2 输入新名称，用 Shift+Enter 预览修改。13 种语言均提供 `textDocument/prepareRename` 和 `textDocument/rename`。One LSP 返回工作区编辑，由客户端应用。只读快照和 JAR 不可改名。
+在受信任工作区把光标放在已启用语言的声明或引用上，按 F2 输入新名称，用 Shift+Enter 预览修改。0.28.0 的 17 种语言均提供 `textDocument/prepareRename` 和 `textDocument/rename`。One LSP 返回工作区编辑，由客户端应用。只读快照和 JAR 不可改名。
 
 从导入的原名发起时会修改源声明和可确认的调用，保留显式别名。想跨 Java、Kotlin/KTS 和 Scala 修改时，需要启用涉及的全部语言。Go 使用类型信息，其余语言依赖可静态识别的声明和引用。对重载、继承、别名自身、生成代码或需要移动文件的符号可能拒绝操作。请预览后再应用，尤其要检查动态调用、反射和未启用语言中的使用点。
 
-[13 种语言的功能对比](docs/language-features.md)列出原生服务对照、重命名边界和复现方法。性能另见[单语言性能报告](docs/language-performance.md)。
+[0.24 的 13 种语言功能对比](docs/language-features.md)列出原生服务对照、重命名边界和复现方法。性能另见[单语言性能报告](docs/language-performance.md)。
 
 ## 可选的语言导航
 
-默认启用 13 种语言。若只需要其中几种，在 VS Code 用户设置中配置 `one-lsp.bundledLanguages` 并执行 **Developer: Reload Window**。在受信任的工作区按 F12 跳转、Shift+F12 查引用，点击状态栏查看索引和内存。详见[文件类型、解析范围和自动化测试](docs/navigation.md)。
+One Code 0.27.6 默认启用 13 种语言。若只需要其中几种，在 VS Code 用户设置中配置 `one-lsp.bundledLanguages` 并执行 **Developer: Reload Window**。在受信任的工作区按 F12 跳转、Shift+F12 查引用，点击状态栏查看索引和内存。详见[文件类型、解析范围和自动化测试](docs/navigation.md)。
 
 ```json
 {

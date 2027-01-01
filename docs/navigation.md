@@ -13,7 +13,7 @@ One LSP 0.28.0 源码支持 17 种语言，KTS 归入 Kotlin。所有启用的�
 }
 ```
 
-按 F12 转到定义，Shift+F12 查引用，使用文档符号或工作区符号查找声明。点击 One LSP 状态栏查看服务版本、当前文件解析状态、已加载文件数、分语言索引估算和进程 RSS。其他扩展也可能返回结果，单独验收时可临时停用相应的导航提供者并保留语法支持。
+按 F12 转到定义，Shift+F12 查引用，使用文档符号或工作区符号查找声明。点击 One Code 状态栏项查看服务版本、当前文件解析状态、已加载文件数、分语言索引估算和进程 RSS。其他扩展也可能返回结果，单独验收时可临时停用相应的导航提供者并保留语法支持。
 
 普通 LSP 客户端可在 `initialize` 的 `initializationOptions.languages` 数组里直接传下表的 ID 和 `go`、`java`、`kotlin`。省略数组时使用原有的 Go、Java、Kotlin 范围。空数组关闭所有语言。只读快照由服务端按文件扩展名识别，调用方需提供对应修订的源文件。界面和文件导入范围由宿主决定。
 
@@ -66,7 +66,9 @@ Rust 区分同名函数和宏，例如 `same()` 与 `same!()`。支持常见的 
 
 Rust 的本地 Cargo 工程还可以按需加载[静态链接的 rust-analyzer 库](diagnostics.md#rust-语义分析)。
 
-除 Scala 和 Rust 外，其余八种可选语言使用 Tree-sitter 提取声明、作用域和静态依赖。解析结束即关闭原生语法树，只保留导航记录和[语法警告等诊断](diagnostics.md)。TypeScript 和 JavaScript 可通过[内置编译器](diagnostics.md#typescript-和-javascript)检查当前文档和导入依赖。导航索引不提供完整的重载匹配或依赖包安装。动态路径、运行时注入、宏展开和复杂成员推导可能没有结果。C/C++ 的 F12 可以落在头文件声明上。头文件查找覆盖当前目录、工作区根和根下的 `include`，不读取系统头或编译数据库。`.h` 在启用 C 或 C++ 时均可使用，统计统一计入 C。Shell 不执行脚本或展开环境变量。
+Scala 和 Groovy 使用 JVM 索引。其余 12 种可选语言的基础导航使用 Tree-sitter 提取声明、作用域和静态依赖。这一层解析结束即关闭原生语法树，保留导航记录和[语法警告等诊断](diagnostics.md)。TypeScript 和 JavaScript 可通过[内置编译器](diagnostics.md#typescript-和-javascript)检查当前文档和导入依赖。导航索引不提供完整的重载匹配或依赖包安装。动态路径、运行时注入、宏展开和复杂成员推导可能没有结果。Shell 不执行脚本或展开环境变量。
+
+C/C++ 的 F12 可以落在头文件声明上。普通工作区优先读取根目录的 `compile_commands.json`，缺少时再检查 `build/compile_commands.json`。快照只使用指定版本根目录中的配置。可通过 `initializationOptions.fallbackFlags` 提供备用参数。服务读取部分 `-I`、`-D`、`-U` 和语言标准参数，只在工作区清单内匹配头文件，不执行编译命令。多个编译单元的配置不一致时，共用头文件只采用一致的参数。模板和静态分析范围见 [C++ 导航](features/cpp.md) 和[配置测试](../internal/server/compilation_database_test.go)。
 
 - 按需模式先发现文件。局部定义通常只读当前文件，文件导入沿静态依赖加载。C# 和 PHP 的命名空间可能分散在任意文件中，必要时加载同一工作区根下的同语言源码。
 - 引用查询补齐同根、可能引用该符号的语言。JS 与 TS、C 与 C++ 分别可互相引用。工作区符号搜索会加载所有已启用语言。不同工作区根之间不推断依赖。
