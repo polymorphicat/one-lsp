@@ -104,6 +104,18 @@ without the preceding definition and reference bursts so that a lookup cannot
 depend on those requests to populate the index. Counts in the timing table
 continue to use the same name-and-file test for every server.
 
+Two examples show why workspace search and definition lookup have separate
+scores. In [Django](https://github.com/django/django/blob/8a0005cea04c3df104ca4d3e04c9e7664f2bffc7/django/contrib/auth/hashers.py#L631),
+the caller spells `gettext_noop` as `_`. Searching for `_` can return the
+function under its declared name. This fails the name-and-file check even
+when navigation from the caller succeeds. In
+[Pub](https://github.com/dart-lang/pub/blob/6e13d03a741ea3242dda7e7a3d25ad5acbbeae9e/lib/src/package_name.dart#L86),
+a class and its constructor appear in the same file. The name-and-file
+check can succeed on `PackageId` alone. The
+[protocol tests](../../integration/test/workspace-members.test.js) check
+`PackageId.new` at the constructor token and the class at its own token.
+They also exercise unsaved changes, file watcher events and SQLite reloads.
+
 ## Reading results
 
 `summary/<group>-<side>-<cache>.json` gives the headline metrics. Mixed group

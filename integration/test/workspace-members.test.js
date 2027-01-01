@@ -153,6 +153,7 @@ test('workspace search distinguishes declaration labels from the spelling at the
     const ctor = { ...hit('PackageId', uri, 'model.dart', '', 9, 1, sources['model.dart']), name: 'PackageId.new' };
     const hits = await search('PackageId');
     assert.deepEqual(hits.map(x => x.name), ['PackageId', 'PackageId.new', 'PackageId.name']);
+    assert.deepEqual(hits[0], hit('PackageId', uri, 'model.dart', '', 5, 0, sources['model.dart']));
     assert.deepEqual(hits[1], ctor);
     assert.deepEqual(await search('PackageId.new'), [ctor]);
     assert.deepEqual(await definition('main.dart', 'PackageId'), [ctor.location]);
