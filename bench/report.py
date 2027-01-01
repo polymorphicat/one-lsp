@@ -212,7 +212,7 @@ def reference_context(data):
               "ZLS 0.17.1 skips the search for dependants of an unresolved build and found only "
               "same-file references in this setup. "
               "A [separate replay](../../accuracy/README.md) opens all 41 Zig documents from the "
-              "same source subtree without the ancestor build file. Each server gets a fresh copy. "
+              "same source subtree without the ancestor build file. Each server starts a fresh session. "
               "The table shows reference locations across all 100 queries in each sample. "
               "It does not change the main scores or measure a configured Zig build.", "",
               *heading("Source-only sample", "All, same / One / ZLS", "Other files, same / One / ZLS",
