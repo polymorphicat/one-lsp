@@ -38,6 +38,45 @@ shapes and leaves many choices to the language service. In particular:
   on a negative. A server-wide capability flag does not prove support
   for every language.
 
+## Multiple locations in real source
+
+The two [single-target samples](../accuracy/README.md) deliberately reject
+multi-location definitions. A separate [review](alternatives.json) keeps
+36 positions from the first seed (20261231), including local uses. Each
+entry records the rank in the original candidate stream, the exact source
+token and the required definition tokens. A token consists of a repository
+path, a zero-based line, a zero-based UTF-16 column and a spelling. A new
+native reply cannot change the expectation. Both services are scored against
+the reviewed set. An error, missing target, duplicate or extra location fails.
+
+| Project | Selection | What belongs at F12 |
+| --- | --- | --- |
+| VS Code | All 23 multi-site TypeScript replies from the first draw | 15 class and explicit constructor pairs, five callable properties and their signatures, two callable bindings and their methods, and one getter and setter pair |
+| Tokio | The one multi-site Rust reply | The method in the `deref_async_write!` template and the invocation providing it for `&mut T`. These are two spans for one binding. |
+| Django | The one multi-site Python reply | Inside the `else` arm, the assignment to `lookup_class` in that arm is the sole reaching definition. Its other assignment is in the mutually exclusive `if` arm. |
+| Kong | 11 calls with multiple source bodies among 515 multi-site LuaLS replies | Six local bindings, one registered patch field, two pairs of subsystem bodies exposed by the same forwarding field, two enumerated descriptor fields and two alternative DNS module exports |
+
+The Lua review follows the pinned source's normal initialization. It assumes
+the HTTP patch is installed for the HTTP response call, and the DNS module
+cache refers to the installed client. The public method that replaces an
+earlier one takes precedence over its saved private copy. The local name of
+a captured function remains a single binding even if the function changes
+after the first call. The 11 calls are a selected regression set. No score is
+claimed for arbitrary module injection, custom runtime patches, or the other
+504 replies in this draw. LuaLS's own complete target list is retained for
+each selected call.
+
+Run `--phase alternatives` in the [standard suite](../README.md) or use the
+following command after preparing the pinned inputs. Each project gets a
+fresh process per profile. An ungraded startup query precedes the calls.
+Only the navigation responses are graded. Native disagreement is reported
+separately from a transport failure.
+
+```sh
+timeout 1h python3 -B bench/navigation/replay_alternatives.py \
+  --sources "$work/sources" --one-lsp "$ONE_LSP" --out "$work/alternatives" --require-all
+```
+
 ## Reproduce
 
 Run from the repository root with Python 3.11 or newer and `psutil`.

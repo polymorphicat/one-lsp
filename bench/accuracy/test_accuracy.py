@@ -91,6 +91,19 @@ class Sampling(unittest.TestCase):
         native_options("rs")["cargo"]["allFeatures"] = False
         self.assertTrue(native_options("rs")["cargo"]["allFeatures"])
 
+    def test_explicit_preload_survives_the_default_profile(self):
+        from unittest.mock import patch
+        from probes import Client
+        probe = object.__new__(Probe)
+        probe.native_key, probe.lang = None, "rust"
+        params = {"initializationOptions": {"indexMode": "preload", "disableIndexCache": True}}
+        with patch.object(Client, "ask"):
+            probe.ask("initialize", params)
+        options = params["initializationOptions"]
+        self.assertEqual(options["indexMode"], "preload")
+        self.assertTrue(options["disableIndexCache"])
+        self.assertTrue(options["cargo"]["allFeatures"])
+
     def test_new_profiles_disable_build_and_third_party_setup(self):
         command = PROJECTS["zig"]["native"]
         self.assertEqual(command[:2], ["env", "PATH=/dev/null"])
