@@ -55,12 +55,14 @@ def upstream(project, site, caption):
 
 
 def alternatives(data):
+    total = sum(group["onDemand"]["requests"] for group in data["alternatives"].values())
     lines = ["## Multiple locations in real source", "",
-             "These 36 F12 queries came from calls where the first native replay offered several positions. "
+             f"These {total} F12 queries came from calls where the first native replay offered several positions. "
              "The [pinned expectations](../../navigation/alternatives.json) check every target including its "
              "spelling. The two One LSP columns and the fresh native replay are scored against the same "
              "[source rules](../../navigation/README.md#multiple-locations-in-real-source). "
-             "They do not affect the single-destination agreement scores.", "",
+             "The selection deliberately favors multiple native results. Most Kong calls require one binding, "
+             "so these numbers cannot rank servers or estimate accuracy on random calls.", "",
              *heading("Project", "One position", "Several positions", "On demand", "Preload", "Native")]
     for key, profiles in data["alternatives"].items():
         counts = profiles["onDemand"]
@@ -71,7 +73,11 @@ def alternatives(data):
     lines += ["", "A TypeScript class and its constructor can both be useful. A Rust macro can have a "
               "declaration and an expansion site. A local Lua variable may still have a single binding "
               "even when several functions can run. In Django, only the assignment in the current "
-              "branch reaches the call. These checks include same-file answers."]
+              "branch reaches the call. These checks include same-file answers.", "",
+              "Kong contributes 467 calls with explicit expectations under the documented runtime assumptions. "
+              "The [other 48 positions](../../navigation/lua-exclusions.json) were replayed separately in the "
+              "same session. Seven are declarations and 41 lack a stable source binding. They earn no credit. "
+              "The per-profile files preserve these responses in the `ungraded` array."]
     return lines
 
 

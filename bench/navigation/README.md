@@ -42,7 +42,7 @@ shapes and leaves many choices to the language service. In particular:
 
 The two [single-target samples](../accuracy/README.md) deliberately reject
 multi-location definitions. A separate [review](alternatives.json) keeps
-36 positions from the first seed (20261231), including local uses. Each
+492 positions from the first seed (20261231), including local uses. Each
 entry records the rank in the original candidate stream, the exact source
 token and the required definition tokens. A token consists of a repository
 path, a zero-based line, a zero-based UTF-16 column and a spelling. A new
@@ -54,17 +54,35 @@ the reviewed set. An error, missing target, duplicate or extra location fails.
 | VS Code | All 23 multi-site TypeScript replies from the first draw | 15 class and explicit constructor pairs, five callable properties and their signatures, two callable bindings and their methods, and one getter and setter pair |
 | Tokio | The one multi-site Rust reply | The method in the `deref_async_write!` template and the invocation providing it for `&mut T`. These are two spans for one binding. |
 | Django | The one multi-site Python reply | Inside the `else` arm, the assignment to `lookup_class` in that arm is the sole reaching definition. Its other assignment is in the mutually exclusive `if` arm. |
-| Kong | 11 calls with multiple source bodies among 515 multi-site LuaLS replies | Six local bindings, one registered patch field, two pairs of subsystem bodies exposed by the same forwarding field, two enumerated descriptor fields and two alternative DNS module exports |
+| Kong | 467 calls among 515 multi-site LuaLS replies | 463 single positions. Two calls use the same pair of forwarded subsystem functions. The other two multi-site calls use a pair of enumerated fields and alternative DNS modules respectively. |
+
+Selection was conditional on the initial native reply having multiple
+locations. Most reviewed Lua positions call for one binding. The sample
+therefore favors a narrower result set and cannot measure a server's
+general accuracy. Both services use the same exact-set scoring rule.
 
 The Lua review follows the pinned source's normal initialization. It assumes
 the HTTP patch is installed for the HTTP response call, and the DNS module
 cache refers to the installed client. The public method that replaces an
 earlier one takes precedence over its saved private copy. The local name of
 a captured function remains a single binding even if the function changes
-after the first call. The 11 calls are a selected regression set. No score is
-claimed for arbitrary module injection, custom runtime patches, or the other
-504 replies in this draw. LuaLS's own complete target list is retained for
-each selected call.
+after the first call. A public field that simply forwards a same-named
+function leads to that function. For the AI proxy call at rank 3016 the
+[plugin schema](https://github.com/Kong/kong/blob/b8299857f4e3db3ab29cdcc7859b435909de43a1/kong/plugins/ai-proxy/schema.lua#L45)
+restricts the entry point to HTTP. The [driver's response](https://github.com/Kong/kong/blob/b8299857f4e3db3ab29cdcc7859b435909de43a1/kong/llm/drivers/cohere.lua#L153)
+uses the [HTTP implementation](https://github.com/Kong/kong/blob/b8299857f4e3db3ab29cdcc7859b435909de43a1/kong/pdk/response.lua#L943).
+The plan records the runtime assumptions per Lua call. A literal single-entry
+strategy table has just one possible method on a successful call. Socket
+wrappers require a visible installer and the exact factory return value.
+
+The [other 48 positions](lua-exclusions.json) remain in the replay. Seven
+are declarations. Of the 41 calls without a stable named binding, 26 involve
+generated or callable loggers, seven depend on the active tracing mode, six
+need external runtime functions and two use a dynamic registry. The raw
+replies are stored in `ungraded`. Neither an empty response nor a location
+at one of those positions changes the score. The harness validates the
+partition and the spelling of every token against the pinned checkout.
+It makes no claim about custom module injection or arbitrary runtime patches.
 
 Run `--phase alternatives` in the [standard suite](../README.md) or use the
 following command after preparing the pinned inputs. Each project gets a

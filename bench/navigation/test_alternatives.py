@@ -6,12 +6,12 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from navigation.alternatives import CASES, inputs, scored, summary, verify_record
+from navigation.alternatives import CASES, EXCLUDED, inputs, scored, summary, verify_record
 
 
 class AlternativeBindings(unittest.TestCase):
     def test_plan_pins_every_token_and_keeps_same_file_cases(self):
-        self.assertEqual({k: len(v) for k, v in CASES.items()}, {"ts": 23, "py": 1, "rs": 1, "lua": 11})
+        self.assertEqual({k: len(v) for k, v in CASES.items()}, {"ts": 23, "py": 1, "rs": 1, "lua": 467})
         for items in CASES.values():
             self.assertEqual(len({i["rank"] for i in items}), len(items))
             self.assertEqual(len({tuple(i["token"][:3]) for i in items}), len(items))
@@ -24,6 +24,24 @@ class AlternativeBindings(unittest.TestCase):
                     self.assertTrue(name)
         self.assertEqual([len(c["expected"]) for c in CASES["ts"]], [2] * 23)
         self.assertEqual(CASES["py"][0]["expected"], [["django/db/models/sql/query.py", 2118, 12, "lookup_class"]])
+
+    def test_all_original_kong_sites_are_accounted_for(self):
+        reviewed, ungraded = CASES["lua"], EXCLUDED["lua"]
+        self.assertEqual(sum(len(c["expected"]) > 1 for c in reviewed), 4)
+        self.assertEqual(sum(c["reason"] == "declarationSyntax" for c in ungraded), 7)
+        self.assertEqual(len({c["rank"] for c in reviewed + ungraded}), 515)
+        self.assertEqual(len({tuple(c["token"][:3]) for c in reviewed + ungraded}), 515)
+        self.assertTrue(all("expected" not in c for c in ungraded))
+
+        server = {"version": "test"}
+        fake = {"locations": []}
+        rows = [scored(case, fake) for case in reviewed]
+        record = {**inputs("lua", "native", server), "rows": rows, "summary": summary(rows),
+                  "ungraded": [{**case, "reply": fake} for case in ungraded]}
+        self.assertEqual(verify_record(record, "lua", "native", server)["requests"], 467)
+        record["ungraded"][0]["reason"] = "changed"
+        with self.assertRaises(ValueError):
+            verify_record(record, "lua", "native", server)
 
     def test_review_is_independent_of_native_and_candidate_results(self):
         server = {"version": "test"}

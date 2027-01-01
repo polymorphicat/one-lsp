@@ -19,7 +19,8 @@ def compare(expected, answer):
         status = "error"
     elif (not valid or answer.get("malformed") or answer.get("duplicates")
           or len(positions) != len(returned)
-          or any(type(answer.get(k, 0)) is not int for k in ("malformed", "duplicates", "external"))):
+          or any(type(answer.get(k, 0)) is not int or answer.get(k, 0) < 0
+                 for k in ("malformed", "duplicates", "external"))):
         status = "invalid"
     elif extra or answer.get("external"):
         status = "wrong" if missing else "extra"
