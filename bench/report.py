@@ -1,0 +1,369 @@
+"""Regenerate a portable, checked report using only normalized replies and metrics."""
+import argparse
+import json
+from pathlib import Path
+
+from analysis import CACHES, GROUP_NAMES, METHODS, NAMES, PROJECTS, SIDES, analyze
+from charts import LABELS, explorer, label, overview
+from suite import PINS
+
+OPS = {"edit": "Edit → outline", "workspaceSymbol": "Workspace symbols",
+       "documentSymbol": "Outline", "definition": "Definition", "references": "References"}
+
+
+def show(number):
+    return "—" if number is None else f"{number:,.2f}"
+
+
+def percent(number):
+    return "—" if number is None else f"{number:.2%}"
+
+
+def row(*items):
+    return "| " + " | ".join(map(str, items)) + " |"
+
+
+def heading(*items):
+    return [row(*items), row(*["---"] * len(items))]
+
+
+def location_counts(metric):
+    return (f"{metric['matched']:,} / {metric['returned']:,} / {metric['expected']:,}",
+            percent(metric["precision"]), percent(metric["recall"]))
+
+
+def project(key):
+    entry = PROJECTS[key]
+    rev = entry["revision"]
+    return f"[{entry['name']} `{rev[:8]}`](https://github.com/{entry['repo']}/tree/{rev})"
+
+
+def jump_sets(data):
+    counts = data["jumpSets"]
+    lines = ["## Handwritten navigation contracts", "",
+             "These small fixtures specify the exact set before the server runs. A command can expect "
+             "zero, one or several locations. For the same interface call, definition goes to the "
+             "contract while implementation follows the eligible bodies. A name on an unrelated type "
+             "is a false target. No partial credit is given.", "",
+             *heading("Request", "Expected sites", "On demand", "Preload")]
+    for key in counts["onDemand"]["byOperation"]:
+        method, expected = key.split("/")
+        cells = []
+        for mode in ("onDemand", "preload"):
+            values = counts[mode]["byOperation"][key]
+            cells.append(f"{values.get('exact', 0)} / {values['requests']}")
+        lines.append(row(f"`{method}`", expected, *cells))
+    return lines + ["", "Both modes use the same cases. These counts include unsaved changes and restorations. "
+                    "The [navigation rules](../../navigation/README.md) distinguish project expectations from "
+                    "language server conventions. The two real-project samples below are scored separately.", ""]
+
+
+def navigation(data):
+    scores = data["accuracy"]
+    lines = ["## Cross-file navigation", "",
+             "The sample contains 100 distinct cross-file targets per project, selected with the native server. "
+             "Selection excludes ambiguous, external and unresolved locations. A subsequent native replay supplies "
+             "the comparison sets. A match requires the repository path, line and UTF-16 start to agree. "
+             "Precision and recall below measure agreement with that replay. An empty native set still counts.", "",
+             *heading("Source", "Native comparator", "Exact definitions", "Definition P / R",
+                      "References, same / One / native", "Ref P", "Ref R", "Mean ref recall")]
+    for key, sample in scores.items():
+        defs, refs = sample["definition"], sample["references"]
+        name, ver = PINS["native"][key]
+        version = ver[:10] if key == "gvy" else ver
+        lines.append(row(project(key), f"{name} {version}",
+                         f"{defs['exactNonempty']} / {defs['scored']}",
+                         percent(defs["precision"]) + " / " + percent(defs["recall"]),
+                         *location_counts(refs), percent(refs["macroRecall"])))
+    for kind, name in [("definition", "Definition"), ("references", "Reference")]:
+        matched, returned, expected = (sum(s[kind][k] for s in scores.values())
+                                       for k in ("matched", "returned", "expected"))
+        lines += ["", f"**{name} agreement** across scored requests was {matched:,} common locations, "
+                      f"{returned:,} from One LSP and {expected:,} from the native servers. "
+                      f"Micro precision was {percent(matched / returned if returned else None)} "
+                      f"and recall was {percent(matched / expected if expected else None)}."]
+    lines += ["", "Highly referenced symbols can dominate a micro average. Mean recall weights each nonempty "
+              "native reference set equally. Native errors and malformed answers remove that comparison from scoring. "
+              "One LSP failures receive no matches. The JSON reports all exclusions and changes since sampling.",
+              "", "### Differences that matter", "",
+              *heading("Language", "Other-file refs, same / One / native", "P", "R", "Exact ref sets",
+                       "Native drift", "Ref errors, One / native", "Extra refs confirmed / checked",
+                       "Other target", "Unconfirmed")]
+    for key, sample in scores.items():
+        refs, extra = sample["references"], sample["reverse"]
+        lines.append(row(NAMES[key], *location_counts(sample["otherFileReferences"]),
+                         f"{refs['exact']} / {refs['scored']}", len(sample["nativeDefinitionDrift"]),
+                         f"{refs['oneErrors']} / {refs['nativeErrors']}",
+                         f"{extra['confirmed']:,} / {extra['total']:,}", extra["different"],
+                         extra["total"] - extra["confirmed"] - extra["different"]))
+    lines += ["", "Other-file references exclude uses in the original caller file. For every additional One LSP "
+              "reference, a separate native definition request checks whether that position leads to the locked "
+              "declaration. An empty, ambiguous, external or failed response remains unconfirmed. "
+              "The reverse check leaves the original precision and recall unchanged.", "",
+              "Kong imports `cjson` at [handler.lua line 59]"
+              "(https://github.com/Kong/kong/blob/" + PROJECTS["lua"]["revision"] +
+              "/kong/plugins/udp-log/handler.lua#L59). The default LuaLS profile points to a same-suffix wrapper "
+              "registered as `kong.tools.cjson`. Neither `cjson.lua` nor `cjson/init.lua` exists at the project root. "
+              "The strict LuaLS replay and One LSP both return an empty result for this import. "
+              "The table above retains the disagreement with default LuaLS. "
+              "[Inspect the two Lua profiles and evidence](accuracy/lua-path/raw/lua-native.json.gz)."]
+    total = sum(row["reverseOne"]["total"] for row in scores.values())
+    confirmed = sum(row["reverse"]["confirmed"] for row in scores.values())
+    lines += ["", f"Fresh One LSP sessions mapped all {total:,} additional reference locations back to "
+              f"their original declarations. The native services independently confirmed {confirmed:,} of "
+              "them. Internal consistency cannot settle the unconfirmed locations."]
+    sample = scores["gvy"]
+    failures = sample["references"]["nativeErrors"]
+    verified = sample["roundtrip"]["one"]
+    native = sample["roundtrip"]["native"]
+    lines += ["", "### Groovy controls", "",
+              "The CodeNarc sample uses 54 named imports and 46 static calls in 529 source files. "
+              "Groovy Language Server at [347d098](https://github.com/GroovyLanguageServer/"
+              "groovy-language-server/commit/347d098a928707223ce44b52cc45174a6327a5f3) exceeded 120 seconds "
+              "on the first references request. The tables and chart use "
+              "[PR 120](https://github.com/GroovyLanguageServer/groovy-language-server/pull/120), "
+              "a separate candidate build. Its definitions identify whole declarations. For one internal range, "
+              "the harness locates the declared name in its header. Raw native starts are also saved. "
+              "One LSP and all reference positions are scored as returned.", "",
+              f"The native server failed {failures} of 100 references requests. Only "
+              f"{sample['references']['scored']} enter the reference score. "
+              f"Separately, [One LSP](accuracy/roundtrip-one/gvy.json.gz) mapped "
+              f"{verified['confirmed']:,} of {verified['total']:,} reported references back to the expected "
+              "declarations in a fresh session, including sites excluded from the paired reference score. "
+              "This measures internal consistency. "
+              f"[Groovy LS](accuracy/roundtrip-native/gvy.json.gz) agreed on {native['confirmed']:,}, "
+              f"returned a different start on {native['different']:,} and returned no single comparable target "
+              f"on {native['total'] - native['confirmed'] - native['different']:,}."]
+
+    return lines
+
+
+def second_sample(data):
+    samples = data["second"]
+    callers = sum(v["counts"]["callers"] for v in samples.values())
+    targets = sum(v["counts"]["targets"] for v in samples.values())
+    lines = ["## Second navigation sample", "",
+             "A second seed (20270101) selected another 100 cross-file queries in each pinned source tree. "
+             "These inputs helped identify defects and are now regression cases. The two samples overlap. "
+             f"Together they span {callers:,} unique caller positions and {targets:,} distinct target positions. "
+             "All counts below use the second sample only. Both close and retained sessions contribute to the "
+             "edit columns. The default and strict Lua module paths are reported separately in the "
+             "[raw data](second/accuracy).", "",
+             *heading("Language", "Unique callers across both", "Definition agreement",
+                      "References, same / One / native", "Reference errors, One / native",
+                      "Extra ref reverse checks, native", "Expected hits", "Expected empty", "Outlines")]
+    for key, sample in samples.items():
+        scores = sample["accuracy"]
+        defs, refs, rev = (scores[k] for k in ("definition", "references", "reverse"))
+        tests = sample["strict"]
+        modes = [tests[k]["routing"] for k in ("close", "retain")]
+        lines.append(row(NAMES[key], sample["counts"]["callers"],
+                         f"{defs['exactNonempty']}/{defs['scored']}",
+                         f"{refs['matched']:,} / {refs['returned']:,} / {refs['expected']:,}",
+                         f"{refs['oneErrors']} / {refs['nativeErrors']}",
+                         f"{rev['confirmed']:,}/{rev['total']:,}" if rev["total"] else "—",
+                         sum(v["positive"] for v in modes), sum(v["negative"] for v in modes),
+                         f"{tests['outlines']['passed']}/{tests['outlines']['total']}"))
+    return lines
+
+
+def edits(data):
+    lines = ["## Definition safety under edits", "",
+             "Each pair is checked with a fresh caller and with an unrelated file kept open. The unmodified caller, "
+             "restored caller and reopened target must give exactly the declared location. A nonexistent identifier "
+             "and a blank target must give no location. The single external Lua module must stay empty at every step. "
+             "Errors, duplicates, extras and missing in-project definitions fail this gate. "
+             "Searches compare on-demand indexing and full preload. The outline column checks the exact UTF-16 token and a containing declaration range, removal on a blank edit and recovery after undo.", "",
+             *heading("Project", "Positive hits", "Correct empty results", "Wrong jumps", "Errors", "Equal searches", "Outlines")]
+    for key, modes in data["strict"].items():
+        a, b = modes["close"], modes["retain"]
+        count = lambda name: a["routing"][name] + b["routing"][name]
+        lines.append(row(NAMES[key], count("positive"), count("negative"),
+                         sum(v["wrong"] + v["falseJump"] for v in (a, b)),
+                         a["errors"] + b["errors"], modes["equalSearches"],
+                         f'{modes["outlines"]["passed"]}/{modes["outlines"]["total"]}'))
+    lines += ["", "### All built-in languages", "",
+              "A separate small fixture checks a correct call, an unimported decoy, unsaved edits, a negative "
+              "diagnostic and recovery, references, hover, search, rename, completion, formatting and idempotence. "
+              "Lua and shell use a syntax error. The others use an argument type mismatch. "
+              "Each language gets a fresh process and 120 edits. File counts and the estimated index bytes must "
+              "stay stable when the same text recurs. These bounded checks cannot exclude a long-running leak. "
+              "They do not establish compiler-level equivalence.", "",
+              *heading("Language", "Checks", "Edits", "Diagnostic code", "Peak RSS (MiB)", "Processes")]
+    for lang, case in sorted(data["checks"].items()):
+        lines.append(row(lang, f"{sum(case['checks'].values())} / {len(case['checks'])}",
+                         case["editCycles"], ", ".join(sorted(set(map(str, case["diagnostics"])))),
+                         show(case["peakRssMiB"]), case["peakProcesses"]))
+    return lines
+
+
+def additional(summary):
+    if not summary:
+        return []
+    groovy, cpp = summary["codenarc"], summary["abseil"]
+    drift, hits = len(cpp["drift"]), cpp["counts"]["exactAll"]
+    stable = cpp["sites"] - drift
+    return ["## Additional navigation probes", "",
+            "These probes extend the mutation tests and stay outside the eight-project agreement score.", "",
+            f"**Groovy.** {groovy['sites']} calls and imports in CodeNarc ran with on-demand indexing and "
+            "preloading in both workspace and read-only snapshot sessions. The server followed a moved "
+            "declaration, rejected nonexistent names and lost bindings, and recovered after changes. "
+            f"All {groovy['checks']:,} location checks passed. [Responses](extra/codenarc)", "",
+            "**C++.** The original clangd 19.1.7 session identified "
+            f"{cpp['sites']} distinct destinations in [Abseil](https://github.com/abseil/abseil-cpp/tree/"
+            "d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b) under C++17. A fresh clangd session per "
+            f"translation unit reproduced {stable} of these. One LSP returned the expected target on "
+            f"{hits} of {stable} stable sites in both indexing modes. It gave empty results for "
+            f"{stable - hits} stable sites and {drift} disputed sites. All {cpp['negative']} negative "
+            "checks returned no locations. This is a coverage gap. [Responses](extra/abseil) · "
+            "[Method and commands](../../accuracy/README.md#additional-projects)"]
+
+
+def churn(data):
+    lines = ["## Repeated edits with distinct text", "",
+             "Each language gets a separate two-file example and an unrelated declaration. "
+             "12,000 new revisions per language vary a numeric argument and a fixed-length revision comment. "
+             "After every change, the definition must still be exact. Each server exposes its loaded file count, "
+             "estimated index size and memory every fourth edit. Repeated argument values must have identical "
+             "index estimates and file counts. No garbage collection is forced.", "",
+             "Values are MiB. Triples show medians for edits 2,401–3,600, 6,601–7,800 and 10,801–12,000. "
+             "Go live bytes describe the last GC, and the Rust column tracks allocations in the linked engine. "
+             "Peak RSS takes the maximum of status and external process samples. "
+             "Allocator retention and mappings also contribute to RSS. This test cannot rule out all leaks.", "",
+             *heading("Language", "RSS", "Go live", "Rust live", "Peak RSS", "Go GC cycles")]
+    for lang, stats in sorted(data["soak"].items()):
+        def series(name):
+            return " / ".join(show(stats[window][name]) for window in ("early", "middle", "late"))
+        lines.append(row(lang, series("rss"), series("live"), series("rustHeap") if lang == "rust" else "—",
+                         show(stats["peakRssMiB"]), stats["cycles"]))
+    lines += ["", "A longer run used 120,000 new revisions each for TypeScript and Rust. "
+              "The two values in each cell compare medians from edits 96,001–108,000 and 108,001–120,000. "
+              "The figures are for small files in fresh processes. They do not estimate the cost of a large workspace.", "",
+              *heading("Language", "RSS", "Go live", "Rust live", "Peak RSS", "Go GC cycles")]
+    for lang, stats in data["longSoak"].items():
+        def pair(name):
+            return show(stats["previous"][name]) + " / " + show(stats["late"][name])
+        lines.append(row(lang, pair("rss"), pair("live"), pair("rustHeap") if lang == "rust" else "—",
+                         show(stats["peakRssMiB"]), stats["cycles"]))
+    return lines
+
+
+def footprint(data):
+    lines = ["## Memory during the navigation comparison", "",
+             "This is the 100-definition and 100-reference replay per project, one server at a time. "
+             "Target sampling interval is 75 ms. The table below separates this run from the concurrent editing "
+             "workload. Tokio uses all Cargo targets and features with build scripts and procedural macros disabled. "
+             "The listed process count is the maximum observed across the full server tree.", "",
+             *heading("Language", "Peak MiB, One / native", "Steady MiB, One / native", "Processes, One / native")]
+    for key, sample in data["accuracy"].items():
+        pair = sample["memory"]
+        def values(name, fmt=show):
+            return " / ".join(fmt(pair[side][name]) for side in SIDES)
+        lines.append(row(NAMES[key], values("peakRssMiB"), values("steadyRssMiB"), values("peakProcesses", str)))
+    return lines
+
+
+def latency(stats):
+    return " / ".join(show(stats["p" + p + "Ms"]) for p in ("50", "95", "99"))
+
+
+def performance(data):
+    groups = data["measurements"]
+    n = data["environment"]["repetitions"]
+    lines = ["## Concurrent workload", "",
+             f"There were {n} paired cold/warm trials per side. Both processes restart for each trial. "
+             "A cold run uses empty server cache directories. The warm run reuses those directories. "
+             "Both retain compiler dependencies and the operating system page cache. Each trial opens 20 files, "
+             "applies 50 live edits, then issues 100 requests per operation with up to eight requests in flight. "
+             "Mixed runs put separate projects in one multi-root session or in concurrent native servers, "
+             "sharing the same total request budget.", "",
+             "TTFR measures time from sending `initialize` through the first verified definition. "
+             "A mixed run waits for all roots. A dash marks a missing measurement or an incomplete set of hits. "
+             "RSS sums every live server process and its descendants at each sample. Shared pages can appear "
+             "more than once and short spikes can fall between samples. The target interval is 50 ms. "
+             "Steady RSS is the median between two and four seconds after the workload. "
+             "The main figures are medians across runs. Max RSS and process counts are maxima.", ""]
+    for cache in CACHES:
+        lines += ["### " + cache.title() + " start", "",
+                  *heading("Workload", "Server", "TTFR ms", "TTFR per run (ms)", "Peak MiB",
+                           "Steady MiB", "Max MiB", "Processes")]
+        for group in GROUP_NAMES:
+            for side in SIDES:
+                metrics = groups[group][side][cache]
+                lines.append(row(label(group), LABELS[side], show(metrics["ttfrMs"]),
+                                 " / ".join(map(show, metrics["ttfrTrials"])), show(metrics["peakRssMiB"]),
+                                 show(metrics["steadyRssMiB"]), show(metrics["maxRssMiB"]), metrics["peakProcesses"]))
+        lines.append("")
+    lines += ["### Request latency and result quality", "",
+              "All times are milliseconds. Percentiles use nearest ranks pooled over runs. Response times "
+              "include empty and mismatched replies. Errors and timeouts have separate counts. The verified "
+              "column uses successful results only. Subsets can differ. Definitions require the unique frozen "
+              "target, references must include the known caller when queried from its declaration, outlines "
+              "must contain a document symbol, and workspace results must include the expected name and file. "
+              "Edit latency ends when the outline shows the marker for the new version. "
+              "It says nothing about when background type checking finishes.", ""]
+    for group in GROUP_NAMES:
+        lines += ["#### " + label(group), "",
+                  *heading("Cache", "Operation", "Server", "Verified / sent", "Empty / mismatch",
+                           "Errors / timeouts", "Response P50 / P95 / P99", "Verified P50 / P95 / P99")]
+        for cache in CACHES:
+            for method in METHODS:
+                for side in SIDES:
+                    stats = groups[group][side][cache]["operations"][method]
+                    lines.append(row(cache, OPS[method], LABELS[side], f"{stats['valid']} / {stats['n']}",
+                                     f"{stats['empty']} / {stats['miss']}", f"{stats['errors']} / {stats['timeouts']}",
+                                     latency(stats), latency(stats["validLatency"])))
+        lines.append("")
+    return lines
+
+
+def render(data):
+    env = data["environment"]
+    one, host, tools = env["one"], env["host"], env["tools"]
+    limit = host["memoryQuota"]
+    quota = f"{limit / 2**30:g} GiB" if limit else "unlimited"
+    intro = ["# One LSP benchmark", "",
+             f"`{one['version']}` · source `{one['revision']}`", "",
+             "[Raw metrics](results.json) · [Interactive report in English and Chinese](explorer.html) · "
+             "[Cross-file accuracy](#cross-file-navigation) · [Latency](#request-latency-and-result-quality)", "",
+             "![Cold time to first verified definition, peak and steady memory](overview.svg)", "",
+             "The same client replays LSP messages over stdio. No editor runs. Native language servers "
+             "differ in diagnostics, inference, dependency analysis and indexing scope. Compare the timings "
+             "alongside the successful responses and navigation coverage. The Groovy comparator is "
+             "[a PR build](#groovy-controls).", "",
+             *heading("Question", "Covered here", "Outside this comparison"),
+             row("Navigation", "Exact definition targets, reference sets and edit invalidation",
+                 "Exhaustive correctness across arbitrary projects or build configurations"),
+             row("Semantics", "A positive and negative editing sequence for each language",
+                 "Full compiler diagnostics, macro execution or complete overload inference"),
+             row("Memory", "Process trees, repeated live edits and index accounting",
+                 "Unique physical pages and indefinite leak freedom"),
+             row("Clients", "One stdio server or concurrent native servers", "Editor UI and agent model latency")]
+    end = ["## Environment and raw data", "",
+           f"- {host['distribution']} · {host['arch']} · kernel `{host['kernel']}`",
+           f"- {host['cpu']} · CPU affinity {host['affinity']} · CPU quota {host['cpuQuota']} "
+           f"· `GOMAXPROCS={host['goMaxProcs']}` · memory quota {quota}",
+           "- " + " · ".join(f"{name} {value}" for name, value in tools.items() if name != "native"),
+           f"- One LSP SHA-256 `{one['sha256']}`", "",
+           "Use [environment.json](environment.json) for exact tool output. The `accuracy` folder "
+           "contains paired sets and reverse lookups, `jumps` contains the handwritten request sets, "
+           "`second` repeats the navigation checks, `strict` contains mutations, `search` contains "
+           "symbol fingerprints, `contracts` and `soak` contain index samples and `performance` contains each trial. "
+           "Run `python3 -B bench/report.py --results OUTPUT_DIRECTORY` from the matching source tree "
+           "to recheck the raw observations and regenerate this report.", ""]
+    blocks = [intro, jump_sets(data), navigation(data), edits(data), second_sample(data), additional(data["extra"]), churn(data), footprint(data), performance(data), end]
+    return "\n\n".join("\n".join(block).rstrip() for block in blocks if block) + "\n"
+
+
+def build(base):
+    result = analyze(base)
+    overview(result, base / "overview.svg")
+    explorer(result, base, base / "explorer.html")
+    (base / "results.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+    (base / "REPORT.md").write_text(render(result), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--results", type=Path, required=True)
+    build(parser.parse_args().results.resolve())

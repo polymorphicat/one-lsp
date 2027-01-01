@@ -1,0 +1,5 @@
+{
+  "workspace.checkThirdParty": "Disable",
+  "runtime.pathStrict": true,
+  "runtime.path": ["?.lua", "?/init.lua"]
+}

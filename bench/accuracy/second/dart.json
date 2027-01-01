@@ -1,0 +1,1116 @@
+{
+  "repo": "dart-lang/pub",
+  "revision": "6e13d03a741ea3242dda7e7a3d25ad5acbbeae9e",
+  "language": "dart",
+  "seed": 20270101,
+  "requested": 100,
+  "limit": 5000,
+  "rejected": {
+    "sameFile": 229,
+    "external": 211,
+    "unresolved": 137,
+    "duplicate": 77
+  },
+  "queries": [
+    {
+      "path": "lib/src/global_packages.dart",
+      "line": 941,
+      "character": 12,
+      "symbol": "warning",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 226,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/command_runner.dart",
+      "line": 146,
+      "character": 15,
+      "symbol": "DepsCommand",
+      "definition": {
+        "path": "lib/src/command/deps.dart",
+        "line": 40,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 1921,
+      "character": 17,
+      "symbol": "listDir",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 483,
+        "character": 13
+      }
+    },
+    {
+      "path": "lib/src/command/cache_gc.dart",
+      "line": 122,
+      "character": 10,
+      "symbol": "dirExists",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 542,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/command/bump.dart",
+      "line": 85,
+      "character": 6,
+      "symbol": "writeTextFile",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 274,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/entrypoint.dart",
+      "line": 1621,
+      "character": 38,
+      "symbol": "readTextFile",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 237,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/global_packages.dart",
+      "line": 432,
+      "character": 23,
+      "symbol": "bold",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 539,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 1339,
+      "character": 10,
+      "symbol": "fail",
+      "definition": {
+        "path": "lib/src/utils.dart",
+        "line": 552,
+        "character": 6
+      }
+    },
+    {
+      "path": "lib/src/command/upgrade.dart",
+      "line": 422,
+      "character": 26,
+      "symbol": "toRange",
+      "definition": {
+        "path": "lib/src/package_name.dart",
+        "line": 105,
+        "character": 15
+      }
+    },
+    {
+      "path": "lib/src/command/workspace_list.dart",
+      "line": 54,
+      "character": 8,
+      "symbol": "message",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 229,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/solver/version_solver.dart",
+      "line": 268,
+      "character": 16,
+      "symbol": "red",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 570,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/command/add.dart",
+      "line": 726,
+      "character": 12,
+      "symbol": "withConstraint",
+      "definition": {
+        "path": "lib/src/package_name.dart",
+        "line": 48,
+        "character": 15
+      }
+    },
+    {
+      "path": "lib/src/command/cache.dart",
+      "line": 25,
+      "character": 18,
+      "symbol": "CacheRepairCommand",
+      "definition": {
+        "path": "lib/src/command/cache_repair.dart",
+        "line": 28,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/executable.dart",
+      "line": 305,
+      "character": 8,
+      "symbol": "toString",
+      "definition": {
+        "path": "lib/src/exceptions.dart",
+        "line": 28,
+        "character": 9
+      }
+    },
+    {
+      "path": "lib/src/pubspec.dart",
+      "line": 291,
+      "character": 12,
+      "symbol": "canonicalize",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 144,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/package.dart",
+      "line": 398,
+      "character": 23,
+      "symbol": "fileExists",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 116,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/source/git.dart",
+      "line": 646,
+      "character": 18,
+      "symbol": "tryDeleteEntry",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 629,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 1551,
+      "character": 23,
+      "symbol": "rootDirForSource",
+      "definition": {
+        "path": "lib/src/system_cache.dart",
+        "line": 47,
+        "character": 9
+      }
+    },
+    {
+      "path": "lib/src/command/upgrade.dart",
+      "line": 236,
+      "character": 19,
+      "symbol": "applyChanges",
+      "definition": {
+        "path": "lib/src/entrypoint.dart",
+        "line": 1614,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 2291,
+      "character": 12,
+      "symbol": "exception",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 301,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/ascii_tree.dart",
+      "line": 140,
+      "character": 28,
+      "symbol": "emoji",
+      "definition": {
+        "path": "lib/src/utils.dart",
+        "line": 458,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/io.dart",
+      "line": 871,
+      "character": 10,
+      "symbol": "DataException",
+      "definition": {
+        "path": "lib/src/exceptions.dart",
+        "line": 77,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/pub.dart",
+      "line": 121,
+      "character": 23,
+      "symbol": "ensureUpToDate",
+      "definition": {
+        "path": "lib/src/entrypoint.dart",
+        "line": 1361,
+        "character": 65
+      }
+    },
+    {
+      "path": "lib/src/solver/reformat_ranges.dart",
+      "line": 94,
+      "character": 25,
+      "symbol": "equalsIgnoringPreRelease",
+      "definition": {
+        "path": "lib/src/utils.dart",
+        "line": 661,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/command/dependency_services.dart",
+      "line": 943,
+      "character": 33,
+      "symbol": "HostedDescription",
+      "definition": {
+        "path": "lib/src/source/hosted.dart",
+        "line": 1999,
+        "character": 10
+      }
+    },
+    {
+      "path": "lib/src/command_runner.dart",
+      "line": 150,
+      "character": 15,
+      "symbol": "LishCommand",
+      "definition": {
+        "path": "lib/src/command/lish.dart",
+        "line": 82,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/solver/solve_suggestions.dart",
+      "line": 202,
+      "character": 6,
+      "symbol": "Package",
+      "definition": {
+        "path": "lib/src/package.dart",
+        "line": 257,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/authentication/credential.dart",
+      "line": 64,
+      "character": 22,
+      "symbol": "validateAndNormalizeHostedUrl",
+      "definition": {
+        "path": "lib/src/source/hosted.dart",
+        "line": 60,
+        "character": 4
+      }
+    },
+    {
+      "path": "lib/src/command/workspace.dart",
+      "line": 15,
+      "character": 18,
+      "symbol": "WorkspaceListCommand",
+      "definition": {
+        "path": "lib/src/command/workspace_list.dart",
+        "line": 19,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/progress.dart",
+      "line": 192,
+      "character": 8,
+      "symbol": "fine",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 238,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/git.dart",
+      "line": 113,
+      "character": 8,
+      "symbol": "unmuteProgress",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 524,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/http.dart",
+      "line": 236,
+      "character": 15,
+      "symbol": "sanitizeForTerminal",
+      "definition": {
+        "path": "lib/src/utils.dart",
+        "line": 768,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 322,
+      "character": 13,
+      "symbol": "hexDecode",
+      "definition": {
+        "path": "lib/src/utils.dart",
+        "line": 374,
+        "character": 10
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 1801,
+      "character": 34,
+      "symbol": "fromDir",
+      "definition": {
+        "path": "lib/src/source/root.dart",
+        "line": 80,
+        "character": 26
+      }
+    },
+    {
+      "path": "lib/src/io.dart",
+      "line": 265,
+      "character": 6,
+      "symbol": "io",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 232,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/command/dependency_services.dart",
+      "line": 568,
+      "character": 28,
+      "symbol": "LockFile",
+      "definition": {
+        "path": "lib/src/lock_file.dart",
+        "line": 45,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/solver/version_solver.dart",
+      "line": 597,
+      "character": 35,
+      "symbol": "toRef",
+      "definition": {
+        "path": "lib/src/package_name.dart",
+        "line": 107,
+        "character": 13
+      }
+    },
+    {
+      "path": "lib/src/global_packages.dart",
+      "line": 509,
+      "character": 8,
+      "symbol": "dataError",
+      "definition": {
+        "path": "lib/src/utils.dart",
+        "line": 564,
+        "character": 6
+      }
+    },
+    {
+      "path": "lib/src/command/deps.dart",
+      "line": 540,
+      "character": 22,
+      "symbol": "fromMap",
+      "definition": {
+        "path": "lib/src/ascii_tree.dart",
+        "line": 123,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 1781,
+      "character": 29,
+      "symbol": "readBinaryFileAsStream",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 264,
+        "character": 18
+      }
+    },
+    {
+      "path": "lib/src/source/git.dart",
+      "line": 695,
+      "character": 10,
+      "symbol": "RepairResult",
+      "definition": {
+        "path": "lib/src/source/cached.dart",
+        "line": 105,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/solver/solve_suggestions.dart",
+      "line": 299,
+      "character": 19,
+      "symbol": "resolveVersions",
+      "definition": {
+        "path": "lib/src/solver.dart",
+        "line": 35,
+        "character": 20
+      }
+    },
+    {
+      "path": "lib/src/entrypoint.dart",
+      "line": 428,
+      "character": 4,
+      "symbol": "writeTextFileIfDifferent",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 337,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/command/add.dart",
+      "line": 575,
+      "character": 8,
+      "symbol": "PathDescription",
+      "definition": {
+        "path": "lib/src/source/path.dart",
+        "line": 287,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/command/add.dart",
+      "line": 693,
+      "character": 10,
+      "symbol": "PackageRef",
+      "definition": {
+        "path": "lib/src/package_name.dart",
+        "line": 26,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/validator/name.dart",
+      "line": 36,
+      "character": 27,
+      "symbol": "path",
+      "definition": {
+        "path": "lib/src/package.dart",
+        "line": 264,
+        "character": 9
+      }
+    },
+    {
+      "path": "lib/src/package_name.dart",
+      "line": 91,
+      "character": 4,
+      "symbol": "ResolvedRootDescription",
+      "definition": {
+        "path": "lib/src/source/root.dart",
+        "line": 79,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/command/dependency_services.dart",
+      "line": 472,
+      "character": 23,
+      "symbol": "parse",
+      "definition": {
+        "path": "lib/src/lock_file.dart",
+        "line": 86,
+        "character": 19
+      }
+    },
+    {
+      "path": "lib/src/solver/report.dart",
+      "line": 405,
+      "character": 17,
+      "symbol": "green",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 557,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/log.dart",
+      "line": 52,
+      "character": 13,
+      "symbol": "getAnsi",
+      "definition": {
+        "path": "lib/src/utils.dart",
+        "line": 454,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/command/upgrade.dart",
+      "line": 442,
+      "character": 24,
+      "symbol": "transformWorkspace",
+      "definition": {
+        "path": "lib/src/package.dart",
+        "line": 464,
+        "character": 10
+      }
+    },
+    {
+      "path": "lib/src/validator/gitignore.dart",
+      "line": 69,
+      "character": 17,
+      "symbol": "listFiles",
+      "definition": {
+        "path": "lib/src/ignore.dart",
+        "line": 220,
+        "character": 22
+      }
+    },
+    {
+      "path": "lib/src/command/downgrade.dart",
+      "line": 84,
+      "character": 22,
+      "symbol": "acquireDependencies",
+      "definition": {
+        "path": "lib/src/entrypoint.dart",
+        "line": 581,
+        "character": 15
+      }
+    },
+    {
+      "path": "lib/src/system_cache.dart",
+      "line": 45,
+      "character": 19,
+      "symbol": "GitSourceCache",
+      "definition": {
+        "path": "lib/src/source/git.dart",
+        "line": 1438,
+        "character": 12
+      }
+    },
+    {
+      "path": "lib/src/oauth2.dart",
+      "line": 294,
+      "character": 9,
+      "symbol": "parseJsonResponse",
+      "definition": {
+        "path": "lib/src/http.dart",
+        "line": 262,
+        "character": 4
+      }
+    },
+    {
+      "path": "lib/src/authentication/token_store.dart",
+      "line": 68,
+      "character": 42,
+      "symbol": "fromJson",
+      "definition": {
+        "path": "lib/src/authentication/credential.dart",
+        "line": 59,
+        "character": 21
+      }
+    },
+    {
+      "path": "lib/src/solver/version_solver.dart",
+      "line": 585,
+      "character": 24,
+      "symbol": "toRef",
+      "definition": {
+        "path": "lib/src/package_name.dart",
+        "line": 153,
+        "character": 13
+      }
+    },
+    {
+      "path": "lib/src/global_packages.dart",
+      "line": 607,
+      "character": 21,
+      "symbol": "show",
+      "definition": {
+        "path": "lib/src/solver/report.dart",
+        "line": 85,
+        "character": 15
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 1537,
+      "character": 23,
+      "symbol": "split1",
+      "definition": {
+        "path": "lib/src/utils.dart",
+        "line": 379,
+        "character": 13
+      }
+    },
+    {
+      "path": "lib/src/ascii_tree.dart",
+      "line": 142,
+      "character": 23,
+      "symbol": "gray",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 545,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/pubspec.dart",
+      "line": 653,
+      "character": 35,
+      "symbol": "parseRef",
+      "definition": {
+        "path": "lib/src/source.dart",
+        "line": 74,
+        "character": 13
+      }
+    },
+    {
+      "path": "lib/src/command/outdated.dart",
+      "line": 819,
+      "character": 19,
+      "symbol": "isFromPubDev",
+      "definition": {
+        "path": "lib/src/source/hosted.dart",
+        "line": 152,
+        "character": 14
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 1735,
+      "character": 18,
+      "symbol": "createFileFromStream",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 394,
+        "character": 15
+      }
+    },
+    {
+      "path": "lib/src/global_packages.dart",
+      "line": 319,
+      "character": 16,
+      "symbol": "getDirectory",
+      "definition": {
+        "path": "lib/src/system_cache.dart",
+        "line": 244,
+        "character": 9
+      }
+    },
+    {
+      "path": "lib/src/command/lish.dart",
+      "line": 399,
+      "character": 48,
+      "symbol": "listFiles",
+      "definition": {
+        "path": "lib/src/package.dart",
+        "line": 309,
+        "character": 15
+      }
+    },
+    {
+      "path": "lib/src/solver/report.dart",
+      "line": 415,
+      "character": 17,
+      "symbol": "cyan",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 551,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/source/git.dart",
+      "line": 1008,
+      "character": 4,
+      "symbol": "tryRenameDir",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 660,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/command/add.dart",
+      "line": 725,
+      "character": 26,
+      "symbol": "pubspecDescription",
+      "definition": {
+        "path": "lib/src/pubspec_utils.dart",
+        "line": 131,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/command/lish.dart",
+      "line": 334,
+      "character": 8,
+      "symbol": "handleJsonError",
+      "definition": {
+        "path": "lib/src/http.dart",
+        "line": 203,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/progress.dart",
+      "line": 157,
+      "character": 10,
+      "symbol": "write",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 241,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/command/cache.dart",
+      "line": 23,
+      "character": 18,
+      "symbol": "CacheListCommand",
+      "definition": {
+        "path": "lib/src/command/cache_list.dart",
+        "line": 11,
+        "character": 6
+      }
+    },
+    {
+      "path": "lib/src/solver/package_lister.dart",
+      "line": 241,
+      "character": 13,
+      "symbol": "NoVersionsIncompatibilityCause",
+      "definition": {
+        "path": "lib/src/solver/incompatibility_cause.dart",
+        "line": 65,
+        "character": 10
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 1358,
+      "character": 11,
+      "symbol": "DownloadPackageResult",
+      "definition": {
+        "path": "lib/src/source/cached.dart",
+        "line": 121,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/command/add.dart",
+      "line": 177,
+      "character": 12,
+      "symbol": "yellow",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 577,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/solver/package_lister.dart",
+      "line": 357,
+      "character": 7,
+      "symbol": "DependencyIncompatibilityCause",
+      "definition": {
+        "path": "lib/src/solver/incompatibility_cause.dart",
+        "line": 44,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/entrypoint.dart",
+      "line": 668,
+      "character": 18,
+      "symbol": "writeToFile",
+      "definition": {
+        "path": "lib/src/lock_file.dart",
+        "line": 394,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/solver/package_lister.dart",
+      "line": 240,
+      "character": 12,
+      "symbol": "Term",
+      "definition": {
+        "path": "lib/src/solver/term.dart",
+        "line": 27,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/command/outdated.dart",
+      "line": 491,
+      "character": 28,
+      "symbol": "tryResolveVersions",
+      "definition": {
+        "path": "lib/src/solver.dart",
+        "line": 73,
+        "character": 21
+      }
+    },
+    {
+      "path": "lib/src/command_runner.dart",
+      "line": 151,
+      "character": 15,
+      "symbol": "OutdatedCommand",
+      "definition": {
+        "path": "lib/src/command/outdated.dart",
+        "line": 48,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/command/upgrade.dart",
+      "line": 233,
+      "character": 35,
+      "symbol": "tighten",
+      "definition": {
+        "path": "lib/src/entrypoint.dart",
+        "line": 1545,
+        "character": 48
+      }
+    },
+    {
+      "path": "lib/src/command_runner.dart",
+      "line": 143,
+      "character": 15,
+      "symbol": "AddCommand",
+      "definition": {
+        "path": "lib/src/command/add.dart",
+        "line": 93,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/dart.dart",
+      "line": 166,
+      "character": 6,
+      "symbol": "deleteEntry",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 612,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/solver/reformat_ranges.dart",
+      "line": 159,
+      "character": 10,
+      "symbol": "ConflictCause",
+      "definition": {
+        "path": "lib/src/solver/incompatibility_cause.dart",
+        "line": 88,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 984,
+      "character": 6,
+      "symbol": "ensureDir",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 436,
+        "character": 7
+      }
+    },
+    {
+      "path": "lib/src/solver/package_lister.dart",
+      "line": 270,
+      "character": 14,
+      "symbol": "SdkIncompatibilityCause",
+      "definition": {
+        "path": "lib/src/solver/incompatibility_cause.dart",
+        "line": 157,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/global_packages.dart",
+      "line": 383,
+      "character": 12,
+      "symbol": "load",
+      "definition": {
+        "path": "lib/src/system_cache.dart",
+        "line": 126,
+        "character": 10
+      }
+    },
+    {
+      "path": "lib/src/command/outdated.dart",
+      "line": 934,
+      "character": 11,
+      "symbol": "stripVersionBounds",
+      "definition": {
+        "path": "lib/src/pubspec_utils.dart",
+        "line": 32,
+        "character": 8
+      }
+    },
+    {
+      "path": "lib/src/solver/version_solver.dart",
+      "line": 669,
+      "character": 8,
+      "symbol": "solver",
+      "definition": {
+        "path": "lib/src/log.dart",
+        "line": 235,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/entrypoint.dart",
+      "line": 762,
+      "character": 11,
+      "symbol": "parentDirs",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 1512,
+        "character": 17
+      }
+    },
+    {
+      "path": "lib/src/source/hosted.dart",
+      "line": 273,
+      "character": 13,
+      "symbol": "PackageId",
+      "definition": {
+        "path": "lib/src/package_name.dart",
+        "line": 85,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/command/cache_repair.dart",
+      "line": 81,
+      "character": 25,
+      "symbol": "repairCachedPackages",
+      "definition": {
+        "path": "lib/src/source/git.dart",
+        "line": 607,
+        "character": 33
+      }
+    },
+    {
+      "path": "lib/src/validator.dart",
+      "line": 149,
+      "character": 6,
+      "symbol": "GitStatusValidator",
+      "definition": {
+        "path": "lib/src/validator/git_status.dart",
+        "line": 18,
+        "character": 6
+      }
+    },
+    {
+      "path": "lib/src/pubspec_utils.dart",
+      "line": 60,
+      "character": 18,
+      "symbol": "copyWith",
+      "definition": {
+        "path": "lib/src/pubspec.dart",
+        "line": 456,
+        "character": 10
+      }
+    },
+    {
+      "path": "lib/src/dart.dart",
+      "line": 130,
+      "character": 8,
+      "symbol": "copyFile",
+      "definition": {
+        "path": "lib/src/io.dart",
+        "line": 675,
+        "character": 5
+      }
+    },
+    {
+      "path": "lib/src/validator.dart",
+      "line": 161,
+      "character": 6,
+      "symbol": "ChangelogValidator",
+      "definition": {
+        "path": "lib/src/validator/changelog.dart",
+        "line": 16,
+        "character": 6
+      }
+    },
+    {
+      "path": "lib/src/solver/version_solver.dart",
+      "line": 321,
+      "character": 43,
+      "symbol": "difference",
+      "definition": {
+        "path": "lib/src/solver/term.dart",
+        "line": 159,
+        "character": 8
+      }
+    },
+    {
+      "path": "lib/src/global_packages.dart",
+      "line": 301,
+      "character": 24,
+      "symbol": "toString",
+      "definition": {
+        "path": "lib/src/solver/failure.dart",
+        "line": 48,
+        "character": 9
+      }
+    },
+    {
+      "path": "lib/src/command.dart",
+      "line": 92,
+      "character": 37,
+      "symbol": "Entrypoint",
+      "definition": {
+        "path": "lib/src/entrypoint.dart",
+        "line": 335,
+        "character": 2
+      }
+    },
+    {
+      "path": "lib/src/source/git.dart",
+      "line": 627,
+      "character": 42,
+      "symbol": "load",
+      "definition": {
+        "path": "lib/src/package.dart",
+        "line": 161,
+        "character": 18
+      }
+    },
+    {
+      "path": "lib/src/sdk.dart",
+      "line": 58,
+      "character": 13,
+      "symbol": "FlutterSdk",
+      "definition": {
+        "path": "lib/src/sdk/flutter.dart",
+        "line": 18,
+        "character": 10
+      }
+    }
+  ]
+}

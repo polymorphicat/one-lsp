@@ -1,0 +1,1560 @@
+{
+  "repo": "abseil/abseil-cpp",
+  "revision": "d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b",
+  "seed": "20261231",
+  "version": "Debian clangd version 19.1.7 (3+b1)",
+  "flags": [
+    "-I.",
+    "-std=c++17"
+  ],
+  "rejected": {
+    "same": 129,
+    "external": 34,
+    "unresolved": 51,
+    "duplicate": 126,
+    "ambiguous": 9,
+    "otherSpelling": 7
+  },
+  "queries": [
+    {
+      "path": "absl/strings/internal/str_format/output.cc",
+      "line": 33,
+      "character": 20,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/internal/str_format/output.h",
+        "line": 43,
+        "character": 7
+      },
+      "symbol": "Write"
+    },
+    {
+      "path": "absl/strings/internal/str_format/output.cc",
+      "line": 41,
+      "character": 18,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/internal/str_format/output.h",
+        "line": 58,
+        "character": 7
+      },
+      "symbol": "Write"
+    },
+    {
+      "path": "absl/strings/internal/cord_rep_btree_navigator.cc",
+      "line": 136,
+      "character": 17,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/cord_rep_btree.h",
+        "line": 395,
+        "character": 7
+      },
+      "symbol": "set_end"
+    },
+    {
+      "path": "absl/strings/internal/cord_rep_btree_navigator.cc",
+      "line": 143,
+      "character": 17,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/cord_rep_btree.h",
+        "line": 614,
+        "character": 30
+      },
+      "symbol": "Edge"
+    },
+    {
+      "path": "absl/strings/internal/cord_rep_btree_navigator.cc",
+      "line": 67,
+      "character": 55,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/internal/cord_rep_btree_navigator.h",
+        "line": 118,
+        "character": 11
+      },
+      "symbol": "Skip"
+    },
+    {
+      "path": "absl/strings/internal/cord_rep_btree_navigator.cc",
+      "line": 42,
+      "character": 9,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/strings/internal/cord_data_edge.h",
+        "line": 31,
+        "character": 12
+      },
+      "symbol": "IsDataEdge"
+    },
+    {
+      "path": "absl/strings/internal/cord_rep_btree_navigator.cc",
+      "line": 107,
+      "character": 34,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/internal/cord_rep_btree_navigator.h",
+        "line": 112,
+        "character": 13
+      },
+      "symbol": "Read"
+    },
+    {
+      "path": "absl/strings/internal/cord_rep_btree_navigator.cc",
+      "line": 123,
+      "character": 40,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/internal/cord_rep_btree.h",
+        "line": 648,
+        "character": 35
+      },
+      "symbol": "New"
+    },
+    {
+      "path": "absl/strings/internal/cord_rep_btree_navigator.cc",
+      "line": 169,
+      "character": 50,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/internal/cord_internal.h",
+        "line": 909,
+        "character": 25
+      },
+      "symbol": "Ref"
+    },
+    {
+      "path": "absl/strings/internal/escaping.cc",
+      "line": 41,
+      "character": 2,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/internal/raw_logging.h",
+        "line": 83,
+        "character": 8
+      },
+      "symbol": "ABSL_INTERNAL_CHECK"
+    },
+    {
+      "path": "absl/strings/internal/escaping.cc",
+      "line": 117,
+      "character": 38,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/base/internal/endian.h",
+        "line": 261,
+        "character": 16
+      },
+      "symbol": "Load32"
+    },
+    {
+      "path": "absl/strings/internal/escaping.cc",
+      "line": 185,
+      "character": 59,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/base/internal/endian.h",
+        "line": 253,
+        "character": 16
+      },
+      "symbol": "Load16"
+    },
+    {
+      "path": "absl/strings/internal/escaping.cc",
+      "line": 35,
+      "character": 7,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/strings/internal/escaping.h",
+        "line": 31,
+        "character": 7
+      },
+      "symbol": "CalculateBase64EscapedLenInternal"
+    },
+    {
+      "path": "absl/strings/internal/escaping.cc",
+      "line": 90,
+      "character": 7,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/strings/internal/escaping.h",
+        "line": 37,
+        "character": 7
+      },
+      "symbol": "Base64EscapeInternal"
+    },
+    {
+      "path": "absl/strings/internal/escaping.cc",
+      "line": 200,
+      "character": 6,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/internal/raw_logging.h",
+        "line": 43,
+        "character": 8
+      },
+      "symbol": "ABSL_RAW_LOG"
+    },
+    {
+      "path": "absl/random/internal/seed_material.cc",
+      "line": 205,
+      "character": 16,
+      "kind": "member",
+      "definition": {
+        "path": "absl/types/span.h",
+        "line": 311,
+        "character": 20
+      },
+      "symbol": "data"
+    },
+    {
+      "path": "absl/random/internal/seed_material.cc",
+      "line": 166,
+      "character": 49,
+      "kind": "member",
+      "definition": {
+        "path": "absl/types/span.h",
+        "line": 316,
+        "character": 22
+      },
+      "symbol": "size"
+    },
+    {
+      "path": "absl/random/internal/seed_material.cc",
+      "line": 209,
+      "character": 13,
+      "kind": "member",
+      "definition": {
+        "path": "absl/types/span.h",
+        "line": 326,
+        "character": 17
+      },
+      "symbol": "empty"
+    },
+    {
+      "path": "absl/strings/internal/str_format/bind.cc",
+      "line": 177,
+      "character": 40,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/str_format/extension.h",
+        "line": 300,
+        "character": 6
+      },
+      "symbol": "width"
+    },
+    {
+      "path": "absl/strings/internal/str_format/bind.cc",
+      "line": 143,
+      "character": 18,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/str_format/bind.h",
+        "line": 66,
+        "character": 47
+      },
+      "symbol": "parsed_conversion"
+    },
+    {
+      "path": "absl/strings/internal/str_format/bind.cc",
+      "line": 78,
+      "character": 23,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/str_format/constexpr_parser.h",
+        "line": 59,
+        "character": 19
+      },
+      "symbol": "is_from_arg"
+    },
+    {
+      "path": "absl/strings/internal/str_format/bind.cc",
+      "line": 158,
+      "character": 47,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/str_format/bind.h",
+        "line": 42,
+        "character": 23
+      },
+      "symbol": "arg"
+    },
+    {
+      "path": "absl/strings/internal/str_format/bind.cc",
+      "line": 236,
+      "character": 6,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/optimization.h",
+        "line": 190,
+        "character": 8
+      },
+      "symbol": "ABSL_PREDICT_FALSE"
+    },
+    {
+      "path": "absl/strings/internal/str_format/bind.cc",
+      "line": 158,
+      "character": 32,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/internal/str_format/arg.h",
+        "line": 417,
+        "character": 14
+      },
+      "symbol": "Convert"
+    },
+    {
+      "path": "absl/strings/internal/str_format/bind.cc",
+      "line": 98,
+      "character": 36,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/internal/str_format/extension.h",
+        "line": 333,
+        "character": 14
+      },
+      "symbol": "SetPrecision"
+    },
+    {
+      "path": "absl/strings/internal/str_format/bind.cc",
+      "line": 107,
+      "character": 36,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/internal/str_format/extension.h",
+        "line": 323,
+        "character": 14
+      },
+      "symbol": "SetLengthMod"
+    },
+    {
+      "path": "absl/flags/usage.cc",
+      "line": 41,
+      "character": 5,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/flags/usage.h",
+        "line": 34,
+        "character": 5
+      },
+      "symbol": "SetProgramUsageMessage"
+    },
+    {
+      "path": "absl/flags/usage.cc",
+      "line": 60,
+      "character": 21,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/string_view.h",
+        "line": 52,
+        "character": 6
+      },
+      "symbol": "string_view"
+    },
+    {
+      "path": "absl/flags/usage.cc",
+      "line": 56,
+      "character": 18,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/flags/usage.h",
+        "line": 37,
+        "character": 18
+      },
+      "symbol": "ProgramUsageMessage"
+    },
+    {
+      "path": "absl/flags/usage.cc",
+      "line": 35,
+      "character": 4,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/thread_annotations.h",
+        "line": 57,
+        "character": 8
+      },
+      "symbol": "ABSL_GUARDED_BY"
+    },
+    {
+      "path": "absl/flags/usage.cc",
+      "line": 45,
+      "character": 4,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/internal/raw_logging.h",
+        "line": 74,
+        "character": 8
+      },
+      "symbol": "ABSL_INTERNAL_LOG"
+    },
+    {
+      "path": "absl/crc/internal/crc_memcpy_fallback.cc",
+      "line": 60,
+      "character": 42,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/crc/internal/crc_memcpy.h",
+        "line": 69,
+        "character": 29
+      },
+      "symbol": "GetArchSpecificEngines"
+    },
+    {
+      "path": "absl/crc/internal/crc_memcpy_fallback.cc",
+      "line": 26,
+      "character": 40,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/crc/internal/crc_memcpy.h",
+        "line": 79,
+        "character": 11
+      },
+      "symbol": "Compute"
+    },
+    {
+      "path": "absl/crc/internal/crc_memcpy_fallback.cc",
+      "line": 48,
+      "character": 16,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/crc/crc32c.h",
+        "line": 101,
+        "character": 16
+      },
+      "symbol": "ExtendCrc32c"
+    },
+    {
+      "path": "absl/crc/internal/crc_memcpy_fallback.cc",
+      "line": 62,
+      "character": 25,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/crc/internal/crc_memcpy.h",
+        "line": 73,
+        "character": 6
+      },
+      "symbol": "FallbackCrcMemcpyEngine"
+    },
+    {
+      "path": "absl/synchronization/internal/stdcpp_waiter.cc",
+      "line": 52,
+      "character": 27,
+      "kind": "member",
+      "definition": {
+        "path": "absl/synchronization/internal/kernel_timeout.h",
+        "line": 133,
+        "character": 24
+      },
+      "symbol": "SupportsSteadyClock"
+    },
+    {
+      "path": "absl/synchronization/internal/stdcpp_waiter.cc",
+      "line": 38,
+      "character": 19,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/synchronization/internal/stdcpp_waiter.h",
+        "line": 35,
+        "character": 7
+      },
+      "symbol": "Wait"
+    },
+    {
+      "path": "absl/synchronization/internal/stdcpp_waiter.cc",
+      "line": 53,
+      "character": 52,
+      "kind": "member",
+      "definition": {
+        "path": "absl/synchronization/internal/kernel_timeout.h",
+        "line": 128,
+        "character": 27
+      },
+      "symbol": "ToChronoDuration"
+    },
+    {
+      "path": "absl/synchronization/internal/stdcpp_waiter.cc",
+      "line": 52,
+      "character": 54,
+      "kind": "member",
+      "definition": {
+        "path": "absl/synchronization/internal/kernel_timeout.h",
+        "line": 68,
+        "character": 7
+      },
+      "symbol": "is_relative_timeout"
+    },
+    {
+      "path": "absl/synchronization/internal/stdcpp_waiter.cc",
+      "line": 80,
+      "character": 19,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/synchronization/internal/stdcpp_waiter.h",
+        "line": 43,
+        "character": 7
+      },
+      "symbol": "InternalCondVarPoke"
+    },
+    {
+      "path": "absl/synchronization/internal/stdcpp_waiter.cc",
+      "line": 36,
+      "character": 31,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/synchronization/internal/stdcpp_waiter.h",
+        "line": 47,
+        "character": 6
+      },
+      "symbol": "waiter_count_"
+    },
+    {
+      "path": "absl/synchronization/internal/stdcpp_waiter.cc",
+      "line": 36,
+      "character": 49,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/synchronization/internal/stdcpp_waiter.h",
+        "line": 48,
+        "character": 6
+      },
+      "symbol": "wakeup_count_"
+    },
+    {
+      "path": "absl/synchronization/internal/stdcpp_waiter.cc",
+      "line": 36,
+      "character": 14,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/synchronization/internal/stdcpp_waiter.h",
+        "line": 33,
+        "character": 2
+      },
+      "symbol": "StdcppWaiter"
+    },
+    {
+      "path": "absl/synchronization/internal/stdcpp_waiter.cc",
+      "line": 47,
+      "character": 21,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/synchronization/internal/waiter_base.h",
+        "line": 70,
+        "character": 14
+      },
+      "symbol": "MaybeBecomeIdle"
+    },
+    {
+      "path": "absl/synchronization/internal/stdcpp_waiter.cc",
+      "line": 75,
+      "character": 19,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/synchronization/internal/stdcpp_waiter.h",
+        "line": 37,
+        "character": 7
+      },
+      "symbol": "Poke"
+    },
+    {
+      "path": "absl/crc/internal/crc_x86_arm_combined.cc",
+      "line": 150,
+      "character": 18,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/numeric/bits.h",
+        "line": 117,
+        "character": 4
+      },
+      "symbol": "countr_zero"
+    },
+    {
+      "path": "absl/crc/internal/crc_x86_arm_combined.cc",
+      "line": 477,
+      "character": 25,
+      "kind": "template",
+      "definition": {
+        "path": "absl/strings/internal/cord_rep_flat.h",
+        "line": 77,
+        "character": 17
+      },
+      "symbol": "RoundUp"
+    },
+    {
+      "path": "absl/base/internal/unscaledcycleclock.cc",
+      "line": 51,
+      "character": 24,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/base/internal/sysinfo.h",
+        "line": 42,
+        "character": 7
+      },
+      "symbol": "NominalCPUFrequency"
+    },
+    {
+      "path": "absl/base/internal/unscaledcycleclock.cc",
+      "line": 62,
+      "character": 28,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/time/clock.h",
+        "line": 36,
+        "character": 11
+      },
+      "symbol": "Now"
+    },
+    {
+      "path": "absl/strings/internal/str_format/float_conversion.cc",
+      "line": 1356,
+      "character": 58,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/str_format/extension.h",
+        "line": 303,
+        "character": 6
+      },
+      "symbol": "precision"
+    },
+    {
+      "path": "absl/strings/internal/str_format/float_conversion.cc",
+      "line": 588,
+      "character": 16,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/str_format/extension.h",
+        "line": 76,
+        "character": 7
+      },
+      "symbol": "Append"
+    },
+    {
+      "path": "absl/strings/internal/str_format/float_conversion.cc",
+      "line": 461,
+      "character": 62,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/str_format/extension.h",
+        "line": 284,
+        "character": 7
+      },
+      "symbol": "has_alt_flag"
+    },
+    {
+      "path": "absl/strings/internal/str_format/float_conversion.cc",
+      "line": 970,
+      "character": 54,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/internal/str_format/extension.h",
+        "line": 336,
+        "character": 21
+      },
+      "symbol": "FlagsToString"
+    },
+    {
+      "path": "absl/hash/internal/low_level_hash.cc",
+      "line": 54,
+      "character": 40,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/base/internal/unaligned_access.h",
+        "line": 50,
+        "character": 16
+      },
+      "symbol": "UnalignedLoad64"
+    },
+    {
+      "path": "absl/hash/internal/low_level_hash.cc",
+      "line": 33,
+      "character": 9,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/hash/internal/low_level_hash.h",
+        "line": 46,
+        "character": 9
+      },
+      "symbol": "LowLevelHashLenGt16"
+    },
+    {
+      "path": "absl/hash/internal/low_level_hash.cc",
+      "line": 30,
+      "character": 15,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/numeric/int128.h",
+        "line": 650,
+        "character": 19
+      },
+      "symbol": "Uint128Low64"
+    },
+    {
+      "path": "absl/strings/internal/stringify_sink.cc",
+      "line": 21,
+      "character": 20,
+      "kind": "qualified",
+      "definition": {
+        "path": "absl/strings/internal/stringify_sink.h",
+        "line": 31,
+        "character": 7
+      },
+      "symbol": "Append"
+    },
+    {
+      "path": "absl/log/internal/log_format.cc",
+      "line": 144,
+      "character": 6,
+      "kind": "member",
+      "definition": {
+        "path": "absl/types/span.h",
+        "line": 426,
+        "character": 7
+      },
+      "symbol": "remove_prefix"
+    },
+    {
+      "path": "absl/log/internal/log_format.cc",
+      "line": 177,
+      "character": 60,
+      "kind": "member",
+      "definition": {
+        "path": "absl/time/internal/cctz/include/cctz/civil_time_detail.h",
+        "line": 417,
+        "character": 18
+      },
+      "symbol": "minute"
+    },
+    {
+      "path": "absl/log/internal/log_format.cc",
+      "line": 169,
+      "character": 12,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/log/internal/log_format.h",
+        "line": 46,
+        "character": 12
+      },
+      "symbol": "FormatLogMessage"
+    },
+    {
+      "path": "absl/strings/internal/charconv_bigint.cc",
+      "line": 328,
+      "character": 2,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/strings/internal/charconv_bigint.h",
+        "line": 305,
+        "character": 7
+      },
+      "symbol": "AddWithCarry"
+    },
+    {
+      "path": "absl/strings/internal/charconv_bigint.cc",
+      "line": 261,
+      "character": 6,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/strings/internal/charconv_bigint.h",
+        "line": 289,
+        "character": 7
+      },
+      "symbol": "AddWithCarry"
+    },
+    {
+      "path": "absl/strings/internal/charconv_bigint.cc",
+      "line": 341,
+      "character": 31,
+      "kind": "template",
+      "definition": {
+        "path": "absl/strings/internal/charconv_bigint.h",
+        "line": 332,
+        "character": 11
+      },
+      "symbol": "DivMod"
+    },
+    {
+      "path": "absl/strings/internal/charconv_bigint.cc",
+      "line": 340,
+      "character": 14,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/charconv_bigint.h",
+        "line": 226,
+        "character": 6
+      },
+      "symbol": "size"
+    },
+    {
+      "path": "absl/strings/internal/charconv_bigint.cc",
+      "line": 303,
+      "character": 13,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/charconv_bigint.h",
+        "line": 279,
+        "character": 7
+      },
+      "symbol": "MultiplyBy"
+    },
+    {
+      "path": "absl/strings/numbers.cc",
+      "line": 838,
+      "character": 4,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/numeric/int128.h",
+        "line": 566,
+        "character": 18
+      },
+      "symbol": "MakeUint128"
+    },
+    {
+      "path": "absl/strings/numbers.cc",
+      "line": 895,
+      "character": 4,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/numeric/int128.h",
+        "line": 1086,
+        "character": 17
+      },
+      "symbol": "MakeInt128"
+    },
+    {
+      "path": "absl/strings/numbers.cc",
+      "line": 221,
+      "character": 2,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/optimization.h",
+        "line": 269,
+        "character": 8
+      },
+      "symbol": "ABSL_ASSUME"
+    },
+    {
+      "path": "absl/strings/numbers.cc",
+      "line": 112,
+      "character": 2,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/internal/raw_logging.h",
+        "line": 58,
+        "character": 8
+      },
+      "symbol": "ABSL_RAW_CHECK"
+    },
+    {
+      "path": "absl/synchronization/barrier.cc",
+      "line": 38,
+      "character": 20,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/synchronization/mutex.h",
+        "line": 714,
+        "character": 6
+      },
+      "symbol": "Condition"
+    },
+    {
+      "path": "absl/synchronization/barrier.cc",
+      "line": 38,
+      "character": 14,
+      "kind": "member",
+      "definition": {
+        "path": "absl/synchronization/mutex.h",
+        "line": 328,
+        "character": 7
+      },
+      "symbol": "Await"
+    },
+    {
+      "path": "absl/status/status_payload_printer.cc",
+      "line": 29,
+      "character": 21,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/status/status_payload_printer.h",
+        "line": 45,
+        "character": 21
+      },
+      "symbol": "GetStatusPayloadPrinter"
+    },
+    {
+      "path": "absl/status/status_payload_printer.cc",
+      "line": 25,
+      "character": 5,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/status/status_payload_printer.h",
+        "line": 42,
+        "character": 5
+      },
+      "symbol": "SetStatusPayloadPrinter"
+    },
+    {
+      "path": "absl/status/status_payload_printer.cc",
+      "line": 26,
+      "character": 10,
+      "kind": "member",
+      "definition": {
+        "path": "absl/base/internal/atomic_hook.h",
+        "line": 106,
+        "character": 7
+      },
+      "symbol": "Store"
+    },
+    {
+      "path": "absl/status/status_payload_printer.cc",
+      "line": 30,
+      "character": 17,
+      "kind": "member",
+      "definition": {
+        "path": "absl/base/internal/atomic_hook.h",
+        "line": 128,
+        "character": 8
+      },
+      "symbol": "Load"
+    },
+    {
+      "path": "absl/log/internal/log_message.cc",
+      "line": 646,
+      "character": 30,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/log/internal/structured_proto.h",
+        "line": 66,
+        "character": 14
+      },
+      "symbol": "BufferSizeForStructuredProtoField"
+    },
+    {
+      "path": "absl/log/internal/log_message.cc",
+      "line": 247,
+      "character": 58,
+      "kind": "member",
+      "definition": {
+        "path": "absl/log/log_entry.h",
+        "line": 80,
+        "character": 6
+      },
+      "symbol": "source_line"
+    },
+    {
+      "path": "absl/log/internal/log_message.cc",
+      "line": 454,
+      "character": 19,
+      "kind": "member",
+      "definition": {
+        "path": "absl/log/log_entry.h",
+        "line": 93,
+        "character": 20
+      },
+      "symbol": "log_severity"
+    },
+    {
+      "path": "absl/log/internal/log_message.cc",
+      "line": 508,
+      "character": 2,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/log/internal/proto.h",
+        "line": 178,
+        "character": 5
+      },
+      "symbol": "EncodeMessageLength"
+    },
+    {
+      "path": "absl/log/internal/log_message.cc",
+      "line": 60,
+      "character": 36,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/config.h",
+        "line": 185,
+        "character": 8
+      },
+      "symbol": "ABSL_INTERNAL_C_SYMBOL"
+    },
+    {
+      "path": "absl/strings/internal/cord_rep_btree.cc",
+      "line": 453,
+      "character": 38,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/cord_rep_btree.h",
+        "line": 293,
+        "character": 6
+      },
+      "symbol": "height"
+    },
+    {
+      "path": "absl/strings/internal/cord_rep_btree.cc",
+      "line": 583,
+      "character": 53,
+      "kind": "member",
+      "definition": {
+        "path": "absl/strings/internal/cord_rep_flat.h",
+        "line": 173,
+        "character": 9
+      },
+      "symbol": "Capacity"
+    },
+    {
+      "path": "absl/strings/internal/cord_rep_btree.cc",
+      "line": 1059,
+      "character": 2,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/strings/internal/cord_rep_consume.h",
+        "line": 37,
+        "character": 5
+      },
+      "symbol": "Consume"
+    },
+    {
+      "path": "absl/random/seed_gen_exception.cc",
+      "line": 33,
+      "character": 5,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/random/seed_gen_exception.h",
+        "line": 48,
+        "character": 18
+      },
+      "symbol": "ThrowSeedGenException"
+    },
+    {
+      "path": "absl/debugging/leak_check.cc",
+      "line": 64,
+      "character": 5,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/debugging/leak_check.h",
+        "line": 72,
+        "character": 5
+      },
+      "symbol": "DoIgnoreLeak"
+    },
+    {
+      "path": "absl/profiling/internal/exponential_biased.cc",
+      "line": 45,
+      "character": 17,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/profiling/internal/exponential_biased.h",
+        "line": 116,
+        "character": 35
+      },
+      "symbol": "NextRandom"
+    },
+    {
+      "path": "absl/time/internal/cctz/src/time_zone_format.cc",
+      "line": 441,
+      "character": 31,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/time/internal/cctz/src/time_zone_if.h",
+        "line": 63,
+        "character": 25
+      },
+      "symbol": "ToUnixSeconds"
+    },
+    {
+      "path": "absl/strings/internal/cord_internal.cc",
+      "line": 30,
+      "character": 34,
+      "kind": "bare",
+      "definition": {
+        "path": "absl/strings/internal/cord_internal.h",
+        "line": 66,
+        "character": 25
+      },
+      "symbol": "shallow_subcords_enabled"
+    },
+    {
+      "path": "absl/flags/internal/program_name.cc",
+      "line": 36,
+      "character": 24,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/thread_annotations.h",
+        "line": 83,
+        "character": 8
+      },
+      "symbol": "ABSL_PT_GUARDED_BY"
+    },
+    {
+      "path": "absl/log/internal/log_sink_set.cc",
+      "line": 217,
+      "character": 42,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/thread_annotations.h",
+        "line": 158,
+        "character": 8
+      },
+      "symbol": "ABSL_LOCKS_EXCLUDED"
+    },
+    {
+      "path": "absl/strings/internal/str_format/extension.cc",
+      "line": 46,
+      "character": 0,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/strings/internal/str_format/extension.h",
+        "line": 161,
+        "character": 8
+      },
+      "symbol": "ABSL_INTERNAL_CONVERSION_CHARS_EXPAND_"
+    },
+    {
+      "path": "absl/time/duration.cc",
+      "line": 628,
+      "character": 24,
+      "kind": "template",
+      "definition": {
+        "path": "absl/time/time.h",
+        "line": 1742,
+        "character": 32
+      },
+      "symbol": "ToChronoDuration"
+    },
+    {
+      "path": "absl/log/internal/proto.cc",
+      "line": 133,
+      "character": 17,
+      "kind": "template",
+      "definition": {
+        "path": "absl/types/span.h",
+        "line": 181,
+        "character": 26
+      },
+      "symbol": "Span"
+    },
+    {
+      "path": "absl/time/internal/cctz/src/time_zone_if.cc",
+      "line": 25,
+      "character": 69,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/time/internal/cctz/src/time_zone_info.h",
+        "line": 68,
+        "character": 39
+      },
+      "symbol": "UTC"
+    },
+    {
+      "path": "absl/time/internal/cctz/src/time_zone_if.cc",
+      "line": 25,
+      "character": 40,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/time/internal/cctz/src/time_zone_if.h",
+        "line": 36,
+        "character": 37
+      },
+      "symbol": "UTC"
+    },
+    {
+      "path": "absl/debugging/internal/examine_stack.cc",
+      "line": 169,
+      "character": 13,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/macros.h",
+        "line": 44,
+        "character": 8
+      },
+      "symbol": "ABSL_ARRAYSIZE"
+    },
+    {
+      "path": "absl/strings/ascii.cc",
+      "line": 197,
+      "character": 7,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/config.h",
+        "line": 953,
+        "character": 8
+      },
+      "symbol": "ABSL_INTERNAL_CONSTEXPR_SINCE_CXX17"
+    },
+    {
+      "path": "absl/synchronization/mutex.cc",
+      "line": 2678,
+      "character": 2,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/internal/tsan_mutex_interface.h",
+        "line": 56,
+        "character": 8
+      },
+      "symbol": "ABSL_TSAN_MUTEX_PRE_LOCK"
+    },
+    {
+      "path": "absl/synchronization/mutex.cc",
+      "line": 1764,
+      "character": 2,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/internal/tsan_mutex_interface.h",
+        "line": 59,
+        "character": 8
+      },
+      "symbol": "ABSL_TSAN_MUTEX_POST_UNLOCK"
+    },
+    {
+      "path": "absl/synchronization/mutex.cc",
+      "line": 1672,
+      "character": 6,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/optimization.h",
+        "line": 191,
+        "character": 8
+      },
+      "symbol": "ABSL_PREDICT_TRUE"
+    },
+    {
+      "path": "absl/strings/internal/cordz_info.cc",
+      "line": 105,
+      "character": 8,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/macros.h",
+        "line": 108,
+        "character": 8
+      },
+      "symbol": "ABSL_ASSERT"
+    },
+    {
+      "path": "absl/container/internal/raw_hash_set.cc",
+      "line": 81,
+      "character": 2,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/dynamic_annotations.h",
+        "line": 254,
+        "character": 8
+      },
+      "symbol": "ABSL_ANNOTATE_MEMORY_IS_INITIALIZED"
+    },
+    {
+      "path": "absl/log/internal/vlog_config.cc",
+      "line": 190,
+      "character": 4,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/thread_annotations.h",
+        "line": 139,
+        "character": 8
+      },
+      "symbol": "ABSL_EXCLUSIVE_LOCKS_REQUIRED"
+    },
+    {
+      "path": "absl/strings/str_replace.cc",
+      "line": 81,
+      "character": 9,
+      "kind": "template",
+      "definition": {
+        "path": "absl/strings/str_replace.h",
+        "line": 195,
+        "character": 12
+      },
+      "symbol": "StrReplaceAll"
+    },
+    {
+      "path": "absl/strings/str_replace.cc",
+      "line": 86,
+      "character": 9,
+      "kind": "template",
+      "definition": {
+        "path": "absl/strings/str_replace.h",
+        "line": 205,
+        "character": 4
+      },
+      "symbol": "StrReplaceAll"
+    },
+    {
+      "path": "absl/base/internal/raw_logging.cc",
+      "line": 93,
+      "character": 4,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/attributes.h",
+        "line": 88,
+        "character": 8
+      },
+      "symbol": "ABSL_PRINTF_ATTRIBUTE"
+    },
+    {
+      "path": "absl/strings/internal/str_format/arg.cc",
+      "line": 663,
+      "character": 0,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/strings/internal/str_format/arg.h",
+        "line": 654,
+        "character": 8
+      },
+      "symbol": "ABSL_INTERNAL_FORMAT_DISPATCH_OVERLOADS_EXPAND_"
+    },
+    {
+      "path": "absl/time/internal/cctz/src/time_zone_impl.cc",
+      "line": 48,
+      "character": 27,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/time/internal/cctz/src/time_zone_impl.h",
+        "line": 35,
+        "character": 19
+      },
+      "symbol": "UTC"
+    },
+    {
+      "path": "absl/time/internal/cctz/src/time_zone_impl.cc",
+      "line": 101,
+      "character": 58,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/time/internal/cctz/src/time_zone_if.cc",
+        "line": 25,
+        "character": 40
+      },
+      "symbol": "UTC"
+    },
+    {
+      "path": "absl/flags/reflection.cc",
+      "line": 56,
+      "character": 16,
+      "kind": "macro",
+      "definition": {
+        "path": "absl/base/thread_annotations.h",
+        "line": 223,
+        "character": 8
+      },
+      "symbol": "ABSL_UNLOCK_FUNCTION"
+    },
+    {
+      "path": "absl/synchronization/internal/graphcycles.cc",
+      "line": 396,
+      "character": 31,
+      "kind": "template",
+      "definition": {
+        "path": "absl/base/internal/hide_ptr.h",
+        "line": 42,
+        "character": 10
+      },
+      "symbol": "UnhidePtr"
+    },
+    {
+      "path": "absl/synchronization/internal/graphcycles.cc",
+      "line": 465,
+      "character": 33,
+      "kind": "template",
+      "definition": {
+        "path": "absl/base/internal/hide_ptr.h",
+        "line": 35,
+        "character": 17
+      },
+      "symbol": "HidePtr"
+    },
+    {
+      "path": "absl/flags/internal/flag.cc",
+      "line": 223,
+      "character": 33,
+      "kind": "template",
+      "definition": {
+        "path": "absl/base/casts.h",
+        "line": 162,
+        "character": 22
+      },
+      "symbol": "bit_cast"
+    },
+    {
+      "path": "absl/flags/internal/usage.cc",
+      "line": 231,
+      "character": 13,
+      "kind": "template",
+      "definition": {
+        "path": "absl/flags/commandlineflag.h",
+        "line": 81,
+        "character": 14
+      },
+      "symbol": "IsOfType"
+    },
+    {
+      "path": "absl/strings/cord.cc",
+      "line": 158,
+      "character": 28,
+      "kind": "template",
+      "definition": {
+        "path": "absl/container/internal/compressed_tuple.h",
+        "line": 239,
+        "character": 22
+      },
+      "symbol": "get"
+    },
+    {
+      "path": "absl/crc/internal/crc.cc",
+      "line": 414,
+      "character": 9,
+      "kind": "template",
+      "definition": {
+        "path": "absl/crc/internal/crc_internal.h",
+        "line": 142,
+        "character": 2
+      },
+      "symbol": "MaskOfLength"
+    },
+    {
+      "path": "absl/crc/internal/crc.cc",
+      "line": 419,
+      "character": 21,
+      "kind": "template",
+      "definition": {
+        "path": "absl/crc/internal/crc_internal.h",
+        "line": 151,
+        "character": 2
+      },
+      "symbol": "RotateRight"
+    },
+    {
+      "path": "absl/crc/internal/crc.cc",
+      "line": 268,
+      "character": 23,
+      "kind": "template",
+      "definition": {
+        "path": "absl/crc/internal/crc_internal.h",
+        "line": 158,
+        "character": 15
+      },
+      "symbol": "RoundUp"
+    },
+    {
+      "path": "absl/strings/charconv.cc",
+      "line": 909,
+      "character": 26,
+      "kind": "template",
+      "definition": {
+        "path": "absl/strings/internal/charconv_parse.h",
+        "line": 87,
+        "character": 12
+      },
+      "symbol": "ParseFloat"
+    }
+  ],
+  "sha": {
+    "absl/base/attributes.h": "ce0c06f98bf128de4d643419ddbab89159fd20a1d95225c38cdb5ff9854318c2",
+    "absl/base/casts.h": "417efb2fa58a9700031884ac205f55ff2077326db4343a0af0ab13af5456e745",
+    "absl/base/config.h": "ea08ddd5ada17b5840841f63db7e53c76285d5ebbf69670cbf77803f47c4278b",
+    "absl/base/dynamic_annotations.h": "a3496b81361bae203aa9e836f132d83781c3a43127a0606d675cb46df07b01a7",
+    "absl/base/internal/atomic_hook.h": "49fdbb61be568af48ba4cb460dc38b508e751197674495f58f58ea2693caf293",
+    "absl/base/internal/endian.h": "3e2a1d5be9b8659279359d059f9ac1547f571c737e37864d7611e6225fa075d0",
+    "absl/base/internal/hide_ptr.h": "c883dbe3f0c4aa2688a60293f08366d08a3b8d19b43547652cd00a694289ad28",
+    "absl/base/internal/raw_logging.cc": "d9963fd759bf19228a95fad38dc7866ee7807ee6b9bbec64d8cefbbbf1344d2a",
+    "absl/base/internal/raw_logging.h": "90e01dac7375efc520f5df65c9a03e5c5dc723e5d96fafea4df07c8d8255c510",
+    "absl/base/internal/sysinfo.h": "1c4d93e36f84df56d4b24871e0e1232886456866817496efb52782b75050cfff",
+    "absl/base/internal/tsan_mutex_interface.h": "99a9eef2a559df697297db9682fd873fa8c18d6c27c309f49d081af1a550eaa9",
+    "absl/base/internal/unaligned_access.h": "9631aadb7a75dc19da90762cc040f026a0324a0f3ee18db7a6afd78eb2f329df",
+    "absl/base/internal/unscaledcycleclock.cc": "b225c8ec569f2551327e234af25bba3661449bf7196d5117d6d3b971c7764581",
+    "absl/base/macros.h": "c5dc1f42f1ab3fb27e241b6e1369acb0e2c60fbc82f502b5cd315d7162bf2f21",
+    "absl/base/optimization.h": "4486b874676e7676644332af42a19a92e35001a6f6968c3e7b880f143e1dfda8",
+    "absl/base/thread_annotations.h": "9d67d4e81e058bdf59c775c5a507e20937b573223493932574036161341b2344",
+    "absl/container/internal/compressed_tuple.h": "3a48fbc7e99699ab017c18e8304aba8f8be38c3679154f241c61ac2cd0de20a0",
+    "absl/container/internal/raw_hash_set.cc": "75424b3800e2f56726ad5708afbde2919bf2e5a17757ac8d297da512addc5e60",
+    "absl/crc/crc32c.h": "1c47d7691194309ce306697a7cb0457ff9800e557942ac19802577c2ba3c8666",
+    "absl/crc/internal/crc.cc": "ee3770bf51bc5b100db87f03a13d3656492ea1f568088dadc3131b8c5bdbf91d",
+    "absl/crc/internal/crc_internal.h": "bdd70448b4722a863e3931f889d7c8e49902a45d83c87ba17cea109794bd7882",
+    "absl/crc/internal/crc_memcpy.h": "66f4cdf770eae4fff62ed097f505ee9912df78fcce9681143365d09b000fe13c",
+    "absl/crc/internal/crc_memcpy_fallback.cc": "7e8219db4cbbe9c61ffe8abbeb946e6636d459b5a2ea8f1463986393911c70f2",
+    "absl/crc/internal/crc_x86_arm_combined.cc": "6cd09fd44816be0bb6dad7f15ea41c8b6fa68ed3e3dc92e86817264466bf5238",
+    "absl/debugging/internal/examine_stack.cc": "7f6754bffa6686271cbc5fbaff95056e0016368ec295bc022b90ca20c4ad6686",
+    "absl/debugging/leak_check.cc": "4bb2947b2ef7fec87ae70e9322375724800e792da789ec79655631f6accdc428",
+    "absl/debugging/leak_check.h": "d9d40910de75b55c831ed10bd708987817d7c093a8d6f743b863fe4af0e11a3a",
+    "absl/flags/commandlineflag.h": "c4a3558f57e930fa56ccd613864a0f8c57afb7e4bfea2eed1d6d20926ec5985c",
+    "absl/flags/internal/flag.cc": "5cc3da932fc27b4979d1381fa845c25a4fbf2de64c5f1ae3d6c55ef32e8fc14b",
+    "absl/flags/internal/program_name.cc": "b42050f5f6d443afdd182a6bc9a0be90393ec2c7ae060dba681840bae7b74930",
+    "absl/flags/internal/usage.cc": "0596649e61b16389aff96287012f40b6de71451ce22efc0851df4eec98750fc2",
+    "absl/flags/reflection.cc": "6134a1dc54096701ee451eb18272f066c4ca980eaa064fb2d956dc72696faa0e",
+    "absl/flags/usage.cc": "b7ee722fcc5bbfd57fe0175e61b6543cba11705d1b3fde728dd88b0361546524",
+    "absl/flags/usage.h": "d7c82ac13b2daebd5ca12ad38254233dd1c496d9b8948f49fd45bc4b9b78c192",
+    "absl/hash/internal/low_level_hash.cc": "2c12f6d59dec30f6713531c74cf63c27ce6f37f555ebe73a76c169da086c16db",
+    "absl/hash/internal/low_level_hash.h": "128cc1b0dfb76e77ff6475a92871b8349362a68c9281db9c5b8765362d236bf0",
+    "absl/log/internal/log_format.cc": "0fc438873d35b2ec5bfaa6620cdc74633edfec9421139213ddecb543b1b9aa51",
+    "absl/log/internal/log_format.h": "fe4a3a6d4b350e95a1675b46199d0217bf277819c402275214676f3815752ac1",
+    "absl/log/internal/log_message.cc": "bf49ac770da13168ff62ab817893978ddb2b01450c116565f6c8c45b59d1d245",
+    "absl/log/internal/log_sink_set.cc": "dd5b981e785719ff547ab665be5b527ca917c7d2ebb05b8dabaae8a56af747f0",
+    "absl/log/internal/proto.cc": "f8eef95624284b3e6096880f791b54a30e186be5b155df6f8e0ce6814da79dc3",
+    "absl/log/internal/proto.h": "02826743155e428778418d538a94520bf97471fc16425fbab1c3c3e6d9731b19",
+    "absl/log/internal/structured_proto.h": "4630d63cfaecc6112ecbfe092a8dfc9c79ebeec56fd64bbdf69bcdaf7f2408b3",
+    "absl/log/internal/vlog_config.cc": "2e5e2f743878268e79c6dce67bdc0a0f7aac3b7933a683dac1915609cc6be60a",
+    "absl/log/log_entry.h": "96e55a999208734aebac408a7b18a0e5ed60c9061b52d7659dc677e6dc983b6c",
+    "absl/numeric/bits.h": "cec61754299800f2bf0e8987320034cd796925a2f308ea1838860885c0326644",
+    "absl/numeric/int128.h": "447148279a375eeabd719c65a989d2004b94375b245ecfbef5184eca78929a75",
+    "absl/profiling/internal/exponential_biased.cc": "6ec718259b29152969f40580e70388b25e13a7ac43ff28da3aca4e30aa3503a7",
+    "absl/profiling/internal/exponential_biased.h": "dd76aa45169b6cc3ed121f3fd7909eeb106e1e3acb6cca8e218678d3d88f5ce8",
+    "absl/random/internal/seed_material.cc": "a2158f38b5cf6fc796fba4ac8e2dd46f35a5b95851787032ee95b702a687d3b4",
+    "absl/random/seed_gen_exception.cc": "12a895bd76db4740811e37722598d5ea7aed4c1d09a482a4c11aad57279faa78",
+    "absl/random/seed_gen_exception.h": "e0c78204e20386658ea523a100c5acd3a4cabaf7bfc152a0fc51a74fac9a01ce",
+    "absl/status/status_payload_printer.cc": "83f6404f1cf326e81f721106b4746fedd4660ab62017dba1e8df8dbd83e6fc04",
+    "absl/status/status_payload_printer.h": "7c169a07f05130a5cdd1da1d314ac2ecf20660cd6b39cea0dc8b37c7f9a6fd54",
+    "absl/strings/ascii.cc": "54a11620ab5b6808e26b97497168fa6e59a3b98bba143bdbde0918c5280ae471",
+    "absl/strings/charconv.cc": "05ea15bf182d02885c1ab47d795a04b5c3a7129c9331f39a33029032b406ba6f",
+    "absl/strings/cord.cc": "a505b2dcc5099661777658198ab33ede9101a51ec10e2e2f3faca6caad1f04c2",
+    "absl/strings/internal/charconv_bigint.cc": "8aced5017716f8c40ddbc253cc1ded1baf89aa2fdc75158fed7150790e7e464d",
+    "absl/strings/internal/charconv_bigint.h": "b83f1f29e2cc2a2e024f8252ea1cbad917d4452b57aa2d26fdaca665d45455a3",
+    "absl/strings/internal/charconv_parse.cc": "aaad316845801e6c8423cf7c280f1329ea9ee4d4380e7caf4f96d6895f33cff0",
+    "absl/strings/internal/cord_data_edge.h": "a702428c024dea0917dfd744a744282716c72a17432418f1a7e5d6ed8910ec08",
+    "absl/strings/internal/cord_internal.cc": "9975a6550cbba09a0a6183be25d7afa3442e835fe851a7084104e262e227738d",
+    "absl/strings/internal/cord_internal.h": "000b4ad2cd7c653581ebdd62516e958bad68a66bda5a3ce7077997bc1fb8cb8a",
+    "absl/strings/internal/cord_rep_btree.cc": "4f93aa69c2851b8bd78883269019d48341b550dad999ca1aebe34cf804edf862",
+    "absl/strings/internal/cord_rep_btree.h": "8fedd566a009ca2c0f37ad3de24066db8a8c7173e945387322b0a328662d1b07",
+    "absl/strings/internal/cord_rep_btree_navigator.cc": "f51b1f0b9c4efc4f4ca74fd6954bbd94c76e493cbcacedb523b92355c21676be",
+    "absl/strings/internal/cord_rep_btree_navigator.h": "dc1b79a7b4a8dc5c21c46b442473af4e35898016e2822a6a7e5a738601d0bfc1",
+    "absl/strings/internal/cord_rep_consume.h": "b330e540c33fbaa19fcd63802d75fc45dde5ab63bb6a4be82248e2937955f0c5",
+    "absl/strings/internal/cord_rep_flat.h": "edb57250ddc315c9b7a9f2e213f32b3f6d82dc250630d87fc771c696654c2292",
+    "absl/strings/internal/cordz_info.cc": "c74c400910abc14fd2d23c9c8151610b75d9f1caa6182e8d1e3aa00b4af1d36c",
+    "absl/strings/internal/escaping.cc": "5563d56adfc39d88e19c55d070cffebffed37eb1526a357de23eacf23de9c1c2",
+    "absl/strings/internal/escaping.h": "c6b7619a28cb66147f26c993c7ee2a01a856b5c129581b288b9a23514105e475",
+    "absl/strings/internal/str_format/arg.cc": "351d20025b1fd71e216b064ccc43b0417be92f871a60ee44d9ba1f011d3757f5",
+    "absl/strings/internal/str_format/arg.h": "42aa8a13bee88938355ae18ebcada0b2b1b20fe2cc2d86ab19cc5984b63a13ea",
+    "absl/strings/internal/str_format/bind.cc": "a3a5122975f18cd671f27c4f6d8e3c96eedd91c9b938fd9ace1b7f46bc5c91ef",
+    "absl/strings/internal/str_format/bind.h": "327b87fe2af9965f57812e8ef7aa1fcdff6dc3b11adf42c1c459f5836e29d391",
+    "absl/strings/internal/str_format/constexpr_parser.h": "22be968eef75bffe59f3c6ee629b7910fa8039768c39fb47960b4090eda0b6e9",
+    "absl/strings/internal/str_format/extension.cc": "cc20763ce0808ce525307a11eb45176ad40ea3ce27317973f4a2ae89d0b3cf22",
+    "absl/strings/internal/str_format/extension.h": "e6d59a10dd31968bee26d48f52e1fd5a7bbe3ec0b39e8a9a3e9132fc62985704",
+    "absl/strings/internal/str_format/float_conversion.cc": "de4dced594fa65ff3579bcba6e7d17ddd3b6231e5cdc508ab716be46b664eab9",
+    "absl/strings/internal/str_format/output.cc": "6e0bd87c1eabd86b71339cd1ef587eded4a6d96af1ab27924462d1125dc6aa07",
+    "absl/strings/internal/str_format/output.h": "a8c72004a2280585d696dbd5a5f60954fd7b201b87b90723e930188936fb465c",
+    "absl/strings/internal/stringify_sink.cc": "08519bca178ff4c5c3c56980d25c90115bb0ce7a2d7386646eb0577ea8caade4",
+    "absl/strings/internal/stringify_sink.h": "585bf8dc88079babb7aeca873df8c61cbbd59ddd5bc5ec8354d8a1fef445696f",
+    "absl/strings/numbers.cc": "161b71fb7dbdd3413265b8c3cec52d45f66c8ca883f8d176ac7876ef11d8c3db",
+    "absl/strings/str_replace.cc": "f026144442e69426bcf9d05f5a3433e6ba21afcdae3ff44b82afb1b38a5d989e",
+    "absl/strings/str_replace.h": "6d7bf7bdc3a4141a935d2a1d9c22dc2d4b1dab658209bc1ee0f2945f243d7de9",
+    "absl/strings/string_view.h": "44196b32364041751f8a0f1507c5eef996a245d58f359d2839ce736e8f3deb58",
+    "absl/synchronization/barrier.cc": "fed9ca2a31050232c88ad1653dc1625dabb358a5c0e5d444cee7e84bfd103fa7",
+    "absl/synchronization/internal/graphcycles.cc": "c2112640ca54cd900e0a6b6819528ce49dba9a5cbdc4410cc0f2419ad9a3efba",
+    "absl/synchronization/internal/kernel_timeout.h": "157e8288a2675431a39486876c2295ac66a12f958f0c785b7fc19485f2c1e426",
+    "absl/synchronization/internal/stdcpp_waiter.cc": "9f73220f83590febfdd9485854c593da73c3e3aef321af61109908bb24061fd6",
+    "absl/synchronization/internal/stdcpp_waiter.h": "e34c5826c09d1f8270c8d9b1909949f49fcb7c97f710702ca90de6143a02d6d4",
+    "absl/synchronization/internal/waiter_base.h": "f05306cac36fdeec214d57b894817534f35a8fb2f7591fd7ac49c920219c5595",
+    "absl/synchronization/mutex.cc": "ea82bcac811945fbec56a7b42ce9f5a53e8730a6f7f466eaee05a3d4476e60f8",
+    "absl/synchronization/mutex.h": "0a4450cda52e5b3a7d1ea62eea045794407bc89a6df3016df91ec74e939559f9",
+    "absl/time/clock.h": "9cfc354efc18837f4f7b02a8f289465e7fd1f52e9f6230faeb3ade872d9b38fc",
+    "absl/time/duration.cc": "104579563800de0b02dba87d8909b14e35ef0b93793dbcbcf8eb223e4df20acf",
+    "absl/time/internal/cctz/include/cctz/civil_time_detail.h": "642ac7c07057f3e0e5c302d75173855399320c1506070db68532accf8f5f0c6b",
+    "absl/time/internal/cctz/src/time_zone_format.cc": "5d936e02a691844de8a0dc40db154e1da5f344df43ff0a6373e64c5e7848f336",
+    "absl/time/internal/cctz/src/time_zone_if.cc": "32f82be3a5ba500eb619e562f260d770c64d753ddde12386f5cc8af5240429a1",
+    "absl/time/internal/cctz/src/time_zone_if.h": "c9c993a8e799f79f3b5564faf6bcd54549f68dfe57c2e6dba6d605de44edafcc",
+    "absl/time/internal/cctz/src/time_zone_impl.cc": "a670f21c9663ef220311ceab57eaaff707e6f629d1c99ef4ee6ebcb5c410193f",
+    "absl/time/internal/cctz/src/time_zone_impl.h": "731e44aa9c4e29142a71836ee290a31778d72b93ca60298ffc1cdae5dee3dd6d",
+    "absl/time/internal/cctz/src/time_zone_info.h": "db6597f2dbf4562f610bc39ee1012ad6caf3992b233c34143734ca1ed3352171",
+    "absl/time/time.h": "4de752a8a830960fcef41aafac3b68ab7fe2a8f8840f0812a3ed5a608ca17d86",
+    "absl/types/span.h": "cfd6ae849e90b9837aa0a9f46e8ca2e9f91d9576281372dba7156837bf55d87e",
+    "absl/strings/internal/charconv_parse.h": "86ef58d2f2bc02ef3fd1de7edf26ffa1ab3d33a1255ebeda06a6bb15053f5a6d"
+  },
+  "sourcePlan": "75676912f4082e5d3dcbe4103771dc9fc4ea40988fc3a92bbf76b6196461f7cd",
+  "replay": "8e5c1d29142a76dc1363f111bb3d20f9567953722f6791174b218c226adda322"
+}

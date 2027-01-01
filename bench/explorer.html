@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>One LSP · Benchmark</title>
+<style>
+:root{--ink:#152840;--mid:#495f78;--rule:#dae2ec;--one:#00695f;--native:#8039b7;--paper:#f5f7fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1192px;margin:auto;padding:0 28px}
+header{background:#102840;color:#fff;padding:20px 0 34px}
+.brand{font-size:17px;font-weight:700;letter-spacing:.02em}
+header p{color:#d1dcea;max-width:900px;margin:0}
+h1{font-size:clamp(26px,4.4vw,44px);line-height:1.15;letter-spacing:-.026em;margin:28px 0 12px}
+h2{line-height:1.22;margin:0;font-size:23px;letter-spacing:-.015em}
+a{color:var(--one);text-decoration-thickness:1px;text-underline-offset:4px}
+nav{display:flex;gap:22px;flex-wrap:wrap;padding:18px 0 5px;font-weight:540}
+.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+section{border-radius:15px;margin:16px 0 25px;background:white;border:1px solid var(--rule);padding:25px;scroll-margin-top:12px}
+p,small{color:var(--mid);max-width:104ch}small{display:block;margin-top:12px;font-size:13px}
+button,select{font:inherit;color:inherit;padding:7px 13px;border:1px solid #aebdce;border-radius:8px;background:white;cursor:pointer}
+header button{background:transparent;border-color:#91a3b6;color:white}
+button:hover{border-color:currentColor}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ef9227;outline-offset:3px}
+.controls{display:flex;gap:15px;flex-wrap:wrap;align-items:flex-end}
+label{font-size:14px;color:var(--mid)}
+select{margin-top:4px;display:block;color:var(--ink);max-width:100%}
+.scroll{overflow:auto;margin-top:14px}
+table{border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:14px;width:100%}
+th,td{padding:10px 11px;text-align:right;border-bottom:1px solid #e4eaf1}
+th{font-size:13px;background:#f3f6fa;color:#445975}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0}
+td:first-child{font-weight:540;background:#fff}
+tr.selected td,tr:hover td{background:#f2f9f8}
+tbody button{padding:1px 0;color:var(--one);border:none;background:transparent}
+tbody button:hover{text-decoration:underline}
+.one{color:var(--one)}.native{color:var(--native)}
+.key{display:flex;flex-wrap:wrap;gap:12px 25px;font-weight:640;font-size:14px;margin:16px 0 5px}
+.key span:before{content:"";display:inline-block;width:14px;height:4px;background:currentColor;margin-right:7px;vertical-align:middle;border-radius:2px}
+#plot{display:block;width:100%;min-width:585px;margin:4px auto;max-height:350px}
+#plot text{font-size:15px;fill:var(--mid)}
+#latency{margin:15px 0 8px}
+h3{margin:12px 0;font-size:18px}
+code,pre{font-family:ui-monospace,monospace;font-size:.92em}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--mid)}
+summary{cursor:pointer;margin-top:17px;font-weight:580}
+#totals{color:var(--one);font-weight:650}
+.note{border-left:3px solid #cb7921;padding:3px 14px;color:#5e4423;margin:20px 0 0}
+@media(max-width:700px){section{padding:15px}main,header>div{padding:0 12px}nav{gap:10px 16px}th,td{padding:8px 7px}#plot{min-width:690px}}
+</style>
+<header><div>
+  <div class="line"><span class="brand" id="brand">One LSP</span><button id="locale">中文</button></div>
+  <h1 data-zh="代码跳转、响应时间与内存">Navigation, latency and memory</h1>
+  <p id="summary"></p>
+</div></header>
+<main>
+<nav>
+  <a href="#workloads" data-zh="项目对比">Workloads</a>
+  <a href="#detail" data-zh="单轮回放">Trial details</a>
+  <a href="#agreement" data-zh="跳转与引用">Navigation</a>
+  <a href="#checks" data-zh="语言功能">Editing checks</a>
+  <a href="#soak" data-zh="持续编辑">Repeated edits</a>
+  <a href="#system" data-zh="测试环境">Environment</a>
+</nav>
+<section id="workloads">
+  <div class="line">
+    <h2 data-zh="首次准确跳转与进程树内存">First verified definition and process-tree memory</h2>
+    <label><span data-zh="应用缓存">App cache</span><select id="cache">
+      <option value="cold" data-zh="冷启动">Cold start</option>
+      <option value="warm" data-zh="热启动">Warm restart</option></select>
+    </label>
+  </div>
+  <p data-zh="每项为多轮实测的中位数，单元格按 One LSP / 原生服务排列。首次跳转从发出 initialize 到准确返回目标为止。混合工作区需全部根目录命中。点击项目查看单轮数据。">Medians across trials. Each cell shows One LSP / native. Time starts at initialize and ends at the first correct definition in every workspace root. Select a project for a single trial.</p>
+  <div class="key"><span class="one">One LSP</span><span class="native" data-zh="原生服务">Native</span></div>
+  <div class="scroll"><table id="overview"><thead><tr>
+    <th data-zh="项目">Workload</th><th data-zh="首次跳转 ms">First hit ms</th><th data-zh="峰值 MiB">Peak MiB</th>
+    <th data-zh="稳定期 MiB">Steady MiB</th><th data-zh="最多进程数">Max processes</th>
+  </tr></thead><tbody></tbody></table></div>
+  <small data-zh="冷启动使用新的应用目录，热启动重启进程并复用这些目录。系统与编译器缓存可能保留。每轮打开 20 个文件、编辑 50 次，四类查询各发 100 次，并发上限为 8。混合测试同时运行四个原生服务或一个多根目录的 One LSP。">Cold runs use fresh application directories. Warm runs restart processes and reuse those directories. OS and compiler caches may persist. Each trial opens 20 files, makes 50 edits and sends 100 queries per method with up to eight in flight. Mixed trials run four native servers concurrently or a single multi-root One LSP process.</small>
+</section>
+<section id="detail">
+  <div class="line">
+    <h2 data-zh="单轮回放">Trial details</h2>
+    <div class="controls">
+      <label><span data-zh="项目">Workload</span><select id="project"></select></label>
+      <label><span data-zh="轮次">Trial</span><select id="trial"></select></label>
+    </div>
+  </div>
+  <h3 data-zh="进程树 RSS">Process-tree RSS</h3>
+  <div class="key" id="legend"></div>
+  <div class="scroll"><svg id="plot" viewBox="0 0 1060 322" role="img" aria-label="RSS in MiB by elapsed time"></svg></div>
+  <small data-zh="横轴从启动前开始计时，单位为秒。曲线保留采样区间的最小和最大值。RSS 包含所有子进程，可能重复计算共享内存页。稳定期取最后一次操作结束后第 2 到 4 秒的中位数。">Seconds from before launch. The chart retains sampled minima and maxima. RSS includes descendants and can double-count shared pages. Steady RSS is the median two to four seconds after the last operation.</small>
+  <div class="line" id="latency"><h3 data-zh="请求延迟 · 毫秒">Request latency · milliseconds</h3>
+    <label><span data-zh="百分位统计范围">Percentile sample</span>
+      <select id="subset"><option value="valid" data-zh="通过校验的响应">Verified only</option>
+      <option value="replies" data-zh="全部正常响应">All replies without errors</option></select>
+    </label>
+  </div>
+  <div class="scroll"><table id="requests"><thead><tr>
+    <th data-zh="操作">Method</th><th data-zh="服务">Server</th><th data-zh="通过 / 发送">Valid / sent</th>
+    <th data-zh="空">Empty</th><th data-zh="不匹配">Miss</th><th data-zh="错误">Error</th>
+    <th data-zh="超时">Timeout</th><th>P50</th><th>P95</th><th>P99</th>
+  </tr></thead><tbody></tbody></table></div>
+  <small data-zh="定义需命中唯一目标。引用需包含已知调用点。工作区符号需包含目标文件与名称。编辑延迟以大纲出现新版本标记为止。两侧有效样本数量可能不同。破折号表示没有有效测量。">Definitions must hit the unique target. References must include the known call site. Workspace symbols must include the right name and file. Edit latency ends when the outline reflects the new marker. Sample counts can differ. A dash means there is no measurement.</small>
+</section>
+<section id="agreement">
+  <h2 data-zh="跨文件定义与引用">Cross-file definitions and references</h2>
+  <p data-zh="另取每个工程 100 个目标，对比路径、行号与 UTF-16 列号。精确率与召回率衡量同原生服务的一致程度。原生服务也可能出错。引用对照排除原生请求失败的样本。">A separate replay compares paths, lines and UTF-16 columns at 100 distinct destinations per project. Precision and recall measure agreement with native results, which can contain mistakes. Reference scores exclude failed native requests.</p>
+  <div class="scroll"><table id="accuracy"><thead><tr>
+    <th data-zh="项目">Project</th><th data-zh="定义一致">Exact defs</th>
+    <th data-zh="引用样本">Ref samples</th><th data-zh="交集 / One / 原生">Shared / One / native</th>
+    <th data-zh="精确率">Precision</th><th data-zh="召回率">Recall</th><th data-zh="额外引用反查通过">Extra refs verified</th>
+  </tr></thead><tbody></tbody></table></div>
+  <p class="note" id="exceptions"></p>
+  <h3 data-zh="编辑前后与反例">Edits and missing targets</h3>
+  <p id="totals"></p>
+  <div class="scroll"><table id="mutations"><thead><tr>
+    <th data-zh="项目">Project</th><th data-zh="版本">Revision</th><th data-zh="准确命中">Correct hits</th>
+    <th data-zh="正确返回空">Correct empty</th><th data-zh="误跳">Wrong</th><th data-zh="导航阶段峰值 MiB">Navigation peak MiB</th>
+  </tr></thead><tbody></tbody></table></div>
+  <small data-zh="比较原始调用、改错名称、恢复、清空被调用文件和重新加载。分别关闭和保留旁路文件。峰值取自单项目的 100 次定义和 100 次引用对照，区别于上方并发负载。">Each site is checked before edits, after breaking the name, after restoring it, with a blank target and after reopening. Trials run with and without another open buffer. Peak RSS here comes from the separate 100-definition and 100-reference replay per project.</small>
+</section>
+<section id="checks">
+  <h2 data-zh="所有内置语言的编辑验证">Editing checks for every built-in language</h2>
+  <p data-zh="独立小工程验证跳转、引用、悬停、重命名、格式化、补全、报错和恢复等。Lua 和 Shell 使用语法错误，其余使用类型不匹配。有限轮次的索引稳定性检查无法排除长期泄漏，也不能证明与编译器能力一致。">Small fixtures check navigation, references, hover, rename, formatting, completion, diagnostics and recovery. Lua and shell use syntax errors. Other languages use type mismatches. Bounded index checks cannot exclude long-term leaks or prove compiler parity.</p>
+  <p id="extended" class="note" hidden></p>
+  <div class="scroll"><table id="editing"><thead><tr>
+    <th data-zh="语言">Language</th><th data-zh="通过 / 总数">Pass / total</th>
+    <th data-zh="编辑次数">Edits</th><th data-zh="诊断代码">Diagnostic</th><th data-zh="峰值 MiB">Peak MiB</th><th data-zh="最多进程数">Processes</th>
+  </tr></thead><tbody></tbody></table></div>
+  <details><summary data-zh="展开全部检查项">All checks</summary><p id="checkList"></p></details>
+</section>
+<section id="soak">
+  <h2 data-zh="每种语言连续编辑 12,000 次">12,000 distinct edits per language</h2>
+  <p data-zh="每次更换数字参数与等长的版本注释，随后核对唯一的跳转位置。对同一参数检查索引文件数和估算字节数是否保持一致。表格显示第 2,401–3,600、6,601–7,800 和 10,801–12,000 次编辑期间的中位数，每四次编辑采样一次。">Each revision has a new argument or comment, followed by an exact jump check. Index estimates and loaded files must stay stable for the same argument. Triples show medians from edits 2,401–3,600, 6,601–7,800 and 10,801–12,000. Status is sampled every fourth edit.</p>
+  <div class="scroll"><table id="retention"><thead><tr>
+    <th data-zh="语言">Language</th><th>RSS · MiB</th><th data-zh="Go 存活堆 · MiB">Go live · MiB</th>
+    <th data-zh="Rust 存活堆 · MiB">Rust live · MiB</th><th data-zh="峰值 MiB">Peak MiB</th><th data-zh="Go GC 次数">Go GC cycles</th>
+  </tr></thead><tbody></tbody></table></div>
+  <h3 data-zh="延长至 120,000 次编辑">Extended to 120,000 edits</h3>
+  <p data-zh="对比最后两段，各 12,000 次编辑的中位数。每种语言分别运行一个新进程。">Paired medians of the last two windows of 12,000 edits. Each language starts a fresh process.</p>
+  <div class="scroll"><table id="longer"><thead><tr>
+    <th data-zh="语言">Language</th><th>RSS · MiB</th><th data-zh="Go 存活堆 · MiB">Go live · MiB</th>
+    <th data-zh="Rust 存活堆 · MiB">Rust live · MiB</th><th data-zh="峰值 MiB">Peak MiB</th><th data-zh="Go GC 次数">Go GC cycles</th>
+  </tr></thead><tbody></tbody></table></div>
+  <small data-zh="Go 堆读数取上一次回收后的存活字节，Rust 堆读数取内置引擎的存活分配。测试没有强制回收。RSS 包含分配器保留空间和映射。">Go live bytes refer to the last collection. Rust tracks live allocations in the embedded engine. The replay does not force garbage collection. RSS also includes retained allocator pages and mapped files.</small>
+</section>
+<section id="system">
+  <h2 data-zh="硬件与工具版本">Hardware and tools</h2>
+  <pre id="versions"></pre>
+</section>
+</main>
+<script>
+'use strict';
+const data = /*RESULTS*/null;
+const el = id => document.getElementById(id);
+const project = el('project'), trial = el('trial'), cache = el('cache'), subset = el('subset');
+const svg = el('plot');
+const colors = ['#00695f','#8039b7'];
+const rows = table => el(table).tBodies[0];
+const controls = Array.from(document.querySelectorAll('[data-zh]'), node => [node,node.textContent]);
+let zh = navigator.language.startsWith('zh');
+const tr = (english, chinese) => zh ? chinese : english;
+const num = value => value == null ? '—' : value.toLocaleString('en-US',{maximumFractionDigits:2});
+const percent = n => n == null ? '—' : (100*n).toFixed(2)+'%';
+const side = index => index ? tr('Native','原生') : 'One LSP';
+const cmp = (a,b) => num(a) + ' / ' + num(b);
+
+function cell(row, value, style) {
+  const node = row.insertCell();
+  if (style) node.className = style;
+  if (value instanceof Node) node.append(value);
+  else node.textContent = value;
+  return node;
+}
+
+function pair(row, left, right) {
+  const holder = document.createElement('span');
+  for (const [i,n] of [left,right].entries()) {
+    const span = document.createElement('span');
+    span.className = i ? 'native' : 'one';
+    span.textContent = num(n);
+    if (i) holder.append(' / ');
+    holder.append(span);
+  }
+  cell(row,holder);
+}
+
+function overview() {
+  rows('overview').replaceChildren();
+  for (const [name, stats] of Object.entries(data.overview)) {
+    const row = rows('overview').insertRow();
+    if (name === project.value) row.className = 'selected';
+    const button = document.createElement('button');
+    button.textContent = name;
+    button.onclick = () => {
+      project.value = name;
+      update();
+      el('detail').scrollIntoView({block:'start'});
+      project.focus({preventScroll:true});
+    };
+    cell(row,button);
+    for (const key of ['ttfrMs','peakRssMiB','steadyRssMiB','peakProcesses']) {
+      pair(row,stats['One LSP'][cache.value][key],stats.Native[cache.value][key]);
+    }
+  }
+}
+
+function draw(tag, attrs, text) {
+  const node = document.createElementNS(svg.namespaceURI, tag);
+  for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+  if (text !== undefined) node.textContent = text;
+  svg.append(node);
+}
+
+function memory(runs) {
+  const width = 920, height = 236;
+  const ms = Math.max(...runs.map(r => r.durationMs));
+  const high = Math.max(...runs.map(r => r.peakRssMiB)) * 1.06;
+  svg.replaceChildren();
+  el('legend').replaceChildren();
+  for (let i=0;i<=5;i++) {
+    const y = 267 - height*i/5, x = 90 + width*i/5;
+    draw('path',{d:'M90 '+y+'h'+width,stroke:'#dbe4ec'});
+    draw('text',{x:75,y:y+5,'text-anchor':'end'},num(Math.round(high*i/5)));
+    draw('text',{x,y:298,'text-anchor':'middle'},num(ms*i/5000)+' s');
+  }
+  draw('text',{x:18,y:17},'MiB');
+  for (const [i,r] of runs.entries()) {
+    const badge = document.createElement('span');
+    badge.className = i ? 'native' : 'one';
+    badge.textContent = side(i) + tr(' · First hit ',' · 首次跳转 ') + num(r.ttfrMs) +
+      tr(' ms · Peak ',' ms · 峰值 ') + num(r.peakRssMiB) + tr(' MiB · Steady ',' MiB · 稳定期 ') + num(r.steadyRssMiB) + ' MiB';
+    el('legend').append(badge);
+    const points = r.curve.map(([t,v]) => (90+width*t/ms).toFixed(2)+','+(267-height*v/high).toFixed(2));
+    draw('polyline',{points:points.join(' '),fill:'none',stroke:colors[i],'stroke-width':2});
+  }
+}
+
+function details() {
+  const key = cache.value+' · '+trial.value;
+  const runs = Object.values(data.groups[project.value][key]);
+  memory(runs);
+  rows('requests').replaceChildren();
+  const labels = {definition:tr('Definition','定义'), references:tr('References','引用'),
+    documentSymbol:tr('Outline','大纲'), workspaceSymbol:tr('Workspace symbols','工作区符号'),
+    edit:tr('Edit → outline','编辑 → 大纲')};
+  for (const [method,label] of Object.entries(labels)) {
+    for (const [i,run] of runs.entries()) {
+      const r = run.ops[method];
+      const latency = subset.value === 'valid' ? r.validLatency : r;
+      const row = rows('requests').insertRow();
+      cell(row,label);
+      cell(row,side(i),i ? 'native' : 'one');
+      for (const n of [cmp(r.valid,r.n),r.empty,r.miss,r.errors,r.timeouts,latency.p50Ms,latency.p95Ms,latency.p99Ms]) {
+        cell(row,typeof n === 'string' ? n : num(n));
+      }
+    }
+  }
+}
+
+function accuracy() {
+  rows('accuracy').replaceChildren();
+  rows('mutations').replaceChildren();
+  let positive=0, negative=0, wrong=0;
+  for (const x of data.scores) {
+    const r = x.refs, extra = x.reverse, a = rows('accuracy').insertRow();
+    const reverse = extra.total ? cmp(extra.confirmed, extra.total) : '—';
+    for (const n of [x.name,cmp(x.defs,x.sites),num(r.scored),[r.matched,r.returned,r.expected].map(num).join(' / '),
+      percent(r.precision),percent(r.recall),reverse]) cell(a,n);
+    const m = rows('mutations').insertRow();
+    for (const n of [x.name,x.rev,num(x.positive),num(x.negative),num(x.wrong)]) cell(m,n);
+    pair(m,x.memory['One LSP'],x.memory.Native);
+    positive += x.positive; negative += x.negative; wrong += x.wrong;
+  }
+  const failed = data.scores.find(s => s.name.includes('CodeNarc'))?.refs.nativeErrors;
+  el('exceptions').textContent = tr(
+    'For Kong’s external cjson module, One LSP and strict-path LuaLS return no target. Default LuaLS chooses a same-suffix wrapper. The Groovy control is PR 120. It failed '+num(failed)+' reference requests. Reverse checks leave the original precision and recall unchanged.',
+    'Kong 的外部 cjson 模块在 One LSP 和严格路径的 LuaLS 下均无目标，默认 LuaLS 指向同名包装模块。Groovy 对照使用 PR 120，原生引用请求失败 '+num(failed)+' 次。反查结果不改变原始精确率与召回率。');
+  el('totals').textContent = tr(
+    num(positive)+' correct hits · '+num(negative)+' correct empty answers · '+num(wrong)+' wrong jumps',
+    num(positive)+' 次命中 · '+num(negative)+' 次正确返回空 · '+num(wrong)+' 次误跳');
+}
+
+function supplements() {
+  if (!data.extra.abseil) return;
+  const {abseil:a,codenarc:c} = data.extra;
+  const stable = a.sites-a.drift.length, hits = a.counts.exactAll;
+  el('extended').hidden = false;
+  el('extended').textContent = tr(
+    'Separate replays · CodeNarc passed '+num(c.checks)+' checks over '+c.sites+' locations. On Abseil, '+a.drift.length+' of '+a.sites+' clangd targets changed across sessions. One LSP hit '+hits+' of the '+stable+' stable targets, returned no target on the rest and passed all '+a.negative+' negative checks.',
+    '补充实测 · CodeNarc 的 '+c.sites+' 个位置通过了 '+num(c.checks)+' 次校验。Abseil 中的 '+a.sites+' 个 clangd 目标有 '+a.drift.length+' 个随会话变化。One LSP 在 '+stable+' 个稳定目标中命中 '+hits+' 个，其余均返回空。全部 '+a.negative+' 次反例检查通过。');
+}
+
+function editChecks() {
+  rows('editing').replaceChildren();
+  rows('retention').replaceChildren();
+  rows('longer').replaceChildren();
+  const names = {cpp:'C++',csharp:'C#',shellscript:'Shell',typescript:'TypeScript',javascript:'JavaScript',php:'PHP'};
+  for (const [key,c] of Object.entries(data.checks).sort(([a],[b]) => a.localeCompare(b))) {
+    const checks = Object.values(c.checks);
+    const row = rows('editing').insertRow();
+    const label = names[key] || key[0].toUpperCase()+key.slice(1);
+    for (const [id,mem] of [['retention',data.soak[key]],['longer',data.longSoak[key]]]) {
+      if (!mem) continue;
+      const ret = rows(id).insertRow();
+      const windows = id==='longer' ? [mem.previous,mem.late] : [mem.early,mem.middle,mem.late];
+      const series = k => windows.map(s => num(s[k])).join(' / ');
+      for (const n of [label,series('rss'),series('live'),key==='rust'?series('rustHeap'):'—',num(mem.peakRssMiB),mem.cycles]) cell(ret,n);
+    }
+    for (const n of [label,cmp(checks.filter(Boolean).length,checks.length),
+      c.editCycles,Array.from(new Set(c.diagnostics)).join(', '),num(c.peakRssMiB),c.peakProcesses]) cell(row,n);
+  }
+  el('checkList').textContent = Object.keys(Object.values(data.checks)[0].checks).sort().join(' · ');
+}
+
+function update() {overview();details();}
+
+function translate() {
+  document.documentElement.lang = tr('en','zh-CN');
+  el('locale').textContent = tr('中文','English');
+  for (const [node,english] of controls) node.textContent = tr(english,node.dataset.zh);
+  const meta = data.environment, count = Object.keys(data.groups).length*data.runs*4;
+  el('brand').textContent = 'One LSP  /  '+meta.one.version+'  ·  '+meta.one.revision.slice(0,8);
+  el('summary').textContent = tr(
+    data.scores.length+' real projects · '+num(count)+' single and mixed trials · '+Object.keys(data.checks).length+' languages checked. Direct LSP over stdio on '+meta.host.platform+' '+meta.host.arch+'.',
+    data.scores.length+' 个真实项目 · '+num(count)+' 次单项目与混合测试 · '+Object.keys(data.checks).length+' 种语言的功能验证。通过标准输入输出直接调用 LSP，平台为 '+meta.host.platform+' '+meta.host.arch+'。');
+  el('versions').textContent = JSON.stringify(meta,null,2);
+  update();accuracy();editChecks();supplements();
+}
+for (const name of Object.keys(data.groups)) project.add(new Option(name,name));
+for (let i=1;i<=data.runs;i++) trial.add(new Option(String(i),String(i)));
+project.onchange = cache.onchange = update;
+trial.onchange = subset.onchange = details;
+el('locale').onclick = () => {zh=!zh; translate();};
+translate();
+</script>
+</html>

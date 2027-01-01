@@ -1,0 +1,6 @@
+{
+  "configVersion": 2,
+  "packages": [
+    {"name": "pub", "rootUri": "../", "packageUri": "lib/", "languageVersion": "3.7"}
+  ]
+}

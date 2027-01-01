@@ -1,0 +1,59 @@
+{
+  "go": {
+    "name": "Kubernetes",
+    "language": "go",
+    "repo": "kubernetes/kubernetes",
+    "revision": "70d3cc986aa8221cd1dfb1121852688902d3bf53",
+    "treeSha256": "893a6a233f30646c3b3ab87609ce8d66b0fe96b51f2a6c10c76762c33fbd3604"
+  },
+  "ts": {
+    "name": "VS Code",
+    "language": "typescript",
+    "repo": "microsoft/vscode",
+    "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+    "treeSha256": "18bfc2e637309e010db99c2700dc550ad36bdc7a9121c67bb1f319c506b73c13"
+  },
+  "rs": {
+    "name": "Tokio",
+    "language": "rust",
+    "repo": "tokio-rs/tokio",
+    "revision": "556820ff84030b37e74e11b86b7733f5795770ea",
+    "treeSha256": "db4788137a2a78a5676d0ac86d39d3761726e6ef2381fe6a1583985b22650a61"
+  },
+  "py": {
+    "name": "Django",
+    "language": "python",
+    "repo": "django/django",
+    "revision": "8a0005cea04c3df104ca4d3e04c9e7664f2bffc7",
+    "treeSha256": "635738bc2c1fa3e38009acc3260908498aec77dd88577f54aea520439dec9e35"
+  },
+  "zig": {
+    "name": "ZLS",
+    "language": "zig",
+    "repo": "zigtools/zls",
+    "revision": "7ca5d2f35aeb996c7ced24213145bdffa48dd2f1",
+    "treeSha256": "e0b848efd7f4203475731d3bbf242ae5105036a915fa64057adf52be791094b3"
+  },
+  "lua": {
+    "name": "Kong",
+    "language": "lua",
+    "repo": "Kong/kong",
+    "revision": "b8299857f4e3db3ab29cdcc7859b435909de43a1",
+    "treeSha256": "71d9536c56cfc4b20b6827c735d54ff1d6ea49573aaa004ced3fb5a2bc2f248c"
+  },
+  "dart": {
+    "name": "Pub",
+    "language": "dart",
+    "repo": "dart-lang/pub",
+    "revision": "6e13d03a741ea3242dda7e7a3d25ad5acbbeae9e",
+    "treeSha256": "4afb33d7c8c57e6d73eb670582138799a0a2c95a80af959fcdeed481cb7975ae"
+  },
+  "gvy": {
+    "name": "CodeNarc",
+    "language": "groovy",
+    "repo": "CodeNarc/CodeNarc",
+    "revision": "3334d9410884e1504bf287feb9ce406cfa1aae2b",
+    "subtree": "src/main/groovy",
+    "treeSha256": "76b9c2685b3cdbfc791d3b29a2f849ff0d23538596067ec5440abf963404eff6"
+  }
+}

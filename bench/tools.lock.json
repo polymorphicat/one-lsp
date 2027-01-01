@@ -1,0 +1,19 @@
+{
+  "python": "3.12.14",
+  "psutil": "7.2.2",
+  "node": "v24.22.3",
+  "go": "go1.27.5",
+  "rustc": "1.100.1",
+  "zig": "0.17.1",
+  "typescript": "5.9.3",
+  "native": {
+    "go": ["gopls", "v0.25.0"],
+    "ts": ["typescript-language-server", "6.1.0"],
+    "rs": ["rust-analyzer", "1.100.1"],
+    "py": ["Pyright", "1.1.414"],
+    "zig": ["ZLS", "0.17.1"],
+    "lua": ["LuaLS", "3.19.4"],
+    "dart": ["Dart SDK", "3.14.5"],
+    "gvy": ["Groovy LS PR 120", "5e8be95ce7867f0bfd21dac8c966faec8a4ea5be"]
+  }
+}

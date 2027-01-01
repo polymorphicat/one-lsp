@@ -1,0 +1,116 @@
+# Editor-free performance replay
+
+This test sends LSP JSON-RPC over stdio. It compares an ordinary One LSP process
+in on-demand mode with the [configured reference servers](../projects.py).
+Server workloads differ in diagnostics, type inference and indexing scope.
+Read [navigation agreement](../accuracy/README.md) alongside the latencies.
+
+## Running a comparison
+
+Use Linux, Python 3.12+, psutil, and the tools and snapshots from the
+[benchmark setup](../README.md). Set `SOURCES` to the directory containing the
+eight named snapshots, `ONE_LSP` to the executable and `OUT` to a fresh output
+directory outside all trees. The runner checks the locked query targets.
+Verify complete source trees first when invoking it directly.
+
+```sh
+python3 -B -m unittest discover -s bench/performance
+python3 -B bench/prepare.py --sources "$SOURCES" --verify-only
+python3 -B bench/performance/run.py --sources "$SOURCES" --one-lsp "$ONE_LSP" \
+  --out "$OUT" --mode single --projects go ts rs py zig lua dart gvy
+python3 -B bench/performance/run.py --sources "$SOURCES" --one-lsp "$ONE_LSP" \
+  --out "$OUT" --mode mixed --projects go ts rs py
+python3 -B bench/performance/run.py --sources "$SOURCES" --one-lsp "$ONE_LSP" \
+  --out "$OUT" --mode mixed --projects zig lua dart gvy
+```
+
+Use `--mode both` to run singles and the corresponding mixed group. A mixed
+group consists of the selected source trees as separate workspace folders
+in one server, versus one simultaneously resident native process tree per
+folder. This models a multi-root workspace. It does not measure a single
+shared build graph. All the same open documents and requests are split across
+the native processes. Each side has the same total concurrency budget.
+Run experiments on an otherwise idle machine. The driver processes one side
+at a time, starting with One LSP. Reverse order in a separate output directory
+using `--side native` and then `--side one` to investigate ordering effects.
+
+To smoke test with very little work use `--projects py --files 4 --edits 2
+--requests 4 --cold-only`. Use an external timeout sized for the toolchain.
+Install dependencies before timing. No editor is required.
+
+## What is measured
+
+- **Cold** uses new application directories for HOME, XDG, temporary files,
+  One LSP's index and the relevant language caches. **Warm** restarts fresh
+  processes against that run's state. Both keep installed tools, dependencies,
+  compiler build caches and the OS page cache. Validating input files also
+  reads them into the OS cache. A warm process may still miss its cache.
+  One LSP cache counters are recorded after sampling.
+- **TTFR** starts when the client sends `initialize`. It opens one real caller
+  per project and polls the same definition every 250 ms after an unsuccessful
+  reply. Only an exact match on the locked target path and zero-based UTF-16
+  start counts. For Groovy LS only, the client projects the declaration header
+  onto its name as described in the [accuracy protocol](../accuracy/README.md).
+  Each project gets 180 seconds including initialization.
+  The mixed number spans the first initialization through the last project's
+  first verified hit. A missed deadline leaves TTFR null. The trace retains
+  attempts and continues the other operations when initialization succeeded.
+- **20 files** include the startup callers. Caller and target paths from the
+  fixed navigation plans are selected in order, skipping duplicate paths and
+  alternating projects. Source files are never edited on disk.
+- **50 edits** run one at a time, rotating through projects. Each change adds
+  or replaces a uniquely named, legal function in the startup caller.
+  The client sends the server's advertised change format, either an
+  incremental range or the full new text. It requests `documentSymbol` until
+  the new function appears. Each measurement runs from `didChange` to that
+  reply, including the first observation request and any 50 ms polling gaps.
+  A stale symbol cannot pass. The default limit is five seconds per edit.
+  This measures outline visibility. Type checking and full index readiness
+  can finish at different times.
+- **400 queries** use batches of eight in flight. The first phase interleaves
+  100 definitions and 100 references. The second interleaves 100 document
+  symbol requests and 100 workspace symbol searches. Queries cycle through
+  selected pairs in fixed order, so later requests can reuse in-memory
+  results. Counts describe requests, not independent symbols. The timeout
+  is 90 seconds per query. Each time ends when the client reads the full
+  matching frame. Result matching happens after the batch has arrived.
+- **RSS** sums resident bytes for the live process trees at each sample,
+  counting each PID once. Peak is the maximum of simultaneous sums. Target
+  cadence is 50 ms. Sampling can miss shorter spikes and RSS can double-count
+  shared pages. Steady RSS is the median across the two-second window after
+  a two-second idle period following the workload. Only samples with every
+  root process still alive count for that window. Shutdown is excluded.
+
+## Reading results
+
+`summary/<group>-<side>-<cache>.json` gives the headline metrics. Mixed group
+names follow the argument order, for example `mixed-go-ts-rs-py`. Confirm that
+`failure` is null, the plan hashes match and each side has the expected
+counts. A process failure sets a nonzero exit status. Empty results, misses,
+timeouts and unsupported operations remain visible in a completed run.
+
+| Operation | Requirement for the valid subset |
+| --- | --- |
+| Definition | The planned declaration file and exact UTF-16 start occur in the reply. |
+| References | A request from the declaration with `includeDeclaration=false` includes the independently known call site. This avoids counting a cursor echo. |
+| Document symbols | At least one symbol has a range for that document. |
+| Workspace symbols | The requested name appears in the expected declaration file. |
+| Edit | The marker for that exact version becomes visible. |
+
+Each `operations` row includes the request count `n`, `responses`, `valid`,
+`empty`, `miss`, `errors` and `timeouts`. The main P50/P95/P99 use nearest
+ranks over all successful responses including empty replies and misses.
+`validLatency` reports the same percentiles for verified successes alone.
+Timeout and error latencies stay in the raw data. No samples yields null.
+The valid subsets can differ between servers. A higher hit rate can change
+which requests contribute to a percentile.
+
+`raw/<group>-<side>-<cache>.json.gz` contains the summary, source and query
+plan fingerprints, repository-relative files and positions, initialization
+times, edit observation attempts, individual timings, and the RSS curve.
+The event index selects a project's query, or a file in the global file list
+for `documentSymbol`. Edit indices start at one per project and identify the
+deterministic replacement in [workload.py](workload.py). The protocol
+configuration and process lifetime are in [transport.py](transport.py).
+Retain the runner revision with the archive to reproduce the JSON-RPC
+sequence. Source text, prompts, stderr, PIDs and local paths are excluded.
