@@ -5,16 +5,21 @@ from collections import Counter
 def compare(expected, answer):
     """An open request cannot be satisfied by an error, duplicate or an unrelated site."""
     expected = set(map(tuple, expected))
-    positions = answer.get("locations", [])
-    returned = set(map(tuple, positions))
+    positions = answer.get("locations")
+    valid = isinstance(positions, list) and all(
+        isinstance(site, (tuple, list)) and len(site) == 3 and isinstance(site[0], str) and site[0]
+        and all(type(v) is int and 0 <= v < 2**31 for v in site[1:])
+        for site in positions)
+    returned = set(map(tuple, positions)) if valid else set()
     missing = expected - returned
     extra = returned - expected
     if answer.get("unsupported"):
         status = "unsupported"
     elif "error" in answer:
         status = "error"
-    elif (answer.get("malformed") or answer.get("duplicates")
-          or len(positions) != len(returned) or "locations" not in answer):
+    elif (not valid or answer.get("malformed") or answer.get("duplicates")
+          or len(positions) != len(returned)
+          or any(type(answer.get(k, 0)) is not int for k in ("malformed", "duplicates", "external"))):
         status = "invalid"
     elif extra or answer.get("external"):
         status = "wrong" if missing else "extra"

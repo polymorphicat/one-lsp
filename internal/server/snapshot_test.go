@@ -43,11 +43,7 @@ func createSnapshot(t *testing.T, files map[string]string) (*snapshot, string) {
 	s := &snapshot{}
 	snapshotRequest(t, s, "textDocument/definition", nil, -32002)
 	snapshotRequest(t, s, "initialize", obj{"rootUri": fileURI(root)}, 0)
-	t.Cleanup(func() {
-		if s.handle != nil {
-			s.handle.Close()
-		}
-	})
+	t.Cleanup(s.release)
 	snapshotRequest(t, s, "textDocument/definition", nil, -32002)
 	snapshotRequest(t, s, "initialized", nil, 0)
 	return s, root
@@ -140,7 +136,7 @@ func TestSnapshotBoundaries(t *testing.T) {
 	defer s.handle.Close()
 	snapshotRequest(t, s, "initialized", nil, 0)
 	for _, uri := range []string{fileURI(outside) + "/a.ts", fileURI(root) + "/%2e%2e/v2/a.ts", "file://remote/a.ts", s.uri("build/a.ts"), s.uri(".git/test.ts"), s.uri("a.ts") + "?X=1"} {
-		for _, m := range []string{"textDocument/didOpen", "textDocument/definition", "textDocument/references"} {
+		for _, m := range []string{"textDocument/didOpen", "textDocument/definition", "textDocument/references", "textDocument/declaration", "textDocument/typeDefinition", "textDocument/implementation"} {
 			snapshotRequest(t, s, m, snapshotQuery(uri, 0, 0), -32602)
 		}
 	}

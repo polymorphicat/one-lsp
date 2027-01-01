@@ -596,6 +596,30 @@ func (q *loadQuery) pythonImplementations(path, name string) {
 	})
 }
 
+func (q *loadQuery) lexicalCallers(method, path string, at protocol.Position) {
+	if method == "textDocument/implementation" {
+		switch lexical.Family(path) {
+		case "native":
+			// Search for implementations only after the declaration is known.
+			q.imports(path)
+			return
+		case "lua", "php":
+			q.lexicalReferences(path)
+			return
+		case "python", "zig":
+			q.load(path)
+			return
+		case "shellscript":
+			q.dependencies(path, at)
+			return
+		}
+	}
+	needCallers := method == "textDocument/references" || method == "textDocument/implementation" && sourceLanguage(path) == "csharp"
+	if needCallers && !q.selectCallers(path, at) {
+		q.lexicalReferences(path)
+	}
+}
+
 func (w *workspace) prepareCallers(q *loadQuery, method, path string, at protocol.Position) {
 	if q.buildFiles(path, at) {
 		w.ensureClasspath(q, path)
@@ -603,26 +627,8 @@ func (w *workspace) prepareCallers(q *loadQuery, method, path string, at protoco
 	}
 	lang := language(path)
 	if lang == "lexical" {
-		if method == "textDocument/implementation" && w.accepts(path) {
-			switch lexical.Family(path) {
-			case "native":
-				// Search for implementations only after the declaration is known.
-				q.imports(path)
-				return
-			case "lua", "php":
-				q.lexicalReferences(path)
-				return
-			case "python", "zig":
-				q.load(path)
-				return
-			case "shellscript":
-				q.dependencies(path, at)
-				return
-			}
-		}
-		needCallers := method == "textDocument/references" || method == "textDocument/implementation" && sourceLanguage(path) == "csharp"
-		if needCallers && w.accepts(path) && !q.selectCallers(path, at) {
-			q.lexicalReferences(path)
+		if w.accepts(path) {
+			q.lexicalCallers(method, path, at)
 		}
 		return
 	}
@@ -647,6 +653,15 @@ func (w *workspace) prepareCallers(q *loadQuery, method, path string, at protoco
 	q.all(lang)
 }
 
+func (q *loadQuery) lexicalType(path string) {
+	switch lexical.Family(path) {
+	case "native":
+		q.imports(path)
+	case "python", "lua", "php", "zig":
+		q.load(path)
+	}
+}
+
 func (w *workspace) prepareDocument(q *loadQuery, method, uri string, at protocol.Position) {
 	path := filePath(uri)
 	if language(path) == "lexical" {
@@ -657,12 +672,7 @@ func (w *workspace) prepareDocument(q *loadQuery, method, uri string, at protoco
 		case "textDocument/definition", "textDocument/documentHighlight", "textDocument/hover":
 			q.dependencies(path, at)
 		case "textDocument/typeDefinition":
-			switch lexical.Family(path) {
-			case "native":
-				q.imports(path)
-			case "python", "lua", "php", "zig":
-				q.load(path)
-			}
+			q.lexicalType(path)
 		case "textDocument/completion":
 			q.load(path)
 			switch lexical.Family(path) {

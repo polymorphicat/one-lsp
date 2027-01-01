@@ -42,18 +42,39 @@ shapes and leaves many choices to the language service. In particular:
 
 Run from the repository root with Python 3.11 or newer and `psutil`.
 Use a One LSP build with Rust analysis enabled. The client sends LSP over
-stdio to a new process per fixture. No editor is involved. Output is JSON.
+stdio to a new process per fixture. The pinned variant also starts a new
+process for each changed revision. No editor is involved. Output is JSON.
 
 ```sh
 work="$(mktemp -d)"
-for mode in onDemand preload; do
-  python3 -B bench/navigation/replay.py --one-lsp "$ONE_LSP" \
-    --mode "$mode" --out "$work/$mode" --require-all --fresh
+for kind in workspace snapshot pinned; do
+  for mode in onDemand preload; do
+    python3 -B bench/navigation/replay.py --one-lsp "$ONE_LSP" \
+      --session "$kind" --mode "$mode" --out "$work/$kind/$mode" --require-all --fresh
+  done
 done
 ```
 
-One LSP receives the requested index mode with disk index
-caching disabled. Use `--cases go go-receivers` to select just those fixtures.
+Each run checks the negotiated index mode and session capabilities.
+Workspace runs disable the index cache. Snapshots have their own source
+reader and never open the workspace cache.
+
+| Session | Inputs and edits | Published replies |
+| --- | --- | --- |
+| Workspace | Ordinary stdio and unsaved text edits | [jumps.json.gz](../results/0.28.0/jumps.json.gz) |
+| Snapshot with overlays | Read-only directory with the same in-memory edits | [snapshots.json.gz](../results/0.28.0/snapshots.json.gz) |
+| Pinned Git revision | One process per revision, a list of paths and Git blob IDs, no document notifications | [pinned.json.gz](../results/0.28.0/pinned.json.gz) |
+
+Only source and supported configuration files are sent in the pinned manifest.
+The harness calculates a Git SHA-256 blob ID from each file's exact bytes.
+It requests reference coverage v1 and checks the server's acknowledgement to
+distinguish a pinned connection from an ordinary snapshot. Offline verification
+recomputes every blob ID, including the changed and restored text. These
+replays check requested paths, commands and destinations. They make no claim
+about access to other files. Separate [snapshot tests](../../internal/server/snapshot_navigation_test.go)
+check manifest scope, changed dependencies, retry and shutdown.
+
+Use `--cases go go-receivers` to select just those fixtures.
 Without `--require-all`, unsupported requests still appear in the totals
 and never earn a pass, but the exit code allows unsupported methods if
 at least one method was exercised and every exercised request passed.
@@ -71,7 +92,7 @@ source, checks both index modes and compares the rendered report to the
 published Markdown. Table coordinates are one-based. The source manifests
 and JSON replies use zero-based UTF-16 positions.
 
-The [standard suite](../README.md) includes both One LSP runs under
+The [standard suite](../README.md) includes all six runs under
 `--phase jumps`. It checks the hash of each fixture source and the
 server binary, the request sequence and the recomputed target sets
 before building the report.

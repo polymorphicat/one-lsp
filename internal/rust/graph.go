@@ -20,6 +20,7 @@ type cargoInputs struct {
 	options                       Options
 	members                       map[string]map[string]bool
 	root, target, base, workspace string
+	standalone                    string
 	paths                         map[string]string // local path -> analysis path
 	manifests                     map[string]manifest
 	lock                          lockfile
@@ -123,7 +124,43 @@ func (in *cargoInputs) selected(path string) bool {
 	if _, isEntry := in.entries[dir][path]; isEntry && !in.selectedEntry(dir, path) && in.paths[path] != in.library(dir) {
 		return false
 	}
-	return in.base != "" || filepath.Dir(path) == filepath.Dir(in.target)
+	if in.standalone == "" || in.base != "" {
+		return true
+	}
+	// Only a conventional crate root gives us evidence for nested modules.
+	entryDir := filepath.Dir(in.standalone)
+	if filepath.Dir(path) == entryDir {
+		return true
+	}
+	switch filepath.Base(in.standalone) {
+	case "lib.rs", "main.rs":
+		rel, err := filepath.Rel(entryDir, path)
+		return err == nil && filepath.IsLocal(rel)
+	}
+	return false
+}
+
+// A supplied revision may omit Cargo.toml. Give the semantic engine a
+// conventional entry point when it is unique. It still checks actual mod
+// declarations. Two possible crate roots must not be chosen by map order.
+func (in *cargoInputs) standaloneRoot() string {
+	if in.base != "" || filepath.Base(in.target) == "lib.rs" || filepath.Base(in.target) == "main.rs" {
+		return in.target
+	}
+	for dir := filepath.Dir(in.target); ; dir = filepath.Dir(dir) {
+		lib, main := filepath.Join(dir, "lib.rs"), filepath.Join(dir, "main.rs")
+		switch {
+		case in.paths[lib] != "" && in.paths[main] != "":
+			return in.target
+		case in.paths[lib] != "":
+			return lib
+		case in.paths[main] != "":
+			return main
+		}
+		if dir == in.root || filepath.Dir(dir) == dir {
+			return in.target
+		}
+	}
 }
 
 func (in *cargoInputs) library(dir string) string {
@@ -141,6 +178,9 @@ type registrySources struct {
 }
 
 func (in *cargoInputs) registryDir(pin lockedPackage) string {
+	if in.options.sourceOnly {
+		return ""
+	}
 	key := pin.Name + "@" + pin.Version
 	if dir, ok := in.cached[key]; ok {
 		return dir
@@ -208,7 +248,8 @@ func (in *cargoInputs) resolve() (project, string) {
 	}
 	if len(p.Crates) == 0 {
 		r.incomplete("standaloneRustFile")
-		p.Crates = []crate{{Name: "one_lsp", Root: in.paths[in.target], Edition: "2021", Deps: map[string]string{}}}
+		in.standalone = in.standaloneRoot()
+		p.Crates = []crate{{Name: "one_lsp", Root: in.paths[in.standalone], Edition: "2021", Deps: map[string]string{}}}
 	}
 	return p, r.limitation
 }

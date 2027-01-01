@@ -13,7 +13,7 @@ import sys
 
 import psutil
 from projects import PROJECTS
-from navigation.contracts import MODES
+from navigation.contracts import MODES, SESSIONS
 
 HERE = Path(__file__).resolve().parent
 ALL = list(PROJECTS)
@@ -161,9 +161,10 @@ def run(args):
     if "contracts" in select:
         invoke("contracts.py", "--one-lsp", binary, "--out", out / "contracts", "--rounds", "120")
     if "jumps" in select:
-        for mode in MODES:
-            invoke("navigation/replay.py", "--one-lsp", binary, "--mode", mode,
-                   "--out", out / "jumps" / mode, "--require-all", "--fresh")
+        for kind, archive in SESSIONS.items():
+            for mode in MODES:
+                invoke("navigation/replay.py", "--one-lsp", binary, "--mode", mode,
+                       "--session", kind, "--out", out / archive / mode, "--require-all", "--fresh")
     if "workspaces" in select:
         invoke("navigation/workspaces.py", "--sources", sources, "--one-lsp", binary,
                "--out", out / "workspaces", limit=18000)

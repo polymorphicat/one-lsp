@@ -223,26 +223,53 @@ def edits(data):
     return lines
 
 
+def abseil(cpp):
+    n = cpp["sites"]
+    bodies = len(cpp["bodies"])
+    rows = []
+    for profile, caption in [("bare", "Include root + C++17"), ("measured", "Plus measured inputs")]:
+        p = cpp["profiles"][profile]
+        body = p["body"]
+        responses = sum(body[name] for name in ("opened", "removed", "restored", "declaration"))
+        rows.append(row(caption, f"{p['activeExact']} / {cpp['active']}", p["activeMissing"],
+                        f"{p['inactiveExact']} / {len(cpp['inactive'])}",
+                        f"{p['editedEmpty']} / {2*n - len(cpp['fallbacks'])}",
+                        f"{p['fallbackExact']} / {len(cpp['fallbacks'])}",
+                        f"{responses} / {6*bodies}"))
+    return [
+        "**C++ in [Abseil](https://github.com/abseil/abseil-cpp/tree/"
+        "d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b).** "
+        f"Fresh clangd 19.1.7 sessions reproduced {n - len(cpp['drift'])} of {n} original targets. "
+        f"Clang marked {len(cpp['inactive'])} calls inactive. For {bodies} calls with separate bodies, "
+        "opening the source file changed the native definition from a prototype to a body. "
+        f"This changes {len(cpp['bodyOverrides'])} expectations from the original sample. "
+        "The historical query list and edit sequence remain available for inspection.", "",
+        *heading("Inputs", "Active sites", "Missed", "Inactive empty", "Empty edits", "Header fallback",
+                 "Body and declaration checks"),
+        *rows, "",
+        "Each row is the result in each indexing mode. Active calls must resolve to the exact position "
+        "before edits, after restoring the spelling and after reverting the target buffer. Inactive calls "
+        "must stay empty throughout. Blanking a body can leave a valid declaration. The last column "
+        "separately checks definition and declaration when opening, clearing and restoring each body.", "",
+        f"The second row requires {cpp['flagCount']} independently verified inputs, including initial "
+        "macro states. One LSP does not execute a compiler or automatically discover these settings. "
+        f"Under the unmodified historical rules the first row passes all five steps on "
+        f"{cpp['counts']['exactAll']} / {n} sites. [Responses](extra/abseil) · "
+        "[Method and commands](../../accuracy/README.md#additional-projects)",
+    ]
+
+
 def additional(summary):
     if not summary:
         return []
     groovy, cpp = summary["codenarc"], summary["abseil"]
-    drift, hits = len(cpp["drift"]), cpp["counts"]["exactAll"]
-    stable = cpp["sites"] - drift
     return ["## Additional navigation probes", "",
             "These probes extend the mutation tests and stay outside the eight-project agreement score.", "",
             f"**Groovy.** {groovy['sites']} calls and imports in CodeNarc ran with on-demand indexing and "
             "preloading in both workspace and read-only snapshot sessions. The server followed a moved "
             "declaration, rejected nonexistent names and lost bindings, and recovered after changes. "
             f"All {groovy['checks']:,} location checks passed. [Responses](extra/codenarc)", "",
-            "**C++.** The original clangd 19.1.7 session identified "
-            f"{cpp['sites']} distinct destinations in [Abseil](https://github.com/abseil/abseil-cpp/tree/"
-            "d9e4955c65cd4367dd6bf46f4ccb8cd3d100540b) under C++17. A fresh clangd session per "
-            f"translation unit reproduced {stable} of these. One LSP returned the expected target on "
-            f"{hits} of {stable} stable sites in both indexing modes. It gave empty results for "
-            f"{stable - hits} stable sites and {drift} disputed sites. All {cpp['negative']} negative "
-            "checks returned no locations. This is a coverage gap. [Responses](extra/abseil) · "
-            "[Method and commands](../../accuracy/README.md#additional-projects)"]
+            *abseil(cpp)]
 
 
 def churn(data):
@@ -373,7 +400,7 @@ def render(data):
            f"- One LSP SHA-256 `{one['sha256']}`", "",
            "Use [environment.json](environment.json) for exact tool output. The `accuracy` folder "
            "contains paired sets and reverse lookups, `jumps.json.gz` contains the handwritten request sets, "
-           "`workspaces` covers the pinned cross-file edits, "
+           "`snapshots.json.gz` and `pinned.json.gz` repeat them on review sessions, `workspaces` covers the cross-file edits, "
            "`second` repeats the navigation checks, `strict` contains mutations, `search` contains "
            "symbol fingerprints, `contracts` and `soak` contain index samples and `performance` contains each trial. "
            "Run `python3 -B bench/report.py --results OUTPUT_DIRECTORY` from the matching source tree "

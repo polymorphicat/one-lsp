@@ -210,6 +210,7 @@ func (e *Engine) incomplete(reason string) {
 // Options selects the local Cargo feature and test view for a single session.
 // None of these settings authorize Cargo execution or a network request.
 type Options struct {
+	sourceOnly  bool // immutable review sessions never use host dependencies
 	AllFeatures bool
 	AllTargets  bool
 	SetTest     bool
@@ -220,6 +221,13 @@ type Options struct {
 // database was created. A failed rebuild must not advertise stale files.
 func (e *Engine) Load(root, target string, paths []string, read func(string) ([]byte, error), sdk string) error {
 	return e.LoadWithOptions(root, target, paths, read, sdk, Options{})
+}
+
+// LoadSnapshot restricts navigation to the selected sources. Paths and text
+// come from the same revision-checked reader. SDK discovery, the local Cargo
+// registry and the compiler driver are deliberately unavailable.
+func (e *Engine) LoadSnapshot(root, target string, paths []string, read func(string) ([]byte, error)) error {
+	return e.LoadWithOptions(root, target, paths, read, "", Options{sourceOnly: true})
 }
 
 func (e *Engine) LoadWithOptions(root, target string, paths []string, read func(string) ([]byte, error), sdk string, options Options) error {
@@ -252,8 +260,10 @@ func (e *Engine) LoadWithOptions(root, target string, paths []string, read func(
 	}
 	next.attachBuildOutputs(&p)
 	inputs.applyWorkspaceCfgs(&p)
-	next.compiler = newCompilerProject(&p)
-	if sdk == "" || !p.addSDK(sdk) {
+	if !options.sourceOnly {
+		next.compiler = newCompilerProject(&p)
+	}
+	if options.sourceOnly || sdk == "" || !p.addSDK(sdk) {
 		next.incomplete("rustStdlibUnavailable")
 	}
 	data, err := json.Marshal(&p)

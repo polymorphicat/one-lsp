@@ -61,7 +61,7 @@ class TraceTests(unittest.TestCase):
         loc = location(target)
         self.assertEqual(self.status("definition", loc), "valid")
         self.assertEqual(self.status("definition", [{
-            "targetUri": loc["uri"], "targetSelectionRange": loc["range"],
+            "targetUri": loc["uri"], "targetRange": loc["range"], "targetSelectionRange": loc["range"],
         }]), "valid")
         for wrong in (CALL, dict(target, character=0), dict(target, path="other.py")):
             self.assertEqual(self.status("definition", [location(wrong)]), "miss")

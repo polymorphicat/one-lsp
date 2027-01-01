@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from .contracts import (ADDITIONAL, BOUNDARIES, CASES, METHODS, MODES, ORIGINAL, PROJECTS,
-                        edited_text, mutation, records, verify_records)
+                        SESSIONS, edited_text, mutation, records, session_records, verify_sessions)
 
 NAMES = {
     "c": "C", "cpp": "C++", "csharp": "C#", "dart": "Dart", "go": "Go", "groovy": "Groovy",
@@ -42,8 +42,10 @@ def intro(counts):
         "member. The implementation command can return several concrete bodies. An unrelated type "
         "with a matching name must stay out of both sets.", "",
         *matrix(counts), "",
-        "Each row counts requests, including edits to unsaved buffers and restorations. The last two "
-        "columns count exact sets in two runs of the same cases. Missing, duplicate, malformed or "
+        "The last two columns show the same scores in each of three independently verified sessions. "
+        "The [workspace](jumps.json.gz) and [overlay snapshot](snapshots.json.gz) receive unsaved edits. "
+        "A [pinned snapshot](pinned.json.gz) gets a fresh process and a Git blob manifest for each "
+        "revision, with no document overlays. Missing, duplicate, malformed or "
         "unexpected sites, errors and unsupported methods all fail.", "",
         f"**First request in a fresh process** · On demand {first[0]} · Preload {first[1]}. "
         f"Each of the {len(PROJECTS)} source projects repeats one query per command without a prior lookup. "
@@ -133,24 +135,27 @@ def examples(base):
 
 
 def publish(base, server):
-    runs = records(base / "jumps")
-    counts = verify_records(runs, server)
-    encoded = json.dumps(runs, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-    (base / "jumps.json.gz").write_bytes(gzip.compress(encoded, mtime=0))
-    (base / "NAVIGATION.md").write_text(render(server, counts, runs), encoding="utf-8")
+    sessions = session_records(base)
+    counts = verify_sessions(sessions, server)
+    for kind, folder in SESSIONS.items():
+        encoded = json.dumps(sessions[kind], sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+        (base / f"{folder}.json.gz").write_bytes(gzip.compress(encoded, mtime=0))
+    (base / "NAVIGATION.md").write_text(render(server, counts, sessions["workspace"]), encoding="utf-8")
     return counts
 
 
 def recheck(base):
     server = json.loads((base / "environment.json").read_bytes())["one"]
-    with gzip.open(base / "jumps.json.gz", "rt", encoding="utf-8") as stream:
-        runs = json.load(stream)
-    counts = verify_records(runs, server)
-    if (base / "NAVIGATION.md").read_text(encoding="utf-8") != render(server, counts, runs):
+    sessions = {}
+    for kind, folder in SESSIONS.items():
+        with gzip.open(base / f"{folder}.json.gz", "rt", encoding="utf-8") as stream:
+            sessions[kind] = json.load(stream)
+    counts = verify_sessions(sessions, server)
+    if (base / "NAVIGATION.md").read_text(encoding="utf-8") != render(server, counts, sessions["workspace"]):
         raise ValueError("navigation report differs from the verified results")
     for mode in MODES:
         value = counts[mode]
-        print(mode, score(value["summary"]), "exact,", score(value["first"]["summary"]), "first")
+        print(mode, score(value["summary"]), "exact,", score(value["first"]["summary"]), "first in each session")
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ from accuracy.verification import (assess, assess_outline, check_routes, compare
                                    review_probes, roundtrip_probes, safe, search_queries, strict_module_paths)
 from contracts import CASES, CHECKS, stable_index
 from performance.metrics import METHODS, operations
-from navigation.contracts import verified as verified_jumps
+from navigation.contracts import session_records, verify_sessions
 from navigation.repositories import verified as verified_workspaces
 from suite import ALL, GROUPS, HERE, PROJECTS
 from supplement import supplemental
@@ -365,7 +365,7 @@ def analyze(base):
                     require(pair[side][cache][k] == pair["one"]["cold"][k], f"{group}: workloads differ")
         measurements[group] = pair
     return {"environment": meta, "accuracy": accuracy, "checks": checks, "second": second,
-            "jumpSets": verified_jumps(base / "jumps", meta["one"]),
+            "jumpSets": verify_sessions(session_records(base), meta["one"]),
             "workspaces": verified_workspaces(base / "workspaces", meta["one"]),
             "strict": strict, "measurements": measurements, "soak": memory, "longSoak": longer,
             "extra": supplemental(base / "extra", meta["one"]["sha256"])}

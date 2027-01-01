@@ -30,17 +30,28 @@ def relative(root, uri):
     return path.relative_to(root).as_posix()
 
 
+def bounds(span):
+    start, end = [(span[k]["line"], span[k]["character"]) for k in ("start", "end")]
+    if start > end or any(type(n) is not int or not 0 <= n < 2**31 for n in (*start, *end)):
+        raise ValueError("invalid LSP range")
+    return start, end
+
+
 def location(root, item):
+    if not isinstance(item, dict) or ("targetUri" in item) == ("uri" in item):
+        raise ValueError("expected one location or link")
     if "targetUri" in item:
         path = relative(root, item["targetUri"])
-        span = item["targetSelectionRange"]
+        first, last = bounds(item["targetRange"])
+        start, end = bounds(item["targetSelectionRange"])
+        if start < first or end > last:
+            raise ValueError("target selection outside target range")
+        if "originSelectionRange" in item:
+            bounds(item["originSelectionRange"])
     else:
         path = relative(root, item["uri"])
-        span = item["range"]
-    start = span["start"]
-    if any(type(start[k]) is not int or start[k] < 0 for k in ("line", "character")):
-        raise ValueError("invalid LSP position")
-    return (path, start["line"], start["character"]) if path is not None else None
+        start, _ = bounds(item["range"])
+    return (path, *start) if path is not None else None
 
 
 def normalized(root, reply):
@@ -73,8 +84,25 @@ def groovy_definition(root, response):
     return result
 
 
+def validate_response(msg):
+    if ("result" in msg) == ("error" in msg) or msg.get("jsonrpc") != "2.0" or type(msg["id"]) is not int:
+        raise ValueError("invalid JSON-RPC response")
+    if "error" in msg:
+        err = msg["error"]
+        if (not isinstance(err, dict) or type(err.get("code")) is not int
+                or not isinstance(err.get("message"), str)):
+            raise ValueError("invalid JSON-RPC error")
+
+
 class Probe(Client):
     hierarchical = False
+
+    def next(self, until):
+        msg = super().next(until)
+        # A missing result must not become a successful null navigation.
+        if "method" not in msg and msg.get("id") == self.serial:
+            validate_response(msg)
+        return msg
 
     def ask(self, name, params, limit=12):
         if name == "initialize" and self.native_key:
@@ -97,6 +125,8 @@ class Probe(Client):
             return {"locations": [], "error": "timeout"}
         if self.last_error:
             return {"locations": [], "error": "rpc", "code": self.last_error.get("code")}
+        if method == "references" and response is not None and not isinstance(response, list):
+            return {"locations": [], "malformed": 1, "duplicates": 0, "external": 0}
         if method == "definition" and self.native_key == "gvy":
             return groovy_definition(self.root, response)
         return normalized(self.root, response)
