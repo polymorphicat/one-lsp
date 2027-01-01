@@ -95,6 +95,39 @@ func (m *manifest) storeTSReferences(fresh *tsReferenceCache) {
 	m.tsReferences = fresh
 }
 
+// Rechecking a large workspace graph must not allocate another copy of
+// every file. Keep one scratch buffer for this request only. Check the
+// submitted version and the actual bytes, including same-size disk edits.
+// Snapshots use their version-bound reader instead.
+func (s *session) checkScriptInput() func(string, [sha256.Size]byte) bool {
+	read := candidateReader()
+	return func(path string, digest [sha256.Size]byte) bool {
+		config := tsConfig(path)
+		if !config {
+			if _, ok := s.inputGrammar(path); !ok {
+				return false
+			}
+		}
+		uri := fileURI(path)
+		if d, open := s.open[uri]; open {
+			return sha256.Sum256([]byte(d.Text)) == digest
+		}
+		if key, indexed := s.seen[uri]; (indexed || config) && key != fileKeyDigest(path, digest) {
+			return false
+		}
+		data, err := read(path)
+		return err == nil && sha256.Sum256(data) == digest
+	}
+}
+
+func (v *typeView) matchesScriptInput(path string, digest [sha256.Size]byte) bool {
+	if v.checkDigest != nil {
+		return v.checkDigest(path, digest)
+	}
+	src := v.read(path)
+	return src != nil && sha256.Sum256(src) == digest
+}
+
 func (c *tsQuerySnapshot) validInputs(v *typeView, in *tsInput) bool {
 	if c.config != in.config {
 		return false
@@ -109,11 +142,7 @@ func (c *tsQuerySnapshot) validInputs(v *typeView, in *tsInput) bool {
 			}
 			continue
 		}
-		if !in.files.Contains(name) {
-			return false
-		}
-		src := v.read(filepath.FromSlash(name))
-		if src == nil || sha256.Sum256(src) != digest {
+		if !in.files.Contains(name) || !v.matchesScriptInput(filepath.FromSlash(name), digest) {
 			return false
 		}
 	}

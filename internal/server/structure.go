@@ -14,29 +14,31 @@ import (
 
 func (s *session) syntaxInput(uri string) ([]byte, *ts.Language) {
 	path := filePath(uri)
-	if !s.inScope(path) || !s.accepts(path) || !s.manifest.known(path) {
+	grammar, ok := s.inputGrammar(path)
+	if !ok {
 		return nil, nil
+	}
+	if d, open := s.open[uri]; open {
+		return []byte(d.Text), grammar
+	}
+	data, err := readInput(path)
+	key, indexed := s.seen[uri]
+	if err != nil || (indexed && key != fileKey(path, data)) {
+		return nil, nil
+	}
+	return data, grammar
+}
+
+func (s *session) inputGrammar(path string) (*ts.Language, bool) {
+	if !s.inScope(path) || !s.accepts(path) || !s.manifest.known(path) {
+		return nil, false
 	}
 	lang := language(path)
 	grammar := lexical.Grammar(path)
 	if lang == "jvm" {
 		grammar = jvm.Grammar(path)
 	}
-	if lang != "go" && grammar == nil {
-		return nil, nil
-	}
-	var data []byte
-	if d, ok := s.open[uri]; ok {
-		data = []byte(d.Text)
-	} else {
-		var err error
-		data, err = readInput(path)
-		key, indexed := s.seen[uri]
-		if err != nil || (indexed && key != fileKey(path, data)) {
-			return nil, nil
-		}
-	}
-	return data, grammar
+	return grammar, lang == "go" || grammar != nil
 }
 
 func (s *session) structure(uri, method string, positions []protocol.Position, opts syntax.FormatOptions) any {

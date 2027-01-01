@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"crypto/sha256"
 	"iter"
 	"path/filepath"
 	"strconv"
@@ -28,6 +29,7 @@ type typeView struct {
 	isOpen           func(string) bool
 	openSources      iter.Seq2[string, string]
 	read             func(string) []byte
+	checkDigest      func(string, [sha256.Size]byte) bool
 }
 
 func (s *session) sourceDiagnostics(uri string) (protocol.Check, []protocol.Diagnostic, bool) {
@@ -41,6 +43,7 @@ func (s *session) sourceDiagnostics(uri string) (protocol.Check, []protocol.Diag
 
 func (s *session) typeView() typeView {
 	v := typeView{beforeLongSearch: s.beforeLongSearch, betweenBatches: s.betweenBatches, ctx: s.ctx, roots: s.roots, manifest: s.manifest, index: s.index, syntax: s.syntax}
+	v.checkDigest = s.checkScriptInput()
 	v.isOpen = func(path string) bool { _, ok := s.open[fileURI(path)]; return ok }
 	v.openSources = func(yield func(string, string) bool) {
 		for uri, doc := range s.open {

@@ -46,6 +46,10 @@ func (w *workspace) openCache() {
 // Kotlin facade and script dialect, and selects Go test variants. Directory
 // context, constraints and dependency resolution are reapplied on every load.
 func fileKey(path string, data []byte) indexcache.Key {
+	return fileKeyDigest(path, sha256.Sum256(data))
+}
+
+func fileKeyDigest(path string, digest [sha256.Size]byte) indexcache.Key {
 	ns := "kotlin-v7:" // source type parameters for call diagnostics
 	id := sourceLanguage(path)
 	if id == "groovy" || id == "gradle" {
@@ -105,7 +109,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 	if id != "go" {
 		ns = "syntax-v2:" + ns
 	}
-	return indexcache.For(ns+filepath.Base(path), sha256.Sum256(data))
+	return indexcache.For(ns+filepath.Base(path), digest)
 }
 
 // The JVM and lexical indexes share file-local parsing and persistence.
