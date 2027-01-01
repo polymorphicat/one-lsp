@@ -157,6 +157,16 @@ cursor:read()`
 	if len(uses) != 1 || uses[0].URI != caller || uses[0].Range.Start != at {
 		t.Fatalf("uses %v", uses)
 	}
+	for _, drop := range []struct{ uri, text string }{{install, `require("decorate")()`}, {patch, wrapper}} {
+		idx.Remove(drop.uri)
+		if hit := idx.Definition(caller, at); len(hit) != 0 {
+			t.Errorf("stale target after removing %s: %v", drop.uri, hit)
+		}
+		put(drop.uri, drop.text)
+		if hit := idx.Definition(caller, at); len(hit) != 1 || hit[0] != got[0] {
+			t.Errorf("restored %s: %v", drop.uri, hit)
+		}
+	}
 	for _, q := range []string{"second:|flush", "cursor:|read"} {
 		if got := idx.Definition(caller, luaAt(t, calls, q)); len(got) != 0 {
 			t.Errorf("%s: %v", q, got)

@@ -220,6 +220,9 @@ func (idx *Index) luaPatchSource(f *file, receiver, member string, gate protocol
 			return nil, binding{}
 		}
 		dep := idx.files[protocol.FilePath(factory.URI)]
+		if dep == nil || dep.lua == nil {
+			return nil, binding{}
+		}
 		if t, ok := dep.exports[luaPatch+receiver+"."+member]; ok && t.module == "" {
 			return dep, t
 		}
