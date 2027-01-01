@@ -217,3 +217,109 @@ fn testValue(i: usize, v: api.Value, d: api.Other) void {
 		t.Errorf("ignored a conflicting branch after the path limit: %v", got)
 	}
 }
+
+func TestZigNestedMapReceivers(t *testing.T) {
+	const app = "file:///src/app.zig"
+	const lib = "file:///src/types.zig"
+	const types = zigBranchTypes + `
+const std = @import("std");
+pub fn Dict(comptime V: type) type {
+    return std.array_hash_map.Custom(Value, V, Context, true);
+}
+const Context = std.array_hash_map.AutoContext(Value);
+pub const Store = struct {
+    groups: std.array_hash_map.Auto(u32, struct {
+        by_id: Dict(Other),
+    }),
+    second: std.array_hash_map.Auto(u32, struct {
+        by_id: std.array_hash_map.Auto(Other, Value),
+    }),
+    pending: Dict(void),
+};`
+	const source = `const api = @import("types.zig");
+const fake = @import("decoy.zig");
+fn process(store: *api.Store, id: api.Value, dyn: anytype, other: fake.Store) void {
+    for (store.groups.values()) |*group| {
+        for (group.by_id.keys(), group.by_id.values()) |group_key, *group_value| {
+            _ = group_key.read();
+            _ = group_value.read();
+        }
+        const removed = group.by_id.fetchSwapRemove(id) orelse continue;
+        _ = removed.key.read();
+        _ = removed.value.read();
+        _ = removed.key_ptr.read();
+        _ = removed.value_ptr.read();
+        if (group.by_id.fetchOrderedRemove(id)) |pair| { _ = pair.key.read(); }
+        if (group.by_id.getEntry(id)) |ptr| {
+            _ = ptr.key_ptr.read();
+            _ = ptr.key.read();
+            _ = ptr.value.read();
+        }
+    }
+    for (store.second.values()) |*group| {
+        if (group.by_id.pop()) |second| {
+            _ = second.key.read();
+            _ = second.value.read();
+        }
+    }
+    const item = store.pending.pop() orelse return;
+    _ = item.key.read();
+    _ = item.value.read();
+    _ = group.by_id.pop().?.key.read();
+    _ = dyn.pop().?.key.read();
+    _ = store.pending.unknown().?.key.read();
+    _ = store.pending.pop.key.read();
+    _ = api.Dict(void).pop().?.key.read();
+    _ = other.pending.pop().?.key.read();
+}`
+	good := []string{"group_key.read", "removed.key.read", "pair.key.read", "ptr.key_ptr.read", "second.value.read", "item.key.read"}
+	bad := []string{"removed.key_ptr.read", "removed.value_ptr.read", "ptr.key.read", "ptr.value.read", "item.value.read",
+		"group.by_id.pop().?.key.read", "dyn.pop().?.key.read", "store.pending.unknown().?.key.read",
+		"store.pending.pop.key.read", "api.Dict(void).pop().?.key.read", "item.key", "removed.value", "ptr.key_ptr"}
+	for _, cached := range []bool{false, true} {
+		idx := namespaceProject(t, map[string]string{app: source, lib: types, "file:///src/decoy.zig": types}, cached)
+		check := func(marker, uri, decl string) {
+			t.Helper()
+			got := idx.Definition(app, zigSite(source, marker))
+			if len(got) != 1 || got[0].URI != uri || got[0].Range.Start != zigAt(types, decl) {
+				t.Errorf("%s got %v, want %s in %s", marker, got, decl, uri)
+			}
+		}
+		checkZigCalls(t, idx, app, source, lib, types, good, bad)
+		check("group.by_id", lib, "by_id: Dict")
+		// Inline fields are available on a receiver, never as exports or
+		// as synthetic names in the module outline or completion details.
+		for _, symbol := range idx.Symbols(lib, "") {
+			if strings.Contains(symbol.Name, zigAnonymous) {
+				t.Errorf("internal namespace in outline: %v", symbol)
+			}
+		}
+		at := zigSite(source, "group.by_id")
+		at.Character += uint32(len("by_id"))
+		items := idx.Complete(app, source, at)
+		if len(items) != 1 || items[0].Label != "by_id" || strings.Contains(items[0].Detail, zigAnonymous) {
+			t.Errorf("inline member completion: %v", items)
+		}
+		check("other.pending.pop().?.key.read", "file:///src/decoy.zig", "read(self: Value)")
+		for _, marker := range []string{"group_value.read", "removed.value.read", "second.key.read"} {
+			check(marker, lib, "read(self: Other)")
+		}
+		edit := strings.Replace(types, "Custom(Value,", "Custom(Other,", 1)
+		if err := idx.Update(lib, []byte(edit)); err != nil {
+			t.Fatal(err)
+		}
+		for _, marker := range []string{"group_key.read", "removed.key.read", "item.key.read"} {
+			check(marker, lib, "read(self: Other)")
+		}
+		idx.Remove(lib)
+		for _, marker := range good {
+			if got := idx.Definition(app, zigSite(source, marker)); len(got) != 0 {
+				t.Errorf("stale definition for %s: %v", marker, got)
+			}
+		}
+		if err := idx.Update(lib, []byte(types)); err != nil {
+			t.Fatal(err)
+		}
+		checkZigCalls(t, idx, app, source, lib, types, good, bad)
+	}
+}

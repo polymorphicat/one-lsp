@@ -74,7 +74,7 @@ func (r *zigResolver) start(src *file, key string, args *zigBindings) zigValue {
 	if strings.HasPrefix(key, zigTypeVar) {
 		return r.typeArgument(args, zigSlot(key, zigTypeVar))
 	}
-	if key == zigStd || strings.HasSuffix(key, "."+zigCall) {
+	if key == zigStd || strings.HasSuffix(key, "."+zigCall) || zigSlot(key, zigAnonymous) >= 0 {
 		return zigValue{file: src, key: key, args: args}
 	}
 	if spec, ok := strings.CutPrefix(key, "@"); ok {
@@ -127,7 +127,7 @@ func (r *zigResolver) eval(src *file, expr string, args *zigBindings) zigValue {
 		case strings.HasPrefix(key, zigArgument):
 			v = r.parameter(v, zigSlot(key, zigArgument))
 		default:
-			projected := v.key == zigList || v.key == zigMapEntry
+			projected := v.key == zigList || v.key == zigMapEntry || v.key == zigMapKV
 			v = r.member(v, src, key)
 			if projected && rest == "" {
 				// The stdlib field is not a reference to the element's
@@ -195,8 +195,35 @@ func (r *zigResolver) parameter(v zigValue, slot int) zigValue {
 const (
 	zigMap      = "@arrayHashMap"
 	zigMapEntry = "@arrayHashMapEntry"
+	zigMapKV    = "@arrayHashMapKV"
 	zigList     = "@arrayList"
 )
+
+// Removed or replaced entries are copies (KV). Live entries and insertion
+// results expose pointers instead. Keep both distinct from the key/value
+// slices so an unrelated field cannot inherit an element's type.
+func (r *zigResolver) mapCall(v zigValue, method string) zigValue {
+	switch method {
+	case "getEntry", "getEntryContext", "getEntryAdapted",
+		"getOrPut", "getOrPutContext", "getOrPutAdapted", "getOrPutContextAdapted",
+		"getOrPutAssumeCapacity", "getOrPutAssumeCapacityContext", "getOrPutAssumeCapacityAdapted",
+		"getOrPutValue", "getOrPutValueContext":
+		return zigValue{file: v.file, key: zigMapEntry, args: v.args, instance: true}
+	case "pop", "popContext", "fetchPut", "fetchPutContext", "fetchPutAssumeCapacity", "fetchPutAssumeCapacityContext",
+		"fetchSwapRemove", "fetchSwapRemoveContext", "fetchSwapRemoveAdapted", "fetchSwapRemoveContextAdapted",
+		"fetchOrderedRemove", "fetchOrderedRemoveContext", "fetchOrderedRemoveAdapted", "fetchOrderedRemoveContextAdapted":
+		return zigValue{file: v.file, key: zigMapKV, args: v.args, instance: true}
+	case "keys", "values":
+		slot := 0
+		if method == "values" {
+			slot = 1
+		}
+		element := r.typeArgument(v.args, slot)
+		element.depth++
+		return element
+	}
+	return zigValue{}
+}
 
 func (r *zigResolver) call(v zigValue, src *file, index int, outer *zigBindings) zigValue {
 	args := v.args
@@ -210,18 +237,12 @@ func (r *zigResolver) call(v zigValue, src *file, index int, outer *zigBindings)
 	switch v.key {
 	case zigStd + ".ArrayList", zigStd + ".ArrayListUnmanaged", zigStd + ".array_list.Managed", zigStd + ".array_list.Aligned", zigStd + ".array_list.AlignedManaged":
 		return zigValue{file: src, key: zigList, args: args}
-	case zigStd + ".array_hash_map.Custom", zigStd + ".array_hash_map.Auto", zigStd + ".ArrayHashMap", zigStd + ".AutoArrayHashMap":
+	case zigStd + ".array_hash_map.Custom", zigStd + ".array_hash_map.Auto", zigStd + ".ArrayHashMap", zigStd + ".AutoArrayHashMap",
+		zigStd + ".ArrayHashMapUnmanaged", zigStd + ".AutoArrayHashMapUnmanaged":
 		return zigValue{file: src, key: zigMap, args: args}
-	case zigMap + ".getOrPut", zigMap + ".getOrPutAssumeCapacity":
-		return zigValue{file: src, key: zigMapEntry, args: v.args, instance: true}
-	case zigMap + ".keys", zigMap + ".values":
-		slot := 0
-		if v.key == zigMap+".values" {
-			slot = 1
-		}
-		element := r.typeArgument(v.args, slot)
-		element.depth++
-		return element
+	}
+	if method, ok := strings.CutPrefix(v.key, zigMap+"."); ok {
+		return r.mapCall(v, method)
 	}
 	if v.decl == nil || v.decl.sig == nil || v.tuple {
 		return zigValue{}
@@ -239,7 +260,7 @@ func (r *zigResolver) member(v zigValue, src *file, key string) zigValue {
 	case zigStd, zigStd + ".array_hash_map", zigStd + ".array_list":
 		return zigValue{file: v.file, key: name, args: v.args}
 	case zigMap:
-		if v.instance && (key == "keys" || key == "values" || key == "getOrPut" || key == "getOrPutAssumeCapacity") {
+		if v.instance {
 			return zigValue{file: v.file, key: name, args: v.args}
 		}
 	case zigList:
@@ -248,16 +269,18 @@ func (r *zigResolver) member(v zigValue, src *file, key string) zigValue {
 			element.depth++
 			return element
 		}
-	case zigMapEntry:
-		if v.instance && (key == "key_ptr" || key == "value_ptr") {
-			slot := 0
-			if key == "value_ptr" {
-				slot = 1
-			}
-			element := r.typeArgument(v.args, slot)
-			element.instance = true
-			return element
+	case zigMapEntry, zigMapKV:
+		var slot int
+		switch name {
+		case zigMapEntry + ".key_ptr", zigMapKV + ".key":
+		case zigMapEntry + ".value_ptr", zigMapKV + ".value":
+			slot = 1
+		default:
+			return zigValue{}
 		}
+		element := r.typeArgument(v.args, slot)
+		element.instance = true
+		return element
 	}
 	d := v.file.zig.decls[name]
 	// A public alias may point to a private import in its own declaring
@@ -356,6 +379,9 @@ func (idx *Index) suggestZig(f *file, at protocol.Position, items *suggestions, 
 				kind = 22
 			case 10:
 				kind = 13
+			}
+			if strings.HasPrefix(key, zigAnonymous) {
+				key = name
 			}
 			items.add(name, key, kind)
 		}

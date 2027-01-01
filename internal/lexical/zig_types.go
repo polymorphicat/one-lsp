@@ -162,7 +162,17 @@ func (z *zigScanner) call(n *ts.Node, s zigScope, expected string) string {
 		if arg.Kind() == "call_expression" || arg.Kind() == "field_expression" || arg.Kind() == "anonymous_struct_initializer" {
 			hint = zigAppend(path, zigStepIndex(zigArgument, slot))
 		}
-		value := z.walk(arg, s, hint)
+		var value string
+		if retain && slot < maxCallArgs && zigContainerKind(arg) != 0 && zigTupleFields(arg) == nil {
+			// Each inline type argument owns a namespace, including its
+			// @This() and nested fields. Only this file stores the key.
+			child := s.child()
+			child.owner = zigStepIndex(zigAnonymous, int(arg.StartByte()))
+			z.container(arg, child)
+			value = child.owner
+		} else {
+			value = z.walk(arg, s, hint)
+		}
 		if retain && value != "" && slot < maxCallArgs {
 			for len(args) <= slot {
 				args = append(args, "")
