@@ -567,6 +567,25 @@ func (w *workspace) prepareRPC(q *loadQuery) {
 	w.ensureClasspath(q, "")
 }
 
+// Discover indirect subclasses even if they inherit through an alias. Only
+// possible class definitions need parsing. Base imports are followed lazily.
+func (q *loadQuery) pythonImplementations(path, name string) {
+	if q.loaded == len(q.files) {
+		return
+	}
+	if q.peek == nil || len(q.files) < 32 {
+		q.lexicalReferences(path)
+		return
+	}
+	if name == "" {
+		name = "class"
+	}
+	key := symbolScan{scope: "\x00python-implementation:" + path, word: name}
+	q.callerCandidates(key, q.syntax.RelatedFiles(path), func(data, word []byte) bool {
+		return containsIdentifier(data, []byte("class")) && containsIdentifier(data, word)
+	})
+}
+
 func (w *workspace) prepareCallers(q *loadQuery, method, path string, at protocol.Position) {
 	if q.buildFiles(path, at) {
 		w.ensureClasspath(q, path)
@@ -576,6 +595,10 @@ func (w *workspace) prepareCallers(q *loadQuery, method, path string, at protoco
 	if lang == "lexical" {
 		if method == "textDocument/implementation" && lexical.Family(path) == "native" && w.accepts(path) {
 			q.lexicalReferences(path)
+			return
+		}
+		if method == "textDocument/implementation" && sourceLanguage(path) == "python" && w.accepts(path) {
+			q.load(path)
 			return
 		}
 		needCallers := method == "textDocument/references" || method == "textDocument/implementation" && sourceLanguage(path) == "csharp"
@@ -614,6 +637,10 @@ func (w *workspace) prepareDocument(q *loadQuery, method, uri string, at protoco
 		switch method {
 		case "textDocument/definition", "textDocument/documentHighlight", "textDocument/hover":
 			q.dependencies(path, at)
+		case "textDocument/typeDefinition":
+			if sourceLanguage(path) == "python" {
+				q.load(path)
+			}
 		case "textDocument/completion":
 			q.load(path)
 			switch lexical.Family(path) {

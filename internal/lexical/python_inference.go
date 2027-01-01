@@ -341,6 +341,7 @@ func (b *builder) pyUsesArgument(n, params *ts.Node, s *scope, budget *int) bool
 // branch paired with an opaque importlib factory, the known alternative can
 // contribute definitions, but it cannot justify an argument type error.
 func (b *builder) pyReassign(n *ts.Node, previous binding, s *scope) {
+	delete(b.py.unions, previous.span)
 	prior, hasPath := b.pyPaths[previous.span]
 	choices := b.py.choices[previous.span]
 	if !hasPath && len(choices) == 0 {

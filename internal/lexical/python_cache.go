@@ -34,6 +34,13 @@ func (p *pyFile) size() uint64 {
 			n += pathSize(path)
 		}
 	}
+	n += footprint.Entries(p.unions)
+	for _, arms := range p.unions {
+		n += footprint.Slice(arms)
+		for _, arm := range arms {
+			n += uint64(len(arm.module) + len(arm.name))
+		}
+	}
 	n += footprint.Slice(p.conflicts)
 	for _, c := range p.conflicts {
 		n += uint64(len(c.annotation) + len(c.got))
@@ -101,6 +108,14 @@ func (p *pyFile) save(e *indexcache.Encoder, write func(binding)) {
 		for _, path := range paths {
 			write(path.root)
 			e.Strings(path.steps)
+		}
+	}
+	e.Count(len(p.unions))
+	for span, arms := range p.unions {
+		e.Range(span)
+		e.Count(len(arms))
+		for _, t := range arms {
+			write(t)
 		}
 	}
 	e.Count(len(p.classes))
@@ -202,6 +217,15 @@ func restorePython(d *indexcache.Decoder, read func() binding) *pyFile {
 		span := d.Range()
 		for range d.Count(7) {
 			p.choices[span] = append(p.choices[span], pyPath{root: read(), steps: d.Strings()})
+		}
+	}
+	for range d.Count(5) {
+		if p.unions == nil {
+			p.unions = make(map[protocol.Range][]binding)
+		}
+		id := d.Range()
+		for range d.Count(6) {
+			p.unions[id] = append(p.unions[id], read())
 		}
 	}
 	for range d.Count(9) {
