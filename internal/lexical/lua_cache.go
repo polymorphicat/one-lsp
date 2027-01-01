@@ -6,7 +6,7 @@ import (
 )
 
 func (f *luaFile) size() uint64 {
-	n := footprint.Size[luaFile]() + footprint.Entries(f.types) + footprint.Entries(f.exported) + footprint.Entries(f.bases) + footprint.Entries(f.methods)
+	n := footprint.Size[luaFile]() + footprint.Entries(f.types) + footprint.Entries(f.exported) + footprint.Entries(f.bases) + footprint.Entries(f.methods) + footprint.Entries(f.branches)
 	for _, t := range f.types {
 		n += uint64(len(t.module) + len(t.name))
 	}
@@ -44,6 +44,14 @@ func (f *luaFile) save(e *indexcache.Encoder, write func(binding)) {
 		e.Range(m.owner)
 		e.Text(m.name)
 	}
+	e.Count(len(f.branches))
+	for span, b := range f.branches {
+		e.Range(span)
+		e.Range(b.other)
+		e.Range(b.then)
+		e.Range(b.otherwise)
+		e.Bool(b.public)
+	}
 }
 
 func restoreLua(d *indexcache.Decoder, read func() binding) *luaFile {
@@ -59,6 +67,9 @@ func restoreLua(d *indexcache.Decoder, read func() binding) *luaFile {
 	}
 	for range d.Count(9) {
 		f.methods[d.Range()] = luaMethod{owner: d.Range(), name: d.Text()}
+	}
+	for range d.Count(17) {
+		f.branches[d.Range()] = luaBranch{other: d.Range(), then: d.Range(), otherwise: d.Range(), public: d.Bool()}
 	}
 	return f
 }

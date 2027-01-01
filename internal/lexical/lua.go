@@ -29,6 +29,7 @@ type luaValue struct {
 	literal  protocol.Range
 	base     *luaValue
 	instance bool
+	each     binding
 	// An imported factory assigned to the global table may be extended by
 	// the same module in a subsequent initializer in this block.
 	assigned    *scope
@@ -69,6 +70,9 @@ func (l *luaPass) visit(n *ts.Node, s *scope) *luaValue {
 	l.depth++
 	defer func() { l.depth-- }()
 	switch n.Kind() {
+	case "if_statement":
+		l.documentedChoice(n, s)
+		l.block(n, s)
 	case "variable_declaration":
 		l.assign(n.NamedChild(0), s, true)
 	case "assignment_statement":
@@ -215,6 +219,9 @@ func (l *luaPass) assign(n *ts.Node, s *scope, local bool) {
 				v = l.globalValue(s, l.text(key), v)
 			}
 			l.setField(obj, key, v)
+			if len(rhs) == 1 && key != nil && v != nil && v.kind == "function" && v.anchor == l.span(key) {
+				l.documented(n, key)
+			}
 			continue
 		}
 		last = l.setName(s, id, v, local)
@@ -255,14 +262,24 @@ func (l *luaPass) loop(n *ts.Node, s *scope) {
 		if clause == nil {
 			return
 		}
+		var iterator *luaValue
 		for i, count := uint(1), clause.NamedChildCount(); i < count; i++ {
-			l.visit(clause.NamedChild(i), s)
+			exprs := clause.NamedChild(i)
+			v := l.visit(exprs, s)
+			if exprs.Kind() == "expression_list" && exprs.NamedChildCount() == 1 && exprs.NamedChild(0).Kind() == "function_call" {
+				iterator = v
+			}
 		}
 		names := clause.NamedChild(0)
 		if names != nil && names.Kind() == "identifier" {
 			l.local(inner, names, nil, 13)
 		} else if names != nil && names.Kind() == "variable_list" {
 			l.assign(names, inner, true)
+			if iterator != nil && luaImported(iterator.each) {
+				if item := names.NamedChild(1); item != nil && item.Kind() == "identifier" {
+					l.values[l.span(item)] = &luaValue{link: iterator.each}
+				}
+			}
 		}
 	case "while_statement":
 		l.visit(n.ChildByFieldName("condition"), s)
@@ -290,7 +307,9 @@ func (l *luaPass) method(n *ts.Node, s *scope) {
 	} else {
 		obj, key := l.selector(name, s)
 		id = key
-		l.setField(obj, id, v)
+		if !l.branchMethod(n, obj, id, v) {
+			l.setField(obj, id, v)
+		}
 		if name.Kind() == "method_index_expression" {
 			receiver = obj
 		}
@@ -380,6 +399,12 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 			}
 		case "setmetatable":
 			return l.metatable(first, second)
+		case "pairs":
+			if argc == 1 && first != nil && luaImported(first.link) && !strings.Contains(first.link.name, luaEach) {
+				link := first.link
+				link.name = luaJoin(link.name, luaEach)
+				return &luaValue{each: link}
+			}
 		case "assert":
 			return first
 		}

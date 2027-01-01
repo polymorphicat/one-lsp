@@ -490,6 +490,9 @@ func (idx *Index) ScopeAt(path string, at protocol.Position) LookupScope {
 func (idx *Index) Definition(uri string, at protocol.Position) []protocol.Location {
 	f := idx.files[protocol.FilePath(uri)]
 	if r, ok := f.refAt(at); ok {
+		if f.lua != nil && strings.Contains(r.target.name, luaEach) {
+			return idx.luaIteration(f, r.target)
+		}
 		if f.nativeDirectives != nil && r.target.module == included {
 			lookup := nativeLookup{Index: idx}
 			if hits := lookup.nativeDefinitions(f, f.nativeUse(r)); len(hits) > 0 && f.validCPPCall(r.span.Start, idx.files[protocol.FilePath(hits[0].URI)], hits[0].Range.Start) {
@@ -498,6 +501,9 @@ func (idx *Index) Definition(uri string, at protocol.Position) []protocol.Locati
 			return []protocol.Location{}
 		}
 		if loc := idx.resolve(f, r); loc.URI != "" && (loc.URI != f.uri || f.validCPPCall(r.span.Start, f, loc.Range.Start)) {
+			if f.lua != nil {
+				return idx.luaBranchTargets(f, r, loc)
+			}
 			return []protocol.Location{loc}
 		}
 	}

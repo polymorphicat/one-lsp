@@ -59,6 +59,9 @@ func (l *luaPass) member(obj *luaValue, id *ts.Node) *luaValue {
 	key := l.text(id)
 	if obj.table != nil {
 		if to, ok := obj.table.lookup(key); ok {
+			if alt, ok := l.file.lua.branches[to.span]; ok && alt.otherwise.Contains(l.span(id).Start) {
+				to = binding{span: alt.other}
+			}
 			l.reference(id, to)
 			return l.values[to.span]
 		}
@@ -193,9 +196,17 @@ func (l *luaPass) public(key string, id *ts.Node) {
 
 // LDoc @function records a public name, including names exposed by a
 // factory under a global table. Require an exact leaf and adjacent comments.
-func (l *luaPass) documented(n, id *ts.Node) {
+func (l *luaPass) documented(n, id *ts.Node) bool {
 	row := n.StartPosition().Row
-	for c := n.PrevNamedSibling(); c != nil && c.Kind() == "comment" && c.EndPosition().Row+1 >= row; c = c.PrevNamedSibling() {
+	c := n.PrevNamedSibling()
+	if p := n.Parent(); c == nil && p != nil && p.Kind() == "block" {
+		// Leading comments for a block precede the block node itself.
+		c = p.PrevNamedSibling()
+	}
+	if n.Kind() == "if_statement" && row > 0 {
+		row-- // one separator before a documented branch pair
+	}
+	for ; c != nil && c.Kind() == "comment" && c.EndPosition().Row+1 >= row; c = c.PrevNamedSibling() {
 		row = c.StartPosition().Row
 		line := strings.TrimSpace(strings.TrimLeft(l.text(c), "-"))
 		name, ok := strings.CutPrefix(line, "@function ")
@@ -207,9 +218,11 @@ func (l *luaPass) documented(n, id *ts.Node) {
 		if strings.HasSuffix(name, "."+l.text(id)) && !strings.ContainsAny(name, " \t\n") {
 			l.public(name, id)
 			l.exports[luaDocumented+name] = binding{span: l.span(id)}
+			return true
 		}
-		return
+		return false
 	}
+	return false
 }
 
 // A returned table describes the module. Track nested tables and static
