@@ -54,7 +54,9 @@ class VerificationTest(unittest.TestCase):
         expected = edit_targets(plan, digest)
         site = {"path": "src/vs/workbench/api/test/browser/extHostApiCommands.test.ts",
                 "line": 1364, "character": 3}
-        self.assertEqual(expected, {(93, step): site for step in NEGATIVE})
+        interface = {"path": "src/vs/workbench/services/userDataProfile/common/userDataProfile.ts",
+                     "line": 125, "character": 1}
+        self.assertEqual(expected, {(57, "removed"): interface, (93, "removed"): site, (93, "absent"): site})
         for bad in [dict(plan, revision="changed"), dict(plan, queries=plan["queries"][::-1])]:
             with self.assertRaises(ValueError):
                 edit_targets(bad, digest)

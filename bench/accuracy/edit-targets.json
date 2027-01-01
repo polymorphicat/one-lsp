@@ -4,6 +4,32 @@
     "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
     "seed": 20270101,
     "planSha256": "2a7267faf8aa5887ea0b6b86c057d4c3c77b57407657821f2d59cfc4cac96a43",
+    "index": 57,
+    "query": {
+      "path": "src/vs/workbench/services/userDataProfile/browser/userDataProfileImportExportService.ts",
+      "line": 619,
+      "character": 26,
+      "symbol": "getContent",
+      "definition": {
+        "path": "src/vs/workbench/services/userDataProfile/browser/settingsResource.ts",
+        "line": 139,
+        "character": 7
+      }
+    },
+    "after": {
+      "removed": {
+        "path": "src/vs/workbench/services/userDataProfile/common/userDataProfile.ts",
+        "line": 125,
+        "character": 1
+      }
+    },
+    "reason": "TypeScript 5.9.3 uses the explicit IProfileResourceTreeItem element type when the class providing the instanceof narrowing is blank. Its getContent method is still declared."
+  },
+  {
+    "repo": "microsoft/vscode",
+    "revision": "f1a4fb101478ce6ec82fe9627c43efbf9e98c813",
+    "seed": 20270101,
+    "planSha256": "2a7267faf8aa5887ea0b6b86c057d4c3c77b57407657821f2d59cfc4cac96a43",
     "index": 93,
     "query": {
       "path": "src/vs/workbench/api/test/browser/extHostApiCommands.test.ts",

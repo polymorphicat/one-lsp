@@ -96,24 +96,31 @@ def upstream_payload(scores):
     return result
 
 
+def accuracy_payload(key, sample, modes):
+    checks = [modes[mode] for mode in ("close", "retain")]
+    return {
+        "name": label(key), "rev": sample["revision"][:8],
+        "defs": sample["definition"]["exactNonempty"], "sites": sample["definition"]["scored"],
+        "refs": sample["references"], "reverse": sample["reverse"],
+        "memory": {LABELS[s]: v["peakRssMiB"] for s, v in sample.get("memory", {}).items()},
+        "positive": sum(test["routing"]["positive"] for test in checks),
+        "negative": sum(test["routing"]["negative"] for test in checks),
+        "retargeted": sum(test.get("editedTargets", 0) for test in checks),
+        "wrong": sum(test["wrong"] + test["falseJump"] for test in checks),
+    }
+
+
 def explorer(results, base, destination):
     data = {**examples(base), "jumpSets": results["jumpSets"],
             "workspaces": upstream_payload(results["workspaces"]),
             "groups": {}, "runs": results["environment"]["repetitions"],
             "environment": results["environment"], "checks": results["checks"],
-            "scores": [], "overview": {}, "extra": results.get("extra", {}),
+            "scores": [], "second": [], "overview": {}, "extra": results.get("extra", {}),
             "soak": results["soak"], "longSoak": results["longSoak"]}
     for key, sample in results["accuracy"].items():
-        checks = [results["strict"][key][mode] for mode in ("close", "retain")]
-        data["scores"].append({
-            "name": label(key), "rev": sample["revision"][:8],
-            "defs": sample["definition"]["exactNonempty"], "sites": sample["definition"]["scored"],
-            "refs": sample["references"], "reverse": sample["reverse"], "memory": {
-                LABELS[s]: sample["memory"][s]["peakRssMiB"] for s in SIDES},
-            "positive": sum(test["routing"]["positive"] for test in checks),
-            "negative": sum(test["routing"]["negative"] for test in checks),
-            "wrong": sum(test["wrong"] + test["falseJump"] for test in checks),
-        })
+        data["scores"].append(accuracy_payload(key, sample, results["strict"][key]))
+        second = results["second"][key]
+        data["second"].append(accuracy_payload(key, second["accuracy"], second["strict"]))
     for group in GROUP_NAMES:
         option = data["groups"][label(group)] = {}
         data["overview"][label(group)] = {LABELS[s]: results["measurements"][group][s] for s in SIDES}

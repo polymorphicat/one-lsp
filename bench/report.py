@@ -196,11 +196,13 @@ def second_sample(data):
         count = sum(x["editedTargets"] for x in changed)
         prior = sum(x["assumingAllEditsEmpty"]["falseJump"] for x in changed)
         lines += ["", f"The expected hits include {count} replies to edited declarations. "
-                  "For VS Code query 93 (zero-based), TypeScript 5.9.3 resolves `provideInlayHints` "
+                  "For VS Code query 57 (zero-based), TypeScript 5.9.3 selects the explicitly declared "
+                  "interface when a narrowing class is blank. Query 93 resolves `provideInlayHints` "
                   "to its local method after a name change or when its interface is blank. "
                   f"Treating every edit as a missing symbol would flag {prior} jumps. "
                   "The [reviewed targets](../../accuracy/edit-targets.json) require the exact surviving "
-                  "declaration. [Both counts](second/strict/close/summary/ts.json) are retained."]
+                  "declaration. The [close](second/strict/close/summary/ts.json) and "
+                  "[retain](second/strict/retain/summary/ts.json) summaries retain both counts."]
     return lines
 
 
@@ -211,6 +213,10 @@ def edits(data):
              "blank target must give no location unless a reviewed declaration survives. The single external Lua "
              "module must stay empty at every step. "
              "Errors, duplicates, extras and missing in-project definitions fail this gate. "
+             "At first-sample VS Code query 98, blanking an imported class breaks inference. "
+             "One LSP abstains. TypeScript recovers the generic constraint's method. This gate "
+             "requires abstention for that broken import. See the [independent TypeScript replay]"
+             "(../../accuracy/check-typescript-edits.cjs). "
              "Searches compare on-demand indexing and full preload. The outline column checks the exact UTF-16 token and a containing declaration range, removal on a blank edit and recovery after undo.", "",
              *heading("Project", "Positive hits", "Correct empty results", "Wrong jumps", "Errors", "Equal searches", "Outlines")]
     for key, modes in data["strict"].items():
