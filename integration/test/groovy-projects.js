@@ -64,6 +64,52 @@ test('CodeNarc/CodeNarc 3334d9410884e1504bf287feb9ce406cfa1aae2b', {timeout: 600
   await stop();
 });
 
+test('CodeNarc static methods inside collection predicates', {timeout: 60000}, async t => {
+  const {send, jump, at, loc, stop} = await probe(t, path.join(codeNarc, 'src/main/groovy'),
+    (file, dir) => dir || file.endsWith('.groovy'));
+  const check = async (name, file, declaration, predicate, otherUses) => {
+    const site = (source, line) => ['org/codenarc/rule/' + source + '.groovy', line, name];
+    const target = site(file, declaration);
+    const use = site(file, predicate);
+    await jump(use, target);
+    const refs = await send('textDocument/references', {...at(...target), context: {includeDeclaration: false}});
+    const expected = [loc(...use)];
+    for (const [source, lines] of Object.entries(otherUses)) {
+      for (const line of lines) expected.push(loc(...site(source, line)));
+    }
+    assert.equal(refs.length, expected.length);
+    assert.deepEqual(new Set(refs), new Set(expected));
+  };
+  await check('isBooleanExpression', 'junit/SpockUtil', 73, 149, {
+    'junit/SpockMissingAssertRule': [154],
+  });
+  await check('isSerializableOrDynamicType', 'serialization/SerializationUtil', 28, 44, {
+    'jenkins/ExpressionInCpsMethodNotSerializableRule': [59, 68, 81, 84],
+    'jenkins/ParameterOrReturnTypeNotSerializableRule': [43, 48],
+    'serialization/NonSerializableFieldInSerializableClass': [42],
+  });
+  await stop();
+});
+
+test('CodeNarc keeps a same-named external interface out of type references', {timeout: 60000}, async t => {
+  const {send, at, loc, uri, stop} = await probe(t, path.join(codeNarc, 'src/main/groovy'),
+    (file, dir) => dir || file.endsWith('.groovy'));
+  const adapter = 'org/codenarc/rule/size/GMetricsSourceCodeAdapter.groovy';
+  const type = ['org/codenarc/source/SourceCode.groovy', 29, 'SourceCode'];
+  const positions = [];
+  for (const [line, prefix] of [[19, '.'], [26, 'implements '], [28, '.'], [30, '.']]) {
+    // The adapter and one of its fields also contain the substring SourceCode.
+    const point = at(adapter, line, prefix + 'SourceCode');
+    point.position.character += prefix.length;
+    const local = line === 28 || line === 30;
+    assert.deepEqual(await send('textDocument/definition', point), local ? [loc(...type)] : []);
+    if (local) positions.push(point.position);
+  }
+  const refs = await send('textDocument/references', {...at(...type), context: {includeDeclaration: false}});
+  assert.deepEqual(refs.filter(r => r.uri === uri(adapter)).map(r => r.range.start), positions);
+  await stop();
+});
+
 test('apache/kafka ' + require('./build-projects.json')['apache/kafka'], {timeout: 60000}, async t => {
   const {jump, stop} = await probe(t, kafka, (file, dir) => dir ? !file || file === 'gradle' : file.endsWith('.gradle'));
   await jump(['build.gradle', 25, 'dependencies.gradle'], ['gradle/dependencies.gradle']);

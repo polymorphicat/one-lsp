@@ -49,7 +49,7 @@ func fileKey(path string, data []byte) indexcache.Key {
 	ns := "kotlin-v7:" // source type parameters for call diagnostics
 	id := sourceLanguage(path)
 	if id == "groovy" || id == "gradle" {
-		ns = "groovy-v1:"
+		ns = "groovy-v2:" // static owner methods in collection predicates
 	} else if id == "maven" {
 		ns = "build-v1:"
 	} else if protocol.GradleScript(path) {

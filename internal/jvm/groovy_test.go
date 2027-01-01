@@ -281,3 +281,152 @@ project(':app')
 		}
 	}
 }
+
+func TestGroovyStaticPredicateReferences(t *testing.T) {
+	const uri = "file:///src/Check.groovy"
+	const src = `package sample
+import java.lang.reflect.Method
+import groovy.lang.MetaClass
+
+class Check {
+    static boolean matches(List values, Method op, MetaClass meta) {
+        return values.any { item -> valid(item) } &&
+               op.parameterTypes.every { valid(it) } &&
+               meta.methods.any { method -> valid(method) }
+    }
+    static boolean valid(Object value) {
+        if (value instanceof List) {
+            List nested = value as List
+            return nested.every { valid(it) }
+        }
+        return value != null
+    }
+    static boolean test(Closure valid) {
+        return [1].any { valid(it) }
+    }
+}
+class Noise {
+    static boolean valid(Object value) { false }
+    static boolean check() { [1].every { valid(it) } }
+}`
+	idx := workspace(t, map[string]string{uri: src})
+	if idx.Partial(uri) {
+		t.Fatal(idx.Problems(uri))
+	}
+	target := pos(t, src, "static boolean |valid(Object value)")
+	refs := idx.References(uri, target, false)
+	want := []string{
+		"item -> |valid(item)",
+		"parameterTypes.every { |valid(it)",
+		"method -> |valid(method)",
+		"nested.every { |valid(it)",
+	}
+	if len(refs) != len(want) {
+		t.Fatalf("predicate references: %+v", refs)
+	}
+	for i, mark := range want {
+		at := pos(t, src, mark)
+		if refs[i].Range.Start != at || refs[i].URI != uri {
+			t.Errorf("%s: %+v", mark, refs[i])
+		}
+		if got := idx.Definition(uri, at); len(got) != 1 || got[0].Range.Start != target {
+			t.Errorf("%s resolved to %+v", mark, got)
+		}
+	}
+	for _, c := range []struct{ use, decl string }{
+		{"[1].any { |valid(it)", "Closure |valid"},
+		{"[1].every { |valid(it)", "class Noise {\n    static boolean |valid"},
+	} {
+		if got := idx.Definition(uri, pos(t, src, c.use)); len(got) != 1 || got[0].Range.Start != pos(t, src, c.decl) {
+			t.Errorf("%s resolved to %+v", c.use, got)
+		}
+	}
+}
+
+func TestGroovyPredicateUncertainDispatch(t *testing.T) {
+	const uri = "file:///src/Check.groovy"
+	const src = `package sample
+import java.util.Map
+class Other {
+    boolean valid(Object arg) { false }
+    boolean any(Closure check) {
+        check.delegate = this
+        check.resolveStrategy = Closure.DELEGATE_FIRST
+        return check(0)
+    }
+}
+class Check {
+    static boolean valid(Object arg) { true }
+    static boolean pick(String arg) { true }
+    static boolean pick(Integer arg) { false }
+    static void inspect(List items, Other custom, def unknown, Map options) {
+        custom.any { valid(it) }
+        unknown.any { valid(it) }
+        unknown.items.every { valid(it) }
+        options.items.any { valid(it) }
+        items.each { valid(it) }
+        items.any { outer -> [outer].every { valid(it) } }
+        items.every { delegate = custom; resolveStrategy = Closure.DELEGATE_FIRST; valid(it) }
+        items.any { setDelegate(custom); setResolveStrategy(Closure.DELEGATE_ONLY); valid(it) }
+        items.any { pick(it) }
+        def callback = { valid(it) }
+    }
+    void instance(List items) { items.any { valid(it) } }
+}`
+	idx := workspace(t, map[string]string{uri: src})
+	if idx.Partial(uri) {
+		t.Fatal(idx.Problems(uri))
+	}
+	for _, use := range []string{
+		"custom.any { |valid", "unknown.any { |valid", "unknown.items.every { |valid",
+		"options.items.any { |valid", "items.each { |valid", "[outer].every { |valid", "DELEGATE_FIRST; |valid",
+		"DELEGATE_ONLY); |valid", "items.any { |pick", "callback = { |valid",
+		"instance(List items) { items.any { |valid",
+	} {
+		if got := idx.Definition(uri, pos(t, src, use)); len(got) != 0 {
+			t.Errorf("guessed %s: %+v", use, got)
+		}
+	}
+	if refs := idx.References(uri, pos(t, src, "static boolean |valid"), false); len(refs) != 0 {
+		t.Errorf("unexpected predicate references: %+v", refs)
+	}
+}
+
+func TestGroovyCustomPredicateReceiver(t *testing.T) {
+	const uri = "file:///src/Check.groovy"
+	const body = `
+class Check {
+    static boolean valid(Object arg) { true }
+    static boolean test(List values) {
+        values.any { valid(it) }
+    }
+}`
+	const receiver = `
+class List {
+    boolean valid(Object arg) { false }
+    boolean any(Closure test) {
+        test.delegate = this
+        test.resolveStrategy = Closure.DELEGATE_ONLY
+        test(1)
+    }
+}`
+	for name, src := range map[string]string{
+		"later class":  "package sample\n" + body + receiver,
+		"import alias": "package sample\nimport custom.Bag as List\n" + body,
+	} {
+		t.Run(name, func(t *testing.T) {
+			idx := workspace(t, map[string]string{
+				uri: src, "file:///src/Bag.groovy": "package custom\n" + strings.Replace(receiver, "class List", "class Bag", 1),
+			})
+			if idx.Partial(uri) {
+				t.Fatal(idx.Problems(uri))
+			}
+			if got := idx.Definition(uri, pos(t, src, "values.any { |valid")); len(got) != 0 {
+				t.Errorf("custom predicate resolved to %+v", got)
+			}
+			if refs := idx.References(uri, pos(t, src, "static boolean |valid"), false); len(refs) != 0 {
+				t.Errorf("guessed custom receiver: %+v", refs)
+			}
+		})
+	}
+}
