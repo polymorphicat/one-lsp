@@ -173,7 +173,11 @@ func (z *zigScanner) declare(n *ts.Node, s zigScope) *zigDecl {
 	key := zigJoin(s.owner, name)
 	span := z.span(id)
 	decl := &zigDecl{span: span, kind: kind, public: public}
-	z.outline = append(z.outline, symbol{key, kind, span})
+	// Internal names for inline type arguments are not module symbols.
+	inline := strings.HasPrefix(s.owner, zigAnonymous)
+	if !inline {
+		z.outline = append(z.outline, symbol{key, kind, span})
+	}
 	z.reference(id, binding{span: span})
 	// Field names belong to the value, not to the enclosing lexical scope.
 	if kind != 8 && kind != 22 {
@@ -185,7 +189,7 @@ func (z *zigScanner) declare(n *ts.Node, s zigScope) *zigDecl {
 		z.exports[key] = binding{module: ambiguous}
 	} else {
 		z.zig.decls[key] = decl
-		if public {
+		if public && !inline {
 			z.exports[key] = binding{span: span}
 		}
 	}
