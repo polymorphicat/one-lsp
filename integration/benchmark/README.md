@@ -74,6 +74,7 @@ python3 -B "$b/navigation_report.py" "$work"/{paired,scala3,scala2}/results.json
 - 使用 Bash。Unix socket 路径有限，临时目录应较短。用 `--side native` 或 `--side one` 可以分开测量，输出目录需各自独立。复测单个项目时只传它的键。
 - Dotty 需要 `ONE_LSP_BENCH_DOTTY`，见下方的工具链清单。Scala 3 对照两端都先打开声明和调用文件。Dapper 的原生副本只复制 C# 源文件，使用 .NET 10 SDK 的离线工程。准备程序不会运行上游 sbt、MSBuild 或 Gradle 脚本。
 - 新建和重启复用两轮都检查声明和调用方。One LSP 的反查还逐次核对[第一组](navigation_cases.json)和[扩展组](additional_spans.json)的全部位置指纹，包含重复项。只有两边首轮和重复查询的指纹相同，报告才标记位置相同。基线来自固定样本，仍可能漏掉未覆盖的语言语义。
+- Abseil 的历史样本保留全部 10 处位置。[当前构建配置](large_cases.json)选择其中 8 处，另外 2 处属于未启用的平台分支。`single_memory.py` 先核对生效位置的指纹，再用 `inactiveReferences` 分别记录两处停用分支的检查次数与返回次数。编辑和恢复后均从头文件原型反查，任何停用位置出现在结果中都会使检查失败。
 - 未保存编辑与撤销在复用轮的导航采样之后进行。每轮移除一个调用，验证只少这个位置，再恢复并检查加载数不增长。采样峰值是每次撤销后的 RSS 最大值。Go 存活堆反映最近一次 GC 结束时的状态。
 
 要复跑 Kafka 长测及 Rust 的补充测试，可在上述环境中执行下面的命令。Rust 释放测试使用仓库锁定的 Node.js 测试依赖，直接连接本机二进制。未设置轮数时默认循环 4 次。

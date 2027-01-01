@@ -82,19 +82,40 @@ def reference_query(client, point):
     return refs or [], elapsed(start)
 
 
-def verify_references(client, row, refs, use, decl, expected):
+def check_inactive(row, refs):
+    for point in row.get("inactiveReferences", []):
+        point["checks"] += 1
+        point["hits"] += sum(ref[:3] == point["at"] for ref in refs)
+        require(not point["hits"], f"inactive reference at {point['at']}")
+
+
+def verify_references(client, row, refs, use, decl, expected, case=None):
     """Use relative UTF-16 spans, retaining duplicates and ignoring response order."""
     first = locations(client.root, refs)
     row["spans"] = fingerprint(first)
     repeated, row["repeatMs"] = reference_query(client, decl)
     require(matches(repeated, use), "missing caller after idle")
-    row["repeatSpans"] = fingerprint(locations(client.root, repeated))
+    again = locations(client.root, repeated)
+    row["repeatSpans"] = fingerprint(again)
+    if case and "configuredReferences" in case:
+        inactive = case["inactive"]["configured"]
+        row["referenceSites"] = expected["count"]
+        row["inactiveReferences"] = [dict(at=at, checks=0, hits=0) for at in inactive]
+        expected = {"revision": expected["revision"], **case["configuredReferences"]}
+        require(len(inactive) + expected["count"] == row["referenceSites"], "incomplete configured sites")
+        check_inactive(row, first)
+        check_inactive(row, again)
     if row["side"] == "one":
         require(row["revision"] == expected["revision"], "unexpected project revision")
         require({**row["spans"], "revision": row["revision"]} == expected, "changed baseline spans")
         require(row["spans"] == row["repeatSpans"], "changed spans after idle")
+    if row["side"] == "one" or case and "declaration" in case:
         from_use, row["fromUseMs"] = reference_query(client, use)
-        require(locations(client.root, from_use) == first, "different spans from caller")
+        from_use = locations(client.root, from_use)
+        check_inactive(row, from_use)
+        row["fromUseSpans"] = fingerprint(from_use)
+        if row["side"] == "one":
+            require(from_use == first, "different spans from caller")
 
 
 def navigate(client, server, row, data, wait, expected=None, case=None):
@@ -150,12 +171,13 @@ def navigate(client, server, row, data, wait, expected=None, case=None):
         row["loaded"] = status["loaded"]
         row["cache"] = status["cache"].get("files")
     if expected:
-        verify_references(client, row, refs, use, decl, expected)
+        verify_references(client, row, refs, use, decl, expected, case)
 
 
 def verify_edits(client, row, case, data, pairs):
     """Remove one call in the overlay and restore it. Never touch the checkout."""
-    raw, _, _, use, decl = data
+    raw, _, _, use, _ = data
+    _, decl = declaration(client.root, case, data)
     lines = raw.splitlines(keepends=True)
     line = use["position"]["line"]
     original = case["original"]
@@ -163,13 +185,16 @@ def verify_edits(client, row, case, data, pairs):
     lines[line] = lines[line].replace(original, altered, 1)
     edited = "".join(lines)
     expected = locations(client.root, reference_query(client, decl)[0])
+    check_inactive(row, expected)
     remaining = [r for r in expected if r[:2] != [case["caller"], line + 1]]
     require(len(remaining) + 1 == len(expected), "ambiguous edit fixture")
     samples, durations = [], []
     for i in range(1, 2 * pairs + 1):
         changed(client, use, i + 1, edited if i % 2 else raw)
         refs, ms = reference_query(client, decl)
-        require(locations(client.root, refs) == (remaining if i % 2 else expected), "stale overlay spans")
+        actual = locations(client.root, refs)
+        check_inactive(row, actual)
+        require(actual == (remaining if i % 2 else expected), "stale overlay spans")
         durations.append(ms)
         if i % 2 == 0:
             status = client.ask("oneLsp/status", {"includeMemory": True}, 60)

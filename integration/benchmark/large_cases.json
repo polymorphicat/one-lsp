@@ -58,6 +58,7 @@
     "declaration": "absl/base/internal/strerror.h", "declLine": 33, "declColumn": 13,
     "baseFlags": ["-I.", "-std=c++17", "-D__linux__=1", "-U__Fuchsia__", "-U__MACH__", "-U_WIN32"],
     "featureFlags": [],
+    "configuredReferences": {"count": 8, "sha256": "9690192c8a5129590182e526b562b1ce600f43447acb3f37b20a38469c2c8faf"},
     "inactive": {
       "default": [["absl/log/stripping_test.cc", 190, 52], ["absl/log/stripping_test.cc", 217, 52]],
       "configured": [["absl/log/stripping_test.cc", 190, 52], ["absl/log/stripping_test.cc", 217, 52]]
