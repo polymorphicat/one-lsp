@@ -221,6 +221,7 @@ type builder struct {
 	luaQuery    *luaCompletion
 	phpQuery    *phpRequest
 	pyCursor    *protocol.Position
+	pyFlow      *pyFlow
 	pyReturn    pyHint
 	pyExits     int
 	pyPaths     map[protocol.Range]pyPath

@@ -13,8 +13,15 @@ func sourceLocations(ctx context.Context, idx *lexical.Index, load *loadQuery, m
 	path := filePath(uri)
 	lang := sourceLanguage(path)
 	if method != "textDocument/typeDefinition" && method != "textDocument/implementation" {
-		if lang == "python" && (method == "textDocument/declaration" || method == "textDocument/definition") {
-			return idx.PythonDefinition(uri, at, load.sourceReader()), true
+		if lang == "python" && (method == "textDocument/definition" || method == "textDocument/declaration") {
+			resolve := idx.PythonDefinition
+			if method == "textDocument/declaration" {
+				resolve = idx.PythonDeclaration
+			}
+			if hits := resolve(uri, at, load.sourceReader()); hits != nil {
+				return hits, true
+			}
+			return []protocol.Location{}, true
 		}
 		return nil, false
 	}
