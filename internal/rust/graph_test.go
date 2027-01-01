@@ -64,8 +64,9 @@ func TestStandaloneRustModuleScope(t *testing.T) {
 			}
 		}
 		in.paths[full("src/lib.rs")] = "/src/src/lib.rs"
-		if in.standaloneRoot() != full(target) {
-			t.Errorf("guessed an ambiguous project root for %s", target)
+		both, _ := in.resolve()
+		if len(both.Crates) != 2 || both.Crates[0].Root != "/src/src/lib.rs" || both.Crates[1].Root != "/src/src/main.rs" || len(both.Crates[1].Deps) != 0 {
+			t.Fatalf("expected independent entry points for %s, got %+v", target, both.Crates)
 		}
 	}
 }
