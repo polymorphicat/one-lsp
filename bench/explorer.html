@@ -45,7 +45,10 @@ h3{margin:12px 0;font-size:18px}
 code,pre{font-family:ui-monospace,monospace;font-size:.92em}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--mid)}
 summary{cursor:pointer;margin-top:17px;font-weight:580}
-#totals{color:var(--one);font-weight:650}
+#examples label{min-width:0;max-width:100%}
+#sample pre{padding:12px;background:#f3f6fa;color:var(--ink);border-left:3px solid var(--one)}
+#jumpMatrix tr:last-child{font-weight:625}
+#totals,#freshScore{color:var(--one);font-weight:650}
 .note{border-left:3px solid #cb7921;padding:3px 14px;color:#5e4423;margin:20px 0 0}
 @media(max-width:700px){section{padding:15px}main,header>div{padding:0 12px}nav{gap:10px 16px}th,td{padding:8px 7px}#plot{min-width:690px}}
 </style>
@@ -58,6 +61,7 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
 <nav>
   <a href="#workloads" data-zh="项目对比">Workloads</a>
   <a href="#detail" data-zh="单轮回放">Trial details</a>
+  <a href="#jumpChecks" data-zh="精确目标">Exact targets</a>
   <a href="#agreement" data-zh="跳转与引用">Navigation</a>
   <a href="#checks" data-zh="语言功能">Editing checks</a>
   <a href="#soak" data-zh="持续编辑">Repeated edits</a>
@@ -103,6 +107,31 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
     <th data-zh="超时">Timeout</th><th>P50</th><th>P95</th><th>P99</th>
   </tr></thead><tbody></tbody></table></div>
   <small data-zh="定义需命中唯一目标。引用需包含已知调用点。工作区符号需包含目标文件与名称。编辑延迟以大纲出现新版本标记为止。两侧有效样本数量可能不同。破折号表示没有有效测量。">Definitions must hit the unique target. References must include the known call site. Workspace symbols must include the right name and file. Edit latency ends when the outline reflects the new marker. Sample counts can differ. A dash means there is no measurement.</small>
+</section>
+<section id="jumpChecks">
+  <div class="line">
+    <h2 data-zh="跳转目标逐条核验">Exact navigation targets</h2>
+    <label><span data-zh="选择测试工程">Fixture</span><select id="fixture">
+      <option value="" data-zh="全部用例">All cases</option>
+    </select></label>
+  </div>
+  <p data-zh="同一处接口调用，转到定义可以只返回接口方法，查找实现则应返回所有符合条件的实现。每条用例都预先指定完整的位置集合，漏跳、误跳、重复、报错和不支持均不得分。">At an interface call, definition can lead to one method while implementation leads to several bodies. Each case specifies every required position in advance. Missing, unexpected or duplicate sites, errors and unsupported requests all fail.</p>
+  <div class="scroll"><table id="jumpMatrix"><thead><tr>
+    <th data-zh="命令">Command</th><th data-zh="应为空">Empty</th><th data-zh="应唯一">Unique</th>
+    <th data-zh="应多选">Multiple</th><th data-zh="按需通过 / 总数">On demand</th>
+    <th data-zh="预加载通过 / 总数">Preload</th>
+  </tr></thead><tbody></tbody></table></div>
+  <p id="freshScore"></p>
+  <details id="examples">
+    <summary data-zh="查看光标处源码与每个目标">Inspect source and all targets</summary>
+    <div class="controls">
+      <label><span data-zh="选择命令">Command</span><select id="method"></select></label>
+      <label><span data-zh="选择用例">Request</span><select id="caseNo"></select></label>
+    </div>
+    <div id="sample" aria-live="polite"></div>
+    <small data-zh="行、列从 1 开始。列按 UTF-16 计算。显示当前缓冲区与两种模式验证通过的位置。">One-based lines and UTF-16 columns. Code reflects the active buffer. Both modes returned exactly these sites.</small>
+  </details>
+  <small data-zh="每个源码工程、每种命令分别用全新进程复查一次，单独计分。同一组用例在两种模式下各跑一次。Shell 标量没有可跳转的类型。真实工程另计。">Each source project repeats one request per method in a fresh process. These repeats are scored separately. Both modes run the same requests. The Shell scalar has no type destination. Real project results follow separately.</small>
 </section>
 <section id="agreement">
   <h2 data-zh="跨文件定义与引用">Cross-file definitions and references</h2>
@@ -260,6 +289,63 @@ function details() {
   }
 }
 
+const commands = ['definition','declaration','typeDefinition','implementation','references'];
+const fixture = el('fixture'), method = el('method'), caseNo = el('caseNo');
+const loc = ([file,line,col]) => file+':'+(line+1)+':'+(col+1);
+function selected() {
+  return data.examples.filter(x => !fixture.value || x.fixture === fixture.value);
+}
+function displayCase() {
+  const sample = data.examples[caseNo.value];
+  el('sample').replaceChildren();
+  if (!sample) return;
+  function show(name, point) {
+    const block = document.createElement('pre');
+    block.textContent = name+' · '+loc(point)+'\n'+point[3];
+    el('sample').append(block);
+  }
+  show(tr('Cursor','光标'), sample.source);
+  sample.targets.forEach((p,i) => show(tr('Target ','目标 ')+(i+1), p));
+  if (!sample.targets.length) el('sample').append(tr('∅  Successful empty response','∅  成功返回空集'));
+}
+function selectCases() {
+  const old = caseNo.value;
+  caseNo.replaceChildren();
+  data.examples.forEach((x,i) => {
+    if (fixture.value && x.fixture !== fixture.value || x.method !== method.value) return;
+    const tag = x.stage==='absent' ? tr(' · changed',' · 已修改') : x.stage==='restored' ? tr(' · undo',' · 已撤销') : '';
+    caseNo.add(new Option((i+1)+' · '+x.fixture+' · '+loc(x.source)+' → '+x.targets.length+tag,i));
+  });
+  if (Array.from(caseNo.options).some(o => o.value === old)) caseNo.value = old;
+  displayCase();
+}
+function jumpChecks() {
+  const items = selected();
+  rows('jumpMatrix').replaceChildren();
+  for (const cmd of [...commands, '']) {
+    const list = items.filter(x => !cmd || x.method === cmd);
+    const row = rows('jumpMatrix').insertRow();
+    cell(row,cmd || tr('Requests','合计'));
+    for (const n of [0,1,2]) cell(row,num(list.filter(x => Math.min(x.targets.length,2) === n).length));
+    for (const key of ['onDemand','preload']) cell(row,cmp(list.filter(x => x[key]).length,list.length),'one');
+  }
+  const scores = ['onDemand','preload'].map(mode => {
+    const run = data.jumpSets[mode];
+    const result = fixture.value ? run.projects[fixture.value]?.first : run.first.summary;
+    return result ? cmp(result.exact,result.requests) : '—';
+  });
+  el('freshScore').textContent = tr('First request','首请求')+' · '+tr('On demand ','按需 ')+scores[0]+' · '+tr('Preload ','预加载 ')+scores[1];
+  const prior = method.value;
+  method.replaceChildren();
+  for (const cmd of commands) if (items.some(x => x.method === cmd)) method.add(new Option(cmd,cmd));
+  if (items.some(x => x.method === prior)) method.value = prior;
+  selectCases();
+}
+for (const [key,title] of Object.entries(data.fixtures)) fixture.add(new Option(title,key));
+fixture.onchange = jumpChecks;
+method.onchange = selectCases;
+caseNo.onchange = displayCase;
+
 function accuracy() {
   rows('accuracy').replaceChildren();
   rows('mutations').replaceChildren();
@@ -327,7 +413,7 @@ function translate() {
     data.scores.length+' real projects · '+num(count)+' single and mixed trials · '+Object.keys(data.checks).length+' languages checked. Direct LSP over stdio on '+meta.host.platform+' '+meta.host.arch+'.',
     data.scores.length+' 个真实项目 · '+num(count)+' 次单项目与混合测试 · '+Object.keys(data.checks).length+' 种语言的功能验证。通过标准输入输出直接调用 LSP，平台为 '+meta.host.platform+' '+meta.host.arch+'。');
   el('versions').textContent = JSON.stringify(meta,null,2);
-  update();accuracy();editChecks();supplements();
+  update();jumpChecks();accuracy();editChecks();supplements();
 }
 for (const name of Object.keys(data.groups)) project.add(new Option(name,name));
 for (let i=1;i<=data.runs;i++) trial.add(new Option(String(i),String(i)));
