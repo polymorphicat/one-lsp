@@ -204,10 +204,10 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
 </section>
 <section id="lifetime" hidden>
   <h2 data-zh="关闭 Kafka 后另一个客户端继续工作">Closing Kafka with another client connected</h2>
-  <p data-zh="A 打开 Kafka 和工程 Y，B 保留 Y、Z。每轮 A 从 Scala 跳到 Java，查找全库引用后断开。两次采样之间由服务自己回收，B 的两个跳转都必须可用。RSS 只计服务进程。">A opens Kafka and project Y. B keeps Y and Z open. A follows a Scala import to Java, searches for references and leaves. The service collects unused state between samples. Both of B’s jumps must still work. RSS covers the daemon only.</p>
+  <p data-zh="A 打开 Kafka 和工程 Y，B 保留 Y、Z。每轮 A 从 Scala 跳到 Java，查找全库引用后断开。服务自己回收，B 的两个跳转都必须可用。RSS 只计服务进程，分别在断开前、断开至少两秒且 GC 完成后、再过两秒记录。">A opens Kafka and project Y. B keeps Y and Z open. A follows a Scala import to Java, searches for references and leaves. Both of B’s jumps must still work. The daemon collects unused state. Its RSS is recorded before disconnect, after GC at least two seconds later and again after two more seconds.</p>
   <div class="scroll"><table id="leases"><thead><tr>
     <th data-zh="轮次">Round</th><th data-zh="A 离开方式">Disconnect</th><th data-zh="驻留文件">Resident files</th>
-    <th data-zh="RSS 前后 · MiB">RSS before → after · MiB</th><th data-zh="回收后 Go 存活堆 · MiB">Go live after · MiB</th><th data-zh="采样时刻 · 秒">Sample · s</th>
+    <th data-zh="RSS 断开前 → 初次 → 最终 · MiB">RSS active → early → final · MiB</th><th data-zh="回收后 Go 存活堆 · MiB">Go live after · MiB</th><th data-zh="采样时刻 · 秒">Sample · s</th>
   </tr></thead><tbody></tbody></table></div>
   <small id="serviceSummary"></small>
 </section>
@@ -450,8 +450,8 @@ function leaseChecks() {
   const mib = n => num(n/1048576), pair = (a,b) => a+' → '+b;
   for (const {round,how,active:a,released:b} of run.rounds) {
     const row = table.insertRow();
-    for (const v of [round,reason[how],pair(num(a.files),num(b.files)),pair(mib(a.rssBytes),mib(b.rssBytes)),
-      mib(b.goLastGCLiveBytes), num(b.sampleMs/1000)]) cell(row,v);
+    for (const v of [round,reason[how],pair(num(a.files),num(b.files)),[a,b.early,b].map(x => mib(x.rssBytes)).join(' → '),
+      mib(b.goLastGCLiveBytes), pair(num(b.early.sampleMs/1000),num(b.sampleMs/1000))]) cell(row,v);
   }
   const seconds = num(run.idleMs/1000);
   el('serviceSummary').textContent = tr(

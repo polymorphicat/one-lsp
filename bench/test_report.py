@@ -117,13 +117,18 @@ class LiveService(unittest.TestCase):
             return dict(clients=clients, files=files, gcCycles=cycles, sampleMs=2100, shared=int(clients == 2),
                         rssBytes=mib * 2**20, goLastGCLiveBytes=mib * 2**19)
 
+        def released(clients, files, cycles, mib):
+            # A collection can finish before the OS reclaims the resident pages.
+            early = sample(clients, files, cycles, 851)
+            return dict(sample(clients, files, cycles, mib), early=early, sampleMs=4200)
+
         server = dict(version="v", sha256="digest")
         pins = Path(__file__).parents[1] / "integration/test/build-projects.json"
         run = dict(server, revision=json.loads(pins.read_bytes())["apache/kafka"],
-                   before=sample(1, 2, 0, 8), empty=sample(0, 0, 9, 6), idleMs=30100, rounds=[])
+                   before=sample(1, 2, 0, 8), empty=released(0, 0, 9, 6), idleMs=30100, rounds=[])
         for i, how in enumerate(("shutdown", "socket", "owner"), start=1):
             run["rounds"].append(dict(round=i, how=how, fullFiles=5501, directFiles=3, references=11000,
-                                      active=sample(2, 5502, i * 2, 850), released=sample(1, 2, i * 2 + 1, 82)))
+                                      active=sample(2, 5502, i * 2, 850), released=released(1, 2, i * 2 + 1, 82)))
         with TemporaryDirectory() as d:
             path = Path(d) / "kafka.json"
             self.assertIsNone(service_lifetime(path, server))
@@ -138,6 +143,12 @@ class LiveService(unittest.TestCase):
                 lambda r: r["rounds"][1].update(how="owner"),
                 lambda r: r["rounds"][1].update(references=5),
                 lambda r: r["rounds"][1]["active"].update(shared=0),
+                lambda r: r["rounds"][0]["released"].pop("early"),
+                lambda r: r["rounds"][0]["released"]["early"].update(files=3),
+                lambda r: r["rounds"][1]["released"]["early"].update(gcCycles=4),
+                lambda r: r["rounds"][2]["released"]["early"].update(sampleMs=1900),
+                lambda r: r["rounds"][2]["released"].update(sampleMs=4000),
+                lambda r: r["rounds"][2]["released"].update(sampleMs=15000),
                 lambda r: r["rounds"][2]["released"].update(files=3),
                 lambda r: r["rounds"][2]["released"].update(rssBytes=147 * 2**20),
                 lambda r: r["rounds"][2]["released"].update(goLastGCLiveBytes=50 * 2**20),

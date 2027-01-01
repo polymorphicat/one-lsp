@@ -91,14 +91,25 @@ async function retire(client, owner, how) {
 
 async function waitForCleanup(host, current, expectedClients, files) {
   const start = performance.now();
+  let early;
   for (;;) {
     await delay(250);
     const next = await sample(host);
     const elapsed = Math.round(performance.now()-start);
-    // Allow the production one-second release timer to fire before measuring.
-    if (elapsed >= 2000 && next.clients === expectedClients && next.files === files &&
-        next.shared === 0 && next.gcCycles > current.gcCycles) return {...next, sampleMs:elapsed};
     assert(elapsed < 15000, 'retained leases or no automatic GC: ' + JSON.stringify(next));
+    // FreeOSMemory completes a GC before it finishes returning pages to the OS.
+    // Keep the early observation, then take a second one on a fixed schedule.
+    // Neither time depends on the amount of memory returned.
+    if (!early) {
+      if (elapsed >= 2000 && next.clients === expectedClients && next.files === files &&
+          next.shared === 0 && next.gcCycles > current.gcCycles) early = {...next, sampleMs:elapsed};
+      continue;
+    }
+    assert.equal(next.clients, expectedClients);
+    assert.equal(next.files, files);
+    assert.equal(next.shared, 0);
+    assert(next.gcCycles >= early.gcCycles);
+    if (elapsed - early.sampleMs >= 2000) return {...next, sampleMs:elapsed, early};
   }
 }
 
@@ -149,8 +160,9 @@ test('Kafka leases expire while a second workspace remains usable', {timeout:920
     assert.equal(status.sharedIndex.residentFiles,2);
     await probe(b,y);
     await probe(b,z);
-    assert(released.rssBytes > 0 && released.rssBytes < active.rssBytes);
-    assert(released.goLastGCLiveBytes > 0 && released.goLastGCLiveBytes < active.goLastGCLiveBytes);
+    const evidence = JSON.stringify({how,active,released});
+    assert(released.rssBytes > 0 && released.rssBytes < active.rssBytes, evidence);
+    assert(released.goLastGCLiveBytes > 0 && released.goLastGCLiveBytes < active.goLastGCLiveBytes, evidence);
     rounds.push({round:i+1, how, ...counts, active, released});
     t.diagnostic(JSON.stringify(rounds.at(-1)));
   }

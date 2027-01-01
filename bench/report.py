@@ -363,16 +363,20 @@ def service_lifetime(run):
              "and a Java project Y. Client B keeps Y and Z open. In each round A follows a Scala import "
              f"into Java and queries {first['references']:,} references. The test checks for the known "
              "Scala use. This count describes the workload, not the accuracy of every reference.", "",
-             "The same daemon handles every round. RSS is sampled after the reply and again after the "
-             "service collects unused state. The client never requests a collection. Values are MiB and "
-             "exclude clients. Live heap refers to Go's last completed collection.", "",
-             *heading("Round", "A disconnects", "Resident files", "RSS before → after", "Live heap after", "Sample (s)")]
+             "The same daemon handles every round. The client never requests a collection. We record RSS "
+             "after the reply, at the first check with released files and a completed GC at least two "
+             "seconds after disconnect, and two seconds later. Returning pages to the OS can outlast GC. "
+             "Only the last reading tests retention. Values are MiB for the daemon alone. Live heap "
+             "refers to Go's last completed collection.", "",
+             *heading("Round", "A disconnects", "Resident files", "RSS active → early → final",
+                      "Live heap after", "Sample times (s)")]
     for r in rounds:
         a, b = r["active"], r["released"]
         reason = {"socket": "Socket lost", "shutdown": "Shutdown", "owner": "Owner exited"}[r["how"]]
         lines.append(row(r["round"], reason, f"{a['files']:,} → {b['files']}",
-                         show(a["rssBytes"]/2**20) + " → " + show(b["rssBytes"]/2**20),
-                         show(b["goLastGCLiveBytes"]/2**20), show(b["sampleMs"]/1000)))
+                         " → ".join(show(s["rssBytes"]/2**20) for s in (a, b["early"], b)),
+                         show(b["goLastGCLiveBytes"]/2**20),
+                         " / ".join(show(s["sampleMs"]/1000) for s in (b["early"], b))))
     lines += ["", "After each disconnect both of B’s jumps still worked. Closing B released the remaining "
               f"two scans. The service exited after {show(run['idleMs']/1000)} seconds. "
               "These samples cannot exclude slower growth. [Raw counters](service/kafka.json) · "
