@@ -93,7 +93,20 @@ func (b *builder) rust(n *ts.Node, s *scope) {
 		}
 	case "mod_item":
 		id := n.ChildByFieldName("name")
-		if body := n.ChildByFieldName("body"); body != nil {
+		body := n.ChildByFieldName("body")
+		if s == b.top && id != nil {
+			// A use path can name a file without declaring it as a module.
+			// Keep the declaration evidence in the file-local namespace.
+			key := rustModKey + b.text(id)
+			_, duplicate := b.exports[key]
+			if duplicate || body != nil || n.HasError() || b.attribute(n, "path") != nil ||
+				b.attribute(n, "cfg") != nil || b.attribute(n, "cfg_attr") != nil {
+				b.exports[key] = binding{module: ambiguous}
+			} else {
+				b.exports[key] = binding{span: b.span(id)}
+			}
+		}
+		if body != nil {
 			b.rust(body, &scope{parent: s})
 			return
 		}
