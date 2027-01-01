@@ -495,6 +495,8 @@ func (w *workspace) prepare(q *loadQuery, method, uri, itemURI string, at protoc
 	case "textDocument/declaration":
 		if sourceLanguage(path) == "c" && w.accepts(path) {
 			q.cDeclaration(path, at)
+		} else if sourceLanguage(path) == "cpp" && w.accepts(path) {
+			q.imports(path)
 		}
 	case "textDocument/prepareRename":
 		if !w.renameSource(path) {

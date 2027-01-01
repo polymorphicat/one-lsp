@@ -1,0 +1,165 @@
+package lexical
+
+import (
+	"context"
+	"slices"
+	"strings"
+
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+)
+
+// CPPBodyCandidate is only a spelling filter. Caller and implementation
+// must both see the same header, and their complete signatures must agree.
+func (idx *Index) CPPBodyCandidate(path, name string) bool {
+	f := idx.files[path]
+	if f == nil || f.lang != "cpp" || !cppImplementation(path) {
+		return false
+	}
+	_, found := f.exports[name]
+	return found
+}
+
+// If the implementation cannot be proven unique, the visible prototype
+// remains a usable destination. Never substitute an unrelated translation
+// unit merely because it contains a matching spelling.
+func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl protocol.Location, definition bool, read func(string) []byte, load CPPBodySearch) protocol.Location {
+	path := protocol.FilePath(decl.URI)
+	h := idx.files[path]
+	if h == nil || cppImplementation(path) || !slices.ContainsFunc(h.outline, func(sym symbol) bool {
+		return sym.kind == 12 && sym.span == decl.Range
+	}) {
+		return decl
+	}
+	u := &cppUnit{file: h, src: read(path)}
+	remaining := 4<<20 - len(u.src)
+	if len(u.src) == 0 || remaining < 0 {
+		return decl
+	}
+	q := cppCompletion{nativeLookup: nativeLookup{Index: idx, edges: map[*file][]*file{}}, ctx: ctx, budget: 4096}
+	id := q.identifierAt(u, decl.Range.Start)
+	if u.tree != nil {
+		defer u.tree.Close()
+	}
+	key := q.prototypeKey(u, id, false)
+	name, _, ok := strings.Cut(key, "\x00")
+	if !ok || id == nil || id.Kind() != "identifier" {
+		return decl
+	}
+	exact, incompatible := q.bodyArguments(caller, use, u.signature(id.Parent()), read)
+	if incompatible {
+		// Ordinary C declarations have no competing overloads. Keep their
+		// navigation independent of native.argument diagnostics.
+		if h.lang == "c" && !strings.Contains(name, "::") {
+			return decl
+		}
+		return protocol.Location{}
+	}
+	word := u.src[id.StartByte():id.EndByte()]
+	if !definition || !exact || load != nil && !load(path, name) {
+		return decl
+	}
+	related := idx.RelatedFiles(path)
+	var match protocol.Location
+	for candidate, f := range idx.files {
+		if ctx != nil && ctx.Err() != nil {
+			return decl
+		}
+		if !idx.CPPBodyCandidate(candidate, name) || !related(candidate) {
+			continue
+		}
+		src := read(candidate)
+		remaining -= len(src)
+		if len(src) == 0 || remaining < 0 {
+			return decl
+		}
+		body := &cppUnit{file: f, src: src}
+		var hit protocol.Location
+		if q.parse(body) == nil {
+			return decl
+		}
+		unique := q.matchingSignature(body, word, key, true, &hit)
+		body.tree.Close()
+		if !unique {
+			return decl
+		}
+		if hit.URI == "" {
+			continue
+		}
+		visible := f.visibleImports(hit.Range.Start)
+		headers := q.headersThrough(f, visible)
+		if !slices.Contains(headers, h) || !q.definiteHeader(f, h, visible, headers) {
+			continue
+		}
+		if match.URI != "" {
+			return decl
+		}
+		match = hit
+	}
+	if match.URI != "" {
+		return match
+	}
+	return decl
+}
+
+// A unique header can still bind a call that needs a conversion. Require
+// exact argument types before proceeding to a separate body. When an edit
+// removes one overload, do not redirect the call to an incompatible one.
+func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read func(string) []byte) (exact, incompatible bool) {
+	if fn == nil || fn.unsupported || fn.unavailable || fn.owner != "" || fn.parameter != "" {
+		return false, false
+	}
+	v := newCPPView(q.ctx, q.Index, read)
+	defer v.close()
+	u := v.load(f)
+	if u == nil || v.incomplete {
+		return false, false
+	}
+	id := q.identifierAt(u, use.span.Start)
+	if id == nil || u.text(id) != fn.name || unknownNativeCondition(id, u.src, nil) {
+		return false, false
+	}
+	expr := nativeQualifiedName(id).Parent()
+	scope := cppScope{lookup: v.nativeLookup, local: u, units: []*cppUnit{u}}
+	call := scope.call(expr, 0)
+	if call.id == nil || call.name != fn.name || call.owner != "" || call.expansion != "" || len(call.args) != len(fn.types) {
+		return false, false
+	}
+	if call.namespace != fn.namespace {
+		return false, false
+	}
+	if _, match := fn.match(call); match {
+		return true, false
+	}
+	args := expr.ChildByFieldName("arguments")
+	if args == nil || int(args.NamedChildCount()) != len(fn.types) {
+		return false, false
+	}
+	for i, want := range fn.types {
+		got := call.args[i]
+		from, gotPointer := strings.CutSuffix(got, "*")
+		to, wantPointer := strings.CutSuffix(want, "*")
+		if gotPointer && wantPointer {
+			from, fromConst := strings.CutPrefix(from, "const ")
+			to, toConst := strings.CutPrefix(to, "const ")
+			// Qualification conversions can add const. Arithmetic conversions
+			// do not apply through a pointer.
+			if fromConst && !toConst {
+				return false, true
+			}
+			if a, b := cArithmeticFamily(from), cArithmeticFamily(to); a != "" && b != "" && a != b {
+				return false, true
+			}
+		}
+		if gotPointer && numericType(want) {
+			return false, true
+		}
+		if wantPointer && numericType(got) {
+			arg := args.NamedChild(uint(i))
+			// Zero can be a null pointer constant.
+			if arg.Kind() == "identifier" || arg.Kind() == "number_literal" && cNonzeroInteger(u.text(arg)) {
+				return false, true
+			}
+		}
+	}
+	return false, false
+}

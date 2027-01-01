@@ -180,6 +180,10 @@ func (s cppScope) expressionType(n *ts.Node, depth int) string {
 		return cppNumberType(u.text(n))
 	case "true", "false":
 		return "bool"
+	case "string_literal":
+		if strings.HasPrefix(u.text(n), "\"") {
+			return "const char*"
+		}
 	case "char_literal":
 		prefix, value, ok := strings.Cut(u.text(n), "'")
 		if !ok || len(value) != 2 || !strings.HasSuffix(value, "'") {

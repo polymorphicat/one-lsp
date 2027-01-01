@@ -292,13 +292,31 @@ func (u *cppUnit) signature(n *ts.Node) *cppFunction {
 			continue
 		}
 		d := p.ChildByFieldName("declarator")
-		if p.Kind() != "parameter_declaration" || d != nil && d.Kind() != "identifier" && d.Kind() != "reference_declarator" {
-			fn.unsupported = true
-		}
-		if d != nil && d.Kind() == "reference_declarator" && (!u.qualifier(p, "const") || cppChildKind(d, "&&")) {
+		if p.Kind() != "parameter_declaration" {
 			fn.unsupported = true
 		}
 		typ := u.text(p.ChildByFieldName("type"))
+		if d != nil {
+			switch d.Kind() {
+			case "identifier":
+			case "reference_declarator":
+				if !u.qualifier(p, "const") || cppChildKind(d, "&&") {
+					fn.unsupported = true
+				}
+			case "pointer_declarator", "abstract_pointer_declarator":
+				// A named pointer and an unnamed one have the same signature.
+				// Preserve pointee constness but reject more complex declarators.
+				if u.qualifier(p, "volatile") || d.NamedChildCount() > 1 || d.NamedChildCount() == 1 && d.NamedChild(0).Kind() != "identifier" {
+					fn.unsupported = true
+				}
+				typ += "*"
+				if u.qualifier(p, "const") {
+					typ = "const " + typ
+				}
+			default:
+				fn.unsupported = true
+			}
+		}
 		if typ == "void" && args.NamedChildCount() == 1 && d == nil {
 			break
 		}

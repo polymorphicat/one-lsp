@@ -435,8 +435,8 @@ func (s *snapshot) query(ctx context.Context, req request, rel string, p params)
 	if len(s.unavailable) > 0 {
 		return nil, versionUnavailable()
 	}
-	if req.Method == "textDocument/definition" || req.Method == "textDocument/references" {
-		members, failure := s.memberLocations(ctx, req.Method, uri, p)
+	if req.Method == "textDocument/definition" || req.Method == "textDocument/references" || req.Method == "textDocument/declaration" && sourceLanguage(path) == "cpp" {
+		members, failure := s.memberLocations(ctx, req.Method, uri, p, load)
 		if failure != nil {
 			return nil, failure
 		}
@@ -487,6 +487,8 @@ func (q *loadQuery) prepareSnapshot(method, path string, at protocol.Position) {
 	case "textDocument/declaration":
 		if sourceLanguage(path) == "c" {
 			q.cDeclaration(path, at)
+		} else if sourceLanguage(path) == "cpp" {
+			q.imports(path)
 		}
 	case "textDocument/definition":
 		if lang != "jvm" || !q.directJVM(path, at) {
