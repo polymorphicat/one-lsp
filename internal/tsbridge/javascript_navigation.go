@@ -2,6 +2,7 @@ package tsbridge
 
 import (
 	"context"
+	"strings"
 
 	"github.com/microsoft/typescript-go/internal/ast"
 	"github.com/microsoft/typescript-go/internal/astnav"
@@ -62,31 +63,171 @@ func (files javascriptBindings) memberName(c *checker.Checker, n *ast.Node, acce
 	return id
 }
 
+// A direct property import (const T = require("./m").T) binds a value
+// instead of a type alias. For an unresolved @param {T}, require the checked
+// constructor and the module's static class export to identify the same class.
+func (files javascriptBindings) jsdocPropertyTarget(c *checker.Checker, node *ast.Node) *ast.Node {
+	receiver, key := node, ""
+	if ast.IsPropertyAccessExpression(node.Parent) && node.Parent.Name() == node {
+		receiver, key = node.Parent.Expression(), node.Text()
+	}
+	if !ast.IsIdentifier(receiver) || !ast.IsInJSFile(receiver) {
+		return nil
+	}
+	id := receiver
+	if !ast.IsTypeReferenceNode(receiver.Parent) {
+		s := localSymbol(receiver)
+		if s == nil || len(s.Declarations) != 1 || !ast.IsParameterDeclaration(s.Declarations[0]) || c.GetSymbolAtLocation(receiver) != s {
+			return nil
+		}
+		param := s.Declarations[0]
+		if param.Type() == nil || !ast.IsTypeReferenceNode(param.Type()) {
+			return nil
+		}
+		id = param.Type().AsTypeReferenceNode().TypeName
+	}
+	if !ast.IsIdentifier(id) {
+		return nil
+	}
+	init := constInitializer(localSymbol(id))
+	if init == nil || !ast.IsPropertyAccessExpression(init) || !ast.IsRequireCall(init.Expression(), true) ||
+		files.invalidRequire(receiver, key) || c.GetTypeAtLocation(receiver).Flags()&checker.TypeFlagsAnyOrUnknown == 0 {
+		return nil
+	}
+	spec := init.Expression().Arguments()[0].Text()
+	if !strings.HasPrefix(spec, "./") && !strings.HasPrefix(spec, "../") {
+		return nil
+	}
+	class := c.GetTypeAtLocation(init).Symbol()
+	if !objectClassExport(class, init.Name().Text()) {
+		return nil
+	}
+	if key == "" {
+		return class.ValueDeclaration.Name()
+	}
+	method := c.GetPropertyOfType(c.GetDeclaredTypeOfSymbol(class), key)
+	if method == nil || len(method.Declarations) != 1 || method.Declarations[0].Parent != class.ValueDeclaration {
+		return nil
+	}
+	name := method.Declarations[0].Name()
+	if !jsInstanceMethod(name) || !ast.IsIdentifier(name) || name.Text() != key {
+		return nil
+	}
+	return name
+}
+
+func objectClassExport(class *ast.Symbol, key string) bool {
+	if class == nil || class.ValueDeclaration == nil || !ast.IsClassDeclaration(class.ValueDeclaration) ||
+		class.ValueDeclaration.Name() == nil || class.Name != key {
+		return false
+	}
+	module := ast.GetSourceFileOfNode(class.ValueDeclaration).AsNode().Symbol()
+	if module == nil {
+		return false
+	}
+	export := module.Exports[ast.InternalSymbolNameExportEquals]
+	return export != nil && export.Exports[key] == class
+}
+
+// The left side of @param {NS.Item} denotes the required module. A
+// checked export on the right distinguishes it from a class or local value.
+func jsdocNamespaceSite(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, node *ast.Node, files *FileSet) ([]Site, bool) {
+	c, done := prog.GetTypeCheckerForFile(ctx, file)
+	defer done()
+	init := constInitializer(localSymbol(node))
+	right := node.Parent.AsQualifiedName().Right
+	if init == nil || !ast.IsRequireCall(init, true) {
+		return nil, false
+	}
+	if (javascriptBindings{}).invalidRequire(node, right.Text()) {
+		return nil, true
+	}
+	spec := init.Arguments()[0].Text()
+	if !strings.HasPrefix(spec, "./") && !strings.HasPrefix(spec, "../") {
+		return nil, true
+	}
+	class := c.GetSymbolAtLocation(right)
+	if !objectClassExport(class, right.Text()) {
+		return nil, true
+	}
+	target := ast.GetSourceFileOfNode(class.ValueDeclaration)
+	if !files.Contains(target.FileName()) || !soundSyntax(target) || !soundSyntax(file) {
+		return nil, true
+	}
+	return []Site{{Path: target.FileName()}}, true
+}
+
+// The service misses uses of the same unresolved @param type. Check only
+// the current bounded caller graph, comparing declaration identity.
+func (files javascriptBindings) jsdocPropertyUses(ctx context.Context, c *checker.Checker, prog *compiler.Program, inputs *FileSet, name *ast.Node, emit func(*ast.SourceFile, *ast.Node)) {
+	class := name.Parent.Parent.Symbol()
+	if class == nil || !objectClassExport(class, class.Name) {
+		return
+	}
+	for _, file := range prog.SourceFiles() {
+		if ctx.Err() != nil {
+			return
+		}
+		if !inputs.Contains(file.FileName()) || !strings.Contains(file.Text(), "@param") ||
+			!strings.Contains(file.Text(), "require") || !strings.Contains(file.Text(), name.Text()) || !soundSyntax(file) {
+			continue
+		}
+		var visit ast.Visitor
+		visit = func(n *ast.Node) bool {
+			if ctx.Err() != nil {
+				return true
+			}
+			if ast.IsPropertyAccessExpression(n) && n.Name().Text() == name.Text() && files.jsdocPropertyTarget(c, n.Name()) == name {
+				emit(file, n.Name())
+			}
+			return n.ForEachChild(visit)
+		}
+		file.ForEachChild(visit)
+	}
+}
+
 // The checker recognizes the spelling require even when it is a parameter.
 // Follow the receiver, including new C() and local aliases, to its declaration.
 func (files javascriptBindings) invalidRequire(n *ast.Node, member string) bool {
 	var chain [32]*ast.Symbol
+	var imported string
 	for i := range chain {
 		n = ast.SkipParentheses(n)
 		switch {
 		case ast.IsRequireCall(n, false):
 			return !ast.IsRequireCall(n, true) || localSymbol(n.Expression()) != nil ||
-				files.changedRequire(ast.GetSourceFileOfNode(n), chain[:i], n.Arguments()[0].Text(), member)
+				files.changedRequire(ast.GetSourceFileOfNode(n), chain[:i], n.Arguments()[0].Text(), member, imported)
 		case ast.IsNewExpression(n), ast.IsAccessExpression(n), ast.IsCallExpression(n):
+			if ast.IsPropertyAccessExpression(n) && ast.IsRequireCall(n.Expression(), true) {
+				imported = n.Name().Text()
+			}
 			n = n.Expression()
+		case ast.IsQualifiedName(n):
+			imported = n.AsQualifiedName().Right.Text()
+			n = n.AsQualifiedName().Left
 		case ast.IsIdentifier(n):
 			s := localSymbol(n)
 			chain[i] = s
 			if s == nil || len(s.Declarations) != 1 {
 				return false
 			}
-			root := ast.GetRootDeclaration(s.Declarations[0])
+			d := s.Declarations[0]
+			root := ast.GetRootDeclaration(d)
+			// The parser puts a JSDoc type on its matching parameter.
+			// Follow this binding before accepting a module-backed receiver.
+			if ast.IsParameterDeclaration(root) && root.Type() != nil && ast.IsTypeReferenceNode(root.Type()) {
+				n = root.Type().AsTypeReferenceNode().TypeName
+				continue
+			}
 			if !ast.IsVariableDeclaration(root) || root.Initializer() == nil {
 				return false
 			}
 			if ast.IsVariableDeclarationInitializedToBareOrAccessedRequire(root) &&
 				ast.GetCombinedNodeFlags(root)&ast.NodeFlagsConst == 0 {
 				return true
+			}
+			if ast.IsBindingElement(d) && ast.IsIdentifier(d.PropertyNameOrName()) {
+				imported = d.PropertyNameOrName().Text()
 			}
 			n = root.Initializer()
 		default:
@@ -97,7 +238,7 @@ func (files javascriptBindings) invalidRequire(n *ast.Node, member string) bool 
 }
 
 // Share the write scan among references in one request, never across edits.
-func (files javascriptBindings) changedRequire(file *ast.SourceFile, chain []*ast.Symbol, spec, member string) bool {
+func (files javascriptBindings) changedRequire(file *ast.SourceFile, chain []*ast.Symbol, spec, member, imported string) bool {
 	facts, ok := files[file]
 	if !ok {
 		facts.inspectCommonJS(file)
@@ -108,7 +249,7 @@ func (files javascriptBindings) changedRequire(file *ast.SourceFile, chain []*as
 			return true
 		}
 	}
-	return facts.reboundRequire || facts.changedModule(spec, member)
+	return facts.reboundRequire || facts.changedModule(spec, member) || imported != "" && facts.changedModule(spec, imported)
 }
 
 // A checker can retain the original method after deletes or prototype writes.
@@ -353,6 +494,11 @@ func javascriptNavigation(ctx context.Context, prog *compiler.Program, service *
 				add(memberSite(conv, f, call))
 			})
 		}
+	}
+	if method {
+		bindings.jsdocPropertyUses(ctx, c, prog, files, name, func(f *ast.SourceFile, alias *ast.Node) {
+			add(memberSite(conv, f, alias))
+		})
 	}
 	return out, len(out.Sites) != 0
 }

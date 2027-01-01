@@ -163,3 +163,111 @@ leaf.run()`
 	checkTSNavigation(t, s, "implementation", a("Brush} from"), a("Leaf extends"))
 	checkTSNavigation(t, s, "implementation", a("Brush(1)"), a("Leaf extends"))
 }
+
+func TestJavaScriptObjectExportTypes(t *testing.T) {
+	const model = "class Base { run() {return 1} }\nclass Other { run() {return 2} }\n"
+	const exported = "module.exports = {Base}"
+	const imported = "const {Base} = require('./api')"
+	const body = "\n/** @param {Base} tool */\nfunction invoke(tool) { return tool.run() }"
+	for _, tc := range []struct {
+		name, export, binding string
+		valid                 bool
+	}{
+		{"shorthand", exported, imported, true},
+		{"namespace", exported, "const NS = require('./api')", true},
+		{"namespaceShadow", exported, "function scope(require) {\nconst NS = require('./api')", false},
+		{"namespaceDeleted", exported, "delete require('./api').Base; const NS = require('./api')", false},
+		{"namespaceSpread", "module.exports = {Base, ...unknown}", "const NS = require('./api')", false},
+		{"explicit", "module.exports = {Base: Base}", imported, true},
+		{"pair", "module.exports = {Base, Other}", imported, true},
+		{"property", exported, "const Base = require('./api').Base", true},
+		{"propertyAlias", exported, "const Brush = require('./api').Base", true},
+		{"propertyReassigned", exported, "let Base = require('./api').Base; if (flag) Base = Other", false},
+		{"propertyDeleted", exported, "delete require('./api').Base; const Base = require('./api').Base", false},
+		{"propertySpread", "module.exports = {Base, ...unknown}", "const Base = require('./api').Base", false},
+		{"propertyShadowed", exported, "function scope(require) {\nconst Base = require('./api').Base", false},
+		{"propertyChanged", exported, "const Base = require('./api').Base; Base.prototype.run = other", false},
+		{"renamed", exported, "const {Base: Brush} = require('./api')", true},
+		{"alias", "let Alias = Base; if (flag) Alias = Other; module.exports = {Base: Alias}", imported, false},
+		{"missing", "module.exports = {Base: unknown}", imported, false},
+		{"duplicate", "module.exports = {Base, Base: Other}", imported, false},
+		{"spread", "module.exports = {Base, ...unknown}", imported, false},
+		{"computed", "module.exports = {Base, [key]: Other}", imported, false},
+		{"conditional", "if (flag) module.exports = {Base}", imported, false},
+		{"replaced", exported + "; module.exports = {}", imported, false},
+		{"changed", exported + "; module.exports.Base = Other", imported, false},
+		{"shadowedModule", "const module = {exports:{}}; " + exported, imported, false},
+		{"shadowedRequire", exported, "function scope(require) {\n" + imported, false},
+		{"reassigned", exported, "let {Base} = require('./api'); if (flag) Base = Other", false},
+		{"deleted", exported, "delete require('./api').Base; " + imported, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			active := tc.binding + body
+			if tc.name == "renamed" || tc.name == "propertyAlias" {
+				active = strings.Replace(active, "@param {Base}", "@param {Brush}", 1)
+			}
+			namespace := strings.HasPrefix(tc.name, "namespace")
+			if namespace {
+				active = strings.Replace(active, "@param {Base}", "@param {NS.Base}", 1)
+			}
+			if strings.HasPrefix(tc.binding, "function scope(") {
+				active += "\n}"
+			}
+			root := t.TempDir()
+			write := tsGraphWriter(t, root)
+			lib := write("api.js", model+tc.export)
+			app := write("caller.js", active)
+			write("noise.js", model+exported)
+			s := tsSession(t, root, "javascript")
+			s.ctx = t.Context()
+			s.changeDocument("textDocument/didOpen", params{Document: document{URI: app, Version: 1, Text: active}})
+			call := tsPoint(app, active, "run()")
+			value := tsPoint(app, active, "tool.run")
+			method := tsPoint(lib, model, "run()")
+			var callTargets, valueTargets []tsNavigationPoint
+			if tc.valid {
+				callTargets = append(callTargets, method)
+				valueTargets = append(valueTargets, tsPoint(lib, model, "Base {"))
+			}
+			for _, operation := range []string{"definition", "declaration", "typeDefinition", "implementation"} {
+				checkTSNavigation(t, s, operation, call, callTargets...)
+			}
+			if namespace {
+				var targets []tsNavigationPoint
+				if tc.valid {
+					targets = append(targets, tsNavigationPoint{uri: lib})
+				}
+				for _, operation := range []string{"definition", "declaration", "typeDefinition"} {
+					checkTSNavigation(t, s, operation, tsPoint(app, active, "NS.Base}"), targets...)
+				}
+			}
+			if tc.name == "propertyChanged" {
+				// Changing a method leaves the identity of its class intact.
+				valueTargets = append(valueTargets, tsPoint(lib, model, "Base {"))
+			}
+			checkTSNavigation(t, s, "typeDefinition", value, valueTargets...)
+			if tc.name == "propertyAlias" {
+				checkTSNavigation(t, s, "typeDefinition", tsPoint(app, active, "Brush}"), valueTargets...)
+				checkTSNavigation(t, s, "references", call, call)
+			}
+			if tc.valid {
+				checkTSNavigation(t, s, "references", method, call)
+			} else {
+				checkTSNavigation(t, s, "references", method)
+			}
+		})
+	}
+}
+
+func TestJavaScriptNamespaceType(t *testing.T) {
+	const model = "export class Base {run() {return 1}}"
+	const active = "import * as NS from './api.js'\n/** @param {NS.Base} item */\nfunction use(item) {return item.run()}"
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	lib := write("api.js", model)
+	app := write("caller.js", active)
+	s := tsSession(t, root, "javascript")
+	s.ctx = t.Context()
+	checkTSNavigation(t, s, "typeDefinition", tsPoint(app, active, "NS.Base}"), tsNavigationPoint{uri: lib})
+	checkTSNavigation(t, s, "definition", tsPoint(app, active, "run()"), tsPoint(lib, model, "run()"))
+}

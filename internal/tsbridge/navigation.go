@@ -248,6 +248,12 @@ func (w *walker) member(left, right *ast.Node) bool {
 		return w.visit(left)
 	}
 	obj, prop := w.token(left), w.token(right)
+	if w.js && ast.IsQualifiedName(left.Parent) && ast.IsTypeReferenceNode(left.Parent.Parent) {
+		// A value obtained from a shadowed require cannot supply a type namespace.
+		if init := constInitializer(localSymbol(left)); init != nil && ast.IsRequireCall(init, true) && localSymbol(init.Expression()) != nil {
+			return false
+		}
+	}
 	w.Use(obj, obj.Text, "")
 	if w.js {
 		if mod, handled := w.requireAlias(left, prop.Text); handled {

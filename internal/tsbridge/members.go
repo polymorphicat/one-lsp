@@ -201,6 +201,9 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		}
 		return out, len(out.Sites) > 0
 	}
+	if q.JavaScript && extra && invalidTypedRequire(file, node) {
+		return out, false
+	}
 	if q.JavaScript && (super || superMember) && (extra || q.Method == "textDocument/definition") && invalidSuperRequire(file, node) {
 		return out, false
 	}
@@ -218,12 +221,39 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		out.Sites = jsConstructorSites(ctx, prog, file, node, host, files)
 		return out, len(out.Sites) == 2
 	}
+	if q.JavaScript && (q.Method == "textDocument/definition" || q.Method == "textDocument/typeDefinition") &&
+		ast.IsQualifiedName(node.Parent) && node.Parent.AsQualifiedName().Left == node && ast.IsTypeReferenceNode(node.Parent.Parent) {
+		if sites, handled := jsdocNamespaceSite(ctx, prog, file, node, files); handled {
+			out.Sites = sites
+			return out, len(out.Sites) > 0
+		}
+	}
 	accessor := q.Method == "textDocument/definition" && ast.IsAccessor(node.Parent) && node.Parent.Name() == node
 	if !extra && !super && !call && !q.CallableBinding && !accessor && !isMember(node) && !namespace {
 		return out, false
 	}
 	if unresolvedReceiver(ctx, prog, file, node) {
 		return out, false
+	}
+	if q.JavaScript && !super && strings.Contains(file.Text(), "@param") && strings.Contains(file.Text(), "require") &&
+		(q.Method == "textDocument/typeDefinition" || ast.IsPropertyAccessExpression(node.Parent) && node.Parent.Name() == node) {
+		c, done := prog.GetTypeCheckerForFile(ctx, file)
+		target := (javascriptBindings{}).jsdocPropertyTarget(c, node)
+		done()
+		if target != nil {
+			file = ast.GetSourceFileOfNode(target)
+			if !files.Contains(file.FileName()) || !soundSyntax(file) || replacedJSMember(file, target) {
+				return out, false
+			}
+			site := memberSite(host.Converters(), file, target)
+			if ast.IsClassDeclaration(target.Parent) {
+				out.Sites = []Site{site}
+				return out, true
+			}
+			node, q.At = target, site.Range.Start
+			uri = lsconv.FileNameToDocumentURI(site.Path)
+			doc.Uri = uri
+		}
 	}
 	if q.JavaScript && !extra && !super {
 		return javascriptNavigation(ctx, prog, service, host, doc, file, node, files, q)

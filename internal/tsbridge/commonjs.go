@@ -78,6 +78,20 @@ func invalidSuperRequire(file *ast.SourceFile, node *ast.Node) bool {
 	return javascriptBindings{}.invalidRequire(base.Expression(), member)
 }
 
+func invalidTypedRequire(file *ast.SourceFile, node *ast.Node) bool {
+	if !strings.Contains(file.Text(), "require") || !ast.IsIdentifier(node) {
+		return false
+	}
+	receiver, key := node, ""
+	if ast.IsPropertyAccessExpression(node.Parent) && node.Parent.Name() == node {
+		receiver, key = node.Parent.Expression(), node.Text()
+	} else if ast.IsDeclarationName(node) && !ast.IsParameterDeclaration(node.Parent) {
+		return false
+	}
+	binder.BindSourceFile(file)
+	return javascriptBindings{}.invalidRequire(receiver, key)
+}
+
 func (w *commonJSFacts) inspectCommonJS(file *ast.SourceFile) {
 	if !strings.Contains(file.Text(), "require") && !strings.Contains(file.Text(), "exports") {
 		return

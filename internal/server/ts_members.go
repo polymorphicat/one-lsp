@@ -82,6 +82,12 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	left := strings.TrimRightFunc(text[:offset], tsIdentifierPart)
 	previous := strings.TrimRightFunc(left, unicode.IsSpace)
 	access := strings.HasSuffix(previous, ".")
+	// In @param {NS.Item}, the cursor may be on the namespace itself.
+	// Only ask the checker for a known local import at that position.
+	if !access && q.JavaScript && q.Method == "textDocument/definition" && strings.HasSuffix(previous, "{") &&
+		strings.HasPrefix(strings.TrimLeftFunc(text[offset:], tsIdentifierPart), ".") && v.syntax.ECMAImportAt(path, at) != "" {
+		access = true
+	}
 	if q.CallableBinding {
 		// Keep ordinary variable reads, type annotations and reassignment
 		// on the index. The compiler verifies the actual call or new node.
