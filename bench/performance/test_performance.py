@@ -75,6 +75,19 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(self.status("references", [location(CALL["definition"])]), "miss")
         self.assertEqual(self.status("references", [location(CALL)]), "valid")
 
+    def test_reference_digest_preserves_positions_ends_and_duplicates(self):
+        def digest(items):
+            reply = Reply(0, 1, items, None)
+            return classify(Path("/root"), "references", CALL, reply)["rangesSha256"]
+
+        a, b = location(CALL), location(CALL["definition"])
+        original = digest([a, b])
+        self.assertEqual(original, digest([b, a]))
+        self.assertNotEqual(original, digest([a, b, b]))
+        self.assertNotEqual(original, digest([a, location({**CALL, "line": 3})]))
+        b["range"]["end"] = {"line": 1, "character": 8}
+        self.assertNotEqual(original, digest([a, b]))
+
     def test_symbol_queries_check_scope_and_current_marker(self):
         item = {"name": "jump", "location": location(CALL)}
         self.assertEqual(self.status("documentSymbol", [item]), "valid")

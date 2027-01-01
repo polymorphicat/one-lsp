@@ -54,12 +54,13 @@ def location(root, item):
     return (path, *start) if path is not None else None
 
 
-def normalized(root, reply):
+def normalized(root, reply, *, include_ranges=False):
     if reply is None:
         reply = []
     if not isinstance(reply, list):
         reply = [reply]
     positions = set()
+    ranges = []
     external = malformed = duplicates = 0
     for item in reply:
         try:
@@ -69,12 +70,18 @@ def normalized(root, reply):
             continue
         if loc is None:
             external += 1
-        elif loc in positions:
+            continue
+        if include_ranges:
+            span = item["targetSelectionRange"] if "targetUri" in item else item["range"]
+            ranges.append((*loc, span["end"]["line"], span["end"]["character"]))
+        if loc in positions:
             duplicates += 1
-        else:
-            positions.add(loc)
-    return {"locations": sorted(positions), "external": external,
-            "malformed": malformed, "duplicates": duplicates}
+        positions.add(loc)
+    result = {"locations": sorted(positions), "external": external,
+              "malformed": malformed, "duplicates": duplicates}
+    if include_ranges:
+        result["ranges"] = sorted(ranges)
+    return result
 
 
 def groovy_definition(root, response):

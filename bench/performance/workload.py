@@ -142,12 +142,17 @@ def classify(root, method, query, reply, *, groovy_control=False):
         return {"status": "empty", "results": 0}
     if method in ("definition", "references"):
         matches = (groovy_definition(root, value) if groovy_control and method == "definition"
-                   else normalized(root, value))
+                   else normalized(root, value, include_ranges=True))
         ok = (exact(matches, query["definition"]) if method == "definition" else
               position(query) in matches["locations"] and not matches["malformed"])
         result = {"status": "valid" if ok else "miss", "results": len(matches["locations"]),
                   "external": matches["external"], "malformed": matches["malformed"],
                   "duplicates": matches["duplicates"]}
+        if "ranges" in matches:
+            # All replies in the batch have arrived. Compare complete local
+            # ranges between builds without storing thousands of paths per hit.
+            data = json.dumps(matches["ranges"], separators=(",", ":")).encode()
+            result["rangesSha256"] = hashlib.sha256(data).hexdigest()
         if method == "definition":
             result["locations"] = matches["locations"]
             if groovy_control:

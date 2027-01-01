@@ -74,6 +74,11 @@ Install dependencies before timing. No editor is required.
   results. Counts describe requests, not independent symbols. The timeout
   is 90 seconds per query. Each time ends when the client reads the full
   matching frame. Result matching happens after the batch has arrived.
+  Ordinary nonempty definition and reference replies now include
+  `rangesSha256` in the raw trace. This hashes the sorted list of local
+  relative paths and UTF-16 start and end positions, retaining duplicates.
+  Compare it alongside status and counts for external or malformed entries.
+  Equal digests establish repeatability on those inputs, not completeness.
 - **RSS** sums resident bytes for the live process trees at each sample,
   counting each PID once. Peak is the maximum of simultaneous sums. Target
   cadence is 50 ms. Sampling can miss shorter spikes and RSS can double-count
