@@ -27,6 +27,7 @@ type luaPass struct {
 
 	topMethods      map[protocol.Range]bool
 	registryChanged bool
+	writtenImports  map[string]bool
 	flags           map[protocol.Range]string
 }
 
@@ -58,6 +59,7 @@ func (b *builder) lua(root *ts.Node) {
 	l.navigation(value)
 	l.export(value)
 	l.alternateModule(root, value)
+	l.finishDictionaries(root)
 }
 
 func (l *luaPass) block(n *ts.Node, s *scope) *luaValue {
@@ -116,6 +118,11 @@ func (l *luaPass) visit(n *ts.Node, s *scope) *luaValue {
 	case "table_constructor":
 		return l.table(n, s)
 	case "dot_index_expression", "method_index_expression", "bracket_index_expression":
+		if n.Kind() == "bracket_index_expression" {
+			if key := n.ChildByFieldName("field"); key != nil && key.Kind() == "dot_index_expression" {
+				return l.dictionaryRead(n, key, s)
+			}
+		}
 		obj, key := l.selector(n, s)
 		return l.member(obj, key, s)
 	case "function_call":

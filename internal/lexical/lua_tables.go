@@ -135,6 +135,12 @@ func (l *luaPass) table(n *ts.Node, s *scope) *luaValue {
 }
 
 func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
+	if obj != nil && luaImported(obj.link) && !obj.importedResult() {
+		if l.writtenImports == nil {
+			l.writtenImports = make(map[string]bool)
+		}
+		l.writtenImports[obj.link.module] = true
+	}
 	if obj != nil && obj.link.module == qualified && (obj.link.name == "package.loaded" || obj.link.name == "package" && id != nil && l.text(id) == "loaded") {
 		l.registryChanged = true
 	}
@@ -339,6 +345,13 @@ func (l *luaPass) export(v *luaValue) {
 
 // Preserve an unresolved path through a re-export, e.g. return require("api").
 func luaExport(dep *file, key string) (binding, bool) {
+	if member, indexed := strings.CutPrefix(key, luaSingleEntry+"."); indexed {
+		item := dep.exports[luaSingleEntry]
+		if item.name == "" || !luaMemberName(member) {
+			return binding{}, false
+		}
+		key = luaJoin(item.name, member)
+	}
 	if hit, ok := dep.exports[key]; ok {
 		return hit, true
 	}
