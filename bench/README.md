@@ -1,6 +1,6 @@
 # Reproduce the One LSP benchmark
 
-[Measured results](results/0.28.0/REPORT.md) · [Selection and scoring](accuracy/README.md) · [Workload](performance/README.md)
+[Measured results](results/0.28.0/REPORT.md) · [Target sets](navigation/README.md) · [Selection and scoring](accuracy/README.md) · [Workload](performance/README.md)
 
 The client talks LSP over standard input and output. It never opens an editor.
 One LSP serves one project at a time, then four workspace folders in a single
@@ -9,6 +9,7 @@ native process trees run concurrently.
 
 | Question | Evidence |
 | --- | --- |
+| Is one result always enough? | [134 handwritten requests](navigation/README.md) require zero, one or multiple targets across five navigation methods. The suite runs them in both indexing modes with exact comparisons, including unsaved changes. |
 | Can the server navigate these symbols? | Two seeded samples of 800 queries each in eight pinned projects. Within each sample every site has a distinct cross-file destination in its project. The report measures overlap across samples. The native response can itself be wrong. |
 | Can stale links survive an edit? | Change the name, restore it, empty the target in memory and close the target. Repeat with a sibling file held open. A stale or extra location fails the run. |
 | Will a quick answer be useful? | Verify the startup target before crediting the time. Publish counts for valid, empty, mismatched, failed and timed-out replies alongside P50, P95 and P99. |

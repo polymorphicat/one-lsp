@@ -1,0 +1,96 @@
+# Navigation by command and target count
+
+A symbol has no fixed result count. Pin the command, cursor, workspace,
+build configuration and unsaved revision first. Check *all* resulting
+locations. A list with one good answer and ten unrelated symbols fails.
+
+## Which destinations belong?
+
+| LSP method | Typical single target | Multiple targets | Empty result |
+| --- | --- | --- | --- |
+| `textDocument/definition` | A bound local, parameter, named import, selected overload or an interface member at a call through the interface | A merged declaration, a member on distinct union arms, or a class and its explicit constructor when the language service exposes both | No binding at this position |
+| `textDocument/declaration` | The declaring token, such as a C++ prototype or a Rust trait member | Declarations that legally combine into one symbol | No accessible declaration |
+| `textDocument/typeDefinition` | The receiver's static type or its narrowed class | Distinct nominal types still possible at this use | No navigable type declaration in scope |
+| `textDocument/implementation` | One concrete implementation or the body behind overload signatures | Each distinct eligible type or overriding body in scope | No implementation of the queried contract |
+| `textDocument/references` | A single use | All matching uses in scope, including uses in other files | No uses when `includeDeclaration` is false |
+
+Locations are a product policy for these tests. The LSP specifies response
+shapes and leaves many choices to the language service. In particular:
+
+* Follow the token under the cursor. In `ids.Caption`, the Go alias name
+  goes to its import and the selected name goes to the exported variable.
+  A namespace, wildcard or overloaded import needs its own expectation.
+* At `p.draw()` with `p: Painter`, F12 targets the declared method. The
+  implementation request at the same cursor finds both concrete bodies.
+  A same-named method with a different signature does not qualify. For a
+  Go embedding, the whole receiver interface matters.
+* Distinct receiver types can share one inherited member. Conversely,
+  one symbol may have two useful source positions. The TypeScript
+  union-call example asks for both possible member declarations even
+  when a service selects a single canonical call signature. The separate
+  union-property case removes that call-signature ambiguity.
+* A new spelling on an unrelated type is a negative. Removing a method
+  can expose an inherited definition or a promoted method. Check this
+  against the updated sources before using absence as an oracle.
+* An unsupported request or protocol error earns no credit, including
+  on a negative. A server-wide capability flag does not prove support
+  for every language.
+
+## Reproduce
+
+Run from the repository root with Python 3.11 or newer and `psutil`.
+Use a One LSP build with Rust analysis enabled. The client sends LSP over
+stdio to a new process per fixture. No editor is involved. Output is JSON.
+
+```sh
+work="$(mktemp -d)"
+for mode in onDemand preload; do
+  python3 -B bench/navigation/replay.py --one-lsp "$ONE_LSP" \
+    --mode "$mode" --out "$work/$mode" --require-all
+done
+python3 -B bench/navigation/replay.py --universal-lsp "$ULSP" \
+  --out "$work/universal" --require-all
+```
+
+`$ULSP` names the [Universal LSP](https://github.com/developerz-ai/universal-lsp)
+executable. Its comparison is optional. The runner waits for `ulsp/settle`
+on the fixture. One LSP receives the requested index mode with disk index
+caching disabled. Use `--cases go go-receivers` to select just those fixtures.
+Without `--require-all`, unsupported requests still appear in the totals
+and never earn a pass, but the exit code allows unsupported methods if
+at least one method was exercised and every exercised request passed.
+
+The [standard suite](../README.md) includes both One LSP runs under
+`--phase jumps`. It checks the hash of each fixture source and the
+server binary, the request sequence and the recomputed target sets
+before building the report. The comparison server is never required for
+the One LSP release check.
+
+## Frozen cases and scoring
+
+[The first group](cases.py) includes Go, Java, Java with Kotlin, C#, C++,
+Python, Rust and TypeScript. Its 97 source checks and six pairs of unsaved
+member replacements and restorations make 109 requests. The
+[supplement](supplement.py) adds 25 checks for aliases, shadowed bindings,
+interface receivers, narrowed and inherited properties, overloads,
+constructors, Python unions and Rust trait objects.
+
+| Method | Zero | One | Several | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Definition | 6 | 61 | 6 | 73 |
+| Declaration | 0 | 14 | 0 | 14 |
+| Type definition | 0 | 6 | 1 | 7 |
+| Implementation | 6 | 4 | 22 | 32 |
+| References | 0 | 1 | 7 | 8 |
+| **Requests per mode** | **12** | **86** | **36** | **134** |
+
+The runner strips `«markers»` and records zero-based UTF-16 token starts.
+It uses the start of `Location.range` or `LocationLink.targetSelectionRange`,
+checks project-relative file paths and ignores order. Duplicate, malformed,
+out-of-project and missing positions fail these self-contained fixtures.
+All reference requests exclude declarations. Results include the exact
+missing and extra sites. A missing position on a positive is a miss.
+
+These cases test explicit expectations. The [real-project sample](../accuracy/README.md)
+selects cross-file calls with a single native target. Its selection excludes
+native multi-target responses. Report the two workloads separately.

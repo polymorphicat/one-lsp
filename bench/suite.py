@@ -13,12 +13,13 @@ import sys
 
 import psutil
 from projects import PROJECTS
+from navigation.contracts import MODES
 
 HERE = Path(__file__).resolve().parent
 ALL = list(PROJECTS)
 GROUPS = [ALL[:4], ALL[4:]]
 PINS = json.loads((HERE / "tools.lock.json").read_bytes())
-PHASES = ["prepare", "native", "contracts", "soak", "one", "reverse", "strict", "performance", "report"]
+PHASES = ["prepare", "native", "contracts", "jumps", "soak", "one", "reverse", "strict", "performance", "report"]
 
 
 def output(command):
@@ -137,7 +138,7 @@ def run(args):
     elif select - {"report"}:
         invoke("prepare.py", "--verify-only", "--sources", sources)
 
-    needs_one = select.intersection({"one", "performance", "contracts", "soak", "strict", "reverse"})
+    needs_one = select.intersection({"one", "performance", "contracts", "jumps", "soak", "strict", "reverse"})
     binary = args.one_lsp.resolve() if args.one_lsp else out / "bin/one-lsp"
     if needs_one and not args.one_lsp:
         execute([HERE.parent / "scripts/build-server.sh", binary.parent], 3600,
@@ -159,6 +160,10 @@ def run(args):
             previous.write_text(json.dumps(meta, indent=2) + "\n")
     if "contracts" in select:
         invoke("contracts.py", "--one-lsp", binary, "--out", out / "contracts", "--rounds", "120")
+    if "jumps" in select:
+        for mode in MODES:
+            invoke("navigation/replay.py", "--one-lsp", binary, "--mode", mode,
+                   "--out", out / "jumps" / mode, "--require-all")
     if "soak" in select:
         invoke("contracts.py", "--one-lsp", binary, "--out", out / "soak",
                "--rounds", "12000", "--distinct-edits")

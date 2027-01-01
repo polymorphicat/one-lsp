@@ -38,6 +38,26 @@ def project(key):
     return f"[{entry['name']} `{rev[:8]}`](https://github.com/{entry['repo']}/tree/{rev})"
 
 
+def jump_sets(data):
+    counts = data["jumpSets"]
+    lines = ["## Handwritten navigation contracts", "",
+             "These small fixtures specify the exact set before the server runs. A command can expect "
+             "zero, one or several locations. For the same interface call, definition goes to the "
+             "contract while implementation follows the eligible bodies. A name on an unrelated type "
+             "is a false target. No partial credit is given.", "",
+             *heading("Request", "Expected sites", "On demand", "Preload")]
+    for key in counts["onDemand"]["byOperation"]:
+        method, expected = key.split("/")
+        cells = []
+        for mode in ("onDemand", "preload"):
+            values = counts[mode]["byOperation"][key]
+            cells.append(f"{values.get('exact', 0)} / {values['requests']}")
+        lines.append(row(f"`{method}`", expected, *cells))
+    return lines + ["", "Both modes use the same cases. These counts include unsaved changes and restorations. "
+                    "The [navigation rules](../../navigation/README.md) distinguish project expectations from "
+                    "language server conventions. The two real-project samples below are scored separately.", ""]
+
+
 def navigation(data):
     scores = data["accuracy"]
     lines = ["## Cross-file navigation", "",
@@ -326,11 +346,12 @@ def render(data):
            "- " + " · ".join(f"{name} {value}" for name, value in tools.items() if name != "native"),
            f"- One LSP SHA-256 `{one['sha256']}`", "",
            "Use [environment.json](environment.json) for exact tool output. The `accuracy` folder "
-           "contains paired sets and reverse lookups, `second` repeats the navigation checks, `strict` contains mutations, `search` contains "
+           "contains paired sets and reverse lookups, `jumps` contains the handwritten request sets, "
+           "`second` repeats the navigation checks, `strict` contains mutations, `search` contains "
            "symbol fingerprints, `contracts` and `soak` contain index samples and `performance` contains each trial. "
            "Run `python3 -B bench/report.py --results OUTPUT_DIRECTORY` from the matching source tree "
            "to recheck the raw observations and regenerate this report.", ""]
-    blocks = [intro, navigation(data), edits(data), second_sample(data), additional(data["extra"]), churn(data), footprint(data), performance(data), end]
+    blocks = [intro, jump_sets(data), navigation(data), edits(data), second_sample(data), additional(data["extra"]), churn(data), footprint(data), performance(data), end]
     return "\n\n".join("\n".join(block).rstrip() for block in blocks if block) + "\n"
 
 
