@@ -224,7 +224,7 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 			}
 			if f.lang == "lua" {
 				if receiver, member, ok := luaInstalledPath(t.name); ok {
-					return idx.luaInstalledMember(f, receiver, member, imported)
+					return idx.luaInstalledMember(f, receiver, member, t.span, imported)
 				}
 			}
 			if f.cs != nil {

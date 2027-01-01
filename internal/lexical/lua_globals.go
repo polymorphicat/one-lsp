@@ -171,7 +171,7 @@ func (f *file) luaInstalls(name string) bool {
 	return false
 }
 
-func (idx *Index) luaInstalledMember(f *file, receiver, member string, imported func(*file, string) *file) protocol.Location {
+func (idx *Index) luaInstalledMember(f *file, receiver, member string, gate protocol.Range, imported func(*file, string) *file) protocol.Location {
 	root := idx.root(f.dir)
 	if root == "" && len(idx.roots) > 0 {
 		return protocol.Location{}
@@ -180,8 +180,11 @@ func (idx *Index) luaInstalledMember(f *file, receiver, member string, imported 
 		return loc
 	}
 	parent, unique := idx.memberAt(f, root, luaGlobal+receiver, protocol.Location{})
-	if !unique || parent.URI == "" {
+	if !unique {
 		return protocol.Location{}
+	}
+	if parent.URI == "" {
+		return idx.luaPatchMember(f, receiver, member, gate)
 	}
 	from := idx.files[protocol.FilePath(parent.URI)]
 	t, ok := from.luaFactoryAt(binding{span: parent.Range})

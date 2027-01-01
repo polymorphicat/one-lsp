@@ -294,6 +294,13 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 				return
 			}
 			if q.peek != nil && len(q.files) >= 32 && q.namedReferences(path, at) {
+				if lexical.Family(path) == "lua" {
+					if module := q.syntax.LuaPatchInput(path, at); module != "" {
+						q.loadFiles(q.scanCandidates(q.syntax.RelatedFiles(path), func(_ string, src []byte) bool {
+							return bytes.Contains(src, []byte(module)) && bytes.Contains(src, []byte("require"))
+						}))
+					}
+				}
 				return
 			}
 			q.expand(q.syntax.RelatedFiles(path))
