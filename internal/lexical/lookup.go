@@ -79,7 +79,11 @@ func (idx *Index) FollowImport(path string, at protocol.Position, load func(stri
 			idx.resolveWith(f, ref{target: local.owner}, imported)
 		}
 	}
-	return idx.resolveWith(f, r, imported)
+	loc := idx.resolveWith(f, r, imported)
+	if f.lua != nil {
+		idx.luaAlternative(f, r.target, loc, imported)
+	}
+	return loc
 }
 
 func (idx *Index) loadModule(load func(string)) func(*file, string) *file {

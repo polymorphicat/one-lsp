@@ -633,7 +633,11 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 				}
 			}
 			loc := protocol.Location{URI: f.uri, Range: r.span}
-			if contains(target) && (include || !contains(loc)) {
+			match := contains(target)
+			if !match && f.lua != nil && luaImported(r.target) {
+				match = contains(idx.luaAlternative(f, r.target, target, imported))
+			}
+			if match && (include || !contains(loc)) {
 				out = append(out, loc)
 			}
 		}

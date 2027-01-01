@@ -55,7 +55,7 @@ func (v *luaValue) importedResult() bool {
 	return v != nil && luaImported(v.link) && strings.HasSuffix(v.link.name, "()")
 }
 
-func (l *luaPass) member(obj *luaValue, id *ts.Node) *luaValue {
+func (l *luaPass) member(obj *luaValue, id *ts.Node, s *scope) *luaValue {
 	if obj == nil || id == nil || id.IsMissing() {
 		return nil
 	}
@@ -84,6 +84,9 @@ func (l *luaPass) member(obj *luaValue, id *ts.Node) *luaValue {
 		return l.initializedMember(obj, id, link)
 	}
 	if link.module == qualified {
+		if gate := l.exports[luaGate+obj.link.name]; gate.name != "" && s != nil && l.gateApplies(s, id, gate) {
+			link.span = gate.span
+		}
 		if installed, ok := l.installed[link.name]; ok {
 			if installed.module == ambiguous {
 				return nil
@@ -126,6 +129,9 @@ func (l *luaPass) table(n *ts.Node, s *scope) *luaValue {
 }
 
 func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
+	if obj != nil && obj.link.module == qualified && (obj.link.name == "package.loaded" || obj.link.name == "package" && id != nil && l.text(id) == "loaded") {
+		l.registryChanged = true
+	}
 	if id == nil || obj == nil || id.IsMissing() {
 		return
 	}
@@ -150,6 +156,9 @@ func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
 	}
 	if obj.link.module == qualified && luaMemberName(l.text(id)) {
 		key := luaJoin(obj.link.name, l.text(id))
+		if _, installed := l.exports[luaPatch+key]; installed {
+			l.exports[luaPatch+key] = binding{module: ambiguous}
+		}
 		if l.guarded > 0 && l.deferred == 0 && obj.link.name != "" && v.importedResult() {
 			// A conditional installation can supply its concrete receiver
 			// in this file. Keep the association private to this parse.
@@ -178,7 +187,7 @@ func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
 		l.values[l.span(id)] = v
 		l.public(key, id)
 	} else if obj.link.module != "" {
-		l.member(obj, id)
+		l.member(obj, id, nil)
 	}
 }
 

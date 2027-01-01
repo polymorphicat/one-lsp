@@ -116,6 +116,9 @@ func (l *luaPass) branchMethod(n *ts.Node, obj *luaValue, id *ts.Node, value *lu
 
 func (idx *Index) luaBranchTargets(f *file, r ref, loc protocol.Location) []protocol.Location {
 	one := []protocol.Location{loc}
+	if other := idx.luaAlternative(f, r.target, loc, idx.imported); other.URI != "" {
+		return append(one, other)
+	}
 	dst := idx.files[protocol.FilePath(loc.URI)]
 	if dst == nil || dst.lua == nil {
 		return one

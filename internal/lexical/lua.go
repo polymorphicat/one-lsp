@@ -24,6 +24,10 @@ type luaPass struct {
 	installing *luaInitializer
 	reassigned map[protocol.Range]bool
 	factories  map[*luaValue]map[string]luaFactoryField
+
+	topMethods      map[protocol.Range]bool
+	registryChanged bool
+	flags           map[protocol.Range]string
 }
 
 type luaValue struct {
@@ -53,6 +57,7 @@ func (b *builder) lua(root *ts.Node) {
 	l.finishCaptures(root)
 	l.navigation(value)
 	l.export(value)
+	l.alternateModule(root, value)
 }
 
 func (l *luaPass) block(n *ts.Node, s *scope) *luaValue {
@@ -112,7 +117,7 @@ func (l *luaPass) visit(n *ts.Node, s *scope) *luaValue {
 		return l.table(n, s)
 	case "dot_index_expression", "method_index_expression", "bracket_index_expression":
 		obj, key := l.selector(n, s)
-		return l.member(obj, key)
+		return l.member(obj, key, s)
 	case "function_call":
 		return l.call(n, s)
 	case "return_statement", "expression_list", "parenthesized_expression":
@@ -240,7 +245,7 @@ func (l *luaPass) assign(n *ts.Node, s *scope, local bool) {
 			if obj != nil && obj.link.module == qualified && obj.link.name == "" && key != nil && v != nil {
 				v = l.globalValue(s, l.text(key), v)
 			}
-			if !l.factoryField(n, s, obj, key, v) {
+			if !l.lazyPatch(s, n, id, key, obj, v) && !l.factoryField(n, s, obj, key, v) {
 				l.setField(obj, key, v)
 			}
 			if len(rhs) == 1 && key != nil && v != nil && v.kind == "function" && v.anchor == l.span(key) {
@@ -249,9 +254,15 @@ func (l *luaPass) assign(n *ts.Node, s *scope, local bool) {
 			continue
 		}
 		if !local && len(rhs) == 1 && vars.NamedChildCount() == 1 {
+			if prior := l.refreshedModule(s, id, n); prior != nil {
+				v = prior
+			}
 			l.noteCapture(s, n, id, v)
 		}
 		last = l.setName(s, id, v, local)
+		if local && s == l.top && len(rhs) == 1 && vars.NamedChildCount() == 1 {
+			l.noteFlag(s, n, last)
+		}
 	}
 }
 
@@ -339,7 +350,7 @@ func (l *luaPass) method(n *ts.Node, s *scope) {
 		if obj.importedResult() && obj.table == nil && obj.global == "" {
 			obj.table = &scope{}
 		}
-		if !l.branchMethod(n, obj, id, v) {
+		if !l.replaceMethod(n, obj, id, v) && !l.branchMethod(n, obj, id, v) {
 			l.setField(obj, id, v)
 		}
 		if name.Kind() == "method_index_expression" {
@@ -426,6 +437,9 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 				spec := l.text(content)
 				if spec != "" && !strings.ContainsAny(spec, "\\\x00\r\n") {
 					l.module(src, spec)
+					if l.guarded > 0 {
+						l.guardedLibrary(s, n, spec)
+					}
 					return &luaValue{link: binding{module: spec}}
 				}
 			}
@@ -443,6 +457,9 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 		return nil
 	}
 	if fn.link.module != "" {
+		if s == l.top && argc == 0 && fn.link.name == "" && n.Parent().Kind() == "chunk" && l.argumentsOf(name, "require") != nil && l.globalName(s, "require") {
+			l.recordInstaller(fn.link.module)
+		}
 		l.initializeGlobal(s, fn.link, first)
 		return &luaValue{link: binding{module: fn.link.module, name: fn.link.name + "()"}}
 	}
