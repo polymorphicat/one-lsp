@@ -150,10 +150,6 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 	q.Cache = &cache
 	var sites []tsbridge.Site
 	callers := v.tsCallerCandidates(in, target.Path, word, initial.MemberImplementation)
-	// Yield once at a graph boundary, before retaining another checker.
-	if len(callers) > tsFileLimit && q.Method == "textDocument/references" && v.beforeLongSearch != nil {
-		v.beforeLongSearch(word)
-	}
 	keepActive := initial.KeepReceiver && active != target.Path
 	if keepActive {
 		callers = slices.DeleteFunc(callers, func(c tsCaller) bool { return c.name == active })

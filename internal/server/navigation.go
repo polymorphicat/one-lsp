@@ -25,6 +25,12 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 		switch sourceLanguage(filePath(uri)) {
 		case "typescript", "javascript":
 			s.betweenBatches()
+			if s.beforeLongSearch != nil && s.manifest != nil && len(s.manifest.tsWords) > tsFileLimit {
+				text := s.open[uri].Text
+				if off, ok := protocol.Offset(text, p.Position); ok {
+					s.beforeLongSearch(tsWordAt(text, off))
+				}
+			}
 		}
 	}
 	var load *loadQuery

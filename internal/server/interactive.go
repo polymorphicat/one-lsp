@@ -169,7 +169,7 @@ func (q *interactiveReads) yieldShortReads(s *session, word string, answer func(
 		return
 	}
 	cost := s.manifest.scriptSearchCost(word)
-	if cost <= 0 {
+	if cost <= tsFileLimit {
 		return
 	}
 	var short []incoming
