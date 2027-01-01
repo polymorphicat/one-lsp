@@ -7,6 +7,8 @@ import sys
 
 BENCH = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BENCH))
+from accuracy.score import summarize
+from accuracy.verification import exact as exact_definition
 from analysis import aggregate, center, digest, read, require, validate_trace
 from performance.metrics import counts
 from projects import PROJECTS
@@ -94,7 +96,16 @@ def compare(root, trials):
             stats["trialP95Ms"] = {op: [r["summary"]["operations"][op]["p95Ms"] for r in runs]
                                    for op in METHODS}
             result[cache][build] = stats
+    check_servers(versions)
     return result
+
+
+def check_servers(versions):
+    require(versions["before"]["one"]["sha256"] != versions["after"]["one"]["sha256"],
+            "before and after refer to the same executable")
+    for name, version in versions.items():
+        server = version["ts" if name == "native" else "one"]
+        require(server["platform"] == versions["before"]["one"]["platform"], "platform mismatch")
 
 
 def serial_answers(run, n):
@@ -116,6 +127,7 @@ def compare_serial(root, builds):
         plan = read(path)
         n = len(plan["queries"])
         anchor, baseline = None, None
+        runs = {}
         result[sample] = {}
         for build in BUILDS:
             side = "native" if build == "native" else "one"
@@ -123,6 +135,10 @@ def compare_serial(root, builds):
             require(run["planSha256"] == digest(path.read_bytes()), "unexpected serial plan")
             expected = builds[build]["ts" if side == "native" else "one"]
             require(run["server"] == {**expected, "startupAnchor": True}, "unverified serial server")
+            require(all(exact_definition(r["definition"], q["definition"])
+                        for r, q in zip(run["replies"], plan["queries"], strict=True)),
+                    f"{build}/{sample}: serial definition differs from planned target")
+            runs[build] = run
             identity = (run["sourceSha256"], run["timeout"])
             if anchor is None:
                 anchor = identity
@@ -138,6 +154,7 @@ def compare_serial(root, builds):
                 "matchingBaseline": exact,
                 "operations": {op: counts(rows) for op, rows in samples.items()},
             }
+        result[sample]["after"]["agreement"] = summarize(plan, runs["native"], runs["after"])
     return result
 
 

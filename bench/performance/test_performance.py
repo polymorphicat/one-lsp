@@ -202,6 +202,18 @@ class PairedReplayTests(unittest.TestCase):
         check_answers(expected, {"events": [event]}, "test", matches)
         self.assertEqual(matches["references"], 1)
 
+    def test_builds_run_on_same_platform_with_different_binaries(self):
+        from compare_navigation import check_servers
+        version = {"platform": ["Linux", "x86_64"], "sha256": "1" * 64}
+        runs = {"before": {"one": version}, "after": {"one": version}, "native": {"ts": version}}
+        with self.assertRaises(ValueError):
+            check_servers(runs)
+        runs["after"] = {"one": {**version, "sha256": "a" * 64}}
+        check_servers(runs)
+        runs["native"] = {"ts": {"platform": ["Linux", "aarch64"]}}
+        with self.assertRaises(ValueError):
+            check_servers(runs)
+
     def test_serial_timings_require_every_validated_answer(self):
         from compare_navigation import serial_answers
         methods = ["definition", "references"]
