@@ -98,7 +98,7 @@ func (q *interactiveReads) next(s *session) (incoming, bool) {
 
 func (s *session) openScriptRead(frame incoming) bool {
 	r := frame.req
-	if frame.err != nil || frame.invalid || r.ID == nil || len(r.Params)+len(r.ID) > maxDeferredFrameSize {
+	if frame.taken != nil || frame.err != nil || frame.invalid || r.ID == nil || len(r.Params)+len(r.ID) > maxDeferredFrameSize {
 		return false
 	}
 	if r.Method != "textDocument/definition" && r.Method != "textDocument/references" {

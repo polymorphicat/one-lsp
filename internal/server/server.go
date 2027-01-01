@@ -216,7 +216,13 @@ type Options struct {
 func Run(parent context.Context, in io.Reader, out io.Writer, opts Options) error {
 	ctx, stop := context.WithCancel(parent)
 	defer stop()
-	messages := make(chan incoming)
+	// Read ahead only a small burst so a definition behind a reference
+	// can be reached at the next compiler checkpoint. Keep snapshots ordered.
+	capacity := maxDeferredReferences
+	if opts.Snapshot {
+		capacity = 0
+	}
+	messages := make(chan incoming, capacity)
 	go readRequests(ctx, in, messages, opts.WatchClient, opts.Snapshot)
 	if opts.Snapshot {
 		return serveSnapshot(ctx, messages, out, opts.Timeout, opts.Monitor)
@@ -232,6 +238,7 @@ func Serve(in io.Reader, out io.Writer) error {
 }
 
 type incoming struct {
+	taken   chan struct{}
 	ctx     context.Context
 	done    func()
 	req     request
@@ -247,6 +254,11 @@ func readRequests(ctx context.Context, in io.Reader, messages chan<- incoming, w
 	for {
 		data, err := readMessage(reader)
 		frame := incoming{err: err}
+		// One large frame can be up to 64 MiB. Do not queue a second
+		// until the session worker has taken the first one.
+		if cap(messages) != 0 && len(data) > maxDeferredFrameSize {
+			frame.taken = make(chan struct{})
+		}
 		frame.invalid = err == nil && json.Unmarshal(data, &frame.req) != nil
 		if watch != nil && !frame.invalid && frame.req.Method == "initialize" {
 			var p struct {
@@ -278,6 +290,13 @@ func readRequests(ctx context.Context, in io.Reader, messages chan<- incoming, w
 		case messages <- frame:
 		case <-ctx.Done():
 			return
+		}
+		if frame.taken != nil {
+			select {
+			case <-frame.taken:
+			case <-ctx.Done():
+				return
+			}
 		}
 		if err != nil || !frame.invalid && frame.req.Method == "exit" {
 			return
@@ -367,6 +386,9 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 				continue
 			case frame = <-messages:
 			}
+		}
+		if frame.taken != nil {
+			close(frame.taken)
 		}
 		if frame.err == io.EOF {
 			return nil

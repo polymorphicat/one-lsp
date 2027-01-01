@@ -258,3 +258,39 @@ func TestShortScriptReadsHaveBoundedPriority(t *testing.T) {
 		t.Fatalf("queue order %v", order)
 	}
 }
+
+func TestScriptReadAheadLimit(t *testing.T) {
+	var frames bytes.Buffer
+	for _, text := range []string{"small", strings.Repeat("a", maxDeferredFrameSize), "last"} {
+		body := fmt.Sprintf(`{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"text":%q}}`, text)
+		fmt.Fprintf(&frames, "Content-Length: %d\r\n\r\n%s", len(body), body)
+	}
+	for _, cancelLarge := range []bool{false, true} {
+		ctx, cancel := context.WithCancel(t.Context())
+		messages := make(chan incoming, maxDeferredReferences)
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			readRequests(ctx, bytes.NewReader(frames.Bytes()), messages, nil, false)
+		}()
+		small, large := <-messages, <-messages
+		if small.taken != nil || large.taken == nil || len(messages) > 0 {
+			cancel()
+			t.Fatal("unexpected read-ahead past a large frame")
+		}
+		if cancelLarge {
+			cancel()
+		} else {
+			close(large.taken)
+			if (<-messages).taken != nil || (<-messages).err != io.EOF {
+				cancel()
+				t.Fatal("reader failed to resume")
+			}
+		}
+		<-done
+		cancel()
+		if len(messages) > 0 {
+			t.Fatal("read another frame past cancellation")
+		}
+	}
+}
