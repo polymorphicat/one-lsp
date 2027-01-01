@@ -16,16 +16,17 @@ import (
 // typeView is request-local. A snapshot has its own version-checked reader
 // and never receives a workspace, classpath, cache or host FS fallback.
 type typeView struct {
-	invalid     bool
-	ctx         context.Context
-	roots       []string
-	manifest    *manifest
-	index       *jvm.Index
-	syntax      *lexical.Index
-	hasConfig   func(string) bool
-	isOpen      func(string) bool
-	openSources iter.Seq2[string, string]
-	read        func(string) []byte
+	betweenBatches func()
+	invalid        bool
+	ctx            context.Context
+	roots          []string
+	manifest       *manifest
+	index          *jvm.Index
+	syntax         *lexical.Index
+	hasConfig      func(string) bool
+	isOpen         func(string) bool
+	openSources    iter.Seq2[string, string]
+	read           func(string) []byte
 }
 
 func (s *session) sourceDiagnostics(uri string) (protocol.Check, []protocol.Diagnostic, bool) {
@@ -38,7 +39,7 @@ func (s *session) sourceDiagnostics(uri string) (protocol.Check, []protocol.Diag
 }
 
 func (s *session) typeView() typeView {
-	v := typeView{ctx: s.ctx, roots: s.roots, manifest: s.manifest, index: s.index, syntax: s.syntax}
+	v := typeView{betweenBatches: s.betweenBatches, ctx: s.ctx, roots: s.roots, manifest: s.manifest, index: s.index, syntax: s.syntax}
 	v.isOpen = func(path string) bool { _, ok := s.open[fileURI(path)]; return ok }
 	v.openSources = func(yield func(string, string) bool) {
 		for uri, doc := range s.open {

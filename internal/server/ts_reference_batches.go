@@ -37,7 +37,14 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string) []tsCaller
 	}
 	projects := map[project]bool{}
 	var matches []tsCaller
+	checkedFiles := 0
 	for other := range in.files.Paths() {
+		// This enumeration traverses the request's immutable list of names.
+		// Give a queued lookup a turn even for long candidate scans.
+		if checkedFiles%128 == 0 && v.betweenBatches != nil {
+			v.betweenBatches()
+		}
+		checkedFiles++
 		if in.ctx.Err() != nil {
 			return nil
 		}
@@ -108,6 +115,9 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 	var sites []tsbridge.Site
 	callers := v.tsCallerCandidates(in, target.Path, word)
 	for len(callers) > 0 {
+		if v.betweenBatches != nil {
+			v.betweenBatches()
+		}
 		if in.ctx.Err() != nil {
 			return nil
 		}

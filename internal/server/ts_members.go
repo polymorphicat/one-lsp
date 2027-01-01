@@ -111,6 +111,9 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 			return empty, false
 		}
 	}
+	if q.Method == "textDocument/references" && in.large && v.betweenBatches != nil {
+		v.betweenBatches()
+	}
 	if q.Method == "textDocument/completion" || navigation {
 		q.Cache = v.tsParseCache(path, in)
 	}
