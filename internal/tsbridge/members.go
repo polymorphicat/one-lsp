@@ -336,6 +336,9 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 			return out, false
 		}
 		locations = *reply.Locations
+		if !q.JavaScript && len(methods) != 0 {
+			locations = explicitObjectMethodReferences(ctx, prog, file, node, host, locations)
+		}
 	case "textDocument/rename":
 		if reason == "typescriptConfigPartial" {
 			return out, false

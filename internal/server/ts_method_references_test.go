@@ -98,3 +98,79 @@ func TestTypeScriptReferenceOverloads(t *testing.T) {
 		}
 	}
 }
+
+func TestTypeScriptImplicitObjectReferences(t *testing.T) {
+	const model = `export interface Marker { id:number }
+export class A implements Marker { id=1; toString(){return 'A'} }
+export class C extends A { override toString(){return 'C'} }
+export interface Named { toString():string }
+export class Parent implements Named { toString(){return 'P'} }
+export class Child extends Parent { override toString(){return 'Q'} }
+export class Both implements Named,Marker { id=3; toString(){return 'R'} }`
+	const decoy = `import { Marker } from './model';
+export class Other implements Marker { id=2; toString(){return 'B'} }
+export function unrelated(x: Other) { return x.toString() }
+export function ordinary(x: object) { return x.toString() }`
+	const client = `import { A,C,Parent,Child,Both } from './model';
+export function specific(x:A) { return x.toString() }
+export function inherited(x:C) { return x.toString() }
+export function base(x:Parent) { return x.toString() }
+export function sub(x:Child) { return x.toString() }
+export function either(x:A | import('./other').Other) { return x.toString() }
+export function both(x:Both) { return x.toString() }`
+	for _, size := range []int{0, tsFileLimit} {
+		t.Run(fmt.Sprint(size), func(t *testing.T) {
+			root := t.TempDir()
+			write := tsGraphWriter(t, root)
+			for i := range size {
+				write(fmt.Sprintf("noise%d.ts", i), "export {}")
+			}
+			library := write("model.ts", model)
+			caller := write("call.ts", client)
+			write("other.ts", decoy)
+			s := tsSession(t, root)
+			s.ctx = t.Context()
+			type site struct {
+				uri  string
+				line uint32
+			}
+			for _, tc := range []struct {
+				line, own uint32
+				related   []site
+			}{
+				{1, 1, []site{{library, 2}, {caller, 1}, {caller, 2}, {caller, 5}}},
+				{2, 2, []site{{library, 1}, {caller, 1}, {caller, 2}, {caller, 5}}},
+				{3, 4, []site{{library, 3}, {library, 5}, {library, 6}, {caller, 3}, {caller, 4}, {caller, 6}}},
+				{4, 5, []site{{library, 3}, {library, 4}, {library, 6}, {caller, 3}, {caller, 4}, {caller, 6}}},
+				{6, 6, []site{{library, 3}, {library, 4}, {library, 5}, {caller, 3}, {caller, 4}, {caller, 6}}},
+			} {
+				pos := protocol.Position{Line: tc.line, Character: uint32(strings.Index(strings.Split(client, "\n")[tc.line], "toString"))}
+				p := params{Document: document{URI: caller}, Position: pos}
+				for _, include := range []bool{false, true} {
+					p.Context.IncludeDeclaration = include
+					want := map[site]bool{}
+					for _, hit := range tc.related {
+						want[hit] = true
+					}
+					if include {
+						want[site{library, tc.own}] = true
+					}
+					answer, err := s.query(request{Method: "textDocument/references"}, p)
+					if err != nil {
+						t.Fatal(err)
+					}
+					for _, loc := range answer.([]protocol.Location) {
+						hit := site{loc.URI, loc.Range.Start.Line}
+						if !want[hit] {
+							t.Fatalf("caller line %d include=%v unexpected %v", tc.line, include, loc)
+						}
+						delete(want, hit)
+					}
+					if len(want) > 0 {
+						t.Fatalf("caller line %d include=%v missing %v", tc.line, include, want)
+					}
+				}
+			}
+		})
+	}
+}
