@@ -182,11 +182,25 @@ In the second VS Code sample, zero-based query 93 points to the declaration of
 [`provideInlayHints`](https://github.com/microsoft/vscode/blob/f1a4fb101478ce6ec82fe9627c43efbf9e98c813/src/vs/workbench/api/test/browser/extHostApiCommands.test.ts#L1365).
 TypeScript 5.9.3 selects the contextual interface signature while both names
 match. Editing the name or blanking `vscode.d.ts` leaves the local declaration
-at UTF-16 position (1364, 3). Both stages must return that location. The raw
-summary also shows the outcome of assuming all edits empty. A broken import
+at UTF-16 position (1364, 3). Both stages must return that location.
+At [query 57](https://github.com/microsoft/vscode/blob/f1a4fb101478ce6ec82fe9627c43efbf9e98c813/src/vs/workbench/services/userDataProfile/browser/userDataProfileImportExportService.ts#L620),
+blanking the class used for narrowing leaves a declared element type,
+`IProfileResourceTreeItem`. The only allowed result is its `getContent` method.
+A renamed call here still requires an empty answer. The raw summary also
+shows the outcome of assuming all edits empty. A broken import
 by itself does not establish a new declaration. For example, the first sample's
 query 98 must not follow a recovered constraint after the concrete class is
-removed. Recovery in erroneous programs is outside this check.
+removed. TypeScript recovers `IEditorContribution.dispose` in that state.
+The stricter abstention rule is a product choice. Recovery in erroneous
+programs is outside this check.
+
+To check all three cases independently with TypeScript 5.9.3, run the
+[reference script](check-typescript-edits.cjs) against the verified tree.
+For a global installation, use the following command from the repository root.
+
+```sh
+NODE_PATH="$(npm root -g)" timeout 300 node --max-old-space-size=6144 bench/accuracy/check-typescript-edits.cjs "$work/sources/ts"
+```
 
 The [symbol search probe](search.py) compares ordered results under on-demand
 loading and preloading. The [reverse replay](reverse.py) never treats a failed,

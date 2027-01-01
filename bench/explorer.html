@@ -145,7 +145,12 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
   <small data-zh="Scala 的导入同时绑定同名类和伴生对象，new 表达式只选类。curl 和 Abseil 的声明在头文件中，实现和定义在源文件中。这组回放覆盖固定位置，不能推算整个工程的正确率。">The Scala import binds a class and its companion. The constructor selects only the class. In curl and Abseil, declaration resolves to the header while definition and implementation lead to the body. These are specific positions with no estimate of project-wide accuracy.</small>
 </section>
 <section id="agreement">
-  <h2 data-zh="跨文件定义与引用">Cross-file definitions and references</h2>
+  <div class="line">
+    <h2 data-zh="跨文件定义与引用">Cross-file definitions and references</h2>
+    <label><span data-zh="抽样种子">Sample seed</span>
+      <select id="seed"><option value="scores">20261231</option><option value="second">20270101</option></select>
+    </label>
+  </div>
   <p data-zh="另取每个工程 100 个目标，对比路径、行号与 UTF-16 列号。精确率与召回率衡量同原生服务的一致程度。原生服务也可能出错。引用对照排除原生请求失败的样本。">A separate replay compares paths, lines and UTF-16 columns at 100 distinct destinations per project. Precision and recall measure agreement with native results, which can contain mistakes. Reference scores exclude failed native requests.</p>
   <div class="scroll"><table id="accuracy"><thead><tr>
     <th data-zh="项目">Project</th><th data-zh="定义一致">Exact defs</th>
@@ -155,6 +160,7 @@ summary{cursor:pointer;margin-top:17px;font-weight:580}
   <p class="note" id="exceptions"></p>
   <h3 data-zh="编辑前后与反例">Edits and missing targets</h3>
   <p id="totals"></p>
+  <p id="rebinding" class="note"></p>
   <div class="scroll"><table id="mutations"><thead><tr>
     <th data-zh="项目">Project</th><th data-zh="版本">Revision</th><th data-zh="准确命中">Correct hits</th>
     <th data-zh="正确返回空">Correct empty</th><th data-zh="误跳">Wrong</th><th data-zh="导航阶段峰值 MiB">Navigation peak MiB</th>
@@ -369,8 +375,9 @@ function projectChecks() {
 function accuracy() {
   rows('accuracy').replaceChildren();
   rows('mutations').replaceChildren();
-  let positive=0, negative=0, wrong=0;
-  for (const x of data.scores) {
+  const sample = data[el('seed').value];
+  let positive=0, negative=0, wrong=0, edited=0;
+  for (const x of sample) {
     const r = x.refs, extra = x.reverse, a = rows('accuracy').insertRow();
     const reverse = extra.total ? cmp(extra.confirmed, extra.total) : '—';
     for (const n of [x.name,cmp(x.defs,x.sites),num(r.scored),[r.matched,r.returned,r.expected].map(num).join(' / '),
@@ -379,8 +386,14 @@ function accuracy() {
     for (const n of [x.name,x.rev,num(x.positive),num(x.negative),num(x.wrong)]) cell(m,n);
     pair(m,x.memory['One LSP'],x.memory.Native);
     positive += x.positive; negative += x.negative; wrong += x.wrong;
+    edited += x.retargeted;
   }
-  const failed = data.scores.find(s => s.name.includes('CodeNarc'))?.refs.nativeErrors;
+  const failed = sample.find(s => s.name.includes('CodeNarc'))?.refs.nativeErrors;
+  el('rebinding').textContent = edited ? tr(
+    num(edited)+' hits required a surviving declaration. After edits, VS Code query 57 points to the interface and query 93 to the local method. This second sample overlaps the first. Only the first has navigation RSS samples.',
+    num(edited)+' 次查询必须精确命中编辑后仍存在的声明。VS Code 第 57 号位置指向接口，第 93 号指向本地方法，编号从零开始。两次抽样有重叠，仅第一组单独测量导航 RSS。') : tr(
+    'At VS Code query 98 (zero-based), blanking an imported class breaks type inference. One LSP returns no target here. TypeScript recovers a method through a generic constraint.',
+    'VS Code 第 98 号位置（从零开始）清空导入的类后无法完成类型推导。这里要求 One LSP 返回空，TypeScript 则通过泛型约束找到一个方法。');
   el('exceptions').textContent = tr(
     'For Kong’s external cjson module, One LSP and strict-path LuaLS return no target. Default LuaLS chooses a same-suffix wrapper. The Groovy control is PR 120. It failed '+num(failed)+' reference requests. Reverse checks leave the original precision and recall unchanged.',
     'Kong 的外部 cjson 模块在 One LSP 和严格路径的 LuaLS 下均无目标，默认 LuaLS 指向同名包装模块。Groovy 对照使用 PR 120，原生引用请求失败 '+num(failed)+' 次。反查结果不改变原始精确率与召回率。');
@@ -439,6 +452,7 @@ for (const name of Object.keys(data.groups)) project.add(new Option(name,name));
 for (let i=1;i<=data.runs;i++) trial.add(new Option(String(i),String(i)));
 project.onchange = cache.onchange = update;
 trial.onchange = subset.onchange = details;
+el('seed').onchange = accuracy;
 el('locale').onclick = () => {zh=!zh; translate();};
 translate();
 </script>
