@@ -43,7 +43,11 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			target.span = b.span(id)
 			b.alias(s, id, original, target)
 			if s == b.top {
-				b.exports[b.text(id)] = target
+				key := b.text(id)
+				if prior, ok := b.exports[key]; ok && module != nil {
+					b.pyFallbackImport(n, prior, target.span)
+				}
+				b.exports[key] = target
 				if b.text(id) == "__all__" {
 					b.py.all = &pyExports{}
 					if target.name == "__all__" {

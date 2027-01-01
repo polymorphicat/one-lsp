@@ -15,6 +15,7 @@ type pyFile struct {
 	paths         map[protocol.Range]pyPath
 	choices       map[protocol.Range][]pyPath
 	unions        map[protocol.Range][]binding
+	primary       map[protocol.Range]binding // primary export keyed by fallback import token
 	stars         []pyStar
 	all           *pyExports
 	classes       map[protocol.Range]pyClass

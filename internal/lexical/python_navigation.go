@@ -116,10 +116,13 @@ func (idx *Index) PythonDefinition(uri string, at protocol.Position, load func(s
 	if t := r.target; t.module == pythonMember && len(f.py.unions[t.span]) != 0 {
 		return q.unionSites(f, f.py.unions[t.span], t.name)
 	}
+	if t := r.target; t.module != "" && t.module != pythonMember && t.name != "*" {
+		q.destinations = []protocol.Location{}
+	}
 	if loc := q.target(f, r.target); loc.URI != "" {
 		return []protocol.Location{loc}
 	}
-	return nil
+	return q.destinations
 }
 
 func (idx *Index) PythonTypeDefinition(uri string, at protocol.Position, load func(string)) []protocol.Location {
