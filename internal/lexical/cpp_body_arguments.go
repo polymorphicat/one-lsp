@@ -13,7 +13,7 @@ import (
 // Refine an otherwise unknown argument only after the call has bound to
 // one prototype. These facts are local to the request. They cannot make
 // an ambiguous overload unique or authorize a rename.
-func (q *cppCompletion) bodyArgumentTypes(u *cppUnit, args *ts.Node, types []string, fn *cppFunction, read func(string) []byte, load CPPBodySearch) {
+func (q *cppCompletion) bodyArgumentTypes(u, header *cppUnit, args *ts.Node, types []string, fn *cppFunction, read func(string) []byte, load CPPBodySearch) {
 	if len(types) > 16 || !slices.Contains(types, "") || int(args.NamedChildCount()) != len(types) {
 		return
 	}
@@ -40,11 +40,30 @@ func (q *cppCompletion) bodyArgumentTypes(u *cppUnit, args *ts.Node, types []str
 		lookup.units = lookup.units[1:]
 		lookup.close()
 	}()
+	var params *ts.Node
+	if b := header.exports[fn.namespace+fn.name]; b.module == "" && b.span == fn.loc.Range {
+		if id := q.identifierAt(header, fn.loc.Range.Start); id != nil && id.Parent() != nil {
+			params = id.Parent().ChildByFieldName("parameters")
+			if params != nil && int(params.NamedChildCount()) != len(types) {
+				params = nil
+			}
+		}
+	}
 	for i, typ := range types {
-		if typ != "" || q.ctx != nil && q.ctx.Err() != nil {
-			continue
+		if q.ctx != nil && q.ctx.Err() != nil {
+			return
 		}
 		n := args.NamedChild(uint(i))
+		if params != nil && n.Kind() == "identifier" && fn.namespace != "" && typ == fn.namespace+fn.types[i] {
+			// The indexed expression may already use its fully qualified
+			// name while the declaration uses the local spelling.
+			if t := lookup.boundParameter(header, params.NamedChild(uint(i))); t.named.URI != "" && t == lookup.boundArgument(u, n) {
+				types[i] = fn.types[i]
+			}
+		}
+		if typ != "" {
+			continue
+		}
 		switch n.Kind() {
 		case "field_expression":
 			types[i] = lookup.scalarField(u, n)
@@ -53,6 +72,8 @@ func (q *cppCompletion) bodyArgumentTypes(u *cppUnit, args *ts.Node, types []str
 		case "identifier", "pointer_expression":
 			if n.Kind() == "identifier" && lookup.errorNumber(u, n) {
 				types[i] = "int"
+			} else if params != nil && n.Kind() == "identifier" && lookup.callbackValue(u, n, header, params.NamedChild(uint(i))) {
+				types[i] = fn.types[i]
 			} else if lookup.memberValue(u, n, fn, fn.types[i]) {
 				types[i] = fn.types[i]
 			}

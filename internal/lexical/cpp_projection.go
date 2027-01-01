@@ -26,8 +26,10 @@ type cppMarker struct {
 	line      uint32
 	specifier bool
 	namespace bool
+	opens     bool
 }
 
+var cppBeforeNamespace = regexp.MustCompile(`(?m)^[ \t]*([a-zA-Z_]\w*)[ \t]*\r?\n[ \t]*namespace\b`)
 var cppClassAttr = regexp.MustCompile(`\b(?:class|struct)[ \t]+([A-Za-z_]\w*)[ \t]+(?:([A-Za-z_]\w*)[ \t]+)?[A-Za-z_]\w*\s*(?:final\s*)?[{:<>]`)
 var cppExternTemplate = regexp.MustCompile(`(?m)^[ \t]*(extern)[ \t]+template[ \t\r\n]+[a-zA-Z_]`)
 var cppVariablePrefix = regexp.MustCompile(`(?m)^[ \t]*([A-Z_][A-Z_0-9]+)\s+(?:static\s+)?[a-zA-Z_]\w*::`)
@@ -119,6 +121,22 @@ func (p *cppProjection) project(u *cppUnit) []byte {
 		m := singleIdentifier.FindSubmatchIndex(line)
 		if m != nil && string(line[m[2]:m[3]]) == e.name {
 			mask(off+m[2], off+m[3], pos.Line, false, true)
+		}
+	}
+	// A standalone marker inside an unresolved conditional is absent
+	// from nativeEvents. A verified inline namespace wrapper may be
+	// masked on both arms without choosing either configuration.
+	if u.partial {
+		for _, m := range cppBeforeNamespace.FindAllSubmatchIndex(u.src, 128) {
+			name := string(u.src[m[2]:m[3]])
+			marker, ok := p.checked[name]
+			if !ok {
+				marker = p.marker(name, 0)
+				p.checked[name] = marker
+			}
+			if marker.opens {
+				mask(m[2], m[3], u.pos(m[2]).Line, false, true)
+			}
 		}
 	}
 	for _, m := range cppClassAttr.FindAllSubmatchIndex(u.src, 128) {
@@ -213,7 +231,11 @@ func (p *cppProjection) readMarker(owner *file, name string, depth int, local bo
 				attribute = true
 			}
 			if strings.HasPrefix(value, "inline") || value == "}" {
-				m.namespace = true
+				opens := value != "}"
+				if m.namespace && opens != m.opens {
+					return cppMarker{}
+				}
+				m.namespace, m.opens = true, opens
 			}
 		case macroIdentifier(value):
 			// An annotation may forward to another annotation in an

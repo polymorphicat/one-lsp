@@ -86,12 +86,12 @@ func (idx *Index) cppCallTarget(ctx context.Context, caller *file, use ref, decl
 	if !exact {
 		switch {
 		case free:
-			exact, incompatible = q.bodyArguments(caller, use, fn, read, load)
+			exact, incompatible = q.bodyArguments(caller, use, u, fn, read, load)
 		case fn.static && strings.Contains(use.target.name, "::"):
 			if !idx.cppClassQualifier(caller, use) || !caller.cppQualifiedName(use, name) {
 				return decl
 			}
-			exact, incompatible = q.bodyArguments(caller, use, fn, read, load)
+			exact, incompatible = q.bodyArguments(caller, use, u, fn, read, load)
 		case definition:
 			exact = idx.cppMethodArguments(ctx, caller, use.span.Start, decl, read)
 		}
@@ -196,7 +196,7 @@ func (idx *Index) cppMethodArguments(ctx context.Context, f *file, at protocol.P
 // A unique header can still bind a call that needs a conversion. Require
 // exact argument types before proceeding to a separate body. When an edit
 // removes one overload, do not redirect the call to an incompatible one.
-func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read func(string) []byte, load CPPBodySearch) (exact, incompatible bool) {
+func (q *cppCompletion) bodyArguments(f *file, use ref, header *cppUnit, fn *cppFunction, read func(string) []byte, load CPPBodySearch) (exact, incompatible bool) {
 	if fn == nil || fn.unsupported || !fn.static && (fn.unavailable || fn.owner != "") || fn.parameter != "" {
 		return false, false
 	}
@@ -238,7 +238,7 @@ func (q *cppCompletion) bodyArguments(f *file, use ref, fn *cppFunction, read fu
 	}
 	args := expr.ChildByFieldName("arguments")
 	if args != nil {
-		q.bodyArgumentTypes(u, args, call.args, fn, read, load)
+		q.bodyArgumentTypes(u, header, args, call.args, fn, read, load)
 	}
 	if _, match := fn.match(call); match {
 		return true, false

@@ -61,6 +61,8 @@ const (
 	cppAnyRecord cppRecordShape = iota
 	cppOneTypeArgument
 	cppFunctionPointerArgument
+	cppFunctionArgument
+	cppConstFunctionArgument
 )
 
 // A nonempty template-id cannot name an explicit zero-argument
@@ -121,7 +123,14 @@ func (q *cppCompletion) recordFor(name string, shape cppRecordShape) cppRecord {
 				if decl != nil && (decl.Kind() == "struct_specifier" || decl.Kind() == "class_specifier") &&
 					(decl.ChildByFieldName("body") != nil || decl.Parent() != nil && decl.Parent().Kind() == "template_declaration") &&
 					u.enclosingScope(decl, true)+leaf == name {
-					if found.node != nil || shape != cppFunctionPointerArgument || unknownNativeCondition(decl, u.src, nil) || !u.callbackSpecialization(decl) {
+					if shape != cppFunctionPointerArgument && shape != cppFunctionArgument || unknownNativeCondition(decl, u.src, nil) {
+						return cppRecord{}
+					}
+					pattern := u.callbackSpecialization(decl)
+					if shape == cppFunctionArgument && pattern == cppConstFunctionArgument {
+						continue
+					}
+					if found.node != nil || shape != pattern {
 						return cppRecord{}
 					}
 					found = cppRecord{u, decl, u.enclosingScope(decl, true)}
@@ -149,7 +158,7 @@ func (q *cppCompletion) recordFor(name string, shape cppRecordShape) cppRecord {
 			if ns+u.text(id) != name {
 				continue
 			}
-			if shape == cppFunctionPointerArgument || found.node != nil || unknownNativeCondition(n, u.src, nil) {
+			if shape == cppFunctionPointerArgument || shape == cppFunctionArgument || found.node != nil || unknownNativeCondition(n, u.src, nil) {
 				return cppRecord{}
 			}
 			found = cppRecord{u, n, ns}

@@ -8,24 +8,34 @@ import (
 )
 
 // Only accept a partial specialization whose pattern is exactly
-// R (*)(Args...), where R and Args are the two template parameters.
+// R (*)(Args...) or R(Args...), using both template parameters.
 // More specific signatures, noexcept and constraints require matching.
-func (u *cppUnit) callbackSpecialization(decl *ts.Node) bool {
+func (u *cppUnit) callbackSpecialization(decl *ts.Node) cppRecordShape {
 	outer := decl.Parent()
 	if outer == nil || outer.Kind() != "template_declaration" || cppChildKind(outer, "requires_clause") || decl.ChildByFieldName("body") == nil {
-		return false
+		return cppAnyRecord
 	}
 	params := outer.ChildByFieldName("parameters")
 	if params == nil || params.HasError() || params.NamedChildCount() != 2 {
-		return false
+		return cppAnyRecord
 	}
 	result, pack := params.NamedChild(0), params.NamedChild(1)
 	if result.Kind() != "type_parameter_declaration" || pack.Kind() != "variadic_type_parameter_declaration" {
-		return false
+		return cppAnyRecord
 	}
 	ret, args := u.text(result.NamedChild(0)), u.text(pack.NamedChild(0))
 	_, arg := cppOneType(u, decl.ChildByFieldName("name"))
-	return ret != "" && args != "" && arg != nil && strings.Join(strings.Fields(u.text(arg)), "") == ret+"(*)("+args+"...)"
+	if ret != "" && args != "" && arg != nil {
+		switch strings.Join(strings.Fields(u.text(arg)), "") {
+		case ret + "(*)(" + args + "...)":
+			return cppFunctionPointerArgument
+		case ret + "(" + args + "...)":
+			return cppFunctionArgument
+		case ret + "(" + args + "...)const":
+			return cppConstFunctionArgument
+		}
+	}
+	return cppAnyRecord
 }
 
 func (q *cppMemberLookup) callbackInstance(receiver *ts.Node, name string) cppRecord {

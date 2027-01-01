@@ -30,7 +30,8 @@ for (const indexMode of ['onDemand', 'preload']) {
         '',
       ].join('\n'),
       'codec.cc': impl,
-      'noise.cc': impl.replace('namespace image', 'namespace other'),
+      'noise.cc': impl.replace('namespace image { namespace io {',
+        'namespace other { struct Mode {}; namespace io { struct Code {};'),
     }, {indexMode, languages: ['cpp']});
     const decl = [client.uri('codec.hpp'), 2, proto.indexOf('pack')];
     const target = [client.uri('codec.cc'), 2, body.indexOf('pack')];
