@@ -114,10 +114,11 @@ func (w *workspace) stats() serverStatus {
 			}
 		}
 	}
-	if w.manifest != nil && w.manifest.tsReferences != nil {
-		entry := w.manifest.tsReferences
-		if usage := lexicalUsage[sourceLanguage(entry.target.Path)]; usage != nil {
-			usage.Bytes += uint64(entry.size)
+	if w.manifest != nil {
+		for entry := w.manifest.tsReferences; entry != nil; entry = entry.older {
+			if usage := lexicalUsage[sourceLanguage(entry.target.Path)]; usage != nil {
+				usage.Bytes += uint64(entry.size)
+			}
 		}
 	}
 	info.Files += w.syntax.FileCount()
