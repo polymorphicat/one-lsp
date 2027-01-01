@@ -126,3 +126,54 @@ return M`
 		})
 	}
 }
+
+func TestLuaGlobalFactoryMemberUsesTheInstalledReceiver(t *testing.T) {
+	const client = "file:///src/client.lua"
+	const factory = "file:///src/loader.lua"
+	const caller = "file:///src/main.lua"
+	const boot = "file:///src/boot.lua"
+	const mod = `local M={}
+local mt={__index=M}
+function M.new() return setmetatable({},mt) end
+function M:get() end
+return M`
+	const read = `local app = _G.app
+app.cache:get()
+app.unknown:get()
+local function test(app) app.cache:get() end
+app.missing:get()`
+	idx := New("/src")
+	for path, text := range map[string]string{
+		client: mod, caller: read,
+		boot: `local l=require "loader"
+local cache=l.open()
+app.cache=cache
+app.unknown=require("external").open()`,
+		factory: `local M={}
+local client=require "client"
+function M.open() return client.new() end
+return M`,
+		"file:///src/noise.lua": `local cache={}
+function cache:get() end
+return cache`,
+	} {
+		if err := idx.Update(path, []byte(text)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	at := luaAt(t, read, "app.cache:|get()")
+	if got := idx.Definition(caller, at); len(got) != 1 || got[0].URI != client || got[0].Range.Start != luaAt(t, mod, "M:|get()") {
+		t.Errorf("installed %v", got)
+	}
+	for _, p := range []string{"test(app) app.cache:|get", "app.missing:|get", "app.unknown:|get"} {
+		if got := idx.Definition(caller, luaAt(t, read, p)); len(got) != 0 {
+			t.Errorf("%s: %v", p, got)
+		}
+	}
+	if err := idx.Update("file:///src/second.lua", []byte(`app.cache = require("client").new()`)); err != nil {
+		t.Fatal(err)
+	}
+	if got := idx.Definition(caller, at); len(got) != 0 {
+		t.Fatalf("conflicting installations: %v", got)
+	}
+}

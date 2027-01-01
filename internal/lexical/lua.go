@@ -20,6 +20,7 @@ type luaPass struct {
 	deferred   int
 	installing *luaInitializer
 	reassigned map[protocol.Range]bool
+	factories  map[*luaValue]map[string]luaFactoryField
 }
 
 type luaValue struct {
@@ -31,6 +32,7 @@ type luaValue struct {
 	base     *luaValue
 	instance bool
 	each     binding
+	integer  uint64
 	// An imported factory assigned to the global table may be extended by
 	// the same module in a subsequent initializer in this block.
 	assigned    *scope
@@ -72,6 +74,10 @@ func (l *luaPass) visit(n *ts.Node, s *scope) *luaValue {
 	defer func() { l.depth-- }()
 	switch n.Kind() {
 	case "if_statement":
+		if n.ChildByFieldName("alternative") == nil {
+			l.deferred++
+			defer func() { l.deferred-- }()
+		}
 		l.documentedChoice(n, s)
 		l.block(n, s)
 	case "variable_declaration":
@@ -133,7 +139,12 @@ func (l *luaPass) visit(n *ts.Node, s *scope) *luaValue {
 		}
 	case "block":
 		l.block(n, &scope{parent: s})
-	case "number", "string", "nil", "true", "false":
+	case "number":
+		if integer, ok := luaInteger(l.text(n)); ok {
+			return &luaValue{kind: "integer", integer: integer}
+		}
+		return &luaValue{kind: "number"}
+	case "string", "nil", "true", "false":
 		return &luaValue{kind: n.Kind()}
 	case "goto_statement", "label_statement", "attribute":
 		// Labels have a separate namespace.
@@ -227,7 +238,9 @@ func (l *luaPass) assign(n *ts.Node, s *scope, local bool) {
 			if obj != nil && obj.link.module == qualified && obj.link.name == "" && key != nil && v != nil {
 				v = l.globalValue(s, l.text(key), v)
 			}
-			l.setField(obj, key, v)
+			if !l.factoryField(n, s, obj, key, v) {
+				l.setField(obj, key, v)
+			}
 			if len(rhs) == 1 && key != nil && v != nil && v.kind == "function" && v.anchor == l.span(key) {
 				l.documented(n, key)
 			}
@@ -427,6 +440,9 @@ func (l *luaPass) call(n *ts.Node, s *scope) *luaValue {
 	if fn.link.module != "" {
 		l.initializeGlobal(s, fn.link, first)
 		return &luaValue{link: binding{module: fn.link.module, name: fn.link.name + "()"}}
+	}
+	if name != nil && name.Kind() == "identifier" && len(l.factories) > 0 {
+		return l.factoryResult(fn, args, s)
 	}
 	return fn.result
 }

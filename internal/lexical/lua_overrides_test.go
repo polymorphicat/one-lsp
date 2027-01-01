@@ -54,7 +54,10 @@ func TestLuaCallbackMemberWriteIsNotGlobalDeclaration(t *testing.T) {
 	const lib = "file:///src/app.lua"
 	const src = `return function() _G.api.active = function() end end`
 	const mock = "file:///src/fixture.lua"
-	const callback = `local function reset()
+	const callback = `if config.cli then
+  api.cli = function() return true end
+end
+local function reset()
   _G.api.missing = function() end
 end
 register(function()
@@ -64,7 +67,8 @@ register(function()
 end)`
 	const main = "file:///src/main.lua"
 	const use = `api.active()
-api.missing()`
+api.missing()
+api.cli()`
 	idx := New("/src")
 	for path, text := range map[string]string{lib: src, mock: callback, main: use} {
 		if err := idx.Update(path, []byte(text)); err != nil {
@@ -77,6 +81,9 @@ api.missing()`
 	}
 	if got := idx.Definition(main, luaAt(t, use, "api.|missing")); len(got) != 0 {
 		t.Errorf("missing %v", got)
+	}
+	if got := idx.Definition(main, luaAt(t, use, "api.|cli")); len(got) != 0 {
+		t.Errorf("unconfirmed global patch %v", got)
 	}
 	if got := idx.References(context.Background(), main, at, false); len(got) != 2 {
 		t.Errorf("references %v", got)

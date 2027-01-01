@@ -140,3 +140,54 @@ func (idx *Index) luaInitializedMember(f *file, key string, imported func(*file,
 	}
 	return protocol.Location{}
 }
+
+// A nested global may be installed from a local factory, for example
+// app.storage = loader.open(). A literal parent name is necessary in both
+// the installation and a documented full path.
+func luaInstalledPath(name string) (string, string, bool) {
+	last := strings.LastIndexByte(name, '.')
+	if last <= 0 || !strings.Contains(name[:last], ".") || strings.ContainsAny(name, "()\x00") {
+		return "", "", false
+	}
+	return name[:last], name[last+1:], true
+}
+
+func (f *file) luaFactoryAt(t binding) (binding, bool) {
+	if f == nil || f.lua == nil || t.module != "" {
+		return binding{}, false
+	}
+	target := f.lua.types[t.span]
+	return target, luaImported(target) && strings.HasSuffix(target.name, "()")
+}
+
+func (f *file) luaInstalls(name string) bool {
+	for key, t := range f.exports {
+		if strings.HasPrefix(key, luaGlobal) && lookupName("lua", key) == name {
+			if _, ok := f.luaFactoryAt(t); ok {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (idx *Index) luaInstalledMember(f *file, receiver, member string, imported func(*file, string) *file) protocol.Location {
+	root := idx.root(f.dir)
+	if root == "" && len(idx.roots) > 0 {
+		return protocol.Location{}
+	}
+	if loc, unique := idx.memberAt(f, root, luaGlobal+receiver+"."+member, protocol.Location{}); !unique || loc.URI != "" {
+		return loc
+	}
+	parent, unique := idx.memberAt(f, root, luaGlobal+receiver, protocol.Location{})
+	if !unique || parent.URI == "" {
+		return protocol.Location{}
+	}
+	from := idx.files[protocol.FilePath(parent.URI)]
+	t, ok := from.luaFactoryAt(binding{span: parent.Range})
+	if !ok {
+		return protocol.Location{}
+	}
+	t.name = luaJoin(t.name, member)
+	return idx.resolveWith(from, ref{target: t}, imported)
+}

@@ -17,6 +17,11 @@ func (idx *Index) LookupName(path string, at protocol.Position) string {
 	}
 	switch r.target.module {
 	case qualified, included:
+		if f.lang == "lua" {
+			if receiver, _, ok := luaInstalledPath(r.target.name); ok {
+				return lookupName(f.lang, receiver)
+			}
+		}
 		return lookupName(f.lang, r.target.name)
 	case "":
 		if f.dart != nil {
@@ -122,6 +127,9 @@ func (idx *Index) UsesInclude(path, name string) bool {
 	f := idx.files[path]
 	if f == nil || len(f.imports) == 0 {
 		return false
+	}
+	if f.lang == "lua" && f.luaInstalls(name) {
+		return true
 	}
 	for _, r := range f.refs {
 		if f.lang == "lua" && r.target.module == qualified && strings.HasPrefix(r.target.name, luaInitialized) && lookupName(f.lang, r.target.name) == name {

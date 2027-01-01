@@ -142,8 +142,8 @@ func (l *luaPass) setField(obj *luaValue, id *ts.Node, v *luaValue) {
 	if obj.link.module == qualified && luaMemberName(l.text(id)) {
 		key := luaJoin(obj.link.name, l.text(id))
 		if l.deferred > 0 && obj.link.name != "" {
-			// A private helper or callback may patch a global for one
-			// request or test. Keep the write as a reference without
+			// A helper, callback or conditional may patch a global for
+			// a single context. Keep the write as a reference without
 			// publishing a workspace-wide declaration of that member.
 			l.reference(id, binding{module: qualified, name: key})
 			return

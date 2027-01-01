@@ -59,6 +59,38 @@ func (l *luaPass) documentedChoice(n *ts.Node, s *scope) {
 	l.file.lua.branches[l.span(left)] = luaBranch{other: l.span(right), then: l.span(yes), otherwise: l.span(no), public: true}
 }
 
+// Only compare direct declarations in opposite arms of one exhaustive
+// conditional. A declaration inside a nested block may not run at all.
+func (l *luaPass) siblingBranch(n *ts.Node, first protocol.Range) *ts.Node {
+	body := n.Parent()
+	if body == nil || body.Kind() != "block" {
+		return nil
+	}
+	alt := body.Parent()
+	if alt == nil || alt.Kind() != "else_statement" {
+		return nil
+	}
+	branch := alt.Parent()
+	yes, no := luaArms(branch)
+	if yes == nil || no == nil || !l.span(yes).Contains(first.Start) {
+		return nil
+	}
+	for i, count := uint(0), yes.NamedChildCount(); i < count; i++ {
+		stmt := yes.NamedChild(i)
+		if stmt.Kind() != n.Kind() {
+			continue
+		}
+		name := stmt.ChildByFieldName("name")
+		if stmt.Kind() == "assignment_statement" {
+			name = stmt.NamedChild(0)
+		}
+		if name != nil && l.span(name).Contains(first.Start) {
+			return branch
+		}
+	}
+	return nil
+}
+
 // Ordinary writes still refer to the first slot. Two declarations of the same
 // table method in mutually exclusive blocks have separate function bodies.
 func (l *luaPass) branchMethod(n *ts.Node, obj *luaValue, id *ts.Node, value *luaValue) bool {
@@ -73,32 +105,8 @@ func (l *luaPass) branchMethod(n *ts.Node, obj *luaValue, id *ts.Node, value *lu
 	if previous == nil || previous.kind != "function" || previous.anchor != prior.span {
 		return false
 	}
-	body := n.Parent()
-	if body == nil || body.Kind() != "block" {
-		return false
-	}
-	alt := body.Parent()
-	if alt == nil || alt.Kind() != "else_statement" {
-		return false
-	}
-	yes, no := luaArms(alt.Parent())
-	if yes == nil || no == nil || !l.span(yes).Contains(prior.span.Start) {
-		return false
-	}
-	// A declaration in a nested block may not execute at all.
-	direct := false
-	for i, count := uint(0), yes.NamedChildCount(); i < count; i++ {
-		stmt := yes.NamedChild(i)
-		if stmt.Kind() != "function_declaration" {
-			continue
-		}
-		name := stmt.ChildByFieldName("name")
-		if name != nil && l.span(name).Contains(prior.span.Start) {
-			direct = true
-			break
-		}
-	}
-	if !direct {
+	yes, no := luaArms(l.siblingBranch(n, prior.span))
+	if yes == nil || no == nil {
 		return false
 	}
 	other := l.local(&scope{}, id, value, 6)

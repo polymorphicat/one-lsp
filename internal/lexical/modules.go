@@ -254,6 +254,11 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 			if f.lang == "lua" && strings.HasPrefix(t.name, luaInitialized) {
 				return idx.luaInitializedMember(f, t.name, imported)
 			}
+			if f.lang == "lua" {
+				if receiver, member, ok := luaInstalledPath(t.name); ok {
+					return idx.luaInstalledMember(f, receiver, member, imported)
+				}
+			}
 			if f.cs != nil {
 				return idx.csDefinition(f, r)
 			}
