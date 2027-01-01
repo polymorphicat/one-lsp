@@ -160,18 +160,39 @@ def verified_reference_gain(query, before, after, native):
     return sorted(current - old)
 
 
-def compare_serial(root, builds, *, verify_gains=False):
+def pool_serial(traces, count):
+    """Concatenate paired requests, checking boundaries before pooling."""
+    combined = None
+    fields = ("server", "planSha256", "sourceSha256", "timeout")
+    for trial in traces:
+        require(len(trial["replies"]) == len(trial["requestMs"]) == count,
+                "incomplete serial trial")
+        if combined is None:
+            combined = {**trial, "replies": [], "requestMs": []}
+        require(all(combined[k] == trial[k] for k in fields), "serial trial identity changed")
+        combined["replies"].extend(trial["replies"])
+        combined["requestMs"].extend(trial["requestMs"])
+    require(combined is not None, "no serial trials")
+    return combined
+
+
+def compare_serial(root, builds, *, verify_gains=False, repeats=()):
+    roots = [root, *repeats]
+    require(len({p.resolve() for p in roots}) == len(roots), "duplicate serial folder")
     result = {}
     for sample in ("plans", "second"):
         path = BENCH / "accuracy" / sample / "ts.json"
         plan = read(path)
+        positions = len(plan["queries"])
+        plan["queries"] *= len(roots)
         n = len(plan["queries"])
         anchor, baseline = None, None
         runs, changed = {}, []
         result[sample] = {}
         for build in BUILDS:
             side = "native" if build == "native" else "one"
-            run = read(root / sample / build / "raw" / f"ts-{side}.json.gz")
+            run = pool_serial((read(folder / sample / build / "raw" / f"ts-{side}.json.gz")
+                               for folder in roots), positions)
             require(run["planSha256"] == digest(path.read_bytes()), "unexpected serial plan")
             expected = builds[build]["ts" if side == "native" else "one"]
             require(run["server"] == {**expected, "startupAnchor": True}, "unverified serial server")
@@ -196,6 +217,10 @@ def compare_serial(root, builds, *, verify_gains=False):
             result[sample][build] = {
                 "matchingBaseline": exact,
                 "operations": {op: counts(rows) for op, rows in samples.items()},
+                "trialP95Ms": {
+                    op: [counts(rows[i:i+positions])["p95Ms"] for i in range(0, n, positions)]
+                    for op, rows in samples.items()
+                },
             }
         after = result[sample]["after"]
         after["matchingNative"] = {
@@ -208,7 +233,7 @@ def compare_serial(root, builds, *, verify_gains=False):
             plan["queries"], runs["after"]["replies"], runs["native"]["replies"])
         if verify_gains:
             after["verifiedReferenceGains"] = [
-                {"index": i, "added": verified_reference_gain(
+                {"trial": 1 + i // positions, "index": i % positions, "added": verified_reference_gain(
                     plan["queries"][i], *(runs[build]["replies"][i]["references"]
                                           for build in ("before", "after", "native")))}
                 for i in changed
@@ -220,7 +245,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="trial folders 1, 2, 3 with before, after, native traces")
     parser.add_argument("--trials", type=int, default=3)
-    parser.add_argument("--serial", type=Path, help="also check serial replays in plans and second")
+    parser.add_argument("--serial", type=Path, action="append",
+                        help="check plans and second, repeat in trial order to pool individual requests")
     parser.add_argument("--verify-gains", action="store_true",
                         help="also accept serial reference supersets proven by native range digests")
     args = parser.parse_args()
@@ -230,5 +256,6 @@ if __name__ == "__main__":
         parser.error("--verify-gains requires --serial")
     report = compare(args.root, args.trials)
     if args.serial:
-        report["serial"] = compare_serial(args.serial, report["builds"], verify_gains=args.verify_gains)
+        report["serial"] = compare_serial(args.serial[0], report["builds"],
+                                          verify_gains=args.verify_gains, repeats=args.serial[1:])
     print(json.dumps(report, indent=2))

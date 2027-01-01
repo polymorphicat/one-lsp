@@ -161,28 +161,47 @@ Run the same trace against two builds and the pinned TypeScript server.
 Use a fresh `OUT`, set `BEFORE` and `AFTER` to comparable Linux binaries, use
 the same Go parallelism, and run each process tree alone. Keep the updated
 Python harness in both cases so every trace includes local range digests.
+The six-trial follow-up uses the original three comparisons and three
+independent runs with rotating order. For a fresh replication, rotate both
+groups and record each cold/warm pair before starting the next process tree.
+The command below checks the known serial recall improvement. For a
+performance-only change, remove `--verify-gains` to require exact parity.
 
 ```bash
 set -eu
 export GOMAXPROCS=4
 python3 -B bench/prepare.py --sources "$SOURCES" --projects ts --verify-only
-for build in before after native; do
+select_server() {
   case "$build" in
     before) side=one; bin=$BEFORE ;;
     after)  side=one; bin=$AFTER  ;;
     native) side=native; bin=$BEFORE ;;
   esac
-  for trial in 1 2 3; do
+}
+servers=(before after native)
+for trial in 1 2 3 4 5 6; do
+  for slot in 0 1 2; do
+    build=${servers[(trial - 1 + slot) % 3]}
+    select_server
     timeout -k 15 2600 python3 -B bench/performance/run.py --projects ts \
       --sources "$SOURCES" --one-lsp "$bin" --side "$side" --out "$OUT/$trial/$build"
   done
+done
+serial=()
+for trial in 1 2 3; do
+  serial+=(--serial "$OUT/serial/$trial")
   for sample in plans second; do
-    timeout -k 15 3500 python3 -B bench/accuracy/run.py --projects ts \
-      --plans "bench/accuracy/$sample" --sources "$SOURCES" --one-lsp "$bin" \
-      --side "$side" --out "$OUT/serial/$sample/$build" --rss --timings
+    for slot in 0 1 2; do
+      build=${servers[(trial - 1 + slot) % 3]}
+      select_server
+      timeout -k 15 3500 python3 -B bench/accuracy/run.py --projects ts \
+        --plans "bench/accuracy/$sample" --sources "$SOURCES" --one-lsp "$bin" \
+        --side "$side" --out "$OUT/serial/$trial/$sample/$build" --rss --timings
+    done
   done
 done
-python3 -B bench/performance/compare_navigation.py "$OUT" --serial "$OUT/serial"
+python3 -B bench/performance/compare_navigation.py "$OUT" --trials 6 \
+  "${serial[@]}" --verify-gains
 ```
 
 The checker validates every run against the same workload, checks every
@@ -194,13 +213,16 @@ separately. `byOccurrence` separates the first request for a position in
 the burst phase of each process from later requests for that position.
 The startup probe may have touched a position earlier.
 
-Omit the sample loop and the final `--serial` argument to run only the burst test.
+Omit the serial loop, `"${serial[@]}"` and `--verify-gains` to run only the burst test.
 These 100 + 100 positions test a different workload. Each plan starts
 a fresh process, opens caller files as needed, then asks for the definition
 and references in sequence. There is no edit phase. Serial timings include
 client-side decoding, validation and sorting, and exclude digest creation.
 Keep them separate from batch percentiles. Serial empty replies are timed
-and counted. All latency percentiles use nearest rank.
+and counted. Each `--serial` folder is an independent trial. Each sample
+has 100 positions per trial. Reports pool their individual timings, keep
+the per-trial P95 values, and compare replies within each trial. All
+latency percentiles use nearest rank.
 
 By default every local answer must be identical. For a candidate with a
 reference recall fix, pass `--verify-gains` along with `--serial`. The burst

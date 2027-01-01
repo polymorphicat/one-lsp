@@ -204,6 +204,22 @@ while True:
 
 
 class PairedReplayTests(unittest.TestCase):
+    def test_serial_trials_cannot_shift_timings_or_mix_servers(self):
+        from compare_navigation import pool_serial
+        trial = dict(server={"version": "A"}, planSha256="p", sourceSha256="s", timeout=90,
+                     replies=["site"], requestMs=[5])
+        later = {**trial, "replies": ["next"], "requestMs": [17]}
+        both = pool_serial(iter([trial, later]), 1)
+        self.assertEqual(both["replies"], ["site", "next"])
+        self.assertEqual(both["requestMs"], [5, 17])
+        self.assertEqual(trial["requestMs"], [5])
+        for change in (dict(server={"version": "B"}), dict(timeout=100), dict(sourceSha256="t"),
+                       dict(planSha256="p2"), dict(requestMs=[]), dict(replies=[])):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                pool_serial([trial, {**later, **change}], 1)
+        with self.assertRaises(ValueError):
+            pool_serial([{**trial, "requestMs": []}, {**later, "requestMs": [5, 17]}], 1)
+
     def test_reference_gains_require_all_old_ranges_and_native_confirmation(self):
         from compare_navigation import verified_reference_gain
         from probes import range_digest
