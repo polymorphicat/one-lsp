@@ -42,6 +42,42 @@ class VerificationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             mutation(before.replace(".apply", ".other"), self.call, 0)
 
+    def test_contextual_method_requires_the_single_surviving_declaration(self):
+        from hashlib import sha256
+        import json
+        from pathlib import Path
+        from verification import check_routes, edit_targets
+
+        blob = (Path(__file__).parent / "second" / "ts.json").read_bytes()
+        plan = json.loads(blob)
+        digest = sha256(blob).hexdigest()
+        expected = edit_targets(plan, digest)
+        site = {"path": "src/vs/workbench/api/test/browser/extHostApiCommands.test.ts",
+                "line": 1364, "character": 3}
+        self.assertEqual(expected, {(93, step): site for step in NEGATIVE})
+        for bad in [dict(plan, revision="changed"), dict(plan, queries=plan["queries"][::-1])]:
+            with self.assertRaises(ValueError):
+                edit_targets(bad, digest)
+        with self.assertRaises(ValueError):
+            edit_targets(plan, "0" * 64)
+
+        edited = {(0, step): site for step in NEGATIVE}
+        target = [site["path"], site["line"], site["character"]]
+        for step in NEGATIVE:
+            self.row[step]["locations"] = [target]
+        result = assess([self.call], [self.row], edited)
+        self.assertEqual(result["assumingAllEditsEmpty"]["falseJump"], 2)
+        self.assertEqual(result["exactAll"], 1)
+        self.assertTrue(safe(result))
+        self.assertEqual(check_routes([self.call], [self.row], [], edited), {"positive": 5, "negative": 0})
+        other = ["elsewhere.ts", 3, 1]
+        for step in NEGATIVE:
+            for locations in ([], [other], [target, other], [other, target], [target, target]):
+                row = {**self.row, step: {"locations": locations}}
+                self.assertFalse(safe(assess([self.call], [row], edited)))
+                with self.assertRaises(ValueError):
+                    check_routes([self.call], [row], [], edited)
+
     def test_missing_is_not_success_and_does_not_hide_unstable_results(self):
         result = assess([self.call], [self.row])
         self.assertTrue(safe(result))

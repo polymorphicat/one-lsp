@@ -166,13 +166,27 @@ the caller's own file. Large APIs can dominate micro averages.
 
 ## Missing and stale locations
 
-The [mutation pass](strict.py) requires empty answers for nonexistent names
-and unsaved empty target files. It checks the same site after restoring the caller
-and after closing the target. `suite.py` runs it twice with and without an unrelated
+The [mutation pass](strict.py) changes the token and, separately, blanks the
+target file in memory. The expected answer is empty unless an independently
+[reviewed declaration survives](edit-targets.json). The review is tied to the
+repository revision, plan digest, index, complete original query and edit stage.
+There is exactly one required start per surviving declaration. An abstention,
+duplicate or extra location also fails. The script checks the same site after
+restoring the caller and after closing the target. `suite.py` runs it twice with and without an unrelated
 open buffer. The [report validator](../analysis.py) additionally requires
 in-project targets to resolve in every state where they exist. Kong's external
 `cjson` import is checked against a second LuaLS profile with strict paths and
 the source manifest. Its default-server disagreement remains in the raw score.
+
+In the second VS Code sample, zero-based query 93 points to the declaration of
+[`provideInlayHints`](https://github.com/microsoft/vscode/blob/f1a4fb101478ce6ec82fe9627c43efbf9e98c813/src/vs/workbench/api/test/browser/extHostApiCommands.test.ts#L1365).
+TypeScript 5.9.3 selects the contextual interface signature while both names
+match. Editing the name or blanking `vscode.d.ts` leaves the local declaration
+at UTF-16 position (1364, 3). Both stages must return that location. The raw
+summary also shows the outcome of assuming all edits empty. A broken import
+by itself does not establish a new declaration. For example, the first sample's
+query 98 must not follow a recovered constraint after the concrete class is
+removed. Recovery in erroneous programs is outside this check.
 
 The [symbol search probe](search.py) compares ordered results under on-demand
 loading and preloading. The [reverse replay](reverse.py) never treats a failed,

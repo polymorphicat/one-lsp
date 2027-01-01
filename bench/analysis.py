@@ -6,7 +6,7 @@ from pathlib import Path
 import statistics
 
 from accuracy.score import summarize
-from accuracy.verification import (assess, assess_outline, check_routes, compare_search, exact, reference_probes,
+from accuracy.verification import (assess, assess_outline, check_routes, compare_search, edit_targets, exact, reference_probes,
                                    review_probes, roundtrip_probes, safe, search_queries, strict_module_paths)
 from contracts import CASES, CHECKS, stable_index
 from performance.metrics import METHODS, operations
@@ -140,6 +140,7 @@ def verify_source(raw, meta, accuracy):
 
 def verification(base, meta, key, accuracy, sample="plans"):
     plan = read(HERE / "accuracy" / sample / f"{key}.json")
+    edited = edit_targets(plan, accuracy["planSha256"])
     verified = {}
     used = {q["path"] for q in plan["queries"]} | {q["definition"]["path"] for q in plan["queries"]}
     for mode in ("close", "retain"):
@@ -148,11 +149,11 @@ def verification(base, meta, key, accuracy, sample="plans"):
         verify_source(raw, meta, accuracy)
         require((raw["anchor"] is not None) == (mode == "retain") and raw["anchor"] not in used,
                 f"{key}: invalid session anchor")
-        summary = assess(plan["queries"], raw["replies"])
+        summary = assess(plan["queries"], raw["replies"], edited)
         require(summary == read(folder / "summary" / f"{key}.json"), f"{key}: edited safety summary")
         require(safe(summary), f"{key}: incorrect or unstable answers in {mode}")
         verified[mode] = {**summary, "routing": check_routes(
-            plan["queries"], raw["replies"], accuracy["externalModules"])}
+            plan["queries"], raw["replies"], accuracy["externalModules"], edited)}
     require(verified["close"] == verified["retain"], f"{key}: coverage differs between sessions")
     audit = read(base / "search" / f"{key}.json")
     verify_source(audit, meta, accuracy)

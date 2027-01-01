@@ -1,6 +1,8 @@
 """Offline, fail-closed scoring for paired position and edit replays."""
 from collections import Counter
 from hashlib import sha256
+import json
+from pathlib import Path
 
 POSITIVE = ("initial", "restored", "reopened")
 NEGATIVE = ("absent", "removed")
@@ -29,7 +31,31 @@ def exact(reply, target=None):
     return not reply.get("duplicates") and [tuple(x) for x in reply["locations"]] == expected
 
 
-def assess(queries, rows):
+def edit_targets(plan, digest):
+    """Look up reviewed bindings before reading any LSP response."""
+    rules = Path(__file__).with_name("edit-targets.json")
+    targets = {}
+    for case in json.loads(rules.read_bytes()):
+        if (case["repo"], case["seed"]) != (plan["repo"], plan["seed"]):
+            continue
+        i = case["index"]
+        if (case["revision"] != plan["revision"] or case["planSha256"] != digest
+                or not 0 <= i < len(plan["queries"]) or plan["queries"][i] != case["query"]):
+            raise ValueError("reviewed edit belongs to a different plan")
+        for step, target in case["after"].items():
+            if step not in NEGATIVE or (i, step) in targets or not target:
+                raise ValueError("invalid or duplicate edited target")
+            targets[i, step] = target
+    return targets
+
+
+def expected_target(query, index, step, edited):
+    if step in POSITIVE:
+        return query["definition"]
+    return edited.get((index, step)) if edited else None
+
+
+def assess(queries, rows, edited=None):
     stats = Counter({name: 0 for name in (*POSITIVE, *NEGATIVE, "wrong", "falseJump",
                                         "errors", "unresolved", "exactAll", "unstable")})
     failed = []
@@ -39,13 +65,16 @@ def assess(queries, rows):
         issues = []
         for step in POSITIVE + NEGATIVE:
             answer = row[step]
-            target = q["definition"] if step in POSITIVE else None
+            target = expected_target(q, i, step, edited)
             if exact(answer, target):
                 stats[step] += 1
                 continue
             issues.append(step)
             if "error" in answer or answer.get("malformed"):
                 stats["errors"] += 1
+            elif step in NEGATIVE and target:
+                # The declaration still exists. An empty answer also fails.
+                stats["wrong"] += 1
             elif step in NEGATIVE:
                 stats["falseJump"] += 1
             elif exact(answer):
@@ -58,6 +87,9 @@ def assess(queries, rows):
             failed.append({"index": i, "stages": issues})
         else:
             stats["exactAll"] += 1
+    if edited:
+        stats["editedTargets"] = len(edited)
+        stats["assumingAllEditsEmpty"] = assess(queries, rows)
     return dict(stats, total=len(queries), failed=failed)
 
 
@@ -133,12 +165,12 @@ def review_probes(probes, rows):
     return dict(counts, total=len(probes))
 
 
-def check_routes(queries, replies, external):
+def check_routes(queries, replies, external, edited=None):
     """The coverage gate also rejects abstentions at established in-project targets."""
     positives = negatives = 0
     for i, (query, row) in enumerate(zip(queries, replies, strict=True)):
         for step in POSITIVE + NEGATIVE:
-            expected = query["definition"] if step in POSITIVE and i not in external else None
+            expected = None if i in external else expected_target(query, i, step, edited)
             if not exact(row[step], expected):
                 raise ValueError(f"unexpected routing at {query['path']}:{query['line'] + 1}, {step}")
             if expected:
