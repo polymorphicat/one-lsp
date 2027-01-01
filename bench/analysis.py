@@ -365,6 +365,9 @@ def checked_search_rows(rows, queries, label):
         require(type(row["matches"]) is int and row["matches"] == 1
                 and type(row["results"]) is int and row["results"] >= 1,
                 f"{label}: absent or duplicated declaration")
+        require(type(row["rank"]) is int and type(row["exactNames"]) is int
+                and 1 <= row["rank"] <= row["exactNames"] <= row["results"],
+                f"{label}: target outside the exact-name group")
         targets.add((target["path"], target["line"], target["character"]))
     return len(targets)
 

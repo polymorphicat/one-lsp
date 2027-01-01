@@ -88,7 +88,8 @@ def workspace_search(results):
     lines = ["## Workspace search at the declaration", "",
              "We replayed the search sequence separately without first jumping to the declarations. "
              "Each response must include the expected name, file and exact UTF-16 identifier range "
-             "once. Other declarations and overloads are allowed. "
+             "once. Exact names come before case variants and substrings. The linked records include "
+             "the rank of each target among all results. Other declarations and overloads are allowed. "
              "The timing table uses a name-and-file check for both servers.", "",
              *heading("Project", "Search sequence", "Distinct targets", "On demand", "Preload")]
     for key, group in results.items():

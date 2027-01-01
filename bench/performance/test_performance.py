@@ -87,19 +87,27 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(self.status("edit", []), "empty")
 
     def test_symbol_target_needs_an_exact_token_range_and_retains_duplicates(self):
-        from verify_symbols import matches
+        from verify_symbols import declaration_ranks
         root = Path("/root")
         loc = location(CALL["definition"])
         loc["range"]["end"] = {"line": 1, "character": 8}
         hit = {"name": "jump", "location": loc}
         other = {"name": "jump", "location": location(dict(CALL["definition"], line=30))}
         foreign = {"name": "jump", "location": dict(loc, uri="file:///outside/target.py")}
-        self.assertEqual(matches(root, CALL, [other, hit, foreign]), 1)
-        self.assertEqual(matches(root, CALL, [hit, hit]), 2)
-        self.assertEqual(matches(root, CALL, [foreign, other, dict(hit, name="prefixjump")]), 0)
+        self.assertEqual(declaration_ranks(root, CALL, [other, hit, foreign]), [2])
+        self.assertEqual(declaration_ranks(root, CALL, [hit, hit]), [1, 2])
+        self.assertEqual(declaration_ranks(root, CALL, [foreign, other, dict(hit, name="prefixjump")]), [])
         loc["range"]["end"]["character"] = 7
-        self.assertEqual(matches(root, CALL, [hit]), 0)
-        self.assertEqual(matches(root, dict(CALL, symbol="a𐐀"), [dict(hit, name="a𐐀")]), 1)
+        self.assertEqual(declaration_ranks(root, CALL, [hit]), [])
+        self.assertEqual(declaration_ranks(root, dict(CALL, symbol="a𐐀"), [dict(hit, name="a𐐀")]), [1])
+
+    def test_prioritize_exact_names_over_case_and_substrings(self):
+        from verify_symbols import exact_prefix
+        exact, case, substring = [{"name": name} for name in ("set", "Set", "reset")]
+        self.assertEqual(exact_prefix("set", [exact, exact, case, substring]), 2)
+        for rows in ([substring, exact], [case, exact], [substring, case]):
+            with self.assertRaises(ValueError):
+                exact_prefix("set", rows)
 
     def test_percentiles_include_empty_results_and_keep_failures_visible(self):
         result = counts([{"status": status, "ms": ms} for status, ms in (

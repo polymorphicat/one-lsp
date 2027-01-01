@@ -86,7 +86,10 @@ Install dependencies before timing. No editor is required.
 The strict suite also runs a separate workspace search check. It opens the
 same 20 files, issues the same 100 searches in order and requires the
 expected name, file and exact UTF-16 token range **once** in each response.
-Other overloads or same-name declarations at other locations are valid.
+Overloads and same-name declarations at other locations are valid.
+The replay checks that exact names come before case variants and substring
+matches. Each record includes the target's one-based rank and the number
+of declarations in the exact-name group.
 The two TypeScript accuracy samples add 100 requests each. All three
 sequences run in both on-demand and preload mode with disk caching disabled.
 The test also requires an empty result for an absent name.

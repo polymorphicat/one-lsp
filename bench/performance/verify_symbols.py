@@ -4,23 +4,37 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from workload import BENCH, PROJECTS, full_identifier, position, prepare, same_name
+from workload import BENCH, PROJECTS, full_identifier, position, prepare
 from accuracy.run import describe, validate
 from probes import bounds, point, relative, save, session
 
 
-def matches(root, query, symbols):
-    """Return the number of exact occurrences. Extra overloads elsewhere are legal."""
+def declaration_ranks(root, query, symbols):
+    """Return one-based positions of the exact token, allowing overloads elsewhere."""
     path, line, column = position(query["definition"])
     width = len(query["symbol"].encode("utf-16-le")) // 2
     expected = ((line, column), (line, column + width))
-    hits = 0
-    for symbol in symbols:
+    hits = []
+    for rank, symbol in enumerate(symbols, 1):
         loc = symbol["location"]
-        if (same_name(symbol["name"], query["symbol"]) and relative(root, loc["uri"]) == path
+        if (symbol["name"] == query["symbol"] and relative(root, loc["uri"]) == path
                 and bounds(loc["range"]) == expected):
-            hits += 1
+            hits.append(rank)
     return hits
+
+
+def exact_prefix(name, symbols):
+    """Check the exact, case-insensitive and substring tiers, in that order."""
+    previous = count = 0
+    folded = name.casefold()
+    for item in symbols:
+        other = item["name"]
+        tier = 0 if other == name else (1 if other.casefold() == folded else 2)
+        if tier < previous:
+            raise ValueError(f"workspace/symbol: unordered results for {name}")
+        previous = tier
+        count += tier == 0
+    return count
 
 
 def cases(sources, key):
@@ -60,8 +74,11 @@ def replay(args, key):
                     answer = client.ask("workspace/symbol", {"query": q["symbol"]}, 180)
                     if client.last_error or not isinstance(answer, list):
                         raise ValueError(f"{key} {mode} workspace/symbol failed")
+                    ranks = declaration_ranks(root, q, answer)
                     rows.append({"name": q["symbol"], "target": q["definition"],
-                                 "matches": matches(root, q, answer), "results": len(answer)})
+                                 "matches": len(ranks), "results": len(answer),
+                                 "rank": ranks[0] if len(ranks) == 1 else None,
+                                 "exactNames": exact_prefix(q["symbol"], answer)})
                 hits = sum(row["matches"] == 1 for row in rows)
                 print(f"{key} {mode} {sample} {hits}/{len(rows)} exact declarations", flush=True)
                 success &= hits == len(rows)
