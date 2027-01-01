@@ -65,6 +65,7 @@ type MemberQuery struct {
 	Offset             int
 	Prefix             string
 	Contextual         bool
+	MergedDeclaration  bool
 	JavaScript         bool
 	IncludeDeclaration bool
 	NewName            string
@@ -170,25 +171,53 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		return out, ok
 	}
 	node := astnav.GetTouchingPropertyName(file, q.Offset)
+	extra := q.Method == "textDocument/typeDefinition" || q.Method == "textDocument/implementation"
+	if node == nil || node.Parent == nil || !ast.IsIdentifier(node) {
+		return out, false
+	}
+	if (extra || q.MergedDeclaration) && (len(file.Diagnostics()) != 0 || len(file.JSDiagnostics()) != 0) {
+		return out, false
+	}
+	if q.MergedDeclaration && q.Method == "textDocument/definition" {
+		out.Sites = mergedSites(ctx, prog, file, node, host, files)
+		return out, len(out.Sites) > 1
+	}
 	direct := q.Method == "textDocument/definition" || q.JavaScript && q.Method == "textDocument/references"
-	call := direct && node != nil && node.Parent != nil &&
-		ast.IsCallExpression(node.Parent) && node.Parent.AsCallExpression().Expression == node
+	call := direct && ast.IsCallExpression(node.Parent) && node.Parent.AsCallExpression().Expression == node
 	namespace := q.Method == "textDocument/references" && !q.JavaScript && namespaceFunction(node)
-	if !call && !isMember(node) && !namespace {
+	if !extra && !call && !isMember(node) && !namespace {
 		return out, false
 	}
 	if unresolvedReceiver(ctx, prog, file, node) {
 		return out, false
 	}
-	if q.JavaScript {
+	if q.JavaScript && !extra {
 		return javascriptNavigation(ctx, prog, service, host, doc, file, node, files, q)
 	}
 	var locations []lsproto.Location
 	var omit []Site
 	switch q.Method {
-	case "textDocument/definition":
+	case "textDocument/definition", "textDocument/typeDefinition", "textDocument/implementation":
 		q.Cache.remember(name, prog.SourceFiles())
-		reply, err := service.ProvideDefinition(ctx, uri, q.At)
+		var reply lsproto.DefinitionResponse
+		var err error
+		switch q.Method {
+		case "textDocument/typeDefinition":
+			if sites, handled := callTypeSites(ctx, prog, file, node, host, files); handled {
+				out.Sites = sites
+				return out, len(sites) > 0
+			}
+			reply, err = service.ProvideTypeDefinition(ctx, uri, q.At)
+		case "textDocument/implementation":
+			out.ReferenceTarget = implementationTarget(ctx, prog, file, node, host)
+			reply, err = service.ProvideImplementations(ctx, &lsproto.ImplementationParams{TextDocument: doc, Position: q.At}, nil)
+		default:
+			if sites := unionSites(ctx, prog, file, node, host, files); len(sites) > 1 {
+				out.Sites = sites
+				return out, true
+			}
+			reply, err = service.ProvideDefinition(ctx, uri, q.At)
+		}
 		if err != nil {
 			return out, false
 		}
@@ -198,7 +227,7 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		if reply.Location != nil {
 			locations = append(locations, *reply.Location)
 		}
-		if call || len(locations) > 1 {
+		if !extra && (call || len(locations) > 1) {
 			if selected, resolved := selectOverload(ctx, prog, file, host, node, locations); resolved {
 				locations = []lsproto.Location{selected}
 			} else if call {
@@ -248,6 +277,15 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 				return MemberResult{}, false
 			}
 			continue
+		}
+		if extra {
+			target := prog.GetSourceFile(path)
+			if target == nil || len(target.Diagnostics()) != 0 || len(target.JSDiagnostics()) != 0 {
+				continue
+			}
+			if q.Method == "textDocument/implementation" && importOrExportAlias(host, target, loc.Range.Start) {
+				continue
+			}
 		}
 		site := Site{path, loc.Range}
 		if !slices.Contains(omit, site) {

@@ -309,3 +309,18 @@ func (idx *Index) TSFunction(def protocol.Location) (function, overloaded bool) 
 	}
 	return false, false
 }
+
+// TSRepeatedType reports duplicate type declarations in the local outline.
+// Only the compiler can verify whether they are a legal merged symbol.
+func (idx *Index) TSRepeatedType(def protocol.Location) bool {
+	f := idx.files[protocol.FilePath(def.URI)]
+	if f == nil || f.lang != "typescript" {
+		return false
+	}
+	for _, sym := range f.outline {
+		if sym.kind == 11 && sym.span == def.Range {
+			return idx.checkDeclaration(f, sym.span, sym.name) != nil
+		}
+	}
+	return false
+}

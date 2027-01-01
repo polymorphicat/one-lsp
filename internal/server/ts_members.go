@@ -35,7 +35,12 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	}
 	at := protocol.Position(q.At)
 	var namespaceCandidate bool
-	if q.Method != "textDocument/completion" {
+	implementation := q.Method == "textDocument/implementation"
+	typed := q.Method == "textDocument/typeDefinition"
+	if (implementation || typed) && v.syntax.ConflictingECMAImport(uri, at) {
+		return empty, false
+	}
+	if q.Method != "textDocument/completion" && !implementation && !typed {
 		if defs := v.syntax.Definition(uri, at); len(defs) > 0 {
 			if len(defs) != 1 {
 				return empty, false
@@ -55,7 +60,10 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 				// A lexical lookup points at the implementation. An overloaded
 				// call should select the signature for these arguments.
 				if _, overloaded := v.syntax.TSFunction(def); !overloaded {
-					return empty, false
+					if !v.syntax.TSRepeatedType(def) {
+						return empty, false
+					}
+					q.MergedDeclaration = true
 				}
 			default:
 				return empty, false
@@ -74,8 +82,11 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	left := strings.TrimRightFunc(text[:offset], tsIdentifierPart)
 	previous := strings.TrimRightFunc(left, unicode.IsSpace)
 	access := strings.HasSuffix(previous, ".")
-	if !access && !possibleMember(previous, text[offset:], q.Method == "textDocument/completion") {
-		return empty, false
+	if !access && !implementation && !typed && !q.MergedDeclaration && !possibleMember(previous, text[offset:], q.Method == "textDocument/completion") {
+		if q.Method != "textDocument/definition" || lang != "typescript" || !tsbridge.MayMergeAt(path, text, offset) {
+			return empty, false
+		}
+		q.MergedDeclaration = true
 	}
 	q.Offset = offset
 	if q.Method == "textDocument/completion" {
@@ -103,27 +114,28 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		sites = v.tsProjectReferences(in, sites)
 		return tsbridge.MemberResult{ReferenceTarget: c.target, Sites: sites}, len(sites) > 0 && in.ctx.Err() == nil
 	}
-	navigation := q.Method == "textDocument/definition" || q.Method == "textDocument/references"
+	reverse := q.Method == "textDocument/references" || implementation
+	navigation := q.Method == "textDocument/definition" || typed || reverse
 	// From a declaration the needed receiver types belong to its callers.
 	// Don't spend their budget on the declaration's outbound imports.
-	if navigation && (q.Method == "textDocument/definition" || access) && len(v.manifest.files) >= tsFileLimit {
+	if navigation && (!reverse || access) && len(v.manifest.files) >= tsFileLimit {
 		v.preferTSImports(path, in, text[:offset])
 	}
 	roots := []string{name}
-	if q.Method == "textDocument/references" || q.Method == "textDocument/rename" {
+	if reverse || q.Method == "textDocument/rename" {
 		roots = v.tsReverseRoots(in, name, text, offset, q.Method == "textDocument/rename")
 		if roots == nil {
 			return empty, false
 		}
 	}
-	if q.Method == "textDocument/references" && in.large && v.betweenBatches != nil {
+	if reverse && in.large && v.betweenBatches != nil {
 		v.betweenBatches()
 	}
 	if q.Method == "textDocument/completion" || navigation {
 		q.Cache = v.tsParseCache(path, in)
 	}
 	result, ok := tsbridge.Members(in.ctx, roots, in.config, in.files, in.read, q)
-	if q.Method == "textDocument/references" && !ok && in.limited && len(roots) > 1 && in.ctx.Err() == nil {
+	if reverse && !ok && in.limited && len(roots) > 1 && in.ctx.Err() == nil {
 		// A few large sources can exhaust the byte budget before the file
 		// limit. Resolve the receiver alone and batch the callers as usual.
 		in, _ = v.tsGraph(in, name, text)
@@ -139,7 +151,7 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	if in.unavailable || (in.limited && !navigation) || in.ctx.Err() != nil {
 		return empty, false
 	}
-	if q.Method == "textDocument/references" && in.large && result.ReferenceTarget.Path != "" {
+	if reverse && in.large && result.ReferenceTarget.Path != "" {
 		q.IncludeDeclaration = q.IncludeDeclaration || result.OmitDeclaration.Path != ""
 		result.Sites = v.tsReferenceBatches(in, name, q, result)
 		ok = len(result.Sites) > 0
@@ -147,7 +159,7 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	if !ok || in.ctx.Err() != nil {
 		return empty, false
 	}
-	if q.Method == "textDocument/references" {
+	if reverse {
 		if selected := result.OmitDeclaration; selected.Path != "" {
 			result.Sites = slices.DeleteFunc(result.Sites, func(site tsbridge.Site) bool { return site == selected })
 		}
@@ -209,14 +221,23 @@ func possibleMember(left, rest string, completion bool) bool {
 }
 
 func (s *session) tsMemberQuery(method, uri string, p params) (any, bool) {
+	declaration := method == "textDocument/declaration"
 	switch method {
-	case "textDocument/definition", "textDocument/references", "textDocument/completion":
+	case "textDocument/declaration":
+		method = "textDocument/definition"
+	case "textDocument/definition", "textDocument/references", "textDocument/completion", "textDocument/typeDefinition", "textDocument/implementation":
 	default:
 		return nil, false
 	}
 	v := s.typeView()
 	r, ok := v.tsMember(uri, tsbridge.MemberQuery{Method: method, At: tsbridge.Position(p.Position), IncludeDeclaration: p.Context.IncludeDeclaration})
 	if !ok {
+		if declaration {
+			return s.syntax.Definition(uri, p.Position), true
+		}
+		if method == "textDocument/typeDefinition" || method == "textDocument/implementation" {
+			return []protocol.Location{}, true
+		}
 		return nil, false
 	}
 	switch method {
