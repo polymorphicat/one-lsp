@@ -1,0 +1,40 @@
+{
+  "languages": ["python"],
+  "files": ["api.py", "red.py", "blue.py", "noise.py", "caller.py"],
+  "tokens": {
+    "contract": ["api.py", 3, 6, "Pen"],
+    "method": ["api.py", 5, 8, "draw"],
+    "red": ["red.py", 3, 6, "Red"],
+    "redMethod": ["red.py", 4, 8, "draw"],
+    "blue": ["blue.py", 3, 6, "Blue"],
+    "blueMethod": ["blue.py", 4, 8, "draw"],
+    "import": ["caller.py", 0, 16, "Pen"],
+    "arg": ["caller.py", 3, 8, "brush"],
+    "typ": ["caller.py", 3, 15, "Pen"],
+    "local": ["caller.py", 4, 4, "x"],
+    "use": ["caller.py", 4, 8, "brush"],
+    "call": ["caller.py", 4, 14, "draw"],
+    "localUse": ["caller.py", 5, 11, "x"],
+    "use2": ["caller.py", 5, 15, "brush"],
+    "call2": ["caller.py", 5, 21, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["implementation", "typ", "red", "blue"],
+    ["definition", "import", "contract"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

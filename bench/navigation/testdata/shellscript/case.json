@@ -1,0 +1,31 @@
+{
+  "languages": ["shellscript"],
+  "files": ["ink.sh", "noise.sh", "caller.sh"],
+  "tokens": {
+    "method": ["ink.sh", 0, 0, "tone"],
+    "arg": ["caller.sh", 3, 0, "brush"],
+    "local": ["caller.sh", 4, 0, "x"],
+    "call": ["caller.sh", 4, 4, "tone"],
+    "use": ["caller.sh", 4, 11, "brush"],
+    "localUse": ["caller.sh", 5, 16, "x"],
+    "call2": ["caller.sh", 6, 0, "tone"],
+    "use2": ["caller.sh", 6, 7, "brush"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["implementation", "call", "method"],
+    ["typeDefinition", "use"],
+    ["implementation", "use"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "mute",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

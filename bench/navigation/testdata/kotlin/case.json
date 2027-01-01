@@ -1,0 +1,40 @@
+{
+  "languages": ["kotlin"],
+  "files": ["src/art/Pen.kt", "src/art/Red.kt", "src/art/Blue.kt", "src/art/Noise.kt", "src/client/Caller.kt"],
+  "tokens": {
+    "contract": ["src/art/Pen.kt", 2, 10, "Pen"],
+    "method": ["src/art/Pen.kt", 3, 8, "draw"],
+    "red": ["src/art/Red.kt", 2, 6, "Red"],
+    "redMethod": ["src/art/Red.kt", 3, 17, "draw"],
+    "blue": ["src/art/Blue.kt", 2, 6, "Blue"],
+    "blueMethod": ["src/art/Blue.kt", 3, 17, "draw"],
+    "import": ["src/client/Caller.kt", 2, 11, "Pen"],
+    "arg": ["src/client/Caller.kt", 4, 10, "brush"],
+    "typ": ["src/client/Caller.kt", 4, 17, "Pen"],
+    "local": ["src/client/Caller.kt", 5, 8, "x"],
+    "use": ["src/client/Caller.kt", 5, 12, "brush"],
+    "call": ["src/client/Caller.kt", 5, 18, "draw"],
+    "localUse": ["src/client/Caller.kt", 6, 11, "x"],
+    "use2": ["src/client/Caller.kt", 6, 15, "brush"],
+    "call2": ["src/client/Caller.kt", 6, 21, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["implementation", "typ", "red", "blue"],
+    ["definition", "import", "contract"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

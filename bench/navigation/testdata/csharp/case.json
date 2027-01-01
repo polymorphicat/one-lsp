@@ -1,0 +1,38 @@
+{
+  "languages": ["csharp"],
+  "files": ["Ink.csproj", "IPen.cs", "Red.cs", "Blue.cs", "Noise.cs", "Caller.cs"],
+  "tokens": {
+    "contract": ["IPen.cs", 1, 21, "IPen"],
+    "method": ["IPen.cs", 2, 12, "Draw"],
+    "red": ["Red.cs", 1, 17, "Red"],
+    "redMethod": ["Red.cs", 2, 19, "Draw"],
+    "blue": ["Blue.cs", 1, 17, "Blue"],
+    "blueMethod": ["Blue.cs", 2, 19, "Draw"],
+    "typ": ["Caller.cs", 2, 23, "IPen"],
+    "arg": ["Caller.cs", 2, 28, "brush"],
+    "local": ["Caller.cs", 3, 16, "x"],
+    "use": ["Caller.cs", 3, 20, "brush"],
+    "call": ["Caller.cs", 3, 26, "Draw"],
+    "localUse": ["Caller.cs", 4, 19, "x"],
+    "use2": ["Caller.cs", 4, 23, "brush"],
+    "call2": ["Caller.cs", 4, 29, "Draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["implementation", "typ", "red", "blue"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "Wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

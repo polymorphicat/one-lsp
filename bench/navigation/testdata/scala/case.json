@@ -1,0 +1,40 @@
+{
+  "languages": ["scala"],
+  "files": ["src/art/Pen.scala", "src/art/Red.scala", "src/art/Blue.scala", "src/art/Noise.scala", "src/client/Caller.scala"],
+  "tokens": {
+    "contract": ["src/art/Pen.scala", 2, 6, "Pen"],
+    "method": ["src/art/Pen.scala", 3, 6, "draw"],
+    "red": ["src/art/Red.scala", 2, 6, "Red"],
+    "redMethod": ["src/art/Red.scala", 3, 15, "draw"],
+    "blue": ["src/art/Blue.scala", 2, 6, "Blue"],
+    "blueMethod": ["src/art/Blue.scala", 3, 15, "draw"],
+    "import": ["src/client/Caller.scala", 2, 11, "Pen"],
+    "arg": ["src/client/Caller.scala", 5, 12, "brush"],
+    "typ": ["src/client/Caller.scala", 5, 19, "Pen"],
+    "local": ["src/client/Caller.scala", 6, 8, "x"],
+    "use": ["src/client/Caller.scala", 6, 12, "brush"],
+    "call": ["src/client/Caller.scala", 6, 18, "draw"],
+    "localUse": ["src/client/Caller.scala", 7, 4, "x"],
+    "use2": ["src/client/Caller.scala", 7, 8, "brush"],
+    "call2": ["src/client/Caller.scala", 7, 14, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["implementation", "typ", "red", "blue"],
+    ["definition", "import", "contract"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "languages": ["lua"],
+  "files": ["lib/pen.lua", "lib/red.lua", "lib/blue.lua", "main.lua", "noise.lua"],
+  "tokens": {
+    "contract": ["lib/pen.lua", 0, 6, "Pen"],
+    "method": ["lib/pen.lua", 3, 13, "draw"],
+    "redMethod": ["lib/red.lua", 4, 13, "draw"],
+    "blueMethod": ["lib/blue.lua", 4, 14, "draw"],
+    "arg": ["main.lua", 0, 6, "brush"],
+    "local": ["main.lua", 1, 6, "x"],
+    "use": ["main.lua", 1, 10, "brush"],
+    "call": ["main.lua", 1, 16, "draw"],
+    "localUse": ["main.lua", 2, 7, "x"],
+    "use2": ["main.lua", 2, 11, "brush"],
+    "call2": ["main.lua", 2, 17, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "languages": ["java"],
+  "files": ["src/art/Pen.java", "src/art/Red.java", "src/art/Blue.java", "src/art/Noise.java", "src/client/Caller.java"],
+  "tokens": {
+    "contract": ["src/art/Pen.java", 2, 17, "Pen"],
+    "method": ["src/art/Pen.java", 3, 8, "draw"],
+    "red": ["src/art/Red.java", 2, 13, "Red"],
+    "redMethod": ["src/art/Red.java", 4, 15, "draw"],
+    "blue": ["src/art/Blue.java", 2, 13, "Blue"],
+    "blueMethod": ["src/art/Blue.java", 4, 15, "draw"],
+    "import": ["src/client/Caller.java", 2, 11, "Pen"],
+    "typ": ["src/client/Caller.java", 5, 19, "Pen"],
+    "arg": ["src/client/Caller.java", 5, 23, "brush"],
+    "local": ["src/client/Caller.java", 6, 12, "x"],
+    "use": ["src/client/Caller.java", 6, 16, "brush"],
+    "call": ["src/client/Caller.java", 6, 22, "draw"],
+    "localUse": ["src/client/Caller.java", 7, 15, "x"],
+    "use2": ["src/client/Caller.java", 7, 19, "brush"],
+    "call2": ["src/client/Caller.java", 7, 25, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["typeDefinition", "use", "contract"],
+    ["implementation", "call", "redMethod", "blueMethod"],
+    ["definition", "typ", "contract"],
+    ["implementation", "typ", "red", "blue"],
+    ["definition", "import", "contract"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}
