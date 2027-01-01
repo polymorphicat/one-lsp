@@ -202,6 +202,16 @@ client-side decoding, validation and sorting, and exclude digest creation.
 Keep them separate from batch percentiles. Serial empty replies are timed
 and counted. All latency percentiles use nearest rank.
 
+By default every local answer must be identical. For a candidate with a
+reference recall fix, pass `--verify-gains` along with `--serial`. The burst
+checks and all definitions remain exact. Each different serial reference
+answer must retain every old range and add only ranges present in the native
+reply. For the three compared replies, the path, start and identifier width
+must reproduce the SHA-256 of the complete observed range list. Any missing
+range, unverified endpoint, duplicate or external location in a changed
+answer fails the comparison. See `verifiedReferenceGains` for every accepted
+addition. Exact-match counts still count identical responses only.
+
 ### Unsaved changes to a caller
 
 Run this outside the timed replays. Four pinned calls in the VS Code tree

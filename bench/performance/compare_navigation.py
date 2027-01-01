@@ -7,6 +7,7 @@ import sys
 
 BENCH = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BENCH))
+from accuracy.probes import range_digest
 from accuracy.score import summarize
 from accuracy.verification import exact as exact_definition
 from analysis import aggregate, center, digest, read, require, validate_trace
@@ -137,14 +138,36 @@ def reference_start_sets(queries, local, native):
     return totals
 
 
-def compare_serial(root, builds):
+def verified_reference_gain(query, before, after, native):
+    """Verify a strict superset, including both endpoints of every retained and added range."""
+    width = len(query["symbol"].encode("utf-16-le")) // 2
+    require(width > 0, "missing identifier")
+
+    def ranges(row):
+        require(not any(row.get(k) for k in ("duplicates", "malformed", "external", "error")),
+                "cannot validate reference changes with ambiguous or external ranges")
+        # Only use a uniform identifier width if the complete sorted list
+        # reproduces the digest taken from the actual response. Aliases and
+        # variable-length highlights that do not round-trip fail closed.
+        items = [(path, line, col, line, col + width) for path, line, col in row["locations"]]
+        require(sorted(set(items)) == items and range_digest(items) == row["rangesSha256"],
+                "cannot reproduce observed UTF-16 reference ranges")
+        return set(items)
+
+    old, current, control = map(ranges, (before, after, native))
+    require(old < current, "reference dropped or moved")
+    require(current - old <= control, "new reference is absent from native ranges")
+    return sorted(current - old)
+
+
+def compare_serial(root, builds, *, verify_gains=False):
     result = {}
     for sample in ("plans", "second"):
         path = BENCH / "accuracy" / sample / "ts.json"
         plan = read(path)
         n = len(plan["queries"])
         anchor, baseline = None, None
-        runs = {}
+        runs, changed = {}, []
         result[sample] = {}
         for build in BUILDS:
             side = "native" if build == "native" else "one"
@@ -163,8 +186,11 @@ def compare_serial(root, builds):
             require(anchor == identity, "serial inputs differ")
             samples = {op: [] for op in METHODS}
             exact = dict.fromkeys(METHODS, 0)
-            for old, (op, row, ms) in zip(baseline, serial_answers(run, n), strict=True):
-                require(build == "native" or old == row, f"{sample} {op}: answer changed")
+            for index, (old, (op, row, ms)) in enumerate(zip(baseline, serial_answers(run, n), strict=True)):
+                if build == "after" and old != row:
+                    slot = index // len(METHODS)
+                    require(verify_gains and op == "references", f"{sample} {op} at {slot}: answer changed")
+                    changed.append(slot)
                 exact[op] += int(old == row)
                 samples[op].append({"ms": ms, "status": "valid" if row["locations"] else "empty"})
             result[sample][build] = {
@@ -175,6 +201,13 @@ def compare_serial(root, builds):
         after["agreement"] = summarize(plan, runs["native"], runs["after"])
         after["referenceStartSets"] = reference_start_sets(
             plan["queries"], runs["after"]["replies"], runs["native"]["replies"])
+        if verify_gains:
+            after["verifiedReferenceGains"] = [
+                {"index": i, "added": verified_reference_gain(
+                    plan["queries"][i], *(runs[build]["replies"][i]["references"]
+                                          for build in ("before", "after", "native")))}
+                for i in changed
+            ]
     return result
 
 
@@ -183,10 +216,14 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path, help="trial folders 1, 2, 3 with before, after, native traces")
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--serial", type=Path, help="also check serial replays in plans and second")
+    parser.add_argument("--verify-gains", action="store_true",
+                        help="also accept serial reference supersets proven by native range digests")
     args = parser.parse_args()
     if args.trials < 1:
         parser.error("expected a positive trial count")
+    if args.verify_gains and not args.serial:
+        parser.error("--verify-gains requires --serial")
     report = compare(args.root, args.trials)
     if args.serial:
-        report["serial"] = compare_serial(args.serial, report["builds"])
+        report["serial"] = compare_serial(args.serial, report["builds"], verify_gains=args.verify_gains)
     print(json.dumps(report, indent=2))

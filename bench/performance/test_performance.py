@@ -204,6 +204,27 @@ while True:
 
 
 class PairedReplayTests(unittest.TestCase):
+    def test_reference_gains_require_all_old_ranges_and_native_confirmation(self):
+        from compare_navigation import verified_reference_gain
+        from probes import range_digest
+
+        def reply(*lines):
+            return {"locations": [["a.ts", n, 1] for n in lines],
+                    "rangesSha256": range_digest([("a.ts", n, 1, n, 5) for n in lines])}
+
+        old, new, native = reply(1, 3), reply(1, 2, 3), reply(1, 2, 3, 4)
+        self.assertEqual(verified_reference_gain(CALL, old, new, native), [("a.ts", 2, 1, 2, 5)])
+        for candidate in [reply(2, 3), reply(1, 2, 3, 5), reply(1, 2, 2, 3),
+                          dict(new, rangesSha256="a" * 64), dict(new, external=1),
+                          dict(new, duplicates=1), dict(new, malformed=1)]:
+            with self.assertRaises(ValueError):
+                verified_reference_gain(CALL, old, candidate, native)
+        for bad in [dict(old, rangesSha256="b" * 64), dict(native, rangesSha256="b" * 64)]:
+            with self.assertRaises(ValueError):
+                verified_reference_gain(CALL, bad, new, native)
+            with self.assertRaises(ValueError):
+                verified_reference_gain(CALL, old, new, bad)
+
     def test_native_extra_declaration_is_counted_separately(self):
         from compare_navigation import reference_start_sets
 
