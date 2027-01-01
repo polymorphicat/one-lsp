@@ -129,3 +129,33 @@ test('workspace search keeps source spelling and follows watched JS and TS files
     await stop();
   }
 });
+
+test('workspace search distinguishes declaration labels from the spelling at the call site', async t => {
+  const sources = {
+    'labels.py': 'def gettext_noop(message):\n    return message\n',
+    'display.py': "from labels import gettext_noop as _\nlabel = _('Title')\n",
+    'model.dart': 'class PackageId {\n  PackageId(this.name);\n  final String name;\n}\n',
+    'main.dart': "import 'model.dart';\nfinal pkg = PackageId('local');\n",
+  };
+  for (const mode of ['onDemand', 'preload']) {
+    const { send, point, uri, stop } = await start(t, dir => {
+      for (const [pathName, text] of Object.entries(sources)) fs.writeFileSync(path.join(dir, pathName), text);
+    }, undefined, undefined, ['python', 'dart'], undefined, mode);
+    const search = query => send('workspace/symbol', { query });
+    const definition = (file, name) => send('textDocument/definition', point(uri(file),
+      { line: 1, character: sources[file].split('\n')[1].indexOf(name) }));
+    const fn = hit('gettext_noop', uri, 'labels.py', '', 12, 0, sources['labels.py']);
+    assert.deepEqual((await search('_')).filter(x => x.location.uri === uri('labels.py')), [fn]);
+    assert.deepEqual(await search('gettext_noop'), [fn]);
+    assert.deepEqual(await definition('display.py', '_'), [fn.location]);
+
+    // The class and unnamed constructor have different declaration positions.
+    const ctor = { ...hit('PackageId', uri, 'model.dart', '', 9, 1, sources['model.dart']), name: 'PackageId.new' };
+    const hits = await search('PackageId');
+    assert.deepEqual(hits.map(x => x.name), ['PackageId', 'PackageId.new', 'PackageId.name']);
+    assert.deepEqual(hits[1], ctor);
+    assert.deepEqual(await search('PackageId.new'), [ctor]);
+    assert.deepEqual(await definition('main.dart', 'PackageId'), [ctor.location]);
+    await stop();
+  }
+});
