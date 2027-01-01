@@ -101,19 +101,23 @@ func (b *builder) pyKinds(typ *ts.Node, s *scope) pyKinds {
 	return 0
 }
 
-func (b *builder) pyContainer(name, args *ts.Node, start uint, s *scope) pyKinds {
+func (b *builder) pyTypingName(name *ts.Node, s *scope) string {
 	base, attr, qualified := strings.Cut(b.text(name), ".")
 	decl, ok := s.lookup(base)
 	if !ok || decl.module != "typing" {
-		return 0
+		return ""
 	}
-	if qualified {
-		if decl.name != "*" {
-			return 0
-		}
-		decl.name = attr
+	if !qualified {
+		return decl.name
 	}
-	switch decl.name {
+	if decl.name == "*" {
+		return attr
+	}
+	return ""
+}
+
+func (b *builder) pyContainer(name, args *ts.Node, start uint, s *scope) pyKinds {
+	switch b.pyTypingName(name, s) {
 	case "Optional":
 		if args.NamedChildCount() == start+1 {
 			if k := b.pyKinds(args.NamedChild(start), s); k != 0 {

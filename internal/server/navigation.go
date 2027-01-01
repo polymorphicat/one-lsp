@@ -247,6 +247,22 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 			return raw, true
 		}
 	}
+	if lang == "python" && s.accepts(path) && s.inScope(path) {
+		var read func(string)
+		var candidates func(string)
+		if load != nil {
+			read = load.load
+			candidates = func(name string) { load.pythonImplementations(path, name) }
+		}
+		switch method {
+		case "textDocument/definition", "textDocument/declaration":
+			return s.syntax.PythonDefinition(uri, p.Position, read), true
+		case "textDocument/typeDefinition":
+			return s.syntax.PythonTypeDefinition(uri, p.Position, read), true
+		case "textDocument/implementation":
+			return s.syntax.PythonImplementations(s.ctx, uri, p.Position, read, candidates), true
+		}
+	}
 	if method == "textDocument/typeDefinition" && lang == "dart" && s.accepts(path) && s.inScope(path) {
 		var read func(string)
 		if load != nil {

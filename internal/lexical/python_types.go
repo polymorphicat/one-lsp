@@ -14,6 +14,7 @@ type pyFile struct {
 	externalNames [8]uint64
 	paths         map[protocol.Range]pyPath
 	choices       map[protocol.Range][]pyPath
+	unions        map[protocol.Range][]binding
 	stars         []pyStar
 	all           *pyExports
 	classes       map[protocol.Range]pyClass
@@ -215,6 +216,15 @@ func (b *builder) pythonLocal(id, typ, value *ts.Node, outer *scope) {
 		}
 	}
 	name := b.text(typ)
+	if value == nil && (strings.Contains(name, "|") || strings.Contains(name, ",")) {
+		if arms := b.pyUnionTypes(typ, outer); len(arms) != 0 {
+			if b.py.unions == nil {
+				b.py.unions = make(map[protocol.Range][]binding)
+			}
+			b.py.unions[b.span(id)] = arms
+			return
+		}
+	}
 	nullable := false
 	if name == "" && value != nil && value.Kind() == "call" {
 		name = b.text(value.ChildByFieldName("function"))
