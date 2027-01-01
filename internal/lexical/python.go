@@ -11,30 +11,65 @@ func (b *builder) python(n *ts.Node, s *scope) {
 	nodeKind := n.Kind()
 	if f := b.pyFlow; f != nil && f.scope == s {
 		switch nodeKind {
-		case "for_statement", "while_statement", "match_statement", "try_statement", "with_statement":
+		case "match_statement", "try_statement":
 			f.suspended++
 			defer func() { f.suspended-- }()
-		case "if_statement":
-			b.pyStep(s, pyIf)
-			defer b.pyStep(s, pyEnd)
-		case "elif_clause":
-			b.pyStep(s, pyElif)
+		case "if_statement", "elif_clause":
+			if nodeKind == "if_statement" {
+				b.pyStep(s, pyIf)
+				defer b.pyStep(s, pyEnd)
+			} else {
+				b.pyStep(s, pyElif)
+			}
+			if condition := n.ChildByFieldName("condition"); condition != nil {
+				switch condition.Kind() {
+				case "true":
+					b.pyStep(s, pyAlways)
+				case "false":
+					b.pyStep(s, pyExit)
+				}
+			}
 		case "else_clause":
 			if n.Parent().Kind() == "if_statement" {
 				b.pyStep(s, pyElse)
 			}
-		case "return_statement", "raise_statement":
+		case "call":
+			if len(f.mutable) != 0 {
+				defer b.pyStep(s, pyCall)
+			}
+		case "return_statement":
 			defer b.pyStep(s, pyExit)
-		case "global_statement", "nonlocal_statement", "delete_statement":
+		case "with_statement":
+			b.pyStep(s, pyWith)
+			defer b.pyStep(s, pyEnd)
+		case "raise_statement":
+			defer b.pyStep(s, pyRaise)
+		case "break_statement":
+			b.pyStep(s, pyBreak)
+		case "continue_statement":
+			b.pyStep(s, pyContinue)
+		case "global_statement", "nonlocal_statement":
+			directive := pyNonlocal
+			if nodeKind == "global_statement" {
+				directive = pyGlobal
+			}
 			for i := uint(0); i < n.NamedChildCount(); i++ {
 				id := n.NamedChild(i)
-				b.pyFlowWrite(id, s, nil)
-				if nodeKind != "delete_statement" && id.Kind() == "identifier" {
-					// An inner directive can change how a captured name binds.
-					for outer := f.outer; outer != nil; outer = outer.outer {
-						outer.escape(b.text(id))
-					}
+				if id.Kind() != "identifier" {
+					continue
 				}
+				name := b.text(id)
+				if prior, bound := s.names[name]; b.guard != nil && bound && prior.module != directive {
+					b.guard.duplicate = true
+				}
+				s.put(name, binding{module: directive})
+				for outer := f.outer; outer != nil; outer = outer.outer {
+					outer.escape(name)
+				}
+			}
+		case "delete_statement":
+			for i := uint(0); i < n.NamedChildCount(); i++ {
+				b.pyFlowWrite(n.NamedChild(i), s, nil)
 			}
 		case "augmented_assignment":
 			b.pyFlowWrite(n.ChildByFieldName("left"), s, nil)
@@ -189,11 +224,24 @@ func (b *builder) python(n *ts.Node, s *scope) {
 		if b.pyContext(n, s) {
 			return
 		}
-	case "for_statement":
+	case "for_statement", "while_statement":
+		// Evaluate the for iterable once. A while condition sees the
+		// back edge as well as the values entering the first iteration.
 		b.python(n.ChildByFieldName("right"), s)
+		b.pyStep(s, pyLoop)
+		cond := n.ChildByFieldName("condition")
+		b.python(cond, s)
+		if cond != nil && cond.Kind() == "false" {
+			b.pyStep(s, pyExit)
+		}
 		b.pyTarget(n.ChildByFieldName("left"), s)
 		b.python(n.ChildByFieldName("body"), s)
+		b.pyStep(s, pyLoopEnd)
+		if cond != nil && cond.Kind() == "true" {
+			b.pyStep(s, pyExit)
+		}
 		b.python(n.ChildByFieldName("alternative"), s)
+		b.pyStep(s, pyEnd)
 		return
 	case "list_comprehension", "set_comprehension", "dictionary_comprehension", "generator_expression":
 		b.pyComprehension(n, s)
@@ -229,6 +277,12 @@ func (b *builder) python(n *ts.Node, s *scope) {
 			// A guarded value is still the old value on the right of x = x.f().
 			rhs := n.ChildByFieldName("right")
 			previous, bound := s.names[b.text(id)]
+			if pyRedirect(previous) {
+				b.python(rhs, s)
+				b.pyFlowWrite(id, s, n)
+				b.use(id, s, b.text(id), "")
+				return
+			}
 			readScope := s
 			if previous.module != "" {
 				// Uses are normally bound at the end of the walk. Keep the
@@ -312,12 +366,20 @@ func (b *builder) pyTarget(n *ts.Node, s *scope) {
 		b.pyFlowWrite(n, s, nil)
 		name := b.text(n)
 		pyInvalidateGuard(s, name)
+		if pyRedirect(s.names[name]) {
+			b.use(n, s, name, "")
+			return
+		}
 		if prior, exists := s.names[name]; exists && prior.module == "" {
 			delete(b.py.locals, prior.span)
 			delete(b.py.unions, prior.span)
 			delete(b.pyPaths, prior.span)
 			delete(b.py.choices, prior.span)
-			b.reference(n, prior)
+			if b.pyFlow != nil && b.pyFlow.scope == s {
+				b.use(n, s, name, "")
+			} else {
+				b.reference(n, prior)
+			}
 			return
 		}
 		export := ""
@@ -352,6 +414,9 @@ func (b *builder) pyComprehension(n *ts.Node, outer *scope) {
 				s = s.parent
 			}
 			s = &scope{parent: s}
+			if n.Kind() != "generator_expression" {
+				s.put(pyImmediate, binding{})
+			}
 			b.pyTarget(clause.ChildByFieldName("left"), s)
 		case "if_clause":
 			b.python(clause, s)

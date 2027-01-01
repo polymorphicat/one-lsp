@@ -458,7 +458,12 @@ func (b *builder) pyContext(n *ts.Node, s *scope) bool {
 	if prev, ok := s.names[b.text(id)]; ok && prev.module == "" {
 		prior := b.pyPaths[prev.span]
 		if prior.root == path.root && slices.Equal(prior.steps, path.steps) {
-			b.reference(id, prev)
+			if b.pyFlow != nil && b.pyFlow.scope == s {
+				b.pyFlowWrite(id, s, nil)
+				b.use(id, s, b.text(id), "")
+			} else {
+				b.reference(id, prev)
+			}
 			return true
 		}
 		b.pyTarget(id, s)

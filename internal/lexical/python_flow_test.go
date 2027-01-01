@@ -98,6 +98,42 @@ func TestPythonReachingControlFlow(t *testing.T) {
 		{"one line", "def f(a):\n    if a: x=p; x()\n    else: x=q", []string{"local.py:1:10"}},
 		{"prior plus optional branch", "def f(a):\n x=p\n if a: x=q\n x()", []string{"local.py:1:1", "local.py:2:7"}},
 		{"type annotation", "def f(a):\n x: T\n if a: x=p\n else: x=q\n x()", []string{"local.py:2:7", "local.py:3:7"}},
+		{"captured after exit", "def f(a,p,q):\n if a:\n  x=p\n  return\n else:\n  x=q\n  def inner(): return x()\n  return inner()", []string{"local.py:5:2"}},
+		{"captured after join", "def f(a,p,q):\n if a: x=p\n else: x=q\n def inner(): return x()\n return inner()", []string{"local.py:1:7", "local.py:2:7"}},
+		{"lambda capture", "def f(a,p,q):\n if a: x=p\n else: x=q\n return lambda: x()", []string{"local.py:1:7", "local.py:2:7"}},
+		{"lambda default capture", "def f(a,p,q):\n if a: x=p\n else: x=q\n return lambda x=x: x()", []string{"local.py:3:15"}},
+		{"late lambda call uncertain", "def f(p,q):\n x=p\n read=lambda: x()\n x=q\n return read()", nil},
+		{"free in comprehension", "def f(a,p,q):\n if a: x=p\n else:\n  x=q\n  return [x() for i in range(2)]", []string{"local.py:3:2"}},
+		{"elif exits", "def f(a,b,c,p,q,r,s):\n if a:\n  x=p\n  return\n elif b:\n  x=q\n  raise ValueError\n elif c: x=r\n else: x=s\n return x()", []string{"local.py:7:9", "local.py:8:7"}},
+		{"constant false", "def f(p,q):\n if False: x=p\n else: x=q\n return x()", []string{"local.py:2:7"}},
+		{"constant elif true", "def f(p,q):\n if False: x=p\n elif True: x=q\n else: x=p\n return x()", []string{"local.py:2:12"}},
+		{"for else arm", "def f(flags,p,q):\n for flag in flags:\n  if flag: x=p\n  else:\n   x=q\n   x()", []string{"local.py:4:3"}},
+		{"continue exits iteration", "def f(flags,p,q):\n for flag in flags:\n  if flag:\n   x=p\n   continue\n  x=q\n  x()", []string{"local.py:5:2"}},
+		{"break exits iteration", "def f(flags,p,q):\n while flags:\n  if flags.pop():\n   x=p\n   break\n  x=q\n  x()", []string{"local.py:5:2"}},
+		{"break skips loop else", "def f(flags,p,q):\n for flag in flags:\n  if flag:\n   x=p\n   break\n else: x=q\n return x()", []string{"local.py:3:3", "local.py:5:7"}},
+		{"continue reaches loop else", "def f(flags,p,q):\n x=q\n for flag in flags:\n  x=p\n  continue\n else: return x()", []string{"local.py:1:1", "local.py:3:2"}},
+		{"first and later iterations", "def f(items,p,q):\n x=p\n for _ in items:\n  x()\n  x=q", []string{"local.py:1:1", "local.py:4:2"}},
+		{"zero and one or more iterations", "def f(items,p,q):\n x=p\n for _ in items:\n  x=q\n return x()", []string{"local.py:1:1", "local.py:3:2"}},
+		{"while repeated condition", "def f(p,q):\n x=p\n while x():\n  x=q", []string{"local.py:1:1", "local.py:3:2"}},
+		{"while true break", "def f(p,q):\n x=p\n while True:\n  x=q\n  break\n return x()", []string{"local.py:3:2"}},
+		{"while false", "def f(p,q):\n x=p\n while False:\n  x=q\n return x()", []string{"local.py:1:1"}},
+		{"loop target", "def f(seq,p):\n x=p\n for x in seq:\n  x()", []string{"local.py:2:5"}},
+		{"later loop target", "def f(a,p,q):\n if a: x=p\n else:\n  x=q\n  x()\n for x in (p,q): pass", []string{"local.py:3:2"}},
+		{"later unsupported write", "def f(a,p,q):\n if a: x=p\n else:\n  x=q\n  x()\n x+=1", []string{"local.py:3:2"}},
+		{"with target", "def f(ctx,p):\n x=p\n with ctx as x:\n  x()", []string{"local.py:2:13"}},
+		{"with else arm", "def f(ctx,a,p,q):\n with ctx:\n  if a: x=p\n  else:\n   x=q\n   x()", []string{"local.py:4:3"}},
+		{"with return exits", "def f(ctx,a,p,q):\n with ctx:\n  if a:\n   x=p\n   return\n  x=q\n return x()", []string{"local.py:5:2"}},
+		{"with may suppress raise", "def f(ctx,a,p,q):\n with ctx:\n  if a:\n   x=p\n   raise ValueError\n  x=q\n return x()", []string{"local.py:3:3", "local.py:5:2"}},
+		{"returned lambda before sibling", "def f(a,p,q):\n if a:\n  x=p\n  return lambda: x()\n else: x=q", []string{"local.py:2:2"}},
+		{"deferred parameter reassignment", "def f(x,q):\n read=lambda: x()\n x=q\n return read()", nil},
+		{"deferred generator expression", "def f(p,q):\n x=p\n result=(x() for _ in range(1))\n x=q\n return result", nil},
+		{"immediate comprehension", "def f(p,q):\n x=p\n result=[x() for _ in range(1)]\n x=q\n return result", []string{"local.py:1:1"}},
+		{"nonlocal read after join", "def f(a,p,q):\n if a: x=p\n else: x=q\n def inner():\n  nonlocal x\n  return x()\n return inner()", []string{"local.py:1:7", "local.py:2:7"}},
+		{"nonlocal write invalidates on call", "def f(p,q):\n x=p\n def write():\n  nonlocal x\n  x=q\n write()\n return x()", nil},
+		{"nonlocal conditional incoming", "def f(a,p,q):\n x=p\n def write():\n  nonlocal x\n  if a: x=q\n  return x()\n return write()", nil},
+		{"nonlocal both branches", "def f(a,p,q):\n x=p\n def write():\n  nonlocal x\n  if a: x=p\n  else: x=q\n  return x()\n return write()", []string{"local.py:4:8", "local.py:5:8"}},
+		{"deferred inside loop", "def f(flags,p,q):\n read=None\n for flag in flags:\n  if flag: x=p\n  else:\n   x=q\n   read=lambda: x()\n return read", nil},
+		{"captured with target", "def f(ctx,p):\n x=p\n with ctx as x:\n  return lambda: x()", []string{"local.py:2:13"}},
 		{"shadowed lambda", "def f(a):\n if a: x=p\n else: x=q\n return lambda x: x()", []string{"local.py:3:15"}},
 		{"shadowed comprehension", "def f(a):\n if a: x=p\n else: x=q\n return [x() for x in a]", []string{"local.py:3:17"}},
 		{"multiple joins", "def f(a,b,c):\n x=p\n if a: x=q\n if b: x=r\n if c: x=s\n x()", []string{"local.py:1:1", "local.py:2:7", "local.py:3:7", "local.py:4:7"}},
@@ -207,5 +243,77 @@ def other(arg):
 		if _, _, _, err = idx.RenameSites(t.Context(), uri, capture, "arg", read); err == nil {
 			t.Fatal("rename captured a parameter")
 		}
+	}
+}
+func TestPythonRedirectedCells(t *testing.T) {
+	const uri = "file:///p/local.py"
+	tests := []struct {
+		name, code, definition, declaration string
+		want                                []string
+	}{
+		{"nonlocal", "def f(p,q):\n x=p\n def change():\n  nonlocal x\n  x=q\n  return x()\n return change()\n", "local.py:4:2", "local.py:1:1", []string{"local.py:1:1", "local.py:3:11", "local.py:4:2", "local.py:5:9"}},
+		{"later declaration", "def f(p,q):\n def change():\n  nonlocal x\n  x=q\n  return x()\n x=p\n return change()\n", "local.py:3:2", "local.py:5:1", []string{"local.py:2:11", "local.py:3:2", "local.py:4:9", "local.py:5:1"}},
+		{"nearest cell", "def f(p,q):\n x=p\n def mid():\n  x=q\n  def read():\n   nonlocal x\n   return x()\n  return read()\n return mid()\n", "local.py:3:2", "local.py:3:2", []string{"local.py:3:2", "local.py:5:12", "local.py:6:10"}},
+		{"nested global bypasses local", "x=int\ndef f(p,q):\n x=p\n def change():\n  global x\n  x=q\n  return x()\n return change()\n", "local.py:5:2", "local.py:0:0", []string{"local.py:0:0", "local.py:4:9", "local.py:5:2", "local.py:6:9"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			idx := New("/p")
+			if err := idx.Update(uri, []byte(tc.code)); err != nil {
+				t.Fatal(err)
+			}
+			pos := pyNavAt(t, tc.code, "x()", 0)
+			pyNavCheck(t, idx.PythonDefinition(uri, pos, nil), tc.definition)
+			pyNavCheck(t, idx.PythonDeclaration(uri, pos, nil), tc.declaration)
+			pyNavCheck(t, idx.References(t.Context(), uri, pos, true), tc.want...)
+			if idx.PythonFunctionLocal("/p/local.py", pos) {
+				t.Fatal("redirected cell admitted as local")
+			}
+			read := func(string) (string, error) { return tc.code, nil }
+			_, _, sites, err := idx.RenameSites(t.Context(), uri, pos, "maker", read)
+			if err != nil {
+				t.Fatal(err)
+			}
+			pyNavCheck(t, sites, tc.want...)
+		})
+	}
+}
+
+func TestPythonRedirectedImports(t *testing.T) {
+	const dep = "file:///p/dep.py"
+	const source = "def x(): return 1\n"
+	cases := []struct{ name, code, want string }{
+		{"global write", "from dep import x\ndef f(q):\n global x\n x=q\n return x()\n", "local.py:3:1"},
+		{"nonlocal write", "def f(q):\n from dep import x\n def change():\n  nonlocal x\n  x=q\n  return x()\n return change()\n", "local.py:4:2"},
+		{"read only global", "from dep import x\ndef f():\n global x\n return x()\n", "dep.py:0:4"},
+		{"read only nonlocal", "def f():\n from dep import x\n def read():\n  nonlocal x\n  return x()\n return read()\n", "dep.py:0:4"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			const uri = "file:///p/local.py"
+			idx := New("/p")
+			for path, text := range map[string]string{uri: tc.code, dep: source} {
+				if err := idx.Update(path, []byte(text)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			pos := pyNavAt(t, tc.code, "x()", 0)
+			pyNavCheck(t, idx.PythonDefinition(uri, pos, nil), tc.want)
+			if strings.HasPrefix(tc.want, "dep.py:") {
+				pyNavCheck(t, idx.PythonDeclaration(uri, pos, nil), tc.want)
+				return
+			}
+			pyNavCheck(t, idx.PythonDeclaration(uri, pos, nil))
+			pyNavCheck(t, idx.References(t.Context(), uri, pos, true))
+			read := func(path string) (string, error) {
+				if path == dep {
+					return source, nil
+				}
+				return tc.code, nil
+			}
+			if _, _, _, err := idx.RenameSites(t.Context(), uri, pos, "renamed", read); err == nil {
+				t.Fatal("renaming a redirected import would edit the exporting module")
+			}
+		})
 	}
 }
