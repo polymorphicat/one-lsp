@@ -60,8 +60,8 @@ func (idx *Index) cppImplementations(ctx context.Context, uri string, at protoco
 		if !ok {
 			use.span.Start = at
 		} else if caller != f || use.span != loc.Range {
-			call, called := caller.arity(use.span.Start)
-			if use.target.module != included || !called || call.template {
+			_, called := caller.arity(use.span.Start)
+			if use.target.module != included || !called {
 				return out
 			}
 		}
