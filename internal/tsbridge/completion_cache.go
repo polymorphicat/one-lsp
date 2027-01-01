@@ -15,18 +15,31 @@ type CompletionCache struct {
 }
 
 func (c *CompletionCache) remember(active string, sources []*ast.SourceFile) {
+	c.retain(map[string]bool{active: true}, sources, 64, 1<<20, 128000)
+}
+
+// Only the declaration and imported modules are common between caller
+// batches. This cache belongs to one reference request and is never saved
+// on the editor. Keep at most one graph's dependency half.
+func (c *CompletionCache) rememberImports(callers []string, sources []*ast.SourceFile) {
+	skip := make(map[string]bool, len(callers))
+	for _, name := range callers {
+		skip[name] = true
+	}
+	c.retain(skip, sources, 128, 3<<20, 320000)
+}
+
+func (c *CompletionCache) retain(skip map[string]bool, sources []*ast.SourceFile, maxFiles, remainingBytes, remainingNodes int) {
 	if c == nil {
 		return
 	}
-	const maxFiles = 64
-	remainingBytes, remainingNodes := 1<<20, 128000
 	next := CompletionCache{dependencies: make(map[ast.SourceFileParseOptions]*ast.SourceFile)}
 	for _, file := range sources {
 		if bundled.Embedded && bundled.IsBundled(file.FileName()) {
 			next.libraries = append(next.libraries, file)
 			continue
 		}
-		if file.FileName() == active || len(next.dependencies) >= maxFiles || len(file.Text()) > remainingBytes || file.NodeCount > remainingNodes {
+		if skip[file.FileName()] || len(next.dependencies) >= maxFiles || len(file.Text()) > remainingBytes || file.NodeCount > remainingNodes {
 			continue
 		}
 		next.dependencies[file.ParseOptions()] = file

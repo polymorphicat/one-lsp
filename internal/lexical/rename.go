@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
+	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
@@ -44,6 +45,11 @@ func (idx *Index) RenameSites(ctx context.Context, uri string, at protocol.Posit
 	}
 	if err := idx.checkDeclaration(target, def.Range, name); err != nil {
 		return "", protocol.Range{}, nil, err
+	}
+	if target.lang == "typescript" && tsbridge.NamespaceFunctionAt(protocol.FilePath(def.URI), text, offset) {
+		// Its unqualified uses are local, but other modules can invoke
+		// the same function through a property access on the namespace.
+		return "", protocol.Range{}, nil, fmt.Errorf("cannot verify all namespace function callers")
 	}
 	if cppSource(protocol.FilePath(def.URI)) {
 		cField := target.c != nil && slices.ContainsFunc(target.outline, func(s symbol) bool { return s.kind == 8 && s.span == def.Range })
@@ -98,6 +104,9 @@ func (idx *Index) RenameSites(ctx context.Context, uri string, at protocol.Posit
 // Reject overloads and duplicate namespace declarations even when a local
 // lookup by source position would pick one of them.
 func (idx *Index) checkDeclaration(f *file, span protocol.Range, name string) error {
+	if f.anonymousDefault(span) {
+		return fmt.Errorf("an anonymous default export has no editable name")
+	}
 	if f.py != nil {
 		if f.py.fieldName(span) != "" {
 			return fmt.Errorf("cannot verify dynamic references to a Python class member")

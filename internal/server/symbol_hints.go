@@ -17,6 +17,13 @@ type symbolHint [32]uint64
 type symbolScan struct{ scope, word string }
 
 func (m *manifest) dropSymbolHint(path string) {
+	if m.tsReferences != nil && (sourceLanguage(path) == "typescript" || sourceLanguage(path) == "javascript") {
+		m.tsReferences = nil
+	}
+	delete(m.tsWords, path)
+	if len(m.tsWords) == 0 {
+		m.tsWords = nil
+	}
 	delete(m.symbolHints, path)
 	if len(m.symbolHints) == 0 {
 		m.symbolHints = nil
@@ -102,7 +109,7 @@ func (q *loadQuery) workspaceSymbols(query string) {
 }
 
 func (q *loadQuery) needSymbolHint(path string) bool {
-	return q.symbolHints[path] == nil && len(q.symbolHints) < maxSymbolHints
+	return q.symbolHints[path] == nil && len(q.symbolHints)+len(q.tsWords) < maxSymbolHints
 }
 
 func (q *loadQuery) saveSymbolHint(path string, folded []byte) {

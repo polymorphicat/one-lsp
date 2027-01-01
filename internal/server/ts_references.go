@@ -54,6 +54,7 @@ func (v *typeView) tsReverseRoots(in *tsInput, name, text string, offset int, ed
 			if edit {
 				return nil
 			}
+			in.large = true
 			return v.nearbyTSRoots(in, name, text, offset)
 		}
 		if other != name && !tsConfig(other) {

@@ -39,6 +39,8 @@ type manifest struct {
 	goReady        map[string]bool
 	lastSearch     *callerSearch
 	symbolHints    map[string]*symbolHint
+	tsWords        map[string]*tsWordHint
+	tsReferences   *tsReferenceCache
 	symbolScans    map[symbolScan]bool
 	lastC          lexical.NativeCompletionCache
 	lastTS         *tsCompletion

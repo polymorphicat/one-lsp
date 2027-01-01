@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/microsoft/typescript-go/internal/ast"
+	"github.com/microsoft/typescript-go/internal/astnav"
 	"github.com/microsoft/typescript-go/internal/core"
 	"github.com/microsoft/typescript-go/internal/parser"
 	"github.com/microsoft/typescript-go/internal/scanner"
@@ -23,11 +24,15 @@ type Bindings interface {
 	Declare(id Token, kind int, export string, up int)
 	ExportValue(id Token, kind int, name string)
 	ClearExports()
+	ExportSlot(id Token)
+	CommonJSProperty(id Token, exported bool)
 	Use(id Token, name, member string)
 	Module(id Token, spec string)
 	ImportedMember(id Token, spec string)
 	Import(id, original Token, spec, name string, up int)
 	Export(id, original Token, spec, name string)
+	ExportAll(spec string)
+	AnonymousDefault(keyword, statement, arrow Token)
 }
 
 type walker struct {
@@ -74,6 +79,9 @@ func (w *walker) token(n *ast.Node) Token {
 
 func (w *walker) declare(n *ast.Node, kind int) {
 	if n.Name() == nil || n.Name().Kind != ast.KindIdentifier {
+		if w.depth == 0 && n.Name() == nil && (ast.IsFunctionDeclaration(n) || ast.IsClassDeclaration(n)) && ast.GetCombinedModifierFlags(n)&ast.ModifierFlagsDefault != 0 {
+			w.anonymousDefault(n, nil)
+		}
 		return
 	}
 	id := w.token(n.Name())
@@ -90,10 +98,35 @@ func (w *walker) declare(n *ast.Node, kind int) {
 	w.Declare(id, kind, export, w.hoist(n))
 }
 
+func (w *walker) anonymousDefault(n, arrow *ast.Node) {
+	keyword := astnav.FindChildOfKind(n, ast.KindDefaultKeyword, ast.GetSourceFileOfNode(n))
+	if keyword != nil {
+		w.AnonymousDefault(w.token(keyword), w.token(n), w.token(arrow))
+	}
+}
+
+// On a direct invocation TypeScript selects the arrow's call signature.
+// Passing the same import as a value selects the whole export statement.
+func DirectCall(path, text string, offset int) (called bool) {
+	defer func() {
+		if recover() != nil {
+			called = false
+		}
+	}()
+	id := astnav.GetTouchingPropertyName(parseBuffer(path, text), offset)
+	if id == nil || id.Parent == nil || !ast.IsIdentifier(id) {
+		return false
+	}
+	if ast.IsPropertyAccessExpression(id.Parent) && id.Parent.Name() == id {
+		id = id.Parent
+	}
+	return id.Parent != nil && ast.IsCallExpression(id.Parent) && id.Parent.Expression() == id
+}
+
 // var declarations, including require aliases, belong to the enclosing
 // function. let/const, catch variables and parameters keep their own scope.
 func (w *walker) hoist(n *ast.Node) int {
-	if w.js && ast.IsVariableDeclaration(ast.GetRootDeclaration(n)) && !ast.IsBlockOrCatchScoped(n) {
+	if ast.IsVariableDeclaration(ast.GetRootDeclaration(n)) && !ast.IsBlockOrCatchScoped(n) {
 		return w.depth - w.functionDepth
 	}
 	return 0
@@ -106,12 +139,24 @@ func (w *walker) visit(n *ast.Node) bool {
 		w.imports(n.AsImportDeclaration())
 		return false
 	case ast.KindExportDeclaration:
-		w.exports(n.AsExportDeclaration())
+		if w.depth == 0 {
+			w.exports(n.AsExportDeclaration())
+		}
 		return false
 	case ast.KindExportAssignment:
 		x := n.AsExportAssignment()
-		if !x.IsExportEquals && x.Expression.Kind == ast.KindIdentifier {
-			w.Export(Token{Text: "default"}, Token{}, "", w.token(x.Expression).Text)
+		if w.depth == 0 && !x.IsExportEquals {
+			switch x.Expression.Kind {
+			case ast.KindIdentifier:
+				w.Export(Token{Text: "default"}, Token{}, "", w.token(x.Expression).Text)
+			case ast.KindArrowFunction:
+				w.anonymousDefault(n, x.Expression)
+			case ast.KindObjectLiteralExpression, ast.KindArrayLiteralExpression,
+				ast.KindStringLiteral, ast.KindNumericLiteral, ast.KindBigIntLiteral,
+				ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword,
+				ast.KindNoSubstitutionTemplateLiteral, ast.KindTemplateExpression:
+				w.anonymousDefault(n, nil)
+			}
 		}
 	case ast.KindFunctionDeclaration:
 		w.declare(n, 12)
@@ -123,7 +168,7 @@ func (w *walker) visit(n *ast.Node) bool {
 	case ast.KindClassDeclaration:
 		w.declare(n, 5)
 	case ast.KindClassExpression:
-		nested = w.js
+		nested = true
 	case ast.KindVariableDeclaration:
 		if w.js && w.require(n) {
 			return false
@@ -138,7 +183,12 @@ func (w *walker) visit(n *ast.Node) bool {
 		nested = true
 	case ast.KindBinaryExpression:
 		if w.js && w.depth == 0 {
-			w.commonJS(n.AsBinaryExpression())
+			if n.End() <= w.preamble {
+				// commonJSPreamble accepts only named export slots here.
+				w.ExportSlot(w.token(n.AsBinaryExpression().Left.Name()))
+			} else {
+				w.commonJS(n.AsBinaryExpression())
+			}
 		}
 	case ast.KindPropertyAccessExpression:
 		return w.member(n.AsPropertyAccessExpression().Expression, n.Name())
@@ -146,7 +196,7 @@ func (w *walker) visit(n *ast.Node) bool {
 		q := n.AsQualifiedName()
 		return w.member(q.Left, q.Right)
 	case ast.KindIdentifier:
-		if w.js && ast.IsJsxTagName(n) && scanner.IsIntrinsicJsxName(n.Text()) {
+		if ast.IsJsxTagName(n) && scanner.IsIntrinsicJsxName(n.Text()) {
 			return false
 		}
 		switch n.Parent.Kind {
@@ -171,7 +221,7 @@ func (w *walker) visit(n *ast.Node) bool {
 		if ast.IsFunctionLike(n) {
 			w.functionDepth = w.depth
 		}
-		if w.js && (ast.IsClassExpression(n) || ast.IsFunctionExpression(n)) {
+		if ast.IsClassExpression(n) || ast.IsFunctionExpression(n) {
 			w.declare(n, 13)
 		}
 	}
@@ -186,16 +236,21 @@ func (w *walker) visit(n *ast.Node) bool {
 
 func (w *walker) member(left, right *ast.Node) bool {
 	if left.Kind != ast.KindIdentifier {
+		if w.js && ast.IsCallExpression(left) {
+			if mod := w.requireCall(left, right.Text()); mod != "" {
+				w.ImportedMember(w.token(right), mod)
+				return false
+			}
+		}
 		return w.visit(left)
 	}
 	obj, prop := w.token(left), w.token(right)
 	w.Use(obj, obj.Text, "")
 	if w.js {
-		if w.changed(localSymbol(left), prop.Text) {
-			return false
-		}
-		if mod := w.requireAlias(left, prop.Text); mod != "" {
-			w.ImportedMember(prop, mod)
+		if mod, handled := w.requireAlias(left, prop.Text); handled {
+			if mod != "" {
+				w.ImportedMember(prop, mod)
+			}
 			return false
 		}
 	}
@@ -246,6 +301,9 @@ func (w *walker) imports(d *ast.ImportDeclaration) {
 
 func (w *walker) exports(d *ast.ExportDeclaration) {
 	mod := w.module(d.ModuleSpecifier)
+	if d.ExportClause == nil && mod != "" && !d.IsTypeOnly {
+		w.ExportAll(mod)
+	}
 	if d.ExportClause == nil || d.ExportClause.Kind != ast.KindNamedExports {
 		return
 	}

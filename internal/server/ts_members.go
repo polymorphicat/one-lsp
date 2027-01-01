@@ -34,21 +34,41 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		return empty, false
 	}
 	at := protocol.Position(q.At)
+	var namespaceCandidate bool
 	if q.Method != "textDocument/completion" {
 		if defs := v.syntax.Definition(uri, at); len(defs) > 0 {
-			// A lexical lookup points at the implementation. An overloaded
-			// call should instead select the signature for these arguments.
-			if q.Method != "textDocument/definition" || len(defs) != 1 {
+			if len(defs) != 1 {
 				return empty, false
 			}
-			if _, overloaded := v.syntax.TSFunction(defs[0]); !overloaded {
+			def := defs[0]
+			switch {
+			case q.Method == "textDocument/references" && lang == "typescript" && def.URI == uri:
+				// A locally declared namespace function may have external
+				// callers that the lexical scope alone cannot enumerate.
+				namespaceCandidate = true
+				at = def.Range.Start
+				q.At = tsbridge.Position(at)
+			case q.Method == "textDocument/definition":
+				if result, ok := v.tsDisplayDefinition(path, at, def); ok {
+					return result, true
+				}
+				// A lexical lookup points at the implementation. An overloaded
+				// call should select the signature for these arguments.
+				if _, overloaded := v.syntax.TSFunction(def); !overloaded {
+					return empty, false
+				}
+			default:
 				return empty, false
 			}
+		} else if v.syntax.ConflictingECMAImport(uri, at) {
+			// The compiler can recover a conflicting export * by picking
+			// the first declaration. Its source order does not resolve it.
+			return empty, false
 		}
 	}
 	text := string(v.read(path))
 	offset, ok := protocol.Offset(text, at)
-	if !ok {
+	if !ok || namespaceCandidate && !tsbridge.NamespaceFunctionAt(path, text, offset) {
 		return empty, false
 	}
 	left := strings.TrimRightFunc(text[:offset], tsIdentifierPart)
@@ -72,6 +92,12 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	if in == nil {
 		return empty, false
 	}
+	if c := v.manifest.tsReferences; q.Method == "textDocument/references" && c != nil &&
+		c.active == name && c.at == q.At && c.valid(v, in, c.target, q.IncludeDeclaration) {
+		sites := mergeTSSites(append(slices.Clone(c.sites), c.primary...))
+		sites = v.tsProjectReferences(in, sites)
+		return tsbridge.MemberResult{ReferenceTarget: c.target, Sites: sites}, len(sites) > 0 && in.ctx.Err() == nil
+	}
 	navigation := q.Method == "textDocument/definition" || q.Method == "textDocument/references"
 	// From a declaration the needed receiver types belong to its callers.
 	// Don't spend their budget on the declaration's outbound imports.
@@ -89,16 +115,60 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		q.Cache = v.tsParseCache(path, in)
 	}
 	result, ok := tsbridge.Members(in.ctx, roots, in.config, in.files, in.read, q)
-	if !ok || in.unavailable || (in.limited && !navigation) || in.ctx.Err() != nil {
+	if q.Method == "textDocument/references" && !ok && in.limited && len(roots) > 1 && in.ctx.Err() == nil {
+		// A few large sources can exhaust the byte budget before the file
+		// limit. Resolve the receiver alone and batch the callers as usual.
+		in, _ = v.tsGraph(in, name, text)
+		if in == nil {
+			return empty, false
+		}
+		in.large = true
+		if access {
+			v.preferTSImports(path, in, text[:offset])
+		}
+		result, ok = tsbridge.Members(in.ctx, []string{name}, in.config, in.files, in.read, q)
+	}
+	if in.unavailable || (in.limited && !navigation) || in.ctx.Err() != nil {
+		return empty, false
+	}
+	if q.Method == "textDocument/references" && in.large && result.ReferenceTarget.Path != "" {
+		q.IncludeDeclaration = q.IncludeDeclaration || result.OmitDeclaration.Path != ""
+		result.Sites = v.tsReferenceBatches(in, name, q, result)
+		ok = len(result.Sites) > 0
+	}
+	if !ok || in.ctx.Err() != nil {
 		return empty, false
 	}
 	if q.Method == "textDocument/references" {
+		if selected := result.OmitDeclaration; selected.Path != "" {
+			result.Sites = slices.DeleteFunc(result.Sites, func(site tsbridge.Site) bool { return site == selected })
+		}
 		result.Sites = v.tsProjectReferences(in, result.Sites)
 	}
 	if q.Method == "textDocument/completion" {
 		v.manifest.storeCompletion(rememberTSCompletion(in, name, offset, result), q.Cache != nil)
 	}
 	return result, true
+}
+
+func (v *typeView) tsDisplayDefinition(path string, at protocol.Position, def protocol.Location) (tsbridge.MemberResult, bool) {
+	statement, arrow, ok := v.syntax.ECMADefaultRanges(def)
+	if !ok {
+		statement, ok = v.syntax.CommonJSPropertyRange(path, at, def)
+		if !ok {
+			return tsbridge.MemberResult{}, false
+		}
+	}
+	if arrow != (protocol.Range{}) {
+		text := string(v.read(path))
+		if offset, valid := protocol.Offset(text, at); valid && tsbridge.DirectCall(path, text, offset) {
+			statement = arrow
+		}
+	}
+	site := tsbridge.Site{Path: filepath.ToSlash(filePath(def.URI)), Range: tsbridge.Range{
+		Start: tsbridge.Position(statement.Start), End: tsbridge.Position(statement.End),
+	}}
+	return tsbridge.MemberResult{Sites: []tsbridge.Site{site}}, true
 }
 
 // Share one bounded parse cache across interactive queries in this session.

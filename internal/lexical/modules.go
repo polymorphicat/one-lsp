@@ -231,6 +231,10 @@ func (idx *Index) resolve(f *file, r ref) protocol.Location {
 
 func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file) protocol.Location {
 	t := r.target
+	if t.module != "" && (f.lang == "typescript" || f.lang == "javascript") {
+		q := ecmaLookup{imported: imported}
+		return q.resolve(f, t)
+	}
 	if f.py != nil {
 		q := pyLookup{imported: imported, budget: pyQueryBudget}
 		return q.target(f, t)
@@ -273,19 +277,8 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 		if dep == nil {
 			break
 		}
-		// Error recovery can lose CommonJS export replacement and shadowing.
-		// Allow module path navigation, but do not guess a named binding.
-		if t.name != "" && t.name != "*" && (f.lang == "javascript" && f.partial || dep.lang == "javascript" && dep.partial) {
-			return protocol.Location{}
-		}
 		if f.dart != nil && t.name != "" {
 			return newDartLookup(imported).lookup(dep, "", t.name, true).location()
-		}
-		if t.name == jsDefaultImport || t.name == "default" && f.lang == "typescript" {
-			t.name = "default"
-			if _, ok := dep.exports[t.name]; !ok && dep.lang == "javascript" {
-				t.name = commonDefault
-			}
 		}
 		if t.name == "" || t.name == "*" {
 			return protocol.Location{URI: dep.uri}

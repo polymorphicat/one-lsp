@@ -1,6 +1,7 @@
 package tsbridge
 
 import (
+	"path"
 	"strings"
 
 	"github.com/microsoft/typescript-go/internal/ast"
@@ -11,6 +12,8 @@ import (
 // from a local function, variable or parameter with the same spelling.
 type commonJSFacts struct {
 	writes         map[jsWrite]bool
+	moduleWrites   map[moduleWrite]bool
+	preamble       int
 	detached       bool
 	dynamic        bool
 	reboundRequire bool
@@ -20,6 +23,24 @@ type commonJSFacts struct {
 type jsWrite struct {
 	symbol *ast.Symbol
 	member string
+}
+
+// Two calls to require can return the same object. Remember mutations even
+// when the access has no local receiver to attach a symbol to.
+type moduleWrite struct {
+	spec, member string
+}
+
+func moduleKey(spec string) string {
+	return strings.TrimSuffix(path.Clean(spec), ".js")
+}
+
+func (w *commonJSFacts) changedModule(spec, member string) bool {
+	if len(w.moduleWrites) == 0 {
+		return false
+	}
+	key := moduleKey(spec)
+	return w.moduleWrites[moduleWrite{key, ""}] || w.moduleWrites[moduleWrite{key, member}]
 }
 
 func (w *commonJSFacts) changed(s *ast.Symbol, member string) bool {
@@ -40,10 +61,15 @@ func (w *commonJSFacts) inspectCommonJS(file *ast.SourceFile) {
 		return
 	}
 	binder.BindSourceFile(file)
+	end, fixed := commonJSPreamble(file)
+	w.preamble = end
 	var visit ast.Visitor
 	visit = func(n *ast.Node) bool {
+		if n.End() <= end {
+			return false
+		}
 		obj := mutatedObject(n)
-		if unstableExport(n, obj) {
+		if unstableExport(n, obj, fixed) {
 			w.dynamic = true
 		}
 		if ast.IsIdentifier(n) && ast.IsAssignmentTarget(n) {
@@ -78,6 +104,12 @@ func (w *commonJSFacts) markWrite(obj *ast.Node, key string) {
 		w.writes[jsWrite{sym, key}] = true
 		obj = constInitializer(sym)
 	}
+	if obj != nil && ast.IsRequireCall(obj, true) && localSymbol(obj.Expression()) == nil {
+		if w.moduleWrites == nil {
+			w.moduleWrites = make(map[moduleWrite]bool)
+		}
+		w.moduleWrites[moduleWrite{moduleKey(obj.Arguments()[0].Text()), key}] = true
+	}
 }
 
 func constInitializer(s *ast.Symbol) *ast.Node {
@@ -93,26 +125,32 @@ func constInitializer(s *ast.Symbol) *ast.Node {
 
 // Preserve a local alias's own declaration. Only an access via that alias
 // follows the verified CommonJS import to a property in another module.
-func (w *walker) requireAlias(n *ast.Node, member string) string {
+func (w *walker) requireAlias(n *ast.Node, member string) (string, bool) {
 	for depth := 0; depth < 32 && !w.reboundRequire; depth++ {
 		sym := localSymbol(n)
 		init := constInitializer(sym)
-		if init == nil || w.changed(sym, member) {
+		if w.changed(sym, member) {
+			return "", true
+		}
+		if init == nil {
 			break
 		}
 		if ast.IsIdentifier(init) {
 			n = init
 			continue
 		}
-		if depth > 0 && ast.IsRequireCall(init, true) && localSymbol(init.Expression()) == nil {
-			spec := strings.Trim(w.token(init.Arguments()[0]).Text, "'\"")
-			if strings.HasPrefix(spec, "./") || strings.HasPrefix(spec, "../") {
-				return spec
+		if ast.IsRequireCall(init, true) && localSymbol(init.Expression()) == nil {
+			spec := init.Arguments()[0].Text()
+			if w.changedModule(spec, member) {
+				return "", true
+			}
+			if depth > 0 && (strings.HasPrefix(spec, "./") || strings.HasPrefix(spec, "../")) {
+				return spec, true
 			}
 		}
 		break
 	}
-	return ""
+	return "", false
 }
 
 // Keep a binding only if we can account for every direct write. Calls to
@@ -162,15 +200,78 @@ func commonJSObject(n *ast.Node) bool {
 		ast.IsModuleExportsAccessExpression(n) && localSymbol(n.Expression()) == nil
 }
 
+// Transpilers can start a module with a constant interoperability flag and
+// undefined export slots. Neither defines a usable function or value. Only
+// skip this initial sequence, before any writes could be overwritten.
+func commonJSPreamble(file *ast.SourceFile) (end int, fixed map[string]bool) {
+	for _, stmt := range file.Statements.Nodes {
+		if !ast.IsExpressionStatement(stmt) {
+			break
+		}
+		n := stmt.AsExpressionStatement().Expression
+		switch {
+		case ast.IsStringLiteral(n): // Directive prologue.
+		case ast.IsCallExpression(n):
+			key := constantExport(n)
+			if key == "" || fixed[key] {
+				return
+			}
+			if fixed == nil {
+				fixed = map[string]bool{}
+			}
+			fixed[key] = true
+		case ast.IsBinaryExpression(n):
+			for ast.IsBinaryExpression(n) {
+				x := n.AsBinaryExpression()
+				if x.OperatorToken.Kind != ast.KindEqualsToken || !ast.IsPropertyAccessExpression(x.Left) ||
+					!commonJSObject(x.Left.Expression()) || fixed[x.Left.Name().Text()] {
+					return
+				}
+				n = x.Right
+			}
+			if !ast.IsVoidExpression(n) || !ast.IsNumericLiteral(n.Expression()) || n.Expression().Text() != "0" {
+				return
+			}
+		default:
+			return
+		}
+		end = stmt.End()
+	}
+	return
+}
+
+// A static data descriptor affects just one known key. Do not model
+// computed keys, getters, arbitrary expressions or a shadowed Object.
+func constantExport(n *ast.Node) string {
+	fn, args := n.Expression(), n.Arguments()
+	if len(args) != 3 || !ast.IsPropertyAccessExpression(fn) || fn.Name().Text() != "defineProperty" ||
+		!ast.IsIdentifier(fn.Expression()) || fn.Expression().Text() != "Object" || localSymbol(fn.Expression()) != nil ||
+		!commonJSObject(args[0]) || !ast.IsStringLiteral(args[1]) || !ast.IsObjectLiteralExpression(args[2]) {
+		return ""
+	}
+	properties := args[2].AsObjectLiteralExpression().Properties.Nodes
+	if len(properties) != 1 || !ast.IsPropertyAssignment(properties[0]) || !ast.IsIdentifier(properties[0].Name()) ||
+		properties[0].Name().Text() != "value" {
+		return ""
+	}
+	switch properties[0].AsPropertyAssignment().Initializer.Kind {
+	case ast.KindTrueKeyword, ast.KindFalseKeyword, ast.KindNullKeyword, ast.KindNumericLiteral, ast.KindStringLiteral:
+		return args[1].Text()
+	}
+	return ""
+}
+
 // A conditional, deletion, computed key, or mutating call can invalidate
 // otherwise valid export facts. Only direct top-level writes are modeled.
-func unstableExport(n, obj *ast.Node) bool {
+func unstableExport(n, obj *ast.Node, fixed map[string]bool) bool {
 	if obj == nil {
 		if !ast.IsIdentifier(n) || n.Text() != "exports" || !ast.IsAssignmentTarget(n) || !commonJSObject(n) {
 			return false
 		}
 	} else if !commonJSObject(obj) && !commonJSObject(n) {
 		return false
+	} else if len(fixed) > 0 && commonJSObject(obj) && ast.IsPropertyAccessExpression(n) && fixed[n.Name().Text()] {
+		return true
 	}
 	assign := n.Parent
 	return ast.IsElementAccessExpression(n) || ast.IsCallExpression(n) ||
@@ -178,25 +279,35 @@ func unstableExport(n, obj *ast.Node) bool {
 		!ast.IsExpressionStatement(assign.Parent) || !ast.IsSourceFile(assign.Parent.Parent)
 }
 
+func (w *walker) requireCall(call *ast.Node, member string) string {
+	if w.reboundRequire || call == nil || !ast.IsRequireCall(call, true) || localSymbol(call.Expression()) != nil {
+		return ""
+	}
+	arg := call.Arguments()[0]
+	spec := arg.Text()
+	if !(strings.HasPrefix(spec, "./") || strings.HasPrefix(spec, "../")) || w.changedModule(spec, member) {
+		return ""
+	}
+	return w.module(arg)
+}
+
 func (w *walker) require(n *ast.Node) bool {
 	v := n.AsVariableDeclaration().Initializer
-	if w.reboundRequire || v == nil || !ast.IsRequireCall(v, true) {
+	if ast.IsIdentifier(n.Name()) && w.changed(localSymbol(n.Name()), "") {
 		return false
 	}
-	c := v.AsCallExpression()
-	if localSymbol(c.Expression) != nil {
-		return false
+	var remote Token
+	if v != nil && ast.IsPropertyAccessExpression(v) && ast.IsIdentifier(n.Name()) {
+		remote = w.token(v.Name())
+		v = v.Expression()
 	}
-	mod := w.module(c.Arguments.Nodes[0])
-	if !strings.HasPrefix(mod, "./") && !strings.HasPrefix(mod, "../") {
+	mod := w.requireCall(v, remote.Text)
+	if mod == "" {
 		return false
 	}
 	switch n.Name().Kind {
 	case ast.KindIdentifier:
-		if w.changed(localSymbol(n.Name()), "") {
-			return false
-		}
-		w.Import(w.token(n.Name()), Token{}, mod, "", w.hoist(n))
+		w.Import(w.token(n.Name()), remote, mod, remote.Text, w.hoist(n))
 	case ast.KindObjectBindingPattern:
 		for _, part := range n.Name().AsBindingPattern().Elements.Nodes {
 			p := part.AsBindingElement()
@@ -208,7 +319,16 @@ func (w *walker) require(n *ast.Node) bool {
 				continue
 			}
 			id, remote := w.token(part.Name()), w.token(p.PropertyName)
-			w.Import(id, remote, mod, bindingName(id, remote), w.hoist(n))
+			name := bindingName(id, remote)
+			if w.changedModule(mod, name) {
+				w.visit(part)
+				continue
+			}
+			w.Import(id, remote, mod, name, w.hoist(n))
+			if remote.Text != "" {
+				id = remote
+			}
+			w.CommonJSProperty(id, false)
 		}
 	default:
 		return false
@@ -251,6 +371,8 @@ func (w *walker) exportValue(id Token, value *ast.Node, name string) {
 	if ast.IsIdentifier(value) {
 		if name == "" {
 			id = Token{}
+		} else {
+			w.CommonJSProperty(id, true)
 		}
 		w.Export(id, Token{}, "", w.token(value).Text)
 		return
