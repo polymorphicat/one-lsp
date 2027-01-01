@@ -59,12 +59,26 @@ func (s *snapshot) rustLocations(ctx context.Context, method, path string, p par
 			return nil, failure
 		}
 	}
-	raw, _ := s.rust.Query(path, rust.Request{
+	raw, state := s.rust.Query(path, rust.Request{
 		Method: method, Position: p.Position, IncludeDeclaration: p.Context.IncludeDeclaration,
 	})
 	var sites []protocol.Location
 	if json.Unmarshal(raw, &sites) != nil {
 		return nil, &rpcError{-32002, "Rust analysis unavailable"}
+	}
+	// A source-only crate graph has no host proc_macro prelude. A literal
+	// generated method can still be identified by its source binding.
+	macroQuery := method == "textDocument/definition" || method == "textDocument/declaration" || method == "textDocument/references"
+	uri := fileURI(path)
+	if macroQuery && state.Reason == "rustProcMacroPartial" && s.syntax.RustMacroBinding(uri, p.Position) {
+		view := s.typeView(ctx)
+		found, ok := view.rustSourceLocations(method, uri, p)
+		if view.invalid {
+			return nil, versionUnavailable()
+		}
+		if ok {
+			return &memberResult{sites: found, resolved: true}, nil
+		}
 	}
 	resolved := len(sites) > 0
 	if method == "textDocument/references" && !resolved && s.manifestID != "" {

@@ -88,6 +88,17 @@ func (s *session) rustColdLocations(method, uri string, p params) ([]protocol.Lo
 	if o.AllFeatures || o.AllTargets || o.SetTest || len(o.Cfgs) != 0 {
 		return nil, false
 	}
+	v := s.typeView()
+	hits, ok := v.rustSourceLocations(method, uri, p)
+	if !ok || s.verifyCargoInputs(containingRoot(s.roots, filePath(uri))) != nil {
+		return nil, false
+	}
+	return hits, true
+}
+
+// Both transports use the same declaration and cfg checks, reading from
+// their own view of the files and unsaved buffers.
+func (s *typeView) rustSourceLocations(method, uri string, p params) ([]protocol.Location, bool) {
 	at := p.Position
 	if method == "textDocument/references" && !s.syntax.RustFreeFunction(uri, at) && !s.syntax.RustMacroBinding(uri, at) {
 		return nil, false
@@ -97,8 +108,7 @@ func (s *session) rustColdLocations(method, uri string, p params) ([]protocol.Lo
 		return nil, false
 	}
 	hits := s.syntax.Definition(uri, at)
-	if len(hits) != 1 || s.rustConditional(filePath(hits[0].URI), seen) ||
-		s.verifyCargoInputs(containingRoot(s.roots, filePath(uri))) != nil {
+	if len(hits) != 1 || s.rustConditional(filePath(hits[0].URI), seen) {
 		return nil, false
 	}
 	if method == "textDocument/references" {
@@ -114,7 +124,7 @@ func (s *session) rustColdLocations(method, uri string, p params) ([]protocol.Lo
 
 // A gate can live in a declaration, a caller, or an ancestor module. Check
 // only known sources. Treat a stale or unreadable index as inconclusive.
-func (s *session) rustConditional(path string, seen map[string]bool) bool {
+func (s *typeView) rustConditional(path string, seen map[string]bool) bool {
 	if seen[path] {
 		return false
 	}
@@ -123,7 +133,7 @@ func (s *session) rustConditional(path string, seen map[string]bool) bool {
 			return false
 		}
 		seen[path] = true
-		data, _ := s.syntaxInput(fileURI(path))
+		data := s.read(path)
 		return data == nil || bytes.Contains(data, []byte("cfg"))
 	}
 	if conditional(path) {
@@ -175,24 +185,24 @@ func (s *session) finishClosedRustQuery(path string) {
 
 func (s *session) rustNavigation(method, uri string, p params) (any, bool) {
 	switch method {
-	case "textDocument/definition", "textDocument/references":
+	case "textDocument/definition", "textDocument/declaration", "textDocument/references":
 		if !s.accepts(filePath(uri)) {
 			return []protocol.Location{}, true
 		}
-		if s.rust.PendingClose() == nil && !s.rust.Contains(filePath(uri)) {
+		if method != "textDocument/declaration" && s.rust.PendingClose() == nil && !s.rust.Contains(filePath(uri)) {
 			if hits, ok := s.rustColdLocations(method, uri, p); ok {
 				return hits, true
 			}
 		}
 		raw, check := s.rustQuery(uri, method, p)
-		// Keep the lexical expansion support for partial procedural macros.
-		// An empty semantic result in a Cargo graph is otherwise definitive.
-		if len(raw) == 0 || string(raw) == "null" || string(raw) == "[]" {
-			if check.Reason == "rustProcMacroPartial" && s.syntax.RustMacroBinding(uri, p.Position) {
-				if hits, ok := s.rustColdLocations(method, uri, p); ok {
-					return hits, true
-				}
+		// Partial expansion can report only the import of an explicit macro,
+		// even when the use and a generated member have exact source spans.
+		if check.Reason == "rustProcMacroPartial" && s.syntax.RustMacroBinding(uri, p.Position) {
+			if hits, ok := s.rustColdLocations(method, uri, p); ok {
+				return hits, true
 			}
+		}
+		if len(raw) == 0 || string(raw) == "null" {
 			return []protocol.Location{}, true
 		}
 		return raw, true
@@ -201,7 +211,7 @@ func (s *session) rustNavigation(method, uri string, p params) (any, bool) {
 			return nil, true
 		}
 		fallthrough
-	case "textDocument/declaration", "oneLsp/expandMacro", "rust-analyzer/expandMacro", "textDocument/hover", "textDocument/completion", "textDocument/implementation", "textDocument/signatureHelp", "textDocument/typeDefinition":
+	case "oneLsp/expandMacro", "rust-analyzer/expandMacro", "textDocument/hover", "textDocument/completion", "textDocument/implementation", "textDocument/signatureHelp", "textDocument/typeDefinition":
 		raw, _ := s.rustQuery(uri, method, p)
 		return raw, true
 	}
