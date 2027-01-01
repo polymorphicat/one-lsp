@@ -74,6 +74,10 @@ func (l *luaPass) visit(n *ts.Node, s *scope) *luaValue {
 	defer func() { l.depth-- }()
 	switch n.Kind() {
 	case "if_statement":
+		if n.ChildByFieldName("alternative") == nil {
+			l.deferred++
+			defer func() { l.deferred-- }()
+		}
 		l.documentedChoice(n, s)
 		l.block(n, s)
 	case "variable_declaration":
