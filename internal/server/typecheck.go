@@ -258,9 +258,12 @@ func (s *typeView) tsInput(path string, js bool, active string) (*tsInput, strin
 // Each compiler graph shares the request's immutable manifest and reader,
 // but charges its own file and byte budget.
 func (s *typeView) tsGraph(project *tsInput, name, active string) (*tsInput, string) {
+	return s.tsBoundedGraph(project, name, active, tsFileLimit, tsInputLimit)
+}
+
+func (s *typeView) tsBoundedGraph(project *tsInput, name, active string, fileLimit, remaining int) (*tsInput, string) {
 	ctx, files := project.ctx, project.files
 	loaded := map[string]string{}
-	remaining := tsInputLimit
 	if active != "" {
 		if len(active) > remaining {
 			return nil, "typescriptInputIncomplete"
@@ -276,7 +279,7 @@ func (s *typeView) tsGraph(project *tsInput, name, active string) (*tsInput, str
 		if !files.Contains(name) || ctx.Err() != nil {
 			return "", false
 		}
-		if len(loaded) >= tsFileLimit || remaining <= 0 {
+		if len(loaded) >= fileLimit || remaining <= 0 {
 			in.unavailable = in.unavailable || tsConfig(name)
 			in.limited = true
 			return "", false
