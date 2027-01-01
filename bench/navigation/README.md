@@ -175,17 +175,29 @@ type. A known Shell or Zig function body is a valid implementation.
 All 18 projects include a wrong spelling that exists in another context.
 The client makes one unsaved change, checks definition, declaration and
 implementation, restores the original text and checks definition again.
-These projects add 279 requests per mode. Four more projects test
+[Rust](testdata/rust/src/aliases.rs) imports two items named `Item` under
+the shared name `Handle`. A struct with named fields lives in the type
+namespace and the function lives in the value namespace. The import binds
+both. The annotation selects the struct and the call selects the function.
+Both reference sets include the two tokens in the import. Each set includes
+only its own uses. A tuple struct also binds a constructor, but the two
+bindings share a single source position. The fixture also checks aliases of a
+constant, an enum, a trait, a type alias and a module.
+
+These projects add 298 requests per mode. Four more projects test
 [CMake includes](testdata/cmake-include), [Maven properties](testdata/maven-property),
 [Groovy tasks](testdata/gradle-task) and [Kotlin tasks](testdata/gradle-kts-task).
 Each tests a valid binding and a same-name negative for definition and
 declaration. Both commands repeat after changing the use and after undo.
-That adds 32 requests. Together with the earlier 150 below this gives 461.
+That adds 32 requests. Adding the 150 inline requests below gives 480.
 
-With `--fresh`, the first example of each tested command in each source
-project runs in a new process and workspace with no prior navigation.
-There are 90 repeats for languages and eight for build scripts. The
-98 repeats per mode do not increase the number of distinct cases.
+With `--fresh`, each of the 380 pre-edit requests across all 37 fixtures
+runs again as the only navigation query in a new process and workspace.
+This exposes dependencies on prior queries at other sites, even for the
+same command. The remaining 100 queries depend on an edit or undo and
+stay in the ordered replay. Each of the six configurations checks 480
+ordered requests and 380 independent repeats. These repeats do not
+increase the number of distinct cases.
 
 Select a particular project with `--cases source-kts` or a list such as
 `--cases source-go source-java source-kotlin`. The default run also includes

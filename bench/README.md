@@ -9,7 +9,7 @@ native process trees run concurrently.
 
 | Question | Evidence |
 | --- | --- |
-| Is one result always enough? | [461 handwritten requests](navigation/README.md) require zero, one or multiple targets. The [source projects](navigation/testdata) cover all 17 languages, KTS and four build scripts. Workspaces, snapshot overlays and pinned revisions each repeat 98 first requests in fresh processes per mode. |
+| Is one result always enough? | [480 handwritten requests](navigation/README.md) require zero, one or multiple targets. The [source projects](navigation/testdata) cover all 17 languages, KTS and four build scripts. Workspaces, snapshot overlays and pinned revisions each repeat all 380 pre-edit queries in fresh processes per mode. |
 | Do those bindings work outside the fixtures? | [Cross-file edits](navigation/sites.json) in 17 pinned upstream projects. Each command runs first in its own process, then the client changes the name and undoes the change. |
 | Can the server navigate these symbols? | Two seeded samples of 800 queries each in eight pinned projects. Within each sample every site has a distinct cross-file destination in its project. The report measures overlap across samples. The native response can itself be wrong. |
 | Can one binding have two source positions? | [492 queries](navigation/README.md#multiple-locations-in-real-source) from VS Code, Tokio, Django and Kong check assignments, constructors, signatures, macros and conditional exports. |

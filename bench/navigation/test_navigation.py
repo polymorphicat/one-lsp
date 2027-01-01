@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from navigation.cases import CASES, definition, fixture
 from navigation.supplement import ADDITIONAL
 from navigation.boundaries import BOUNDARIES
+from navigation.contracts import isolated
 from navigation.scoring import by_operation, compare, passed, summary
 from navigation.replay import execute
 from navigation.sources import METHODS, PROJECTS, ROOT, read_project
@@ -107,7 +108,7 @@ class ExactSetTests(unittest.TestCase):
             def send(self, method, params):
                 self.sent.append((method, params))
 
-        for group, count in ((CASES, 109), (ADDITIONAL, 25), (BOUNDARIES, 16), (PROJECTS, 311)):
+        for group, count in ((CASES, 109), (ADDITIONAL, 25), (BOUNDARIES, 16), (PROJECTS, 330)):
             n = 0
             for item in group.values():
                 client = SilentClient()
@@ -123,11 +124,11 @@ class ExactSetTests(unittest.TestCase):
                     self.assertNotEqual(changes[0]["contentChanges"][0]["text"], target)
                     self.assertEqual(changes[1]["contentChanges"][0]["text"], target)
                     self.assertEqual(rows[-1]["stage"], "restored")
-                    for command in item.methods:
-                        fresh = SilentClient()
-                        check = execute(fresh, item, [], first=command)
-                        self.assertEqual([r["method"] for r in check], [command])
-                        self.assertEqual([m for m, _ in fresh.sent], ["textDocument/didOpen"])
+                for attempt, query in isolated(item).items():
+                    fresh = SilentClient()
+                    check = execute(fresh, item, [], first=attempt)
+                    self.assertEqual([(r["method"], r["at"]) for r in check], [(query.method, query.at)])
+                    self.assertEqual([m for m, _ in fresh.sent], ["textDocument/didOpen"])
                 if "unused" in item.tokens:
                     self.assertEqual([p["textDocument"]["version"] for p in changes], [2, 3])
                     self.assertEqual([r["stage"] for r in rows[-2:]], ["absent", "restored"])
