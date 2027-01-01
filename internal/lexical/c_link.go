@@ -109,7 +109,8 @@ func (idx *Index) cPrototype(f *file, name string, head cHead) (protocol.Locatio
 	}
 	var loc protocol.Location
 	lookup := nativeLookup{Index: idx}
-	headers := lookup.headers(f)
+	visible := f.visibleImports(f.exports[name].span.Start)
+	headers := lookup.headersThrough(f, visible)
 	for _, h := range headers[1:] {
 		exp, ok := h.exports[name]
 		if !ok {
@@ -118,7 +119,7 @@ func (idx *Index) cPrototype(f *file, name string, head cHead) (protocol.Locatio
 		if loc.URI != "" || h.partial || h.c == nil || exp.module != "" || h.c.heads[name] != (cHead{types: head.types}) {
 			return protocol.Location{}, false
 		}
-		if !lookup.definiteHeader(f, h, len(f.imports), headers) {
+		if !lookup.definiteHeader(f, h, visible, headers) {
 			return protocol.Location{}, false
 		}
 		loc = protocol.Location{URI: h.uri, Range: exp.span}
@@ -141,6 +142,24 @@ func (idx *Index) Declaration(uri string, at protocol.Position) []protocol.Locat
 	return defs
 }
 
+// CBody resolves a prototype before consulting reverse include edges.
+// Keep the prototype's identity for declarations, references and edits.
+// A failed search leaves a definition at the visible prototype but does
+// not turn that prototype into an implementation.
+func (idx *Index) CBody(ctx context.Context, uri string, at protocol.Position, load func(header, name string) bool) (protocol.Location, bool) {
+	defs := idx.Definition(uri, at)
+	if len(defs) != 1 {
+		return protocol.Location{}, false
+	}
+	path := protocol.FilePath(defs[0].URI)
+	name, head := cFunctionAt(idx.files[path], defs[0].Range)
+	if name == "" || head.body || load != nil && !load(path, name) {
+		return protocol.Location{}, false
+	}
+	loc := idx.cImplementation(ctx, defs[0], name, head)
+	return loc, loc.URI != ""
+}
+
 // The reverse search is only needed when starting at an included
 // prototype. Reject competing bodies instead of picking a map iteration.
 func (idx *Index) cReferenceGroup(ctx context.Context, defs []protocol.Location) []protocol.Location {
@@ -156,26 +175,30 @@ func (idx *Index) cReferenceGroup(ctx context.Context, defs []protocol.Location)
 		}
 		return defs
 	}
-	related := idx.RelatedFiles(path)
+	if match := idx.cImplementation(ctx, defs[0], name, head); match.URI != "" {
+		return append(defs, match)
+	}
+	return defs
+}
+
+func (idx *Index) cImplementation(ctx context.Context, declaration protocol.Location, name string, head cHead) protocol.Location {
+	related := idx.RelatedFiles(protocol.FilePath(declaration.URI))
 	var match protocol.Location
 	for other, g := range idx.files {
-		if ctx.Err() != nil {
-			return nil
+		if ctx != nil && ctx.Err() != nil {
+			return protocol.Location{}
 		}
 		if g.c == nil || g.partial || g.c.heads[name] != (cHead{types: head.types, body: true}) || !related(other) {
 			continue
 		}
-		if proto, ok := idx.cPrototype(g, name, g.c.heads[name]); ok && proto == defs[0] {
+		if proto, ok := idx.cPrototype(g, name, g.c.heads[name]); ok && proto == declaration {
 			if match.URI != "" || g.exports[name].module != "" {
-				return defs
+				return protocol.Location{}
 			}
 			match = protocol.Location{URI: g.uri, Range: g.exports[name].span}
 		}
 	}
-	if match.URI != "" {
-		return append(defs, match)
-	}
-	return defs
+	return match
 }
 
 // Even a rename starting at an unconditional declaration must account for

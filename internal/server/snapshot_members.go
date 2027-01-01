@@ -27,6 +27,12 @@ func (s *snapshot) memberLocations(ctx context.Context, method, uri string, p pa
 			result = &memberResult{sites: tsSites(r), resolved: true}
 		}
 	case "cpp", "c":
+		if sourceLanguage(path) == "c" && method == "textDocument/definition" {
+			if body, ok := s.syntax.CBody(ctx, uri, p.Position, load.cBodies); ok {
+				result = &memberResult{sites: []protocol.Location{body}, resolved: true}
+				break
+			}
+		}
 		if sourceLanguage(path) == "c" && filepath.Ext(path) != ".h" {
 			return nil, nil
 		}
@@ -41,7 +47,7 @@ func (s *snapshot) memberLocations(ctx context.Context, method, uri string, p pa
 	if ctx.Err() != nil {
 		return nil, requestCancelled()
 	}
-	if len(s.unavailable) > 0 || v.invalid && s.blobs != nil {
+	if len(s.unavailable) > 0 || v != nil && v.invalid && s.blobs != nil {
 		return nil, versionUnavailable()
 	}
 	return result, nil

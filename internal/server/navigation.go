@@ -244,7 +244,15 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 			return result, true
 		}
 	}
-	if (sourceLanguage(path) == "cpp" || strings.HasSuffix(path, ".h")) && s.accepts(path) && s.inScope(path) {
+	if (lang == "c" || lang == "cpp") && method == "textDocument/typeDefinition" && s.accepts(path) && s.inScope(path) {
+		return s.syntax.NativeTypeDefinition(s.ctx, uri, p.Position, s.typeView().read), true
+	}
+	if lang == "c" && (method == "textDocument/definition" || method == "textDocument/implementation") && s.accepts(path) && s.inScope(path) {
+		if body, ok := s.syntax.CBody(s.ctx, uri, p.Position, load.cBodies); ok {
+			return []protocol.Location{body}, true
+		}
+	}
+	if (lang == "cpp" || strings.HasSuffix(path, ".h")) && s.accepts(path) && s.inScope(path) {
 		if method == "textDocument/completion" {
 			if items, ok := s.syntax.CPPComplete(s.ctx, uri, p.Position, s.typeView().read, &s.manifest.lastCPP); ok {
 				return items, true
