@@ -6,7 +6,8 @@ from pathlib import Path
 from analysis import CACHES, GROUP_NAMES, METHODS, NAMES, PROJECTS, SIDES, analyze
 from charts import LABELS, explorer, label, overview
 from suite import PINS
-from navigation.record import intro as navigation_intro, publish as publish_jumps
+from navigation.record import NAMES as LANGUAGES, intro as navigation_intro, publish as publish_jumps, score
+from navigation.repositories import MODES, REPOS, SITES
 
 OPS = {"edit": "Edit → outline", "workspaceSymbol": "Workspace symbols",
        "documentSymbol": "Outline", "definition": "Definition", "references": "References"}
@@ -43,6 +44,44 @@ def jump_sets(data):
     return ["## Exact navigation targets", "",
             "[All requests and linked source code](NAVIGATION.md) · "
             "[Normalized responses](jumps.json.gz)", "", *navigation_intro(data["jumpSets"])]
+
+
+def upstream(project, site, caption):
+    path, line, col = site
+    if "subtree" in project:
+        path = project["subtree"] + "/" + path
+    url = f"https://github.com/{project['repo']}/blob/{project['revision']}/{path}#L{line+1}"
+    return f"[{caption} `{line+1}:{col+1}`]({url})"
+
+
+def workspaces(data):
+    scores = data["workspaces"]
+    lines = ["## Real projects in every language", "",
+             "The [pinned sites](../../navigation/sites.json) exercise one cross-file use per language, "
+             "plus a second Scala use. Only the caller is open. Each command takes a turn going first "
+             "in an independent process. Every trial checks all commands before an unsaved name change, "
+             "after the change to an unknown name and after undo. A wrong location or a stale answer fails.", "",
+             "The counts include repeated queries at the same positions. These checks cannot establish "
+             "project-wide accuracy. Positions below are one-based.", "",
+             *heading("Language · project", "Caller", "Expected definitions", "On demand", "Preload")]
+    for key, project in REPOS.items():
+        uses, targets = [], []
+        for site in SITES[key]:
+            uses.append(upstream(project, site["site"], site["symbol"]))
+            targets.append(" + ".join(upstream(project, target, Path(target[0]).name)
+                                        for target in site["definition"]))
+        cells = [score(scores[m]["projects"][key]["summary"]) for m in MODES]
+        lines.append(row(f"{LANGUAGES[project['language']]} · {project['name']}",
+                         "<br>".join(uses), "<br>".join(targets), *cells))
+    lines.append(row("**Checks**", "", "", *(score(scores[m]["summary"]) for m in MODES)))
+    lines += ["", "In curl and Abseil, definition and implementation target the body. "
+              "Declaration goes to the header in " +
+              " and ".join(upstream(REPOS[k], SITES[k][0]["declaration"][0], REPOS[k]["name"]) for k in ("c", "cpp"))
+              + ". The Scala import binds a class and its companion object. "
+              "The constructor expression selects only the class.", "",
+              "Raw responses are grouped by [on demand](workspaces/onDemand) and "
+              "[preload](workspaces/preload). The following larger samples use a different selection rule.", ""]
+    return lines
 
 
 def navigation(data):
@@ -312,7 +351,7 @@ def render(data):
     intro = ["# One LSP benchmark", "",
              f"`{one['version']}` · source `{one['revision']}`", "",
              "[Raw metrics](results.json) · [Interactive report in English and Chinese](explorer.html) · "
-             "[Cross-file accuracy](#cross-file-navigation) · [Latency](#request-latency-and-result-quality)", "",
+             "[Exact targets](NAVIGATION.md) · [Cross-file accuracy](#cross-file-navigation) · [Latency](#request-latency-and-result-quality)", "",
              "![Cold time to first verified definition, peak and steady memory](overview.svg)", "",
              "The same client replays LSP messages over stdio. No editor runs. Native language servers "
              "differ in diagnostics, inference, dependency analysis and indexing scope. Compare the timings "
@@ -333,12 +372,13 @@ def render(data):
            "- " + " · ".join(f"{name} {value}" for name, value in tools.items() if name != "native"),
            f"- One LSP SHA-256 `{one['sha256']}`", "",
            "Use [environment.json](environment.json) for exact tool output. The `accuracy` folder "
-           "contains paired sets and reverse lookups, `jumps` contains the handwritten request sets, "
+           "contains paired sets and reverse lookups, `jumps.json.gz` contains the handwritten request sets, "
+           "`workspaces` covers the pinned cross-file edits, "
            "`second` repeats the navigation checks, `strict` contains mutations, `search` contains "
            "symbol fingerprints, `contracts` and `soak` contain index samples and `performance` contains each trial. "
            "Run `python3 -B bench/report.py --results OUTPUT_DIRECTORY` from the matching source tree "
            "to recheck the raw observations and regenerate this report.", ""]
-    blocks = [intro, jump_sets(data), navigation(data), edits(data), second_sample(data), additional(data["extra"]), churn(data), footprint(data), performance(data), end]
+    blocks = [intro, jump_sets(data), workspaces(data), navigation(data), edits(data), second_sample(data), additional(data["extra"]), churn(data), footprint(data), performance(data), end]
     return "\n\n".join("\n".join(block).rstrip() for block in blocks if block) + "\n"
 
 

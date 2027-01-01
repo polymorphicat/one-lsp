@@ -12,7 +12,9 @@ import tarfile
 import tempfile
 
 HERE = Path(__file__).resolve().parent
-PROJECTS = json.loads((HERE / "projects.lock.json").read_bytes())
+STANDARD = json.loads((HERE / "projects.lock.json").read_bytes())
+EXTRA = json.loads((HERE / "navigation" / "repositories.lock.json").read_bytes())
+PROJECTS = {**STANDARD, **EXTRA}
 
 
 def fingerprint(root):
@@ -76,11 +78,13 @@ def fetch(key, folder):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--sources", type=Path, required=True)
-    cli.add_argument("--projects", nargs="+", choices=PROJECTS, default=list(PROJECTS))
+    selection = cli.add_mutually_exclusive_group()
+    selection.add_argument("--projects", nargs="+", choices=PROJECTS, default=list(STANDARD))
+    selection.add_argument("--extended", action="store_true", help="include the nine additional navigation projects")
     cli.add_argument("--verify-only", action="store_true")
     args = cli.parse_args()
     args.sources.mkdir(exist_ok=True, parents=True)
-    for key in args.projects:
+    for key in (PROJECTS if args.extended else args.projects):
         dest = args.sources / key
         if args.verify_only or dest.exists() or dest.is_symlink():
             verify(key, dest)

@@ -1,0 +1,152 @@
+{
+  "go": [
+    {
+      "symbol": "IsValidPortNum",
+      "site": ["pkg/apis/networking/validation/validation.go", 75, 34],
+      "definition": [["staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go", 301, 5]],
+      "declaration": [["staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go", 301, 5]]
+    }
+  ],
+  "ts": [
+    {
+      "symbol": "clamp",
+      "site": ["src/vs/editor/common/services/languageFeatureDebounce.ts", 109, 9],
+      "definition": [["src/vs/base/common/numbers.ts", 5, 16]],
+      "declaration": [["src/vs/base/common/numbers.ts", 5, 16]]
+    }
+  ],
+  "rs": [
+    {
+      "symbol": "start_index",
+      "site": ["tokio/src/sync/mpsc/list.rs", 97, 33],
+      "definition": [["tokio/src/sync/mpsc/block.rs", 71, 14]],
+      "declaration": [["tokio/src/sync/mpsc/block.rs", 71, 14]]
+    }
+  ],
+  "py": [
+    {
+      "symbol": "iri_to_uri",
+      "site": ["django/http/response.py", 635, 27],
+      "definition": [["django/utils/encoding.py", 106, 4]],
+      "declaration": [["django/utils/encoding.py", 106, 4]]
+    }
+  ],
+  "zig": [
+    {
+      "symbol": "tokenToRange",
+      "site": ["src/features/goto.zig", 80, 33],
+      "definition": [["src/offsets.zig", 466, 7]],
+      "declaration": [["src/offsets.zig", 466, 7]]
+    }
+  ],
+  "lua": [
+    {
+      "symbol": "new",
+      "site": ["kong/plugins/jwt/handler.lua", 173, 31],
+      "definition": [["kong/plugins/jwt/jwt_parser.lua", 366, 12]],
+      "declaration": [["kong/plugins/jwt/jwt_parser.lua", 366, 12]]
+    }
+  ],
+  "dart": [
+    {
+      "symbol": "validateAndNormalizeHostedUrl",
+      "site": ["lib/src/authentication/credential.dart", 64, 22],
+      "definition": [["lib/src/source/hosted.dart", 60, 4]],
+      "declaration": [["lib/src/source/hosted.dart", 60, 4]]
+    }
+  ],
+  "gvy": [
+    {
+      "symbol": "setPropertyFromString",
+      "site": ["org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy", 108, 25],
+      "definition": [["org/codenarc/util/PropertyUtil.groovy", 33, 16]],
+      "declaration": [["org/codenarc/util/PropertyUtil.groovy", 33, 16]]
+    }
+  ],
+  "js": [
+    {
+      "symbol": "propertyAccess",
+      "site": ["lib/library/AssignLibraryPlugin.js", 68, 13],
+      "definition": [["lib/util/propertyAccess.js", 14, 6]],
+      "declaration": [["lib/util/propertyAccess.js", 14, 6]]
+    }
+  ],
+  "java": [
+    {
+      "symbol": "sleep",
+      "site": ["clients/src/main/java/org/apache/kafka/common/utils/SystemTime.java", 45, 14],
+      "definition": [["clients/src/main/java/org/apache/kafka/common/utils/Utils.java", 384, 23]],
+      "declaration": [["clients/src/main/java/org/apache/kafka/common/utils/Utils.java", 384, 23]]
+    }
+  ],
+  "kt": [
+    {
+      "symbol": "parseHeaderValue",
+      "site": ["ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt", 69, 30],
+      "definition": [["ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt", 84, 11]],
+      "declaration": [["ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt", 84, 11]]
+    }
+  ],
+  "c": [
+    {
+      "symbol": "curlx_uztosi",
+      "site": ["lib/escape.c", 195, 16],
+      "definition": [["lib/warnless.c", 128, 4]],
+      "declaration": [["lib/warnless.h", 39, 4]],
+      "implementation": [["lib/warnless.c", 128, 4]]
+    }
+  ],
+  "cpp": [
+    {
+      "symbol": "StrError",
+      "site": ["absl/status/status.cc", 403, 43],
+      "definition": [["absl/base/internal/strerror.cc", 76, 12]],
+      "declaration": [["absl/base/internal/strerror.h", 32, 12]],
+      "implementation": [["absl/base/internal/strerror.cc", 76, 12]]
+    }
+  ],
+  "Dapper": [
+    {
+      "symbol": "SanitizeParameterValue",
+      "site": ["Dapper/DbString.cs", 88, 36],
+      "definition": [["Dapper/SqlMapper.cs", 2439, 29]],
+      "declaration": [["Dapper/SqlMapper.cs", 2439, 29]]
+    }
+  ],
+  "bats-core": [
+    {
+      "symbol": "bats_warn_minimum_guaranteed_version",
+      "site": ["lib/bats-core/test_functions.bash", 362, 4],
+      "definition": [["lib/bats-core/warnings.bash", 29, 0]],
+      "declaration": [["lib/bats-core/warnings.bash", 29, 0]]
+    }
+  ],
+  "monolog": [
+    {
+      "symbol": "HandlerInterface",
+      "site": ["src/Monolog/Logger.php", 214, 32],
+      "definition": [["src/Monolog/Handler/HandlerInterface.php", 20, 10]],
+      "declaration": [["src/Monolog/Handler/HandlerInterface.php", 20, 10]]
+    }
+  ],
+  "scala": [
+    {
+      "symbol": "ListBuffer",
+      "site": ["src/library/scala/App.scala", 17, 32],
+      "definition": [
+        ["src/library/scala/collection/mutable/ListBuffer.scala", 39, 6],
+        ["src/library/scala/collection/mutable/ListBuffer.scala", 412, 7]
+      ],
+      "declaration": [
+        ["src/library/scala/collection/mutable/ListBuffer.scala", 39, 6],
+        ["src/library/scala/collection/mutable/ListBuffer.scala", 412, 7]
+      ]
+    },
+    {
+      "symbol": "ListBuffer",
+      "site": ["src/library/scala/App.scala", 75, 35],
+      "definition": [["src/library/scala/collection/mutable/ListBuffer.scala", 39, 6]],
+      "declaration": [["src/library/scala/collection/mutable/ListBuffer.scala", 39, 6]]
+    }
+  ]
+}
