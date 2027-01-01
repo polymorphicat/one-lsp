@@ -242,3 +242,18 @@ func (idx *Index) ConflictingECMAImport(uri string, at protocol.Position) bool {
 	q.resolve(f, r.target)
 	return q.conflict
 }
+
+// ECMAImportAt returns the literal relative module for this exact binding.
+// Import hints, partial parses and unresolved local names are insufficient.
+func (idx *Index) ECMAImportAt(path string, at protocol.Position) string {
+	f := idx.files[path]
+	r, ok := f.refAt(at)
+	if !ok || f.partial || (f.lang != "javascript" && f.lang != "typescript") {
+		return ""
+	}
+	spec := r.target.module
+	if strings.HasPrefix(spec, "./") || strings.HasPrefix(spec, "../") {
+		return spec
+	}
+	return ""
+}

@@ -215,11 +215,14 @@ func (s *session) completions(uri string, at protocol.Position, load *loadQuery)
 func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (any, bool) {
 	path := filePath(uri)
 	lang := sourceLanguage(path)
-	if (lang == "typescript" || lang == "javascript") && s.accepts(path) && s.inScope(path) && s.manifest.known(path) {
-		if result, ok := s.scriptQuery(method, uri, p.Position, load); ok {
+	if (lang == "typescript" || lang == "javascript") && s.accepts(path) && s.manifest.known(path) {
+		if !s.inScope(path) {
+			if sites, ok := s.buildImport(method, uri, p); ok {
+				return sites, true
+			}
+		} else if result, ok := s.scriptQuery(method, uri, p.Position, load); ok {
 			return result, true
-		}
-		if result, ok := s.tsMemberQuery(method, uri, p); ok {
+		} else if result, ok := s.tsMemberQuery(method, uri, p); ok {
 			return result, true
 		}
 	}
