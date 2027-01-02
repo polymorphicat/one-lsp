@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -32,7 +33,7 @@ func (idx *Index) TypeProblems(ctx context.Context, uri string, data []byte) []p
 	if p.SetLanguage(Grammar(uri)) != nil {
 		return nil
 	}
-	tree := p.Parse(data, nil)
+	tree := syntax.Parse(p, data)
 	if tree == nil {
 		return nil
 	}

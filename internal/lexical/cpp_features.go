@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -212,7 +213,7 @@ func (pp *nativeConditions) parseCPP(limit int) bool {
 	if p.SetLanguage(Grammar("unit.cpp")) != nil {
 		return false
 	}
-	tree := p.Parse(pp.src, nil)
+	tree := syntax.Parse(p, pp.src)
 	if tree == nil {
 		return false
 	}
@@ -262,7 +263,7 @@ func (q *cppFeatures) activeSite(f *file, name string, off int, macro, function 
 	if p.SetLanguage(Grammar("unit.cpp")) != nil {
 		return false
 	}
-	tree := p.Parse(pp.active, nil)
+	tree := syntax.Parse(p, pp.active)
 	if tree == nil {
 		return false
 	}

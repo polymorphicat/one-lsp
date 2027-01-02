@@ -102,7 +102,7 @@ func parseSource(uri string, src []byte, completion bool) (*file, error) {
 	if err := p.SetLanguage(lang); err != nil {
 		return nil, err
 	}
-	tree := p.Parse(src, nil)
+	tree := syntax.Parse(p, src)
 	if tree == nil {
 		return nil, fmt.Errorf("could not parse %s", uri)
 	}
@@ -110,7 +110,7 @@ func parseSource(uri string, src []byte, completion bool) (*file, error) {
 	// single-line class bodies omit the final semicolon. Retry only on a
 	// syntax error, keeping every original byte offset and source spelling.
 	if f.kotlin && tree.RootNode().HasError() && bytes.Contains(src, []byte(" }")) {
-		retry := p.Parse(bytes.ReplaceAll(src, []byte(" }"), []byte(";}")), nil)
+		retry := syntax.Parse(p, bytes.ReplaceAll(src, []byte(" }"), []byte(";}")))
 		if retry != nil {
 			if !retry.RootNode().HasError() {
 				tree.Close()

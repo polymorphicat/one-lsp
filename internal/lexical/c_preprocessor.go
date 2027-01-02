@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"strings"
 
+	"github.com/polymorphicat/one-lsp/internal/syntax"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -11,7 +12,7 @@ import (
 // strings or macro bodies. Blanking inactive bytes keeps offsets and lines
 // stable for the original UTF-16 position map. There is no external CPP.
 func (idx *Index) parseTree(p *ts.Parser, src []byte, lang, path string) (*ts.Tree, []byte) {
-	tree := p.Parse(src, nil)
+	tree := syntax.Parse(p, src)
 	usesConditions := lang == "c" || lang == "cpp"
 	if tree == nil || !usesConditions || !bytes.Contains(src, []byte("#")) {
 		return tree, src
@@ -21,7 +22,7 @@ func (idx *Index) parseTree(p *ts.Parser, src []byte, lang, path string) (*ts.Tr
 		return tree, src
 	}
 	tree.Close()
-	return p.Parse(pp.active, nil), pp.active
+	return syntax.Parse(p, pp.active), pp.active
 }
 
 // Request-local header replay may stop at a use to ignore later directives.
@@ -34,7 +35,7 @@ func (pp *nativeConditions) apply(p *ts.Parser, root *ts.Node, limit int) bool {
 		if shape == nil {
 			return false
 		}
-		groups := p.Parse(shape, nil)
+		groups := syntax.Parse(p, shape)
 		if groups == nil {
 			return false
 		}

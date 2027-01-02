@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"strings"
 
+	"github.com/polymorphicat/one-lsp/internal/syntax"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -12,7 +13,7 @@ import (
 // Retry standalone tokens before expression punctuation. Never replace a
 // modifier, and keep the original text and byte offsets for name resolution.
 func parseCSharp(p *ts.Parser, src []byte) *ts.Tree {
-	tree := p.Parse(src, nil)
+	tree := syntax.Parse(p, src)
 	if tree == nil || !tree.RootNode().HasError() {
 		return tree
 	}
@@ -43,7 +44,7 @@ func parseCSharp(p *ts.Parser, src []byte) *ts.Tree {
 	if input == nil {
 		return tree
 	}
-	retry := p.Parse(input, nil)
+	retry := syntax.Parse(p, input)
 	if retry == nil {
 		return tree
 	}

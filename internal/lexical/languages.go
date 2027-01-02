@@ -12,6 +12,7 @@ import (
 	tspowershell "github.com/alexaandru/go-sitter-forest/powershell"
 	tssql "github.com/alexaandru/go-sitter-forest/sql"
 	tsswift "github.com/alexaandru/go-sitter-forest/swift"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
 	tsr "github.com/r-lib/tree-sitter-r/bindings/go"
 	lua "github.com/tree-sitter-grammars/tree-sitter-lua/bindings/go"
 	zig "github.com/tree-sitter-grammars/tree-sitter-zig/bindings/go"
@@ -407,7 +408,7 @@ func parseHeader(p *ts.Parser, tree *ts.Tree, src []byte) *ts.Tree {
 	if !tree.RootNode().HasError() || hasCPPNamespace(tree.RootNode()) || p.SetLanguage(ts.NewLanguage(c.Language())) != nil {
 		return tree
 	}
-	other := p.Parse(src, nil)
+	other := syntax.Parse(p, src)
 	if other == nil {
 		return tree
 	}

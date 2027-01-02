@@ -199,14 +199,14 @@ func (q *cppCompletion) parse(u *cppUnit) *ts.Node {
 			if projected := cppNullableAliases(p, tree.RootNode(), active); projected != nil {
 				tree.Close()
 				active = projected
-				tree = p.Parse(active, nil)
+				tree = syntax.Parse(p, active)
 			}
 		}
 		if tree != nil && q.arm != nil {
 			if projected := q.arm.projectHeader(u.file, tree.RootNode(), active); projected != nil {
 				tree.Close()
 				active = projected
-				tree = p.Parse(active, nil)
+				tree = syntax.Parse(p, active)
 			}
 		}
 		u.tree = tree

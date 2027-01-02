@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/polymorphicat/one-lsp/internal/syntax"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -24,7 +25,7 @@ func cppNullableAliases(p *ts.Parser, root *ts.Node, src []byte) []byte {
 	if shape == nil {
 		return nil
 	}
-	tree := p.Parse(shape, nil)
+	tree := syntax.Parse(p, shape)
 	if tree == nil {
 		return nil
 	}

@@ -17,9 +17,9 @@ var bashGrammar = ts.NewLanguage(bash.Language())
 func ParseShell(p *ts.Parser, src []byte) *ts.Tree {
 	start := []byte(`"((`)
 	if !bytes.Contains(src, start) {
-		return p.Parse(src, nil)
+		return Parse(p, src)
 	}
-	tree := p.Parse(bytes.ReplaceAll(src, start, []byte(`"__`)), nil)
+	tree := Parse(p, bytes.ReplaceAll(src, start, []byte(`"__`)))
 	if tree == nil {
 		return nil
 	}
@@ -33,7 +33,7 @@ func ParseShell(p *ts.Parser, src []byte) *ts.Tree {
 		word := root.NamedDescendantForByteRange(uint(pos), uint(pos+len(start)))
 		if word == nil || word.Kind() != "string" || word.StartByte() != uint(pos) {
 			tree.Close()
-			return p.Parse(src, nil)
+			return Parse(p, src)
 		}
 		pos += len(start)
 	}

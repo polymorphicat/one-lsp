@@ -43,7 +43,7 @@ func withTree(src []byte, grammar *ts.Language, visit func(*ts.Tree)) {
 	if grammar.Inner == bashGrammar.Inner {
 		tree = ParseShell(p, src)
 	} else {
-		tree = p.Parse(src, nil)
+		tree = Parse(p, src)
 	}
 	if tree == nil {
 		return

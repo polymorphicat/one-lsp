@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -39,7 +40,7 @@ func (idx *Index) cppHeaderCondition(u *cppUnit, off int, read func(string) []by
 	if p.SetLanguage(Grammar("unit.cpp")) != nil {
 		return
 	}
-	tree := p.Parse(u.src, nil)
+	tree := syntax.Parse(p, u.src)
 	if tree == nil {
 		return
 	}
@@ -110,7 +111,7 @@ func confirmedHeaderDefine(p *ts.Parser, h *file, key string, read func(string) 
 	if !ok || off >= len(src) {
 		return false
 	}
-	tree := p.Parse(src, nil)
+	tree := syntax.Parse(p, src)
 	if tree == nil {
 		return false
 	}
@@ -153,7 +154,7 @@ func (idx *Index) cppRepairEarlierReturn(u *cppUnit, off int) {
 	if p.SetLanguage(Grammar("unit.cpp")) != nil {
 		return
 	}
-	tree := p.Parse(u.src, nil)
+	tree := syntax.Parse(p, u.src)
 	if tree == nil {
 		return
 	}
@@ -172,7 +173,7 @@ func (idx *Index) cppRepairEarlierReturn(u *cppUnit, off int) {
 		if shape == nil {
 			return
 		}
-		groups := p.Parse(shape, nil)
+		groups := syntax.Parse(p, shape)
 		if groups == nil {
 			return
 		}

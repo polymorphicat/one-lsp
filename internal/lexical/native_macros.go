@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -70,7 +71,7 @@ func nativeNamespaceSource(root *ts.Node, src []byte, visit func(*ts.Node, bool)
 }
 
 func retryNativeTree(p *ts.Parser, original *ts.Tree, source []byte) *ts.Tree {
-	next := p.Parse(source, nil)
+	next := syntax.Parse(p, source)
 	if next != nil && headerErrors(next.RootNode()) > headerErrors(original.RootNode()) {
 		next.Close()
 		return nil

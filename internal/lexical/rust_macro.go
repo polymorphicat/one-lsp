@@ -6,6 +6,7 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -253,7 +254,7 @@ func (b *builder) literalImpl(fn *ts.Node, key string) {
 	if parser.SetLanguage(Grammar("derive.rs")) != nil {
 		return
 	}
-	tree := parser.Parse(src, nil)
+	tree := syntax.Parse(parser, src)
 	if tree == nil {
 		return
 	}
