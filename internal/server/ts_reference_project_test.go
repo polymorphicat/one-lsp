@@ -276,3 +276,46 @@ func TestTypeScriptReferenceProjectDefinitionDemand(t *testing.T) {
 		t.Fatal("session close leaked a project")
 	}
 }
+
+func TestTypeScriptReferenceProjectExcludesLooseRootAcrossColdAndWarmRequests(t *testing.T) {
+	const n = tsProjectMinCallers
+	root, _ := tsProjectFixture(t, n)
+	write := tsGraphWriter(t, root)
+	write("tsconfig.json", `{"exclude":["000-hidden.ts","nested"]}`)
+	hidden := write("000-hidden.ts", tsServiceUse)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	for _, i := range []int{0, 1, 0} {
+		uri := fileURI(filepath.Join(root, fmt.Sprintf("caller%d.ts", i)))
+		q := params{Document: document{URI: uri, Text: tsServiceUse, Version: 1}, Position: syntax.Positions([]byte(tsServiceUse))(strings.Index(tsServiceUse, "record"))}
+		if _, ok := s.open[uri]; !ok {
+			s.changeDocument("textDocument/didOpen", q)
+		}
+		checkProjectCallers(t, s, q, n)
+		p := s.manifest.tsProject
+		if p == nil || p.program.HasSource(filepath.ToSlash(filePath(hidden))) {
+			t.Fatal("configured roots were not respected")
+		}
+	}
+}
+
+func TestTypeScriptReferenceProjectParentConfig(t *testing.T) {
+	root, _ := tsProjectFixture(t, tsProjectMinCallers)
+	write := tsGraphWriter(t, root)
+	write("tsconfig.shared.json", `{"compilerOptions":{"strict":true}}`)
+	write("nested/tsconfig.json", `{"extends":"../tsconfig.shared.json"}`)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	file := filepath.Join(root, "nested", "other.ts")
+	v := s.typeView()
+	in, _ := v.tsInput(file, false, string(v.read(file)))
+	if in == nil {
+		t.Fatal("no TS input")
+	}
+	for _, entry := range v.tsProjectInputs(in) {
+		if entry.path == filepath.Join(root, "tsconfig.shared.json") {
+			return
+		}
+	}
+	t.Fatal("omitted a parent config from the project")
+}

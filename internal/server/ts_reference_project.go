@@ -175,7 +175,7 @@ func (v *typeView) validateTSProject(p *tsReferenceProject, in *tsInput) bool {
 				continue
 			}
 			size := p.status.SourceBytes + len(next.text) - len(p.inputs[i].text)
-			if size > tsProjectMaxBytes || !p.program.Update(in.ctx, next.name, next.text) {
+			if !p.budget.allowsUpdate(p.status.SourceBytes, size) || !p.program.Update(in.ctx, next.name, next.text) {
 				return false
 			}
 			p.inputs[i] = *next
@@ -219,7 +219,9 @@ func (v *typeView) tsProjectInputs(in *tsInput) []tsProjectInput {
 		}
 		p := filepath.FromSlash(name)
 		if tsConfig(name) {
-			if !strings.HasPrefix(name, dir) {
+			// An extends chain may include a config above the entry folder.
+			base := strings.TrimSuffix(path.Dir(name), "/") + "/"
+			if !strings.HasPrefix(name, dir) && !strings.HasPrefix(in.config, base) {
 				continue
 			}
 		} else {
@@ -252,6 +254,10 @@ func (v *typeView) buildTSProject(in *tsInput, word string) *tsReferenceProject 
 			p.budget.release(p.status.SourceBytes >= 4<<20)
 		}
 	}()
+	readLimit := tsProjectReadLimit()
+	if readLimit == 0 {
+		return nil
+	}
 	p.inputs = v.tsProjectInputs(in)
 	if len(p.inputs) < tsProjectMinCallers {
 		return nil
@@ -260,7 +266,7 @@ func (v *typeView) buildTSProject(in *tsInput, word string) *tsReferenceProject 
 	var size, matches atomic.Int64
 	needle := []byte(word)
 	if !v.readProject(in.ctx, p.inputs, false, func(i int, data []byte) bool {
-		if size.Add(int64(len(data))) > tsProjectMaxBytes {
+		if size.Add(int64(len(data))) > readLimit {
 			return false
 		}
 		if word != "" && containsScriptName(data, needle, bytes.Index) {
@@ -284,13 +290,13 @@ func (v *typeView) buildTSProject(in *tsInput, word string) *tsReferenceProject 
 	}
 	p.status = tsProjectStatus{Trigger: trigger, Inputs: len(p.inputs), SourceBytes: int(size.Load()), GoLimit: p.budget.limit, IdleSeconds: int(tsProjectIdle / time.Second)}
 	if v.betweenBatches == nil {
-		p.program = tsbridge.NewReferenceProject(in.ctx, in.config, files)
+		p.program = tsbridge.NewReferenceProject(in.ctx, in.config, in.files, files)
 	} else {
 		// From here only the compiler owns the immutable copy. While the
 		// independent parser workers run, let queued definitions proceed on
 		// the session loop. No reader or compiler program crosses sessions.
 		ready := make(chan *tsbridge.ReferenceProject, 1)
-		go func() { ready <- tsbridge.NewReferenceProject(in.ctx, in.config, files) }()
+		go func() { ready <- tsbridge.NewReferenceProject(in.ctx, in.config, in.files, files) }()
 		v.betweenBatches()
 		p.program = <-ready
 	}

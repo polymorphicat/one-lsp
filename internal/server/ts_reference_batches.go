@@ -151,7 +151,12 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 	var sites []tsbridge.Site
 	if pending != nil && !q.JavaScript && !initial.KeepReceiver {
 		if extra, revision := v.projectReferences(in, target, q, word); revision != nil {
+			// The bounded first pass can include adjacent files that are
+			// excluded by tsconfig. Only keep actual sources of the program.
+			project := v.manifest.tsProject.program
+			initial.Sites = slices.DeleteFunc(initial.Sites, func(site tsbridge.Site) bool { return !project.HasSource(site.Path) })
 			if pending.remember(in) && pending.save(extra, initial) {
+				pending.cursorOnly = true
 				pending.project = revision
 				v.manifest.storeTSReferences(pending)
 			}

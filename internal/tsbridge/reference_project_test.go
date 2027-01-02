@@ -18,7 +18,7 @@ func TestReferenceProjectUsesConfiguredRootsAndImmutableInputs(t *testing.T) {
 		decl:                       model, use: caller, "/root/hidden.ts": caller,
 		"/root/unrelated.ts": "class Other { visit(){} }; new Other().visit()",
 	}
-	p := NewReferenceProject(t.Context(), config, texts)
+	p := NewReferenceProject(t.Context(), config, nil, texts)
 	if p == nil {
 		t.Fatal("no reference program")
 	}
@@ -62,7 +62,7 @@ func TestReferenceProjectUsesConfiguredRootsAndImmutableInputs(t *testing.T) {
 	if _, ok := p.Navigation(ctx, use, at(caller, false)); ok || p.program != nil {
 		t.Fatal("cancelled lookup retained program")
 	}
-	if NewReferenceProject(ctx, config, texts) != nil {
+	if NewReferenceProject(ctx, config, nil, texts) != nil {
 		t.Fatal("built cancelled project")
 	}
 }
@@ -70,7 +70,7 @@ func TestReferenceProjectUsesConfiguredRootsAndImmutableInputs(t *testing.T) {
 func TestReferenceProjectRejectsPartialConfigs(t *testing.T) {
 	const cfg = "/root/tsconfig.json"
 	for _, data := range []string{`{"extends":"./missing.json"}`, `{"files":[]}`, `{"compilerOptions":`} {
-		if NewReferenceProject(t.Context(), cfg, map[string]string{cfg: data, "/root/a.ts": "export {}"}) != nil {
+		if NewReferenceProject(t.Context(), cfg, nil, map[string]string{cfg: data, "/root/a.ts": "export {}"}) != nil {
 			t.Fatalf("accepted %s", data)
 		}
 	}
@@ -82,7 +82,7 @@ func TestReferenceProjectReplacement(t *testing.T) {
 	const config = "/src/tsconfig.json"
 	const src = "export class Cat { run(){} }; export class Seal { run(){} }"
 	const caller = "import {Cat,Seal} from './model'; new Cat().run()"
-	p := NewReferenceProject(t.Context(), config, map[string]string{model: src, use: caller, config: "{}"})
+	p := NewReferenceProject(t.Context(), config, nil, map[string]string{model: src, use: caller, config: "{}"})
 	if !p.Usable() {
 		t.Fatal("no project")
 	}
@@ -105,5 +105,39 @@ func TestReferenceProjectReplacement(t *testing.T) {
 	check(next, strings.LastIndex(src, "run"))
 	if p.Update(t.Context(), use, strings.Replace(next, "./model", "./other", 1)) {
 		t.Fatal("retained stale resolution after import changed")
+	}
+}
+
+func TestReferenceProjectBudgetIncludesImportedFiles(t *testing.T) {
+	const config = "/root/tsconfig.json"
+	const root = "/root/entry.ts"
+	const dep = "/root/dep.ts"
+	texts := map[string]string{config: `{"files":["entry.ts"],"compilerOptions":{"noLib":true}}`, root: "import { a } from './dep'; a();", dep: "export function a(){}\n" + strings.Repeat("a();\n", 64)}
+	if newReferenceProject(t.Context(), config, nil, texts, 64) != nil {
+		t.Fatal("excluded but imported sources escaped the node budget")
+	}
+	p := NewReferenceProject(t.Context(), config, nil, texts)
+	if !p.HasSource(dep) || p.host.nodes.Load() <= 64 {
+		t.Fatal("missing transitive dependency")
+	}
+	before := p.host.nodes.Load()
+	if !p.Update(t.Context(), dep, "export function a(){}\n") || p.host.nodes.Load() <= 0 || p.host.nodes.Load() >= before {
+		t.Fatal("project replacement miscounted imported nodes")
+	}
+}
+func TestReferenceProjectNeverSubstitutesAnOmittedModule(t *testing.T) {
+	const config = "/root/tsconfig.json"
+	const root = "/root/entry.ts"
+	const preferred = "/root/nested/api.ts"
+	const next = "/root/other/api.ts"
+	texts := map[string]string{config: `{"compilerOptions":{"baseUrl":".","paths":{"@api":["nested/api","other/api"]}},"files":["entry.ts"]}`, root: "import {Box} from '@api';new Box().run()", next: "export class Box {run(){}}"}
+	scope := NewFileSet(map[string]string{config: "", root: "", preferred: "", next: ""})
+	if p := NewReferenceProject(t.Context(), config, scope, texts); p != nil {
+		t.Fatal("compiled with the wrong paths fallback")
+	}
+	texts[preferred] = "export class Box {run(){}}"
+	p := NewReferenceProject(t.Context(), config, scope, texts)
+	if !p.HasSource(preferred) || p.HasSource(next) {
+		t.Fatal("failed to resolve the primary dependency")
 	}
 }

@@ -18,7 +18,8 @@ type ReferenceProject struct {
 	program *compiler.Program
 	files   *FileSet
 	config  string
-	nodes   int64
+	scope   *FileSet
+	host    *referenceHost
 }
 
 const maxReferenceNodes = 9_000_000
@@ -26,7 +27,11 @@ const maxReferenceNodes = 9_000_000
 // NewReferenceProject takes ownership of the submitted texts. Return nil
 // for unsupported configurations or incomplete work so ordinary bounded
 // lookups remain available. There is no path from this program to edits.
-func NewReferenceProject(ctx context.Context, config string, texts map[string]string) (project *ReferenceProject) {
+func NewReferenceProject(ctx context.Context, config string, scope *FileSet, texts map[string]string) *ReferenceProject {
+	return newReferenceProject(ctx, config, scope, texts, maxReferenceNodes)
+}
+
+func newReferenceProject(ctx context.Context, config string, scope *FileSet, texts map[string]string, limit int64) (project *ReferenceProject) {
 	defer func() {
 		if recover() != nil {
 			project = nil
@@ -36,18 +41,14 @@ func NewReferenceProject(ctx context.Context, config string, texts map[string]st
 		return nil
 	}
 	files := NewFileSet(texts)
-	read := func(name string) (string, bool) {
-		text, ok := texts[name]
-		return text, ok
+	if scope == nil {
+		scope = files
 	}
-	opts, reason := programOptions(nil, config, false, files, read, false)
-	if reason != "" || opts.Config == nil {
+	opts, host := referenceOptions(config, scope, files, limit)
+	if host == nil {
 		return nil
 	}
 	names := opts.Config.FileNames()
-	if len(names) == 0 {
-		return nil
-	}
 	// Keep resolution and the checker single-threaded. Only independent
 	// parses run in parallel, with cancellation and a shared node budget.
 	var nodes atomic.Int64
@@ -57,7 +58,7 @@ func NewReferenceProject(ctx context.Context, config string, texts map[string]st
 	slices.SortFunc(names, func(a, b string) int { return cmp.Compare(len(texts[b]), len(texts[a])) })
 	parsed := make([]*ast.SourceFile, len(names))
 	if !runFileWorkers(ctx, len(names), func(i int) {
-		if nodes.Load() > maxReferenceNodes {
+		if nodes.Load() > limit {
 			return
 		}
 		name := names[i]
@@ -66,7 +67,7 @@ func NewReferenceProject(ctx context.Context, config string, texts map[string]st
 			nodes.Add(int64(file.NodeCount))
 			parsed[i] = file
 		}
-	}) || nodes.Load() > maxReferenceNodes {
+	}) || nodes.Load() > limit {
 		return nil
 	}
 	sources := make(map[ast.SourceFileParseOptions]*ast.SourceFile, len(parsed))
@@ -76,18 +77,24 @@ func NewReferenceProject(ctx context.Context, config string, texts map[string]st
 		}
 		sources[file.ParseOptions()] = file
 	}
-	opts.Host = reuseHost{opts.Host, sources}
+	host.CompilerHost = reuseHost{host.CompilerHost, sources}
 	prog := compiler.NewProgram(opts)
 	// The host does not need the extra parse table once imports resolve.
 	clear(sources)
-	if ctx.Err() != nil {
+	if ctx.Err() != nil || host.incomplete.Load() {
 		return nil
 	}
-	return &ReferenceProject{program: prog, files: files, config: config, nodes: nodes.Load()}
+	return &ReferenceProject{program: prog, files: files, config: config, scope: scope, host: host}
 }
 
 func (p *ReferenceProject) Usable() bool {
-	return p != nil && p.program != nil
+	return p != nil && p.program != nil && !p.host.incomplete.Load()
+}
+
+// HasSource distinguishes actual dependencies from files in the same project
+// directory that the compiler has excluded.
+func (p *ReferenceProject) HasSource(name string) bool {
+	return p.Usable() && p.files.Contains(name) && p.program.GetSourceFile(name) != nil
 }
 
 // Matches compares against the immutable input used by the compiler.
@@ -119,22 +126,20 @@ func (p *ReferenceProject) Update(ctx context.Context, name, text string) (ok bo
 	values := maps.Clone(p.files.files)
 	values[name] = text
 	files := NewFileSet(values)
-	opts, reason := programOptions(nil, p.config, false, files, func(path string) (string, bool) {
-		src, ok := values[path]
-		return src, ok
-	}, false)
-	if reason != "" {
+	opts, h := referenceOptions(p.config, p.scope, files, p.host.limit)
+	if h == nil {
 		return false
 	}
+	previous := p.host.nodes.Load() - int64(old.NodeCount)
+	if previous < 0 {
+		return false
+	}
+	h.nodes.Store(previous)
 	prog, changed, replaced := p.program.ReuseProgram(old.Path(), opts.Host, nil)
-	if !replaced || changed == nil || changed.Text() != text || ctx.Err() != nil {
+	if !replaced || changed == nil || changed.Text() != text || ctx.Err() != nil || h.incomplete.Load() {
 		return false
 	}
-	n := p.nodes + int64(changed.NodeCount) - int64(old.NodeCount)
-	if n > maxReferenceNodes {
-		return false
-	}
-	p.program, p.files, p.nodes = prog, files, n
+	p.program, p.files, p.host = prog, files, h
 	return true
 }
 
@@ -142,7 +147,7 @@ func (p *ReferenceProject) Update(ctx context.Context, name, text string) (ok bo
 // request invalidates the program, even if it produced a partial result.
 func (p *ReferenceProject) Navigation(ctx context.Context, name string, q MemberQuery) (out MemberResult, ok bool) {
 	defer func() {
-		if recover() != nil || ctx.Err() != nil {
+		if recover() != nil || ctx.Err() != nil || !p.Usable() {
 			p.program = nil
 			out, ok = MemberResult{}, false
 		}
