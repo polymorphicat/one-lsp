@@ -18,6 +18,7 @@ import (
 // and never receives a workspace, classpath, cache or host FS fallback.
 type typeView struct {
 	betweenBatches func()
+	waitForTSBuild func(context.Context, <-chan struct{})
 	invalid        bool
 	ctx            context.Context
 	roots          []string
@@ -31,6 +32,7 @@ type typeView struct {
 	// graph owns its string copies before any imports can be resolved.
 	read          func(string) []byte
 	projectReader func() tsProjectReader
+	projectSample func(path string, dst []byte) []byte
 	checkDigest   func(string, [sha256.Size]byte) bool
 }
 
@@ -44,7 +46,10 @@ func (s *session) sourceDiagnostics(uri string) (protocol.Check, []protocol.Diag
 }
 
 func (s *session) typeView() typeView {
-	v := typeView{betweenBatches: s.betweenBatches, ctx: s.ctx, roots: s.roots, manifest: s.manifest, index: s.index, syntax: s.syntax}
+	v := typeView{
+		betweenBatches: s.betweenBatches, waitForTSBuild: s.waitForTSBuild,
+		ctx: s.ctx, roots: s.roots, manifest: s.manifest, index: s.index, syntax: s.syntax,
+	}
 	scratch := candidateReader()
 	v.checkDigest = s.checkScriptInput(scratch)
 	v.isOpen = func(path string) bool { _, ok := s.open[fileURI(path)]; return ok }
@@ -61,6 +66,7 @@ func (s *session) typeView() typeView {
 		return disk || open
 	}
 	v.projectReader = s.newTSProjectReader
+	v.projectSample = s.sampleTSInput
 	v.read = s.scriptReader(scratch)
 	return v
 }
@@ -172,6 +178,9 @@ type tsInput struct {
 	// A skipped input could fit the byte budget after an edit. Its bytes
 	// did not enter the graph so the cache cannot revalidate it.
 	oversized bool
+	// A project changed while a compiler was running. Do not mix the
+	// original caller graph with bytes read after that build.
+	staleProject bool
 }
 
 // Config names are resolution candidates, not source files. Keep them out

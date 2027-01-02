@@ -111,6 +111,7 @@ type params struct {
 type session struct {
 	hierarchicalSymbols                                     bool
 	betweenBatches                                          func()
+	waitForTSBuild                                          func(context.Context, <-chan struct{})
 	beforeLongSearch                                        func(string, protocol.Position)
 	versionedEdits                                          bool
 	refreshDiagnostics, pulledDiagnostics, dirtyDiagnostics bool
@@ -324,6 +325,14 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 			answer(f)
 		}
 	}
+	s.waitForTSBuild = func(ctx context.Context, done <-chan struct{}) {
+		if progressErr == nil {
+			inbox.waitForTSBuild(ctx, &s, done, func(f incoming) bool {
+				answer(f)
+				return progressErr == nil
+			})
+		}
+	}
 	s.beforeLongSearch = func(uri string, at protocol.Position) {
 		if progressErr == nil && s.ctx.Err() == nil && !inbox.yielding && len(inbox.references) != 0 {
 			inbox.yieldShortReads(&s, s.scriptReadCost(uri, at), answer)
@@ -394,6 +403,9 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 				}
 				continue
 			case frame = <-messages:
+				if frame.req.Method == "workspace/symbol" {
+					frame = inbox.beforeWorkspaceSearch(&s, frame)
+				}
 			}
 		}
 		if frame.taken != nil {

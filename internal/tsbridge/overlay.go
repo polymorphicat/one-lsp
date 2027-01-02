@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/microsoft/typescript-go/internal/collections"
@@ -19,6 +20,10 @@ import (
 // fstest.MapFS miss scans every submitted path for an implicit directory.
 // Resolve membership directly; only ReadFile may load a document version.
 type FileSet struct {
+	// An in-progress project may share completed, immutable TypeScript
+	// parses with a bounded definition on this same workspace manifest.
+	// No source text is read here and no tree remains here after the build.
+	pending  atomic.Pointer[preparedSources]
 	files    map[string]string
 	entries  map[string]vfs.Entries
 	ambient  bool

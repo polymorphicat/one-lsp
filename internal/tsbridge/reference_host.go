@@ -14,6 +14,7 @@ import (
 // other names before resolution could turn a missing primary import into
 // a successful, but wrong, paths fallback.
 type referenceHost struct {
+	scope *FileSet
 	compiler.CompilerHost
 	incomplete atomic.Bool
 	nodes      atomic.Int64
@@ -21,7 +22,7 @@ type referenceHost struct {
 }
 
 func referenceOptions(config string, scope, files *FileSet, limit int64) (compiler.ProgramOptions, *referenceHost) {
-	h := &referenceHost{limit: limit}
+	h := &referenceHost{limit: limit, scope: scope}
 	read := func(name string) (string, bool) {
 		text, ok := files.files[name]
 		// The overlay checks scope membership before invoking read. Reaching

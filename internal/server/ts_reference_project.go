@@ -2,12 +2,16 @@ package server
 
 import (
 	"bytes"
+	"cmp"
 	"context"
+	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
+	"unicode"
 
 	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
 	"github.com/polymorphicat/one-lsp/internal/indexcache"
@@ -21,6 +25,7 @@ const (
 	tsProjectMinCallers = 2 * tsFileLimit
 	tsProjectMaxFiles   = 5120
 	tsProjectMaxBytes   = 64 << 20
+	tsProjectProbeMax   = 1 << 20
 )
 
 type tsProjectStatus struct {
@@ -175,12 +180,40 @@ func (v *typeView) validateTSProject(p *tsReferenceProject, in *tsInput) bool {
 	return p.matchesRequest(in)
 }
 
+// A build can be discarded before validation if a nested definition
+// switches the editor or the checker gives up. The bounded caller graph
+// still predates that wait. Reuse it only if its own inputs are unchanged.
+func (v *typeView) recheckTSPrimary(in *tsInput) {
+	for name, text := range in.loaded {
+		if in.ctx.Err() != nil || in.staleProject {
+			return
+		}
+		if v.read == nil {
+			in.staleProject = true
+			return
+		}
+		data := v.read(filepath.FromSlash(name))
+		if data == nil || string(data) != text {
+			in.staleProject = true
+			return
+		}
+	}
+}
+
 func (v *typeView) currentTSProject(in *tsInput, revision *tsProjectRevision) *tsReferenceProject {
 	p := v.manifest.tsProject
 	if p == nil || p.files != in.files || p.config != in.config || v.projectReader == nil || revision != nil && revision != p.revision {
 		return nil
 	}
 	if b := p.pending; b != nil {
+		if v.waitForTSBuild != nil {
+			v.waitForTSBuild(in.ctx, b.done)
+			// An interleaved definition can select a different editor.
+			if v.manifest.tsProject != p || in.ctx.Err() != nil {
+				v.recheckTSPrimary(in)
+				return nil
+			}
+		}
 		select {
 		case <-in.ctx.Done():
 			return nil
@@ -189,6 +222,7 @@ func (v *typeView) currentTSProject(in *tsInput, revision *tsProjectRevision) *t
 		}
 	}
 	if !p.program.Usable() || !v.validateTSProject(p, in) {
+		v.recheckTSPrimary(in)
 		v.manifest.releaseTSProject()
 		return nil
 	}
@@ -239,6 +273,23 @@ func (v *typeView) tsProjectInputs(in *tsInput) []tsProjectInput {
 }
 
 func (v *typeView) buildTSProject(in *tsInput, word string) *tsReferenceProject {
+	p := v.compileTSProject(in, word)
+	if p == nil {
+		return nil
+	}
+	// Construction may last several seconds, including time spent
+	// answering queued reads. Check disk and overlays on first use.
+	if !v.validateTSProject(p, in) {
+		v.manifest.releaseTSProject()
+		in.staleProject = true
+		return nil
+	}
+	return p
+}
+
+// Prewarming callers ignore the result. Their first currentTSProject
+// acquisition already validates all inputs before use.
+func (v *typeView) compileTSProject(in *tsInput, word string) *tsReferenceProject {
 	if in.config == "" || v.projectReader == nil || v.manifest.tsEditor == nil || v.manifest.tsEditor.files != in.files ||
 		!tsProjectBusy.CompareAndSwap(false, true) {
 		return nil
@@ -273,6 +324,11 @@ func (v *typeView) buildTSProject(in *tsInput, word string) *tsReferenceProject 
 		input.uri = fileURI(input.path)
 		return true
 	}) || (word != "" && matches.Load() < tsProjectMinCallers) || !p.budget.admit(int(size.Load())) {
+		// Even a rejected scan can outlive the caller bytes captured by
+		// the first checker. Invalidate that answer before falling back.
+		if word != "" {
+			v.recheckTSPrimary(in)
+		}
 		return nil
 	}
 	files := make(map[string]string, len(p.inputs))
@@ -301,12 +357,13 @@ func (v *typeView) buildTSProject(in *tsInput, word string) *tsReferenceProject 
 		// From here only the compiler owns the immutable copy. While the
 		// independent parser workers run, let queued definitions proceed on
 		// the session loop. No reader or compiler program crosses sessions.
-		ready := make(chan *tsbridge.ReferenceProject, 1)
-		go func() { ready <- tsbridge.NewReferenceProject(in.ctx, in.config, in.files, files) }()
-		v.betweenBatches()
-		p.program = <-ready
+		ctx, config, paths := in.ctx, in.config, in.files
+		v.joinTSBuild(ctx, func() {
+			p.program = tsbridge.NewReferenceProject(ctx, config, paths, files)
+		})
 	}
-	if !p.program.Usable() || in.ctx.Err() != nil || v.manifest.tsEditor == nil || v.manifest.tsEditor.files != in.files || !p.matchesRequest(in) {
+	if !p.program.Usable() || in.ctx.Err() != nil || v.manifest.tsEditor == nil || v.manifest.tsEditor.files != in.files {
+		v.recheckTSPrimary(in)
 		return nil
 	}
 	p.idle = time.NewTimer(tsProjectIdle)
@@ -316,7 +373,7 @@ func (v *typeView) buildTSProject(in *tsInput, word string) *tsReferenceProject 
 
 func (v *typeView) projectReferences(in *tsInput, target tsbridge.Site, q tsbridge.MemberQuery, word string) ([]tsbridge.Site, *tsProjectRevision) {
 	p := v.currentTSProject(in, nil)
-	if p == nil {
+	if p == nil && !in.staleProject {
 		p = v.buildTSProject(in, word)
 	}
 	if p == nil {
@@ -333,6 +390,91 @@ func (v *typeView) projectReferences(in *tsInput, target tsbridge.Site, q tsbrid
 	return part.Sites, p.revision
 }
 
+// A previous scan supplies a cheap upper bound on candidate callers. If
+// hints are cold, sample a fixed number of files across this configuration.
+// This decision only schedules the full check. No samples or hint entries
+// are accepted as declarations, references or proof of source freshness.
+func (v *typeView) tsAccessAdmission(in *tsInput, path, text string, offset int) string {
+	m := v.manifest
+	if v.projectReader == nil || v.isOpen == nil || in.config == "" || len(m.files) < tsProjectMinCallers ||
+		in.ctx.Err() != nil || tsProjectBusy.Load() || !v.isOpen(path) || tsProjectReadLimit() == 0 {
+		return ""
+	}
+	word := tsWordAt(text, offset)
+	if word == "" || len(word) > 128 || len(text) > tsProjectProbeMax {
+		return ""
+	}
+	if len(m.tsWords) >= tsProjectMinCallers {
+		if m.scriptSearchCost(word) < tsProjectMinCallers {
+			return ""
+		}
+	} else if !v.tsLikelyFanout(in, word) {
+		return ""
+	}
+	if in.ctx.Err() != nil || !tsbridge.MemberAccessAt(path, text, offset) {
+		return ""
+	}
+	v.tsParseCache(path, in)
+	return word
+}
+
+// Prefixes are only a scheduling signal. They never enter the input cache,
+// participate in exclusion, or stand in for a complete validated read.
+func (s *session) sampleTSInput(path string, dst []byte) []byte {
+	if _, ok := s.inputGrammar(path); !ok {
+		return nil
+	}
+	if doc, ok := s.open[fileURI(path)]; ok {
+		return dst[:copy(dst, doc.Text)]
+	}
+	if _, err := inputSize(path); err != nil {
+		return nil
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	n, err := f.Read(dst)
+	if err != nil {
+		return nil
+	}
+	return dst[:n]
+}
+
+const (
+	tsFanoutSamples = 48
+	tsFanoutPrefix  = 32 << 10
+)
+
+func (v *typeView) tsLikelyFanout(in *tsInput, word string) bool {
+	size := min(tsFanoutPrefix, int(tsProjectReadLimit()/tsFanoutSamples))
+	if v.projectSample == nil || size == 0 {
+		return false
+	}
+	inputs := slices.DeleteFunc(v.tsProjectInputs(in), func(src tsProjectInput) bool { return tsConfig(src.name) })
+	if len(inputs) < tsProjectMinCallers {
+		return false
+	}
+	slices.SortFunc(inputs, func(a, b tsProjectInput) int { return cmp.Compare(a.name, b.name) })
+	buf := make([]byte, size)
+	needle := []byte(word)
+	needed := (tsProjectMinCallers*tsFanoutSamples + len(inputs) - 1) / len(inputs)
+	for i := range tsFanoutSamples {
+		if in.ctx.Err() != nil || needed > tsFanoutSamples-i {
+			return false
+		}
+		path := inputs[i*len(inputs)/tsFanoutSamples].path
+		if containsScriptName(v.projectSample(path, buf), needle, bytes.Index) {
+			needed--
+			if needed == 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // Existing programs also know the active caller. Use its actual receiver,
 // keeping the bounded path for unresolved, contextual or unrelated queries.
 func (v *typeView) hotTSNavigation(in *tsInput, name string, q tsbridge.MemberQuery) (tsbridge.MemberResult, bool) {
@@ -346,6 +488,10 @@ func (v *typeView) hotTSNavigation(in *tsInput, name string, q tsbridge.MemberQu
 	if p == nil {
 		return tsbridge.MemberResult{}, false
 	}
+	return v.navigateTSProject(p, in, name, q)
+}
+
+func (v *typeView) navigateTSProject(p *tsReferenceProject, in *tsInput, name string, q tsbridge.MemberQuery) (tsbridge.MemberResult, bool) {
 	result, ok := p.program.Navigation(in.ctx, name, q)
 	if !ok || in.ctx.Err() != nil {
 		if !p.program.Usable() || in.ctx.Err() != nil {
@@ -379,7 +525,7 @@ func (s *session) startTSReferenceSearch(uri string, at protocol.Position) {
 	}
 	doc, open := s.open[uri]
 	path := filePath(uri)
-	if !open || sourceLanguage(path) != "typescript" || !s.manifest.known(path) || !s.accepts(path) || !s.inScope(path) {
+	if !open || len(doc.Text) > tsProjectProbeMax || tsProjectReadLimit() == 0 || sourceLanguage(path) != "typescript" || !s.manifest.known(path) || !s.accepts(path) || !s.inScope(path) {
 		return
 	}
 	// A bounded answer at this cursor may avoid a full project scan. Skip
@@ -392,11 +538,15 @@ func (s *session) startTSReferenceSearch(uri string, at protocol.Position) {
 		}
 	}
 	offset, ok := protocol.Offset(doc.Text, at)
-	if !ok || !tsbridge.MemberDeclarationAt(path, doc.Text, offset) {
+	if !ok {
 		return
 	}
 	word := tsWordAt(doc.Text, offset)
-	if word == "" {
+	if word == "" || len(word) > 128 || len(s.manifest.tsWords) >= tsProjectMinCallers && s.manifest.scriptSearchCost(word) < tsProjectMinCallers {
+		return
+	}
+	left := strings.TrimRightFunc(doc.Text[:offset], tsIdentifierPart)
+	if strings.HasSuffix(strings.TrimRightFunc(left, unicode.IsSpace), ".") || s.ctx != nil && s.ctx.Err() != nil || !tsbridge.MemberDeclarationAt(path, doc.Text, offset) {
 		return
 	}
 	v := s.typeView()
@@ -405,5 +555,5 @@ func (s *session) startTSReferenceSearch(uri string, at protocol.Position) {
 		return
 	}
 	v.tsParseCache(path, in)
-	v.buildTSProject(in, word)
+	v.compileTSProject(in, word)
 }
