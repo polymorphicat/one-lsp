@@ -26,6 +26,7 @@ const (
 )
 
 type tsProjectStatus struct {
+	Building    bool   `json:"building,omitempty"`
 	Trigger     string `json:"trigger"`
 	Inputs      int    `json:"inputs"`
 	SourceBytes int    `json:"sourceBytes"`
@@ -48,6 +49,7 @@ type tsProjectInput struct {
 
 type tsReferenceProject struct {
 	program  *tsbridge.ReferenceProject
+	pending  *tsProjectBuild
 	revision *tsProjectRevision
 	files    *tsbridge.FileSet
 	inputs   []tsProjectInput
@@ -64,6 +66,11 @@ func (m *manifest) releaseTSProject() {
 	p := m.tsProject
 	m.tsProject = nil
 	p.idle.Stop()
+	if p.pending != nil {
+		p.pending.stop()
+		<-p.pending.done
+		p.pending = nil
+	}
 	p.program, p.inputs, p.files = nil, nil, nil
 	p.budget.release(p.status.SourceBytes >= 4<<20)
 }
@@ -73,7 +80,7 @@ func (m *manifest) releaseTSProject() {
 // Neither a close nor a status poll extends the idle period.
 func (m *manifest) closeTSBuffer(name, text string, disk []byte) {
 	if m != nil && m.tsProject != nil && !tsConfig(name) && disk != nil &&
-		text == string(disk) && m.tsProject.program.Matches(filepath.ToSlash(name), text) {
+		text == string(disk) && m.tsProject.matchesBuffer(filepath.ToSlash(name), text) {
 		m.lastTS = nil
 		return
 	}
@@ -193,6 +200,14 @@ func (v *typeView) currentTSProject(in *tsInput, revision *tsProjectRevision) *t
 	if p == nil || p.files != in.files || p.config != in.config || v.projectReader == nil || revision != nil && revision != p.revision {
 		return nil
 	}
+	if b := p.pending; b != nil {
+		select {
+		case <-in.ctx.Done():
+			return nil
+		case <-b.done:
+			p.program, p.pending = b.program, nil
+		}
+	}
 	if !p.program.Usable() || !v.validateTSProject(p, in) {
 		v.manifest.releaseTSProject()
 		return nil
@@ -289,6 +304,17 @@ func (v *typeView) buildTSProject(in *tsInput, word string) *tsReferenceProject 
 		trigger = "definitions"
 	}
 	p.status = tsProjectStatus{Trigger: trigger, Inputs: len(p.inputs), SourceBytes: int(size.Load()), GoLimit: p.budget.limit, IdleSeconds: int(tsProjectIdle / time.Second)}
+	if word == "" && v.betweenBatches != nil {
+		// Sustained navigation is a hint, not a reason to block a definition
+		// on every file. Do not publish this graph until all inputs have
+		// been checked again in currentTSProject.
+		if in.ctx.Err() == nil {
+			p.idle = time.NewTimer(tsProjectIdle)
+			p.pending = startTSBuild(in.config, in.files, files)
+			v.manifest.tsProject = p
+		}
+		return nil
+	}
 	if v.betweenBatches == nil {
 		p.program = tsbridge.NewReferenceProject(in.ctx, in.config, in.files, files)
 	} else {
@@ -331,6 +357,9 @@ func (v *typeView) projectReferences(in *tsInput, target tsbridge.Site, q tsbrid
 // keeping the bounded path for unresolved, contextual or unrelated queries.
 func (v *typeView) hotTSNavigation(in *tsInput, name string, q tsbridge.MemberQuery) (tsbridge.MemberResult, bool) {
 	if q.JavaScript || q.Method != "textDocument/definition" && q.Method != "textDocument/references" {
+		return tsbridge.MemberResult{}, false
+	}
+	if q.Method == "textDocument/definition" && v.manifest.tsProject.building() {
 		return tsbridge.MemberResult{}, false
 	}
 	p := v.currentTSProject(in, nil)

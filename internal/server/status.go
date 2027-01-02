@@ -89,6 +89,7 @@ func (w *workspace) stats() serverStatus {
 	if w.manifest != nil {
 		if p := w.manifest.tsProject; p != nil {
 			status := p.status
+			status.Building = p.building()
 			info.TSProject = &status
 		}
 		mem.SymbolHintBytes = uint64((len(w.manifest.symbolHints) + len(w.manifest.tsWords)) * len(symbolHint{}) * 8)
