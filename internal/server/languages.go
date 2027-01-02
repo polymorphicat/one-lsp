@@ -10,7 +10,7 @@ import (
 	"github.com/polymorphicat/one-lsp/internal/rust"
 )
 
-// The source language selects a parser and controls client opt-in. The
+// The source language selects a parser and controls client filtering. The
 // family returned by language selects the shared index for navigation.
 func sourceLanguage(path string) string {
 	switch filepath.Ext(path) {
@@ -47,14 +47,21 @@ func language(path string) string {
 
 func source(path string) bool { return sourceLanguage(path) != "" }
 
-// Existing stdio clients keep their original language set. Lexical
-// navigation is opt-in to avoid activating other providers by default.
-// An explicit selection also governs rescans, watcher events and open buffers.
+// An omitted list enables every supported source language. Keep an explicit
+// list, including an empty one, authoritative for discovery and navigation.
+// Build files are enabled through their owning languages in accepts.
 func (w *workspace) enabled(language string) bool {
-	if w.languages == nil {
-		return language == "go" || language == "java" || language == "kotlin"
+	if w.languages != nil {
+		return slices.Contains(w.languages, language)
 	}
-	return slices.Contains(w.languages, language)
+	switch language {
+	case "go", "java", "kotlin", "groovy", "scala", "javascript", "typescript",
+		"c", "cpp", "csharp", "python", "php", "rust", "shellscript", "dart",
+		"lua", "zig", "clojure", "elixir", "haskell", "julia", "perl",
+		"powershell", "r", "ruby", "sql", "swift":
+		return true
+	}
+	return false
 }
 
 // Several languages share a declaration site with a definition. Engines
@@ -155,7 +162,7 @@ func typedSource(path string) bool {
 }
 
 // These static resolvers have a single binding site for both requests.
-// Keep capability advertisement and dispatch in sync for opt-in languages.
+// Keep capability advertisement and dispatch in sync for these languages.
 var definitionAsDeclaration = []string{
 	"clojure", "csharp", "dart", "elixir", "julia", "lua", "perl",
 	"php", "powershell", "r", "ruby", "shellscript", "sql", "swift", "zig",
