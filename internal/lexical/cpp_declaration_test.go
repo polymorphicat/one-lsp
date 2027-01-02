@@ -26,3 +26,26 @@ func TestCPPPrototypeDeclarators(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) { cppTarget(t, tc.header, include+tc.body) })
 	}
 }
+
+func TestCPPStandaloneFunctionDefinition(t *testing.T) {
+	const inc = "#include \"api.hpp\"\n"
+	const body = "void ^save(const std::string* text, int n) {}\n"
+	const self = "void ^@save(const std::string* text, int n) {}\n"
+	for _, tc := range []struct{ name, header, source string }{
+		{"standalone", "int other();", inc + self},
+		{"namespace", "", "namespace media {\n" + self + "}\n"},
+		{"prototype", "void @save(const std::string*, int);", inc + body},
+		{"other signature", "void save(int);", inc + body},
+		{"ambiguous", "void save(const std::string*, int); void save(const std::string*, int);", inc + body},
+		{"unknown prototype", "#if MAYBE\nvoid save(const std::string*, int);\n#endif\n", inc + body},
+		{"unknown definition", "", "#if MAYBE\n" + body + "#endif\n"},
+		{"excluded definition", "", "#if 0\n" + body + "#endif\n"},
+		{"overload", "", "void save(int n) {}\n" + body},
+		{"missing qualified owner", "", "void Writer::^save(int n) {}"},
+		{"late include", "void save(const std::string*, int);", body + inc},
+	} {
+		t.Run(tc.name, func(t *testing.T) { cppTarget(t, tc.header, tc.source) })
+	}
+	cppCheckTarget(t, "", "int previous = ;\n"+self, true)
+	cppCheckTarget(t, "", "void ^save(int n) { int broken = ; }\n", true)
+}

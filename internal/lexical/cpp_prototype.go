@@ -333,9 +333,6 @@ func (q *cppCompletion) recordBinding(u *cppUnit, t *ts.Node) string {
 }
 
 func (q *cppCompletion) headerMatches(u *cppUnit, word []byte, key string, match *protocol.Location) bool {
-	if !bytes.Contains(u.src, word) {
-		return true
-	}
 	root := q.parse(u)
 	if root == nil {
 		return false
@@ -404,20 +401,58 @@ func (q *cppCompletion) headerPrototype(u *cppUnit, id *ts.Node, visible int) pr
 	}
 	var match protocol.Location
 	headers := q.hints.files
+	standalone := visible == len(u.imports)
 	q.budget = 4096
 	for _, h := range headers[1:] {
 		if q.ctx != nil && q.ctx.Err() != nil {
 			return protocol.Location{}
 		}
 		data := q.hints.source(h)
-		if data == nil || !q.headerMatches(&cppUnit{file: h, src: data}, name, key, &match) {
+		if data == nil {
+			return protocol.Location{}
+		}
+		if !bytes.Contains(data, name) {
+			continue
+		}
+		standalone = false
+		if !q.headerMatches(&cppUnit{file: h, src: data}, name, key, &match) {
 			return protocol.Location{}
 		}
 	}
 	if match.URI != "" && q.definiteHeader(u.file, q.files[protocol.FilePath(match.URI)], visible, headers) {
 		return match
 	}
+	if standalone {
+		return q.standaloneFunction(u, id, key)
+	}
 	return protocol.Location{}
+}
+
+// A free function can define itself without any separate declaration. Only
+// consider the original indexed token after a complete header search with
+// no candidate spelling. A conflicting prototype must still fail closed.
+func (q *cppCompletion) standaloneFunction(u *cppUnit, id *ts.Node, key string) protocol.Location {
+	if id.Kind() != "identifier" || id.Parent().Kind() != "function_declarator" ||
+		q.ctx != nil && q.ctx.Err() != nil {
+		return protocol.Location{}
+	}
+	decl := id.Parent().Parent()
+	if decl == nil || decl.Kind() != "function_definition" || decl.HasError() {
+		return protocol.Location{}
+	}
+	path := protocol.FilePath(u.uri)
+	f := q.files[path]
+	span := u.span(id)
+	name, _, _ := strings.Cut(key, "\x00")
+	if f == nil || !cppImplementation(path) || f.exports[name] != (binding{span: span}) || f.declaresMacro(u.text(id)) {
+		return protocol.Location{}
+	}
+	if flags := q.flagsFor(path); flags != nil {
+		if m := flags.macros[u.text(id)]; m.defined || m.unknown {
+			return protocol.Location{}
+		}
+	}
+	return protocol.Location{URI: u.uri, Range: span}
 }
 
 // A recovering header may not have exported a class behind an inline
