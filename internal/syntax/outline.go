@@ -13,14 +13,19 @@ func Outline(src []byte, grammar *ts.Language, language string) []*protocol.Docu
 	}
 	o := outline{src: src, lang: language, pos: Positions(src)}
 	visitNamed(src, grammar, func(n *ts.Node) { o.visit(n, 0, "") })
-	return protocol.SymbolTree(o.items)
+	roots := protocol.SymbolTree(o.items)
+	if len(o.parameterProperties) != 0 {
+		roots = o.liftParameterProperties(roots)
+	}
+	return roots
 }
 
 type outline struct {
-	src   []byte
-	lang  string
-	pos   func(int) protocol.Position
-	items []protocol.DocumentSymbol
+	src                 []byte
+	lang                string
+	pos                 func(int) protocol.Position
+	items               []protocol.DocumentSymbol
+	parameterProperties map[protocol.Position]bool
 }
 
 func (o *outline) visit(n *ts.Node, base uint, detail string) {
@@ -41,6 +46,17 @@ func (o *outline) visit(n *ts.Node, base uint, detail string) {
 	name := declaredName(n, o.lang)
 	if name == nil {
 		return
+	}
+	if o.lang == "typescript" || o.lang == "javascript" {
+		switch name.Kind() {
+		case "array_pattern", "object_pattern":
+			o.ecmaBinding(name, kind)
+			return
+		}
+		if o.lang == "typescript" && n.Kind() == "method_definition" && o.isTSConstructor(n, name) {
+			kind = 9
+			o.addParameterProperties(n.ChildByFieldName("parameters"))
+		}
 	}
 	start, end := declarationSpan(n, o.lang)
 	o.add(name, kind, start, end, base, detail)
@@ -79,6 +95,9 @@ func declarationKind(n *ts.Node, lang string) int {
 	case "type_alias_declaration", "type_item":
 		return 26
 	case "container_field", "public_field_definition", "field_definition", "field_declaration":
+		if lang == "typescript" {
+			return 7
+		}
 		if lang == "cpp" && hasFunctionDeclarator(n) {
 			return 6
 		}
@@ -111,8 +130,18 @@ func declarationKind(n *ts.Node, lang string) int {
 		if lang == "zig" {
 			return 13
 		}
+	case "for_in_statement":
+		if lang == "typescript" || lang == "javascript" {
+			// A loop without a declaration keyword assigns an existing binding.
+			if keyword := n.ChildByFieldName("kind"); keyword != nil {
+				return ecmaVariableKind(keyword)
+			}
+		}
 	case "variable_declarator":
-		if lang == "typescript" || lang == "javascript" || lang == "csharp" {
+		if lang == "typescript" || lang == "javascript" {
+			return ecmaVariableKind(n.Parent().ChildByFieldName("kind"))
+		}
+		if lang == "csharp" {
 			return 13
 		}
 	case "assignment":
@@ -129,6 +158,8 @@ func declarationKind(n *ts.Node, lang string) int {
 
 func declaredName(n *ts.Node, lang string) *ts.Node {
 	switch n.Kind() {
+	case "for_in_statement":
+		return n.ChildByFieldName("left")
 	case "variable_declaration":
 		return zigVariableName(n)
 	case "assignment_statement":
@@ -258,6 +289,13 @@ func singleBinding(n *ts.Node) *ts.Node {
 
 func declarationSpan(n *ts.Node, lang string) (uint, uint) {
 	switch n.Kind() {
+	case "for_in_statement":
+		// A loop variable declares only its binding, never the loop body.
+		left := n.ChildByFieldName("left")
+		if value := n.ChildByFieldName("value"); value != nil {
+			return left.StartByte(), value.EndByte()
+		}
+		return left.StartByte(), left.EndByte()
 	case "assignment_statement":
 		if p := n.Parent(); p != nil && p.Kind() == "variable_declaration" {
 			n = p

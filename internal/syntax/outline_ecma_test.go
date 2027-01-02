@@ -1,0 +1,129 @@
+package syntax_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/polymorphicat/one-lsp/internal/lexical"
+	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
+)
+
+type ecmaSymbol struct {
+	path string
+	kind int
+	body string
+}
+
+func checkECMAOutline(t *testing.T, file, source string, want []ecmaSymbol) {
+	t.Helper()
+	text := func(r protocol.Range) string {
+		start, left := protocol.Offset(source, r.Start)
+		end, right := protocol.Offset(source, r.End)
+		if !left || !right || end < start {
+			t.Fatalf("invalid UTF-16 range %+v", r)
+		}
+		return source[start:end]
+	}
+	var walk func(string, []*protocol.DocumentSymbol)
+	walk = func(prefix string, nodes []*protocol.DocumentSymbol) {
+		t.Helper()
+		for _, node := range nodes {
+			path := prefix + node.Name
+			if len(want) == 0 || path != want[0].path || node.Kind != want[0].kind {
+				t.Fatalf("unexpected %s (kind %d), remaining expectations %+v", path, node.Kind, want)
+			}
+			if selection := text(node.Selection); selection != node.Name {
+				t.Errorf("%s selects %q", path, selection)
+			}
+			if body := text(node.Range); want[0].body != "" && body != want[0].body {
+				t.Errorf("%s spans %q, want %q", path, body, want[0].body)
+			}
+			want = want[1:]
+			walk(path+"/", node.Children)
+		}
+	}
+	walk("", syntax.Outline([]byte(source), lexical.Grammar(file), lexical.Language(file)))
+	if len(want) > 0 {
+		t.Fatalf("missing symbols %+v", want)
+	}
+}
+
+func TestECMAOutlineLoopBindings(t *testing.T) {
+	source := strings.ReplaceAll(`class Tracker {
+  async run(rows) {
+    for (const [first, /* 🌿 */ set] of rows) { use(set); }
+    for (const ignoreTarget of this.targets) { use(ignoreTarget); }
+    for await (let {key: alias = fallback, nested: {leaf}, short = seed, [index]: pick, ...rest} of rows) {}
+    for (var field in rows) {}
+    for (existing of rows) {}
+    for ([assigned] of rows) {}
+    for ({key: target} in rows) {}
+    for (this.current of rows) {}
+    const [, head = initial, ...tail] = rows;
+    ({other: reference} = rows);
+  }
+}`, "\n", "\r\n")
+	for _, file := range []string{"loop.ts", "loop.tsx", "loop.js"} {
+		t.Run(file, func(t *testing.T) {
+			checkECMAOutline(t, file, source, []ecmaSymbol{
+				{"Tracker", 5, source},
+				{"Tracker/run", 6, ""},
+				{"Tracker/run/first", 14, "first"},
+				{"Tracker/run/set", 14, "set"},
+				{"Tracker/run/ignoreTarget", 14, "ignoreTarget"},
+				{"Tracker/run/alias", 13, "key: alias = fallback"},
+				{"Tracker/run/leaf", 13, "leaf"},
+				{"Tracker/run/short", 13, "short = seed"},
+				{"Tracker/run/pick", 13, "[index]: pick"},
+				{"Tracker/run/rest", 13, "...rest"},
+				{"Tracker/run/field", 13, "field"},
+				{"Tracker/run/head", 14, "head = initial"},
+				{"Tracker/run/tail", 14, "...tail"},
+			})
+		})
+	}
+}
+
+func TestTypeScriptOutlineParameterProperties(t *testing.T) {
+	const ctor = `constructor(/* 😀 */ public readonly staticValue: string, plain: readonly string[],
+    protected override value: number, readonly flag = true, private label?: string) {
+    super();
+    const local = { key: plain };
+  }`
+	const source = "class Item extends Base {\n  " + ctor + `
+  getValue(value: string) { return value; }
+}
+class Other {
+  public static staticValue(text: string) { return new Other(text); }
+  public readonly staticValue: string;
+  private constructor(staticValue: string) { this.staticValue = staticValue; }
+}`
+	checkECMAOutline(t, "items.ts", source, []ecmaSymbol{
+		{"Item", 5, ""},
+		{"Item/constructor", 9, ctor},
+		{"Item/constructor/local", 14, "const local = { key: plain };"},
+		{"Item/constructor/local/key", 7, "key: plain"},
+		{"Item/staticValue", 7, "public readonly staticValue: string"},
+		{"Item/value", 7, "protected override value: number"},
+		{"Item/flag", 7, "readonly flag = true"},
+		{"Item/label", 7, "private label?: string"},
+		{"Item/getValue", 6, ""},
+		{"Other", 5, ""},
+		{"Other/staticValue", 6, "public static staticValue(text: string) { return new Other(text); }"},
+		{"Other/staticValue", 7, ""},
+		{"Other/constructor", 9, ""},
+	})
+}
+
+func TestTypeScriptOutlineOverrideMethods(t *testing.T) {
+	const method = "override render(container: Element): void { this.element = container; }"
+	const first = "class A extends View { /* 🪴 */ " + method + " }"
+	const second = "class B extends View { " + method + " }"
+	checkECMAOutline(t, "views.ts", first+"\r\n"+second, []ecmaSymbol{
+		{"A", 5, first},
+		{"A/render", 6, method},
+		{"B", 5, second},
+		{"B/render", 6, method},
+	})
+}
