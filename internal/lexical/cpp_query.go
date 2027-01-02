@@ -37,6 +37,32 @@ func cppMemberDeclaration(src []byte, offset int, knownCField bool) bool {
 	return member
 }
 
+// A shared .h can contain unrelated recovery errors. An active C field
+// still identifies itself when its own declaration parses cleanly. Unknown
+// branches have no indexed self-reference and cannot reach this check.
+func (f *file) intactCField(span protocol.Range, read func(string) []byte) bool {
+	if f.c == nil || !slices.ContainsFunc(f.outline, func(s symbol) bool {
+		return s.kind == 8 && s.span == span && f.exports[s.name] == (binding{span: span})
+	}) {
+		return false
+	}
+	src := read(protocol.FilePath(f.uri))
+	if len(src) > 4<<20 {
+		return false
+	}
+	off, ok := protocol.Offset(string(src), span.Start)
+	if !ok {
+		return false
+	}
+	var valid bool
+	syntax.AtNode(src, Grammar("unit.c"), off, func(id *ts.Node) {
+		decl := id.Parent()
+		valid = id.Kind() == "field_identifier" && int(id.StartByte()) == off &&
+			decl != nil && decl.Kind() == "field_declaration" && !decl.HasError()
+	})
+	return valid
+}
+
 func (idx *Index) CPPMember(path string, at protocol.Position) bool {
 	if !cppSource(path) {
 		return false
@@ -249,6 +275,10 @@ func (idx *Index) cppVisibleQuery(ctx context.Context, uri string, at protocol.P
 		// Recovery can make a trailing annotation macro look like the
 		// declarator itself. Never report that use as its own definition.
 		if r, ok := f.refAt(at); ok && method == "textDocument/definition" && r.target.module == "" && r.span == r.target.span {
+			if f.intactCField(r.span, read) {
+				out.Resolved = true
+				out.Locations = append(out.Locations, protocol.Location{URI: uri, Range: r.span})
+			}
 			return out, true
 		}
 		return direct()

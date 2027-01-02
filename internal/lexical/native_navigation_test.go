@@ -308,3 +308,46 @@ func TestCGuardedCrossFileCall(t *testing.T) {
 		})
 	}
 }
+
+func TestCFieldDeclarationInPartialHeader(t *testing.T) {
+	const uri = "file:///app/state.h"
+	const source = "#ifndef STATE_H\n#define STATE_H\nstruct State {\n#ifndef OMIT_STATS\n" +
+		"  unsigned sent;\n#endif\n  unsigned count;\n};\nint broken = ;\n#endif\n"
+	at := nativePosition(t, source, "sent")
+	for _, tc := range []struct {
+		name   string
+		flags  []string
+		active bool
+	}{
+		{"unknown", nil, false},
+		{"included", []string{"-UOMIT_STATS"}, true},
+		{"excluded", []string{"-DOMIT_STATS=1"}, false},
+		{"defined as zero", []string{"-DOMIT_STATS=0"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			idx := New("/app")
+			if err := idx.SetFallbackFlags(tc.flags); err != nil {
+				t.Fatal(err)
+			}
+			if err := idx.Update(uri, []byte(source)); err != nil || !idx.Partial(uri) {
+				t.Fatalf("expected a recovering header: %v", err)
+			}
+			read := func(string) []byte { return []byte(source) }
+			out, handled := idx.CPPQuery(t.Context(), uri, at, "textDocument/definition", false, read)
+			got := out.Locations
+			if !handled {
+				got = idx.Definition(uri, at)
+			}
+			if tc.active {
+				if len(got) != 1 || got[0].URI != uri || got[0].Range.Start != at {
+					t.Errorf("missing active declaration: %v", got)
+				}
+			} else if len(got) != 0 {
+				t.Errorf("unconfirmed field bound to %v", got)
+			}
+			if refs := idx.References(t.Context(), uri, at, false); len(refs) != 0 {
+				t.Errorf("unused field has references: %v", refs)
+			}
+		})
+	}
+}
