@@ -66,6 +66,14 @@ func fileKeyDigest(path string, digest [sha256.Size]byte) indexcache.Key {
 		ns = "go-v2:" + runtime.Version() + ":"
 	} else if language(path) == "lexical" {
 		ns = "lexical-v1:" + id + ":"
+		switch id {
+		case "perl":
+			ns = "perl-v2:" // literal Exporter lists
+		case "clojure":
+			ns = "clojure-v2:" // declarations introduced by clojure.test/deftest
+		case "haskell":
+			ns = "haskell-v2:" // instance-local method definitions
+		}
 		if id == "julia" {
 			ns = "julia-v2:" // module-owned includes and uses inside qualified methods
 		}

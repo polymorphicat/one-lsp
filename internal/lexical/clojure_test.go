@@ -207,3 +207,32 @@ func TestClojureReplacingNamespace(t *testing.T) {
 		t.Fatal("stale namespace or cross-root binding", got)
 	}
 }
+
+func TestClojureTestDeclaration(t *testing.T) {
+	const uri = "file:///src/check.clj"
+	for _, tc := range []struct {
+		spec, invocation string
+		recognized       bool
+	}{
+		{"[clojure.test :refer [deftest is]]", "deftest", true},
+		{"[clojure.test :as t]", "t/deftest", true},
+		{"[clojure.test]", "clojure.test/deftest", true},
+		{"[other :refer [deftest]]", "deftest", false},
+		{"[other :as t]", "t/deftest", false},
+		{"[clojure.test :as t]", "deftest", false},
+		{"[clojure.test :refer [deftest]] [other :refer [deftest]]", "deftest", false},
+	} {
+		before := "(ns check (:require " + tc.spec + "))\n(def label 3)\n(" + tc.invocation + " "
+		body := before + "example (inc label) (dec label))\n"
+		idx := namespaceProject(t, map[string]string{uri: body + "(example)"}, true)
+		for _, at := range []protocol.Position{renamePosition(before), renamePosition(body + "(")} {
+			got := idx.Definition(uri, at)
+			if tc.recognized && (len(got) != 1 || got[0].Range.Start != renamePosition(before)) || !tc.recognized && len(got) != 0 {
+				t.Errorf("%s at %+v: %+v", body, at, got)
+			}
+		}
+		if refs := idx.References(t.Context(), uri, protocol.Position{Line: 1, Character: 5}, false); len(refs) != 2 {
+			t.Errorf("body %+v", refs)
+		}
+	}
+}

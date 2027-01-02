@@ -250,6 +250,14 @@ func (p *perlScan) walk(n *ts.Node, s *scope, pkg string) {
 		if left != nil && left.Kind() == "variable_declaration" {
 			// In my $x = $x the initializer refers to the previous $x.
 			right := n.ChildByFieldName("right")
+			// In a parenthesized assignment the grammar labels the
+			// anonymous opening parenthesis as the first right-hand node.
+			if right != nil && right.Kind() == "(" {
+				right = right.NextNamedSibling()
+				for right != nil && right.Kind() == "comment" {
+					right = right.NextNamedSibling()
+				}
+			}
 			p.walk(right, s, pkg)
 			p.exportList(n, left, right, pkg)
 			p.walk(left, s, pkg)

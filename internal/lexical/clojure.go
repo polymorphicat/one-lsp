@@ -108,6 +108,11 @@ func (c *clojureScan) list(parts []*ts.Node, s *scope, top bool) {
 		return
 	}
 	args := parts[1:]
+	if top && c.testMacro(parts[0], s) {
+		c.symbol(parts[0], s)
+		c.declare("deftest", args)
+		return
+	}
 	switch head := c.head(parts[0], s); head {
 	case "defn", "defn-", "def", "defonce":
 		if top {
@@ -137,6 +142,20 @@ func (c *clojureScan) list(parts []*ts.Node, s *scope, top bool) {
 	}
 }
 
+// Recognize the standard test macro only through a verified namespace
+// binding. An unqualified user function named deftest can take data.
+func (c *clojureScan) testMacro(n *ts.Node, s *scope) bool {
+	if n.Kind() != "sym_lit" || c.text(n.ChildByFieldName("name")) != "deftest" {
+		return false
+	}
+	if ns := n.ChildByFieldName("namespace"); ns != nil {
+		b, ok := c.qualifiers.lookup(c.text(ns))
+		return ok && b.module != ambiguous && b.name == "clojure.test"
+	}
+	b, ok := s.lookup("deftest")
+	return ok && b.module == qualified && b.name == "clojure.test/deftest"
+}
+
 func (c *clojureScan) declare(head string, args []*ts.Node) {
 	if len(args) < 2 {
 		return
@@ -150,7 +169,9 @@ func (c *clojureScan) declare(head string, args []*ts.Node) {
 	body := args[1:]
 	kind := 13
 	var arms [][]*ts.Node
-	if head == "defn" || head == "defn-" {
+	if head == "deftest" {
+		kind = 12
+	} else if head == "defn" || head == "defn-" {
 		kind = 12
 		if body[0].Kind() == "str_lit" {
 			body = body[1:]
@@ -183,7 +204,9 @@ func (c *clojureScan) declare(head string, args []*ts.Node) {
 			c.exports[key] = binding{module: ambiguous}
 		}
 	}
-	if kind == 12 {
+	if head == "deftest" {
+		c.body(body, c.top)
+	} else if kind == 12 {
 		for _, arm := range arms {
 			c.arity(arm, c.top)
 		}

@@ -203,6 +203,45 @@ func (h *haskellScan) group(n *ts.Node, s *scope) {
 			}
 		case "function", "bind":
 			h.clause(decl, s)
+		case "instance":
+			if !decl.HasError() && s == h.top {
+				h.instance(decl.ChildByFieldName("declarations"), s)
+			}
+		}
+	}
+}
+
+// An instance method is an implementation site, not a new module
+// binding. A call (even inside this instance) is dispatched by type.
+// Never infer its target from a matching method name alone.
+func (h *haskellScan) instance(declarations *ts.Node, outer *scope) {
+	methods := &scope{}
+	body := &scope{parent: outer}
+	for decl := range haskellChildren(declarations) {
+		if decl.Kind() != "function" && decl.Kind() != "bind" {
+			continue
+		}
+		id := decl.ChildByFieldName("name")
+		if id == nil || id.Kind() != "variable" || id.IsMissing() {
+			continue
+		}
+		key := h.text(id)
+		if t, ok := methods.names[key]; ok {
+			t.name = haskellEquation
+			h.reference(id, t)
+		} else {
+			h.declare(id, methods, 12, haskellEquation)
+			body.put(key, binding{module: ambiguous})
+		}
+	}
+	for decl := range haskellChildren(declarations) {
+		switch decl.Kind() {
+		case "function", "bind":
+			h.clause(decl, body)
+		case "signature":
+			for id := range haskellSignatureNames(decl) {
+				h.signature(id, methods)
+			}
 		}
 	}
 }

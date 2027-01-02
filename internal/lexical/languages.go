@@ -71,6 +71,15 @@ func Language(path string) string {
 		return "powershell"
 	case ".pl", ".pm":
 		return "perl"
+	case ".t":
+		// Other tools also use .t files. Restrict Perl tests to the
+		// conventional test trees, including nested test directories.
+		for part := range strings.SplitSeq(filepath.ToSlash(filepath.Dir(path)), "/") {
+			if part == "t" || part == "xt" {
+				return "perl"
+			}
+		}
+		return ""
 	case ".ex", ".exs":
 		return "elixir"
 	case ".hs":

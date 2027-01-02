@@ -281,3 +281,39 @@ func TestHaskellAmbiguousSourceDirectories(t *testing.T) {
 		t.Fatalf("missing unique module after conflict removed: %+v", got)
 	}
 }
+
+func TestHaskellInstanceMethodsStayInTheirInstance(t *testing.T) {
+	const uri = "file:///src/Ink.hs"
+	const code = `module Ink where
+paint x = x
+instance Draw Black where
+    draw = paint
+instance Draw Blue where
+    draw 0 = paint 0
+    draw x = draw x
+ask = draw sample
+`
+	for _, cached := range []bool{false, true} {
+		idx := namespaceProject(t, map[string]string{uri: code}, cached)
+		pos := func(line, col uint32) protocol.Position { return protocol.Position{Line: line, Character: col} }
+		for _, p := range []struct{ at, want protocol.Position }{
+			{pos(3, 4), pos(3, 4)}, {pos(5, 4), pos(5, 4)}, {pos(6, 4), pos(5, 4)},
+			{pos(3, 11), pos(1, 0)}, {pos(5, 13), pos(1, 0)}, {pos(6, 18), pos(6, 9)},
+		} {
+			if got := idx.Definition(uri, p.at); len(got) != 1 || got[0].Range.Start != p.want {
+				t.Errorf("cached=%v %+v: %+v", cached, p, got)
+			}
+		}
+		for _, at := range []protocol.Position{pos(6, 13), pos(7, 6)} {
+			if got := idx.Definition(uri, at); len(got) != 0 {
+				t.Errorf("inferred dispatch %+v at %+v", got, at)
+			}
+		}
+		if got := idx.HaskellImplementation(uri, pos(5, 4)); len(got) != 2 || got[0].Range.Start != pos(5, 4) || got[1].Range.Start != pos(6, 4) {
+			t.Errorf("equations %+v", got)
+		}
+		if refs := idx.References(t.Context(), uri, pos(3, 4), false); len(refs) != 0 {
+			t.Errorf("unrelated instance %+v", refs)
+		}
+	}
+}

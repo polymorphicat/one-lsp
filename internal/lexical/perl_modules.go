@@ -48,7 +48,31 @@ type perlWord struct {
 }
 
 func (p *perlScan) words(n *ts.Node) []perlWord {
-	if n == nil || n.HasError() || (n.Kind() != "quoted_word_list" && n.Kind() != "string_literal") {
+	if n == nil || n.HasError() {
+		return nil
+	}
+	// Exporter accepts literal lists, often split across multiple qw(...)
+	// groups. A computed item invalidates the whole list.
+	if n.Kind() == "list_expression" {
+		var all []perlWord
+		for i, count := uint(0), n.NamedChildCount(); i < count; i++ {
+			part := n.NamedChild(i)
+			if part.Kind() == "comment" {
+				continue
+			}
+			words := p.literalWords(part)
+			if len(words) == 0 {
+				return nil
+			}
+			all = append(all, words...)
+		}
+		return all
+	}
+	return p.literalWords(n)
+}
+
+func (p *perlScan) literalWords(n *ts.Node) []perlWord {
+	if n.Kind() != "quoted_word_list" && n.Kind() != "string_literal" {
 		return nil
 	}
 	content := n.ChildByFieldName("content")
@@ -139,7 +163,7 @@ func (p *perlScan) load(n *ts.Node, pkg string) bool {
 }
 
 func (p *perlScan) exportList(n, left, right *ts.Node, pkg string) {
-	if left.Child(0).Kind() != "our" || n.Parent().Kind() != "expression_statement" || !perlTop(n.Parent()) {
+	if n.HasError() || left.Child(0).Kind() != "our" || n.Parent().Kind() != "expression_statement" || !perlTop(n.Parent()) {
 		return
 	}
 	name := p.text(left.ChildByFieldName("variable"))

@@ -248,3 +248,56 @@ func TestPerlCompletionAndRecovery(t *testing.T) {
 		t.Fatalf("expected recovery diagnostics: %v %v", err, idx.Problems(uri))
 	}
 }
+
+func TestPerlLiteralExporterLists(t *testing.T) {
+	const lib = "file:///src/lib/Ink/Tools.pm"
+	const caller = "file:///src/t/color/brush.t"
+	for _, path := range []string{"t/brush.t", "project/xt/integration/brush.t"} {
+		if Language(path) != "perl" {
+			t.Error("unrecognized test", path)
+		}
+	}
+	for _, path := range []string{"brush.t", "tests/brush.t", "/src/not/brush.t"} {
+		if Language(path) == "perl" {
+			t.Error("unrelated test", path)
+		}
+	}
+	const body = `package Ink::Tools;
+use Exporter qw(import);
+our @EXPORT_OK = (
+  qw(paint tint),
+  qw(erase clear)
+);
+sub paint { 1 }
+sub clear { 1 }
+1;
+`
+	const importStmt = `use Ink::Tools qw(tint paint), qw(clear erase);
+`
+	for _, cached := range []bool{false, true} {
+		idx := namespaceProject(t, map[string]string{lib: body, caller: importStmt + "clear(); paint();"}, cached)
+		for _, tc := range []struct {
+			prefix string
+			line   uint32
+		}{{"use Ink::Tools qw(tint ", 6}, {"use Ink::Tools qw(tint paint), qw(", 7}, {importStmt, 7}, {importStmt + "clear(); ", 6}} {
+			got := idx.Definition(caller, renamePosition(tc.prefix))
+			if len(got) != 1 || got[0].URI != lib || got[0].Range.Start != (protocol.Position{Line: tc.line, Character: 4}) {
+				t.Fatalf("cached=%v prefix=%q got %+v", cached, tc.prefix, got)
+			}
+		}
+		for _, pair := range [][2]string{
+			{body, strings.Replace(importStmt, "qw(tint paint)", "@computed", 1)},
+			{strings.Replace(body, "qw(paint tint)", "@computed", 1), importStmt},
+		} {
+			if err := idx.Update(lib, []byte(pair[0])); err != nil {
+				t.Fatal(err)
+			}
+			if err := idx.Update(caller, []byte(pair[1]+"clear();")); err != nil {
+				t.Fatal(err)
+			}
+			if got := idx.Definition(caller, renamePosition(pair[1])); len(got) != 0 {
+				t.Errorf("unproven list %+v", got)
+			}
+		}
+	}
+}
