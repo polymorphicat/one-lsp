@@ -37,12 +37,41 @@ func cppMemberDeclaration(src []byte, offset int, knownCField bool) bool {
 	return member
 }
 
+func (f *file) exportedCField(span protocol.Range) string {
+	if f.c != nil {
+		for _, s := range f.outline {
+			if s.kind == 8 && s.span == span && f.exports[s.name] == (binding{span: span}) {
+				return lookupName("c", s.name)
+			}
+		}
+	}
+	return ""
+}
+
 // A shared .h can contain unrelated recovery errors. An active C field
 // still identifies itself when its own declaration parses cleanly. Unknown
 // branches have no indexed self-reference and cannot reach this check.
-func (f *file) intactCField(span protocol.Range, read func(string) []byte) bool {
-	if f.c == nil || !slices.ContainsFunc(f.outline, func(s symbol) bool {
-		return s.kind == 8 && s.span == span && f.exports[s.name] == (binding{span: span})
+func (idx nativeLookup) intactCField(ctx context.Context, f *file, span protocol.Range, read func(string) []byte) bool {
+	name := f.exportedCField(span)
+	if name == "" {
+		return false
+	}
+	// Fields use an owner-qualified export key. A macro can still rewrite
+	// the bare token, even if an #undef after the field removed its export.
+	if flags := idx.flagsFor(protocol.FilePath(f.uri)); flags != nil {
+		if m := flags.macros[name]; m.defined || m.unknown {
+			return false
+		}
+	}
+	if slices.ContainsFunc(f.outline, func(s symbol) bool {
+		return s.kind == 14 && s.name == name && s.span.Start.Line < span.Start.Line
+	}) {
+		return false
+	}
+	visible := f.visibleImports(span.Start)
+	headers := idx.headersThrough(f, visible)
+	if !idx.headersLoaded(ctx, headers, visible) || slices.ContainsFunc(headers[1:], func(h *file) bool {
+		return h.declaresMacro(name)
 	}) {
 		return false
 	}
@@ -57,7 +86,7 @@ func (f *file) intactCField(span protocol.Range, read func(string) []byte) bool 
 	var valid bool
 	syntax.AtNode(src, Grammar("unit.c"), off, func(id *ts.Node) {
 		decl := id.Parent()
-		valid = id.Kind() == "field_identifier" && int(id.StartByte()) == off &&
+		valid = id.Kind() == "field_identifier" && int(id.StartByte()) == off && id.Utf8Text(src) == name &&
 			decl != nil && decl.Kind() == "field_declaration" && !decl.HasError()
 	})
 	return valid
@@ -80,12 +109,15 @@ func (idx *Index) CPPNeedsImports(path string, at protocol.Position) bool {
 		return true
 	}
 	f := idx.files[path]
-	if f == nil || f.lang != "cpp" {
+	if f == nil || f.lang != "cpp" && (f.c == nil || !f.partial) {
 		return false
 	}
 	r, ok := f.refAt(at)
 	if !ok {
 		return false
+	}
+	if f.lang != "cpp" {
+		return cppSource(path) && f.visibleImports(at) > 0 && f.exportedCField(r.span) != ""
 	}
 	if r.target.module == included {
 		for _, h := range (nativeLookup{Index: idx}).headersThrough(f, f.visibleImports(at))[1:] {
@@ -95,8 +127,11 @@ func (idx *Index) CPPNeedsImports(path string, at protocol.Position) bool {
 		}
 		return false
 	}
-	if r.target.module != "" || r.span == r.target.span {
-		return f.partial && r.target.module == "" && r.span == r.target.span
+	if r.target.module != "" {
+		return false
+	}
+	if r.span == r.target.span {
+		return f.partial || f.visibleImports(at) > 0 && f.cppBody(path, r)
 	}
 	a, call := f.arity(r.span.Start)
 	return call && a.template && idx.cppOverload(f, at)
@@ -275,7 +310,7 @@ func (idx *Index) cppVisibleQuery(ctx context.Context, uri string, at protocol.P
 		// Recovery can make a trailing annotation macro look like the
 		// declarator itself. Never report that use as its own definition.
 		if r, ok := f.refAt(at); ok && method == "textDocument/definition" && r.target.module == "" && r.span == r.target.span {
-			if f.intactCField(r.span, read) {
+			if (nativeLookup{Index: idx}).intactCField(ctx, f, r.span, read) {
 				out.Resolved = true
 				out.Locations = append(out.Locations, protocol.Location{URI: uri, Range: r.span})
 			}

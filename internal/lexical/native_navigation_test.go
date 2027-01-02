@@ -351,3 +351,81 @@ func TestCFieldDeclarationInPartialHeader(t *testing.T) {
 		})
 	}
 }
+
+func TestCPartialFieldMacroExpansion(t *testing.T) {
+	const uri = "file:///app/state.h"
+	const inc = "#include \"options.h\"\n"
+	const decl = "struct State { unsigned sent; };\nint broken = ;\n"
+	const macro = "#define sent a,b\n"
+	for _, tc := range []struct {
+		name, prefix, suffix, header string
+		flags                        []string
+		self                         bool
+	}{
+		{"local", macro, "", "", nil, false},
+		{"later undef", macro, "#undef sent\n", "", nil, false},
+		{"possible local", "#if MAYBE\n" + macro + "#endif\n", "", "", nil, false},
+		{"command line", "", "", "", []string{"-Dsent=a,b"}, false},
+		{"header", inc, "", macro, nil, false},
+		{"optional header", "#if MAYBE\n" + inc + "#endif\n", "", macro, nil, false},
+		{"unrelated header", "", "", macro, nil, true},
+		{"later header", "", inc, macro, nil, true},
+		{"unrelated macro", "#define count a,b\n", "", "", nil, true},
+		{"disabled macro", "#if 0\n" + macro + "#endif\n", "", "", nil, true},
+		{"command line undef", "", "", "", []string{"-Dsent=a,b", "-Usent"}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := map[string]string{"/app/options.h": tc.header}
+			idx, read := nativeNavigationIndex(t, files, tc.flags...)
+			src := tc.prefix + decl + tc.suffix
+			files["/app/state.h"] = src
+			if err := idx.Update(uri, []byte(src)); err != nil || !idx.Partial(uri) {
+				t.Fatalf("expected recovering header: %v", err)
+			}
+			at := nativePosition(t, src, "sent;")
+			got, ok := idx.CPPQuery(t.Context(), uri, at, "textDocument/definition", false, read)
+			if !ok || tc.self && (len(got.Locations) != 1 || got.Locations[0].URI != uri || got.Locations[0].Range.Start != at) ||
+				!tc.self && len(got.Locations) != 0 {
+				t.Errorf("expected self=%v, got %v (handled=%v)", tc.self, got.Locations, ok)
+			}
+		})
+	}
+}
+
+func TestNativeSelfDefinitionNeedsLoadedHeaders(t *testing.T) {
+	for _, tc := range []struct{ path, source, symbol, header string }{
+		{"/app/main.cpp", "void save(int) {}\n", "save", "decl.hpp"},
+		{"/app/state.h", "struct State { unsigned sent; };\nint broken = ;\n", "sent", "decl.h"},
+	} {
+		t.Run(tc.symbol, func(t *testing.T) {
+			header := "/app/" + tc.header
+			include := "#include \"" + tc.header + "\"\n"
+			const inner = "/app/config.h"
+			idx := New("/app")
+			files := map[string]string{tc.path: include + tc.source, header: "#include \"config.h\"\n", inner: "int other;\n"}
+			idx.SetManifest(func(path string) bool { _, exists := files[path]; return exists })
+			read := func(path string) []byte { return []byte(files[path]) }
+			at := nativePosition(t, files[tc.path], tc.symbol)
+			uri := protocol.FileURI(tc.path)
+			for _, path := range []string{tc.path, header, inner} {
+				if err := idx.Update(protocol.FileURI(path), read(path)); err != nil {
+					t.Fatal(err)
+				}
+				if path == tc.path && !idx.CPPNeedsImports(path, at) {
+					t.Error("on-demand mode must request the include graph")
+				}
+				out, ok := idx.CPPQuery(t.Context(), uri, at, "textDocument/definition", false, read)
+				if !ok {
+					t.Fatal("unexpected lexical fallback")
+				}
+				if path != inner {
+					if len(out.Locations) != 0 {
+						t.Errorf("incomplete graph after %s: %v", path, out.Locations)
+					}
+				} else if len(out.Locations) != 1 || out.Locations[0].URI != uri || out.Locations[0].Range.Start != at {
+					t.Errorf("complete graph: %v", out.Locations)
+				}
+			}
+		})
+	}
+}
