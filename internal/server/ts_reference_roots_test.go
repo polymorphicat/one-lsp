@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
@@ -624,25 +625,46 @@ func TestScriptClosedReferenceBatchCancellation(t *testing.T) {
 	for i := range tsFileLimit + 1 {
 		write(fmt.Sprintf("app/use%d.ts", i), "import {Store} from '../model';new Store().keep()")
 	}
-	s := tsSession(t, root)
-	v := s.typeView()
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	v.ctx = ctx
-	read := v.read
-	reads := 0
-	v.read = func(p string) []byte {
-		if filepath.Base(filepath.Dir(p)) == "app" {
-			reads++
-			if reads == tsFileLimit+9 {
-				cancel()
+	for _, mode := range []string{"serial", "live"} {
+		t.Run(mode, func(t *testing.T) {
+			s := tsSession(t, root)
+			v := s.typeView()
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			v.ctx = ctx
+			// Count the initial graph and the subsequent caller scan,
+			// including reads using a private worker buffer.
+			var reads atomic.Int32
+			record := func(p string) {
+				if filepath.Base(filepath.Dir(p)) == "app" && reads.Add(1) == tsFileLimit+9 {
+					cancel()
+				}
 			}
-		}
-		return read(p)
-	}
-	_, ok := v.tsMember(target, tsbridge.MemberQuery{Method: "textDocument/references", At: tsbridge.Position{Character: uint32(strings.Index(body, "keep"))}})
-	if ok || ctx.Err() == nil || s.manifest.tsReferences != nil {
-		t.Fatalf("published a partial result after %d caller reads", reads)
+			read := v.read
+			v.read = func(p string) []byte {
+				record(p)
+				return read(p)
+			}
+			if mode == "serial" {
+				v.projectReader = nil
+			} else {
+				factory := v.projectReader
+				v.projectReader = func() tsProjectReader {
+					worker := factory()
+					return func(input *tsProjectInput, verify bool) []byte {
+						record(input.path)
+						return worker(input, verify)
+					}
+				}
+			}
+			_, ok := v.tsMember(target, tsbridge.MemberQuery{Method: "textDocument/references", At: tsbridge.Position{Character: uint32(strings.Index(body, "keep"))}})
+			if ctx.Err() == nil {
+				t.Fatalf("cancellation point was not reached after %d reads", reads.Load())
+			}
+			if ok || s.manifest.tsReferences != nil {
+				t.Fatalf("published a partial result after %d caller reads", reads.Load())
+			}
+		})
 	}
 }
 
