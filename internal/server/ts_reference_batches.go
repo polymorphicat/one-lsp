@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"hash/maphash"
 	"path"
 	"path/filepath"
@@ -73,6 +74,11 @@ func tsCallerFilter(ctx context.Context, word string) func(string, bool, []byte)
 // Candidate spellings never establish a binding. Check the session's current
 // source, including overlays, and never mix two tsconfig resolution contexts.
 func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementingMember bool) []tsCaller {
+	matches, _ := v.scanTSCallers(in, name, word, implementingMember, nil)
+	return matches
+}
+
+func (v *typeView) scanTSCallers(in *tsInput, name, word string, implementingMember bool, pending *tsReferenceCache) ([]tsCaller, *tsReferenceCache) {
 	hash := maphash.String(tsWordSeed, word)
 	ascii := true
 	for _, ch := range word {
@@ -88,7 +94,10 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementi
 	}
 	projects := map[project]bool{}
 	var matches []tsCaller
-	var batch tsCallerReads
+	// A snapshot has immutable inputs. A live session can see disk changes
+	// before the watcher, including a new use in a formerly unrelated file.
+	live := v.projectReader != nil || v.checkDigest != nil
+	batch := tsCallerReads{pending: pending}
 	if v.projectReader != nil && len(v.manifest.files) >= tsCallerReadBatch && runtime.GOMAXPROCS(0) > 1 {
 		batch.files = make([]tsCallerRead, 0, tsCallerReadBatch)
 	}
@@ -99,7 +108,7 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementi
 		if checkedFiles%tsCallerReadBatch == 0 {
 			matches = batch.flush(v, in, check, matches)
 			if in.ctx.Err() != nil {
-				return nil
+				return nil, nil
 			}
 			if v.betweenBatches != nil {
 				v.betweenBatches()
@@ -107,13 +116,13 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementi
 		}
 		checkedFiles++
 		if in.ctx.Err() != nil {
-			return nil
+			return nil, nil
 		}
 		if other == name || tsConfig(other) {
 			continue
 		}
 		p := filepath.FromSlash(other)
-		if ascii && !v.manifest.tsWords[p].mayContain(hash) {
+		if !live && ascii && !v.manifest.tsWords[p].mayContain(hash) {
 			continue
 		}
 		key := project{path.Dir(other), sourceLanguage(p) == "javascript"}
@@ -141,17 +150,20 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementi
 			data = v.read(p)
 		}
 		v.manifest.rememberTSWords(p, data)
+		if live && batch.pending != nil && (data == nil || !batch.pending.rememberDigest(other, sha256.Sum256(data))) {
+			batch.pending = nil
+		}
 		if check(other, declaration, data) {
 			matches = append(matches, tsCaller{other, len(data)})
 		}
 	}
 	matches = batch.flush(v, in, check, matches)
 	if in.ctx.Err() != nil {
-		return nil
+		return nil, nil
 	}
 	// Keep related callers and their shared imports together.
 	slices.SortFunc(matches, func(a, b tsCaller) int { return cmp.Compare(a.name, b.name) })
-	return matches
+	return matches, batch.pending
 }
 
 // Start each graph at the declaration independently identified by the
@@ -203,7 +215,7 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 			return mergeTSSites(append(initial.Sites, extra...))
 		}
 	}
-	callers := v.tsCallerCandidates(in, target.Path, word, initial.MemberImplementation)
+	callers, pending := v.scanTSCallers(in, target.Path, word, initial.MemberImplementation, pending)
 	keepActive := initial.KeepReceiver && active != target.Path
 	if keepActive {
 		callers = slices.DeleteFunc(callers, func(c tsCaller) bool { return c.name == active })

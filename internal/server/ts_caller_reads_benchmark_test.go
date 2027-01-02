@@ -2,7 +2,6 @@ package server
 
 import (
 	"fmt"
-	"hash/maphash"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -49,7 +48,7 @@ func BenchmarkTSCallerReadBatches(b *testing.B) {
 	if in == nil {
 		b.Fatal(reason)
 	}
-	// Derive a single warm mask using this process's random hash seed.
+	// Both live readers must recheck all sources even with warm hints.
 	base.projectReader = nil
 	if got := base.tsCallerCandidates(in, name, word, false); !slices.Equal(got, want) {
 		b.Fatalf("initial candidates=%d, want %d", len(got), len(want))
@@ -58,20 +57,10 @@ func BenchmarkTSCallerReadBatches(b *testing.B) {
 	if len(hints) != len(sizes) {
 		b.Fatalf("hints=%d, want %d", len(hints), len(sizes))
 	}
-	warm := map[string]int{}
-	hash := maphash.String(tsWordSeed, word)
-	for p, n := range sizes {
-		if hints[p].mayContain(hash) {
-			warm[p] = n
-		}
-	}
 
 	for _, state := range []string{"coldHints", "warmHints"} {
 		expected := sizes
 		cold := state == "coldHints"
-		if !cold {
-			expected = warm
-		}
 		var bytes int64
 		for _, size := range expected {
 			bytes += int64(size)

@@ -54,7 +54,57 @@ func newTSReferenceCache(target tsbridge.Site, config, active string, q tsbridge
 }
 
 func (c *tsReferenceCache) valid(v *typeView, in *tsInput, target tsbridge.Site, include bool) bool {
-	return c != nil && c.target == target && c.include == include && c.validInputs(v, in) && (c.project == nil || v.currentTSProject(in, c.project) != nil)
+	if c == nil || c.target != target || c.include != include {
+		return false
+	}
+	if c.project == nil && v.projectReader != nil && len(c.inputs) >= tsCallerReadBatch {
+		return c.validCallerInputs(v, in)
+	}
+	return c.validInputs(v, in) && (c.project == nil || v.currentTSProject(in, c.project) != nil)
+}
+
+// Bounded live answers depend on every source in the caller scan. Check
+// the same scoped bytes with the same private readers as the initial scan.
+// Do not service another frame while traversing the reference cache.
+func (c *tsReferenceCache) validCallerInputs(v *typeView, in *tsInput) bool {
+	if c.config != in.config {
+		return false
+	}
+	var readers tsReadGroup
+	type source struct {
+		input  tsProjectInput
+		digest [sha256.Size]byte
+	}
+	batch := make([]source, 0, tsCallerReadBatch)
+	verify := func() bool {
+		return readers.run(in.ctx, len(batch), v.projectReader, func(i int, read tsProjectReader) bool {
+			src := &batch[i]
+			data := read(&src.input, false)
+			return data != nil && sha256.Sum256(data) == src.digest
+		})
+	}
+	for name, digest := range c.inputs {
+		if in.ctx.Err() != nil {
+			return false
+		}
+		if text, ok := in.loaded[name]; ok {
+			if sha256.Sum256([]byte(text)) != digest {
+				return false
+			}
+			continue
+		}
+		if !in.files.Contains(name) {
+			return false
+		}
+		batch = append(batch, source{tsProjectInput{name: name, path: filepath.FromSlash(name)}, digest})
+		if len(batch) == cap(batch) {
+			if !verify() {
+				return false
+			}
+			batch = batch[:0]
+		}
+	}
+	return verify()
 }
 
 // The primary graph belongs to the exact caller and cursor. Supplemental
@@ -155,22 +205,22 @@ func (c *tsQuerySnapshot) remember(graph *tsInput) bool {
 		return false
 	}
 	for name, text := range graph.loaded {
-		if graph.ctx.Err() != nil {
+		if graph.ctx.Err() != nil || !c.rememberDigest(name, sha256.Sum256([]byte(text))) {
 			return false
 		}
-		digest := sha256.Sum256([]byte(text))
-		if known, ok := c.inputs[name]; ok {
-			if known != digest {
-				return false
-			}
-			continue
-		}
-		c.size += len(name) + 64
-		if c.size > tsReferenceCacheBudget {
-			return false
-		}
-		c.inputs[strings.Clone(name)] = digest
 	}
+	return true
+}
+
+func (c *tsQuerySnapshot) rememberDigest(name string, digest [sha256.Size]byte) bool {
+	if known, ok := c.inputs[name]; ok {
+		return known == digest
+	}
+	c.size += len(name) + 64
+	if c.size > tsReferenceCacheBudget {
+		return false
+	}
+	c.inputs[strings.Clone(name)] = digest
 	return true
 }
 

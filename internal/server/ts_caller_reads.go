@@ -1,5 +1,7 @@
 package server
 
+import "crypto/sha256"
+
 const tsCallerReadBatch = 128
 
 // A live search drains one batch before dispatching any queued definition.
@@ -7,12 +9,15 @@ const tsCallerReadBatch = 128
 type tsCallerReads struct {
 	files   []tsCallerRead
 	readers tsReadGroup
+	pending *tsReferenceCache
 }
 
 type tsCallerRead struct {
 	input                 tsProjectInput
 	declaration, wantHint bool
 	hint                  *tsWordHint
+	digest                [sha256.Size]byte
+	missing               bool
 	match                 bool
 	size                  int
 }
@@ -33,10 +38,14 @@ func (b *tsCallerReads) flush(v *typeView, in *tsInput, check func(string, bool,
 			data = read(&f.input, false)
 		}
 		if data == nil || ctx.Err() != nil {
+			f.missing = true
 			return ctx.Err() == nil
 		}
 		if f.wantHint {
 			f.hint = newTSWordHint(data)
+			f.digest = f.hint.digest
+		} else if b.pending != nil {
+			f.digest = sha256.Sum256(data)
 		}
 		f.size = len(data)
 		f.match = check(f.input.name, f.declaration, data)
@@ -61,6 +70,11 @@ func (b *tsCallerReads) flush(v *typeView, in *tsInput, check func(string, bool,
 	for i := range b.files {
 		f := &b.files[i]
 		v.manifest.storeTSWords(f.input.path, f.hint)
+		// Negative candidates are inputs too. If any evidence is missing
+		// or exceeds the existing result budget, finish without caching.
+		if b.pending != nil && (f.missing || !b.pending.rememberDigest(f.input.name, f.digest)) {
+			b.pending = nil
+		}
 		if f.match {
 			matches = append(matches, tsCaller{f.input.name, f.size})
 		}
