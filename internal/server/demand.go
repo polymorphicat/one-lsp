@@ -199,6 +199,7 @@ type loadQuery struct {
 	syntax         *lexical.Index
 	ctx            context.Context
 	peek           func(string) ([]byte, error)
+	newPeek        func() func(string) ([]byte, error) // independent live readers only
 	read           func(string)
 	progress       func(string, int, int)
 	betweenBatches func()

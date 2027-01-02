@@ -79,10 +79,7 @@ func (q *loadQuery) ecmaReferences(path string, at protocol.Position) {
 	related := q.syntax.RelatedFiles(path)
 	if search == nil || search.path == "" || !related(search.path) {
 		search = &callerSearch{path: target, hints: make(map[string][]string)}
-		fallback := q.scanCandidates(related, func(caller string, data []byte) bool {
-			return !lexical.AddECMAHints(search.hints, caller, data)
-		})
-		q.loadFiles(fallback)
+		q.loadFiles(q.scanECMAHints(related, search.hints))
 	} else if search.ready && search.path == target {
 		return
 	}
@@ -147,26 +144,34 @@ func (q *loadQuery) mayImportECMA(caller, from string) bool {
 // Inspect only pending files. Already parsed files can be newer than disk.
 // Defer all loads (including read failures) until after this pass, so the
 // manifest stays stable and progress reports a single scan phase.
-func (q *loadQuery) scanCandidates(accept func(string) bool, match func(string, []byte) bool) []string {
+func (q *loadQuery) visitCandidates(accept func(string) bool, visit func(string)) {
 	q.started = true
-	var candidates []string
 	done := 0
 	for path := range q.files {
 		if q.cancelled() {
-			return nil
+			return
 		}
 		if done%64 == 0 {
 			q.work.report("loading", done, len(q.files))
 			q.progress("loading", done, len(q.files))
 		}
 		done++
-		if !q.pending(path) || !accept(path) {
-			continue
+		if q.pending(path) && accept(path) {
+			visit(path)
 		}
+	}
+}
+
+func (q *loadQuery) scanCandidates(accept func(string) bool, match func(string, []byte) bool) []string {
+	var candidates []string
+	q.visitCandidates(accept, func(path string) {
 		data, err := q.peek(path)
 		if err != nil || match(path, data) {
 			candidates = append(candidates, path)
 		}
+	})
+	if q.cancelled() {
+		return nil
 	}
 	return candidates
 }
