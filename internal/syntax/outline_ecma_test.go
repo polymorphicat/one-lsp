@@ -139,11 +139,58 @@ func TestTypeScriptOutlineNestedConstructorProperties(t *testing.T) {
 		{"Outer", 5, source},
 		{"Outer/constructor", 9, ""},
 		{"Outer/constructor/constructor", 9, "constructor(private inner = 1) {}"},
-		{"Outer/constructor/inner", 7, "private inner = 1"},
+		{"Outer/constructor/constructor/inner", 7, "private inner = 1"},
 		{"Outer/constructor/Local", 5, ""},
 		{"Outer/constructor/Local/constructor", 9, ""},
 		{"Outer/constructor/Local/value", 7, "readonly value = 2"},
 		{"Outer/outer", 7, "public outer = 0"},
+	})
+}
+
+func TestTypeScriptOutlineStaticBlockClassExpressions(t *testing.T) {
+	const inner = "class Inner { constructor(/* 🍃 */ public value = 1, readonly extra = 2) {} }"
+	const source = `class Outer {
+  value = 0;
+  static {
+    new ` + inner + `();
+    new class { constructor(private value = 3) {} }();
+  }
+}`
+	for _, file := range []string{"static.ts", "static.tsx"} {
+		t.Run(file, func(t *testing.T) {
+			checkECMAOutline(t, file, source, []ecmaSymbol{
+				{"Outer", 5, source},
+				{"Outer/value", 7, "value = 0"},
+				{"Outer/Inner", 5, inner},
+				{"Outer/Inner/constructor", 9, ""},
+				{"Outer/Inner/value", 7, "public value = 1"},
+				{"Outer/Inner/extra", 7, "readonly extra = 2"},
+				{"Outer/constructor", 9, "constructor(private value = 3) {}"},
+				{"Outer/constructor/value", 7, "private value = 3"},
+			})
+		})
+	}
+}
+
+func TestTypeScriptOutlineClassExpressionBindings(t *testing.T) {
+	const source = `const Bound = class Named { constructor(public first = 1) {} };
+class Holder { field = class Named { constructor(private second = 2) {} }; }
+const obj = { item: class Named { constructor(readonly third = 3) {} } };
+new class { constructor(public local = 4) {} }();`
+	checkECMAOutline(t, "bindings.ts", source, []ecmaSymbol{
+		{"Bound", 14, ""},
+		{"Bound/constructor", 9, ""},
+		{"Bound/first", 7, "public first = 1"},
+		{"Holder", 5, ""},
+		{"Holder/field", 7, ""},
+		{"Holder/field/constructor", 9, ""},
+		{"Holder/field/second", 7, "private second = 2"},
+		{"obj", 14, ""},
+		{"obj/item", 7, ""},
+		{"obj/item/constructor", 9, ""},
+		{"obj/item/third", 7, "readonly third = 3"},
+		{"constructor", 9, ""},
+		{"constructor/local", 7, "public local = 4"},
 	})
 }
 

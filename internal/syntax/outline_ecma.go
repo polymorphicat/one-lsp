@@ -53,8 +53,43 @@ func (o *outline) isTSConstructor(method, name *ts.Node) bool {
 	return true
 }
 
-func (o *outline) addParameterProperties(params, constructor *ts.Node) {
-	owner := o.pos(int(constructor.StartByte()))
+type parameterOwner struct {
+	constructor protocol.Position
+	container   protocol.Position
+}
+
+// Resolve the class that actually declares a parameter property. A directly
+// assigned class already has an outline entry for its binding. An unbound
+// anonymous class has no such parent, so leave its properties in its own
+// constructor even when it is nested inside another class or constructor.
+func (o *outline) classContainer(method *ts.Node) *ts.Node {
+	class := method.Parent().Parent() // isTSConstructor checked the class body.
+	if class == nil || class.HasError() {
+		return nil
+	}
+	name := declaredName(class, o.lang)
+	if class.Kind() != "class" {
+		return name
+	}
+	if parent := class.Parent(); parent != nil {
+		switch parent.Kind() {
+		case "variable_declarator", "public_field_definition", "pair":
+			return declaredName(parent, o.lang)
+		}
+	}
+	if name != nil {
+		o.add(name, 5, class.StartByte(), class.EndByte(), 0, "")
+	}
+	return name
+}
+
+func (o *outline) addParameterProperties(method, constructor *ts.Node) {
+	params := method.ChildByFieldName("parameters")
+	if params == nil {
+		return
+	}
+	var owner *parameterOwner
+	var lookedUp bool
 	for i := uint(0); i < params.NamedChildCount(); i++ {
 		param := params.NamedChild(i)
 		if !isParameterProperty(param) {
@@ -64,9 +99,18 @@ func (o *outline) addParameterProperties(params, constructor *ts.Node) {
 		if id == nil || id.Kind() != "identifier" {
 			continue
 		}
+		if !lookedUp {
+			lookedUp = true
+			if container := o.classContainer(method); container != nil {
+				owner = &parameterOwner{constructor: o.pos(int(constructor.StartByte())), container: o.pos(int(container.StartByte()))}
+			}
+		}
 		o.add(id, 7, param.StartByte(), param.EndByte(), 0, "")
+		if owner == nil {
+			continue
+		}
 		if o.parameterProperties == nil {
-			o.parameterProperties = make(map[protocol.Position]protocol.Position)
+			o.parameterProperties = make(map[protocol.Position]*parameterOwner)
 		}
 		o.parameterProperties[o.pos(int(id.StartByte()))] = owner
 	}
@@ -87,18 +131,17 @@ func isParameterProperty(param *ts.Node) bool {
 
 // A parameter property lies inside the constructor's range, but belongs
 // to the class. Keep the constructor's ordinary locals and its full range.
-func (o *outline) liftParameterProperties(nodes []*protocol.DocumentSymbol) []*protocol.DocumentSymbol {
+func (o *outline) liftParameterProperties(nodes []*protocol.DocumentSymbol, parent *protocol.DocumentSymbol) []*protocol.DocumentSymbol {
 	for i := len(nodes) - 1; i >= 0; i-- {
 		node := nodes[i]
-		node.Children = o.liftParameterProperties(node.Children)
-		if node.Kind != 9 {
+		node.Children = o.liftParameterProperties(node.Children, node)
+		if node.Kind != 9 || parent == nil {
 			continue
 		}
 		var props []*protocol.DocumentSymbol
 		node.Children = slices.DeleteFunc(node.Children, func(child *protocol.DocumentSymbol) bool {
-			// An anonymous class can put one constructor directly under
-			// another. Only lift a property out of its own constructor.
-			if owner, ok := o.parameterProperties[child.Selection.Start]; !ok || owner != node.Selection.Start {
+			owner := o.parameterProperties[child.Selection.Start]
+			if owner == nil || owner.constructor != node.Selection.Start || owner.container != parent.Selection.Start {
 				return false
 			}
 			props = append(props, child)

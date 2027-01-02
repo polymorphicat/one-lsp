@@ -20,6 +20,9 @@ func TestTypeScriptDocumentSymbolCapabilities(t *testing.T) {
     for (existing of targets) { this.set(existing); }
   }
   readonly enabled = true;
+  static {
+    new class Nested { constructor(public enabled = false, readonly nestedOnly = 1) {} }();
+  }
 }`
 	lines := strings.Split(source, "\n")
 	for _, tc := range []struct {
@@ -66,9 +69,9 @@ func TestTypeScriptDocumentSymbolCapabilities(t *testing.T) {
 			}
 			// Flat symbols carry only their immediate container and retain
 			// the index's Field kind for ordinary class fields.
-			loopParent, fieldKind := "scan/", 8
+			loopParent, nestedParent, fieldKind := "scan/", "Nested/", 8
 			if tc.hierarchical {
-				loopParent, fieldKind = "Store/scan/", 7
+				loopParent, nestedParent, fieldKind = "Store/scan/", "Store/Nested/", 7
 			}
 			want := map[protocol.Position]symbol{
 				{Line: 0, Character: 13}:  {"Store", 5, source},
@@ -82,6 +85,10 @@ func TestTypeScriptDocumentSymbolCapabilities(t *testing.T) {
 				{Line: 6, Character: 38}:  {loopParent + "set", 14, "set"},
 				{Line: 7, Character: 15}:  {loopParent + "ignoreTarget", 14, "ignoreTarget"},
 				{Line: 10, Character: 11}: {"Store/enabled", fieldKind, "readonly enabled = true"},
+				{Line: 12, Character: 14}: {"Store/Nested", 5, "class Nested { constructor(public enabled = false, readonly nestedOnly = 1) {} }"},
+				{Line: 12, Character: 23}: {nestedParent + "constructor", 9, "constructor(public enabled = false, readonly nestedOnly = 1) {}"},
+				{Line: 12, Character: 42}: {nestedParent + "enabled", 7, "public enabled = false"},
+				{Line: 12, Character: 68}: {nestedParent + "nestedOnly", 7, "readonly nestedOnly = 1"},
 			}
 			check := func(parent, name string, kind int, token, body protocol.Range) string {
 				t.Helper()
@@ -116,8 +123,10 @@ func TestTypeScriptDocumentSymbolCapabilities(t *testing.T) {
 			if len(want) != 0 {
 				t.Fatalf("missing declarations %+v", want)
 			}
-			if local := call("workspace/symbol", obj{"query": "loopOnlyKey"}).([]protocol.SymbolInfo); len(local) != 0 {
-				t.Fatalf("loop binding leaked into workspace search: %+v", local)
+			for _, query := range []string{"loopOnlyKey", "Nested"} {
+				if local := call("workspace/symbol", obj{"query": query}).([]protocol.SymbolInfo); len(local) != 0 {
+					t.Fatalf("local %s leaked into workspace search: %+v", query, local)
+				}
 			}
 			fields := call("workspace/symbol", obj{"query": "enabled"}).([]protocol.SymbolInfo)
 			if len(fields) != 1 || fields[0].Kind != 8 || fields[0].Container != "Store" || fields[0].Location.URI != uri ||

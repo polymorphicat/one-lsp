@@ -15,7 +15,7 @@ func Outline(src []byte, grammar *ts.Language, language string) []*protocol.Docu
 	visitNamed(src, grammar, func(n *ts.Node) { o.visit(n, 0, "") })
 	roots := protocol.SymbolTree(o.items)
 	if len(o.parameterProperties) != 0 {
-		roots = o.liftParameterProperties(roots)
+		roots = o.liftParameterProperties(roots, nil)
 	}
 	return roots
 }
@@ -25,7 +25,7 @@ type outline struct {
 	lang                string
 	pos                 func(int) protocol.Position
 	items               []protocol.DocumentSymbol
-	parameterProperties map[protocol.Position]protocol.Position
+	parameterProperties map[protocol.Position]*parameterOwner
 }
 
 func (o *outline) visit(n *ts.Node, base uint, detail string) {
@@ -56,7 +56,7 @@ func (o *outline) visit(n *ts.Node, base uint, detail string) {
 		if o.lang == "typescript" && kind == 6 && o.isTSConstructor(n, name) {
 			kind = 9
 			if n.Kind() == "method_definition" {
-				o.addParameterProperties(n.ChildByFieldName("parameters"), name)
+				o.addParameterProperties(n, name)
 			}
 		}
 	}
