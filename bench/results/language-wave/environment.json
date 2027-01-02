@@ -1,0 +1,20 @@
+{
+  "one": {
+    "version": "0.28.0",
+    "sha256": "f65c24a09355fb5e44d12a660d937bbc5163051bbbb02a78f00a560b7a01079b",
+    "revision": "ce244774a780ad90532037bfbd4468266b8aed986f255946c7f288feafd8ee44"
+  },
+  "system": "Debian 13.7",
+  "machine": "x86_64",
+  "python": "3.12.14",
+  "psutil": "7.2.2",
+  "archives": {
+    "jumps.json.gz": "31350590cc31e80c052347e048c8ea5967e9388c5b4179ce710c8f9416793e0c",
+    "snapshots.json.gz": "19a9daf4363c3935e2f6a3e31791e218c2d47b37a2c9293432c3c199af02d768",
+    "pinned.json.gz": "ddc955a4f02b21652386457171bf8382ed00186a1047671de5b5eaa59d7b77fe",
+    "projects.json.gz": "30de41453528ce3a8a9e966a41441081cc0cce8d457f280abe3a10fb0347f768",
+    "lifecycle.json.gz": "808051319635d27c405d838d9250b3e14ad135029cbf20229cc57faab50724ac",
+    "editors.json.gz": "2e4cd945f8cb1f73b422acb8c162e36b257f5702621202950b96c95ef7487c3a",
+    "probes.json.gz": "a6aaaeedda075820f8cdc8c5e2a735b7ff9e01d780a38b18b8c96e51d140cdfa"
+  }
+}
