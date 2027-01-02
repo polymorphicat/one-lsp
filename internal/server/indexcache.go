@@ -66,6 +66,9 @@ func fileKeyDigest(path string, digest [sha256.Size]byte) indexcache.Key {
 		ns = "go-v2:" + runtime.Version() + ":"
 	} else if language(path) == "lexical" {
 		ns = "lexical-v1:" + id + ":"
+		if id == "julia" {
+			ns = "julia-v2:" // module-owned includes and uses inside qualified methods
+		}
 		if id == "lua" {
 			ns = "lua-v14:" // captured Lua receivers with a single import source
 		}

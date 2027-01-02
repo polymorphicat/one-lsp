@@ -346,10 +346,18 @@ func (j *juliaScanner) function(head, body *ts.Node, s *scope) {
 		return
 	case "call_expression":
 		name := head.NamedChild(0)
-		if name == nil || name.Kind() != "identifier" {
+		if name == nil {
 			return
 		}
-		j.defineName(name, s, 12)
+		switch name.Kind() {
+		case "identifier":
+			j.defineName(name, s, 12)
+		case "field_expression":
+			// A method extending a qualified function has an ordinary
+			// lexical body, but does not declare a new bare global.
+		default:
+			return
+		}
 		head = juliaChild(head, "argument_list")
 	}
 	if head != nil && head.Kind() == "argument_list" {
