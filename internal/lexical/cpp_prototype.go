@@ -422,7 +422,7 @@ func (q *cppCompletion) headerPrototype(u *cppUnit, id *ts.Node, visible int) pr
 	if match.URI != "" && q.definiteHeader(u.file, q.files[protocol.FilePath(match.URI)], visible, headers) {
 		return match
 	}
-	if standalone {
+	if standalone && q.headersLoaded(q.ctx, headers, visible) {
 		return q.standaloneFunction(u, id, key)
 	}
 	return protocol.Location{}

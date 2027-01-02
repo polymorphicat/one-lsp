@@ -2,6 +2,7 @@ package lexical
 
 import (
 	"bytes"
+	"context"
 	"regexp"
 	"slices"
 	"strings"
@@ -159,6 +160,30 @@ func (idx nativeLookup) headers(start *file) []*file {
 }
 func (idx nativeLookup) headersThrough(start *file, count int) []*file {
 	return idx.walkHeaders(start, count, false)
+}
+
+// A filtered on-demand search may omit even a workspace header. Before
+// inferring that no competing declaration exists, require every visible
+// manifest edge (including transitive and optional ones) to be loaded.
+func (idx nativeLookup) headersLoaded(ctx context.Context, headers []*file, visible int) bool {
+	if idx.manifestKnown == nil {
+		return true
+	}
+	for i, h := range headers {
+		if ctx != nil && ctx.Err() != nil {
+			return false
+		}
+		imports := h.imports
+		if i == 0 {
+			imports = imports[:visible]
+		}
+		for _, spec := range imports {
+			if path := idx.modulePath(h, spec, idx.knownModule); path != "" && idx.files[path] == nil {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // Possible paths can create conflicts. A unique target must also be
