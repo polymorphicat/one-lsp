@@ -44,10 +44,7 @@ func (h *tsWordHint) matches(data []byte) bool {
 	return h != nil && data != nil && sha256.Sum256(data) == h.digest
 }
 
-func (m *manifest) rememberTSWords(path string, data []byte) {
-	if data == nil || m.tsWords[path] != nil || len(m.tsWords)+len(m.symbolHints) >= maxSymbolHints {
-		return
-	}
+func newTSWordHint(data []byte) *tsWordHint {
 	h := tsWordHint{digest: sha256.Sum256(data)}
 	for start := 0; start < len(data); start++ {
 		end := start
@@ -63,8 +60,25 @@ func (m *manifest) rememberTSWords(path string, data []byte) {
 			start = end
 		}
 	}
+	return &h
+}
+
+func (m *manifest) wantsTSWords(path string) bool {
+	return m.tsWords[path] == nil && len(m.tsWords)+len(m.symbolHints) < maxSymbolHints
+}
+
+func (m *manifest) rememberTSWords(path string, data []byte) {
+	if data != nil && m.wantsTSWords(path) {
+		m.storeTSWords(path, newTSWordHint(data))
+	}
+}
+
+func (m *manifest) storeTSWords(path string, hint *tsWordHint) {
+	if hint == nil || !m.wantsTSWords(path) {
+		return
+	}
 	if m.tsWords == nil {
 		m.tsWords = make(map[string]*tsWordHint)
 	}
-	m.tsWords[path] = &h
+	m.tsWords[path] = hint
 }

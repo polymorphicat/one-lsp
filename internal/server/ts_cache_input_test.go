@@ -26,6 +26,7 @@ func BenchmarkScriptCallerScan(b *testing.B) {
 			b.ReportAllocs()
 			b.SetBytes(int64(n * len(body)))
 			v := s.typeView()
+			v.projectReader = nil // Compare the two serial readers, not scheduling.
 			if mode == "owned" {
 				v.read = func(path string) []byte {
 					data, _ := s.syntaxInput(fileURI(path))

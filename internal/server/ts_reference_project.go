@@ -5,9 +5,7 @@ import (
 	"context"
 	"path"
 	"path/filepath"
-	"runtime"
 	"strings"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -121,30 +119,12 @@ func (s *session) newTSProjectReader() tsProjectReader {
 	}
 }
 
-// Only the session loop may launch these reads. It joins all workers before
-// servicing another message. Workers share neither readers nor scratch bytes.
 func (v *typeView) readProject(ctx context.Context, inputs []tsProjectInput, verify bool, use func(int, []byte) bool) bool {
-	var wg sync.WaitGroup
-	var next atomic.Int64
-	var stopped atomic.Bool
-	for range min(4, runtime.GOMAXPROCS(0), len(inputs)) {
-		read := v.projectReader()
-		wg.Go(func() {
-			for !stopped.Load() && ctx.Err() == nil {
-				i := int(next.Add(1)) - 1
-				if i >= len(inputs) {
-					return
-				}
-				data := read(&inputs[i], verify)
-				if data == nil || !use(i, data) {
-					stopped.Store(true)
-					return
-				}
-			}
-		})
-	}
-	wg.Wait()
-	return !stopped.Load() && ctx.Err() == nil
+	var group tsReadGroup
+	return group.run(ctx, len(inputs), v.projectReader, func(i int, read tsProjectReader) bool {
+		data := read(&inputs[i], verify)
+		return data != nil && use(i, data)
+	})
 }
 
 func (p *tsReferenceProject) matchesRequest(in *tsInput) bool {

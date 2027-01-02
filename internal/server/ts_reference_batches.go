@@ -3,11 +3,14 @@ package server
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"hash/maphash"
 	"path"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 
 	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
@@ -35,31 +38,72 @@ func tsNonAccessIndex(text, word []byte) int {
 	return -1
 }
 
+func tsCallerFilter(ctx context.Context, word string) func(string, bool, []byte) bool {
+	needle := []byte(word)
+	access, call := []byte("."+word), []byte(word+"(")
+	// A speculative parser can allocate a full tree. Only overlap the
+	// independent reads and filters, never two such trees in this search.
+	var parser sync.Mutex
+	return func(other string, declaration bool, data []byte) bool {
+		index := bytes.Index
+		if declaration {
+			index = tsNonAccessIndex
+		}
+		if !containsScriptName(data, needle, index) {
+			return false
+		}
+		// Obvious accesses need no speculative parse. For other spellings
+		// use the compiler's own name table, including quoted property
+		// names, destructuring patterns and names separated by trivia.
+		if len(data) > tsInputLimit || !declaration && (bytes.Contains(data, access) || bytes.Contains(data, call)) {
+			return true
+		}
+		parser.Lock()
+		defer parser.Unlock()
+		if ctx.Err() != nil {
+			return false
+		}
+		if declaration {
+			return tsbridge.MayImplementMember(other, string(data), word)
+		}
+		return tsbridge.MayReferTo(other, string(data), word)
+	}
+}
+
 // Candidate spellings never establish a binding. Check the session's current
 // source, including overlays, and never mix two tsconfig resolution contexts.
 func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementingMember bool) []tsCaller {
-	needle := []byte(word)
-	access, call := []byte("."+word), []byte(word+"(")
-	hash := maphash.Bytes(tsWordSeed, needle)
+	hash := maphash.String(tsWordSeed, word)
 	ascii := true
-	for _, ch := range needle {
+	for _, ch := range word {
 		if ch >= 128 {
 			ascii = false
 			break
 		}
 	}
+	check := tsCallerFilter(in.ctx, word)
 	type project struct {
 		dir string
 		js  bool
 	}
 	projects := map[project]bool{}
 	var matches []tsCaller
+	var batch tsCallerReads
+	if v.projectReader != nil && len(v.manifest.files) >= tsCallerReadBatch && runtime.GOMAXPROCS(0) > 1 {
+		batch.files = make([]tsCallerRead, 0, tsCallerReadBatch)
+	}
 	checkedFiles := 0
 	for other := range in.files.Paths() {
 		// This enumeration traverses the request's immutable list of names.
 		// Give a queued lookup a turn even for long candidate scans.
-		if checkedFiles%128 == 0 && v.betweenBatches != nil {
-			v.betweenBatches()
+		if checkedFiles%tsCallerReadBatch == 0 {
+			matches = batch.flush(v, in, check, matches)
+			if in.ctx.Err() != nil {
+				return nil
+			}
+			if v.betweenBatches != nil {
+				v.betweenBatches()
+			}
 		}
 		checkedFiles++
 		if in.ctx.Err() != nil {
@@ -81,6 +125,15 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementi
 		if !same {
 			continue
 		}
+		declaration := implementingMember && !key.js
+		if batch.files != nil {
+			batch.files = append(batch.files, tsCallerRead{
+				input:       tsProjectInput{name: other, path: p},
+				declaration: declaration, wantHint: v.manifest.wantsTSWords(p),
+			})
+			continue
+		}
+		// Snapshots have only their revision-bound serial reader.
 		var data []byte
 		if src, ok := in.loaded[other]; ok {
 			data = []byte(src)
@@ -88,26 +141,13 @@ func (v *typeView) tsCallerCandidates(in *tsInput, name, word string, implementi
 			data = v.read(p)
 		}
 		v.manifest.rememberTSWords(p, data)
-		index := bytes.Index
-		if implementingMember && !key.js {
-			index = tsNonAccessIndex
+		if check(other, declaration, data) {
+			matches = append(matches, tsCaller{other, len(data)})
 		}
-		if !containsScriptName(data, needle, index) {
-			continue
-		}
-		// Obvious accesses need no speculative parse. For other spellings
-		// use the compiler's own name table, including quoted property
-		// names, destructuring patterns and names separated by trivia.
-		if len(data) <= tsInputLimit {
-			if implementingMember && !key.js {
-				if !tsbridge.MayImplementMember(other, string(data), word) {
-					continue
-				}
-			} else if !bytes.Contains(data, access) && !bytes.Contains(data, call) && !tsbridge.MayReferTo(other, string(data), word) {
-				continue
-			}
-		}
-		matches = append(matches, tsCaller{other, len(data)})
+	}
+	matches = batch.flush(v, in, check, matches)
+	if in.ctx.Err() != nil {
+		return nil
 	}
 	// Keep related callers and their shared imports together.
 	slices.SortFunc(matches, func(a, b tsCaller) int { return cmp.Compare(a.name, b.name) })
