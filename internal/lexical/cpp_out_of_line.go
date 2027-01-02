@@ -223,6 +223,13 @@ func (q *cppCompletion) bodyArguments(f *file, use ref, header *cppUnit, fn *cpp
 		// Do not infer arguments from a damaged enclosing function.
 		for p := expr.Parent(); p != nil; p = p.Parent() {
 			if p.IsError() || p.HasError() && (p.Kind() == "function_definition" || p.Kind() == "lambda_expression") {
+				// The callee's spelling filter can skip a header defining an
+				// annotation elsewhere in this function. Retry the projection
+				// once with the caller's own imports, keeping all syntax checks.
+				before := len(q.files)
+				if load != nil && load(protocol.FilePath(f.uri), "", CPPArgumentHeaders) && len(q.files) > before {
+					return q.bodyArguments(f, use, header, fn, read, nil)
+				}
 				return false, false
 			}
 		}
