@@ -268,3 +268,43 @@ TEXT_NAMESPACE_END
 		}
 	}
 }
+
+func TestCGuardedCrossFileCall(t *testing.T) {
+	const inc = "#include \"convert.h\"\n"
+	const caller = "#if defined(HAVE_FEATURE) && !defined(DISABLE_FEATURE)\n" + inc +
+		"int run(int n) { return narrow(n); }\n#endif\n"
+	const uri = "file:///app/client.c"
+	files := map[string]string{
+		"/app/client.c":  caller,
+		"/app/convert.h": "int narrow(int n);\n",
+		"/app/convert.c": inc + "int narrow(int n) { return n; }\n",
+	}
+	at := nativePosition(t, caller, "narrow")
+	for _, tc := range []struct {
+		name   string
+		flags  []string
+		active bool
+	}{
+		{"no build profile", nil, false},
+		{"unknown disable flag", []string{"-DHAVE_FEATURE=1"}, false},
+		{"explicitly enabled", []string{"-DHAVE_FEATURE=1", "-UDISABLE_FEATURE"}, true},
+		{"zero still defined", []string{"-DHAVE_FEATURE=0", "-UDISABLE_FEATURE"}, true},
+		{"disabled", []string{"-DHAVE_FEATURE=1", "-DDISABLE_FEATURE=0"}, false},
+		{"undefined", []string{"-UHAVE_FEATURE", "-UDISABLE_FEATURE"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			idx, _ := nativeNavigationIndex(t, files, tc.flags...)
+			decl := idx.Declaration(uri, at)
+			body, ok := idx.CBody(t.Context(), uri, at, nil)
+			if !tc.active {
+				if ok || len(decl) != 0 || len(idx.Definition(uri, at)) != 0 {
+					t.Fatalf("unexpected navigation from guarded branch: %v, %v", decl, body)
+				}
+				return
+			}
+			if len(decl) != 1 || decl[0].URI != "file:///app/convert.h" || !ok || body.URI != "file:///app/convert.c" {
+				t.Fatalf("active branch: declaration %v, body %v", decl, body)
+			}
+		})
+	}
+}

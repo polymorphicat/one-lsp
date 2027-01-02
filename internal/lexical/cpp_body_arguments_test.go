@@ -168,3 +168,81 @@ func TestCPPBodyMemberAddress(t *testing.T) {
 		})
 	}
 }
+
+func TestCPPBodyArgumentLazyProjection(t *testing.T) {
+	const api = "#include \"api.hpp\"\n"
+	const caller = api + "#include \"row.hpp\"\n#include <atomic>\n" +
+		"int Row::run() {\n  int n = image::measure(x());\n" +
+		"  PORT_INIT static std::atomic<bool> once(false);\n  return n;\n}\n"
+	const marker = "#define PORT_INIT constinit\n"
+	const row = "struct Count { int operator()() const { return 1; } };\n" +
+		"class Row { Count x; public: int run(); };\n"
+	for _, tc := range []struct {
+		name, header, attr string
+		exact              bool
+	}{
+		{"lazy attribute and member", row, marker, true},
+		{"wrong result", strings.Replace(row, "int operator", "double operator", 1), marker, false},
+		{"unproven attribute", row, "#define PORT_INIT else\n", false},
+		{"duplicate body", row, marker, false},
+		{"incomplete search", row, marker, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files := map[string]string{
+				"/app/use.cc":   caller,
+				"/app/api.hpp":  "namespace image { int measure(int n); }\n",
+				"/app/api.cc":   api + "int image::measure(int n) { return n; }\n",
+				"/app/decoy.cc": "namespace image { int measure(int n) { return n; } }\n",
+				"/app/row.hpp":  "#include \"attr.hpp\"\n" + tc.header,
+				"/app/attr.hpp": tc.attr,
+			}
+			if tc.name == "duplicate body" {
+				files["/app/decoy.cc"] = api + files["/app/decoy.cc"]
+			}
+			idx := New("/app")
+			read := func(path string) []byte { return []byte(files[path]) }
+			add := func(path string) {
+				t.Helper()
+				if idx.files[path] != nil {
+					return
+				}
+				if err := idx.Update(protocol.FileURI(path), read(path)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			add("/app/use.cc")
+			add("/app/api.hpp")
+			at := nativePosition(t, caller, "measure(")
+			load := func(path, name string, kind CPPDependency) bool {
+				switch kind {
+				case CPPArgumentHeaders:
+					add("/app/row.hpp")
+					add("/app/attr.hpp")
+					return tc.name != "incomplete search"
+				case CPPFunctionBodies:
+					add("/app/api.cc")
+					add("/app/decoy.cc")
+					return true
+				}
+				return false
+			}
+			for _, method := range []string{"definition", "declaration", "implementation"} {
+				out, ok := idx.CPPQuery(t.Context(), "file:///app/use.cc", at, "textDocument/"+method, false, read, load)
+				if !tc.exact && method == "implementation" {
+					if len(out.Locations) != 0 {
+						t.Errorf("unexpected implementation %v", out.Locations)
+					}
+					continue
+				}
+				dst := "/app/api.hpp"
+				if tc.exact && method != "declaration" {
+					dst = "/app/api.cc"
+				}
+				if !ok || len(out.Locations) != 1 || out.Locations[0].URI != protocol.FileURI(dst) ||
+					out.Locations[0].Range.Start != nativePosition(t, files[dst], "measure(") {
+					t.Errorf("%s got %v, want %s", method, out.Locations, dst)
+				}
+			}
+		})
+	}
+}
