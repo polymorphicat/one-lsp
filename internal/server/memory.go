@@ -66,22 +66,26 @@ func (p *Pool) measureScans(enable bool) {
 }
 
 type ProcessMemory struct {
-	RSS        uint64 `json:"rssBytes,omitempty"`
-	GoObjects  uint64 `json:"goObjectsBytes"`
-	GoLastLive uint64 `json:"goLastGCLiveBytes"`
-	GoUnused   uint64 `json:"goHeapUnusedBytes"`
-	GoFree     uint64 `json:"goHeapFreeBytes"`
-	GoReleased uint64 `json:"goReleasedBytes"`
-	GoStacks   uint64 `json:"goStacksBytes"`
-	GoManaged  uint64 `json:"goManagedBytes"`
-	GoAlloc    uint64 `json:"goCumulativeAllocBytes"`
-	GCCycles   uint64 `json:"gcCycles"`
-	Rust       uint64 `json:"rustHeapBytes"`
+	RSS          uint64 `json:"rssBytes,omitempty"`
+	GoObjects    uint64 `json:"goObjectsBytes"`
+	GoLastLive   uint64 `json:"goLastGCLiveBytes"`
+	GoUnused     uint64 `json:"goHeapUnusedBytes"`
+	GoFree       uint64 `json:"goHeapFreeBytes"`
+	GoReleased   uint64 `json:"goReleasedBytes"`
+	GoStacks     uint64 `json:"goStacksBytes"`
+	GoManaged    uint64 `json:"goManagedBytes"`
+	GoAlloc      uint64 `json:"goCumulativeAllocBytes"`
+	GCCycles     uint64 `json:"gcCycles"`
+	Rust         uint64 `json:"rustHeapBytes"`
+	TSReclaiming bool   `json:"typescriptReclaiming,omitempty"`
 }
 
 // GoManaged approximates memory still held by the Go runtime. It includes
 // stacks and metadata, and is neither RSS nor a measure of native allocations.
 func processMemory(rss, rustBytes uint64) ProcessMemory {
+	// Read before sampling so a collection that finishes during the read
+	// cannot be mistaken for a completed post-release observation.
+	reclaiming := tsProjectCollection.Load() || tsProjectReclaiming.Load()
 	s := [...]metrics.Sample{
 		{Name: "/memory/classes/heap/objects:bytes"},
 		{Name: "/gc/heap/live:bytes"},
@@ -95,7 +99,7 @@ func processMemory(rss, rustBytes uint64) ProcessMemory {
 	}
 	metrics.Read(s[:])
 	return ProcessMemory{
-		RSS: rss, Rust: rustBytes,
+		RSS: rss, Rust: rustBytes, TSReclaiming: reclaiming,
 		GoObjects: s[0].Value.Uint64(), GoLastLive: s[1].Value.Uint64(),
 		GoUnused: s[2].Value.Uint64(), GoFree: s[3].Value.Uint64(),
 		GoReleased: s[4].Value.Uint64(), GoStacks: s[5].Value.Uint64(),

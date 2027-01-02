@@ -22,7 +22,8 @@ def sample(client, timeout):
     if process.children(recursive=True):
         raise ValueError("unexpected helper process")
     return {"project": status.get(PROJECT), "rssBytes": process.memory_info().rss,
-            "liveBytes": mem["goLastGCLiveBytes"], "gcCycles": mem["gcCycles"]}
+            "liveBytes": mem["goLastGCLiveBytes"], "gcCycles": mem["gcCycles"],
+            "reclaiming": mem.get("typescriptReclaiming", False)}
 
 
 def idle_interval(client, active, timeout):
@@ -38,6 +39,10 @@ def idle_interval(client, active, timeout):
         elapsed = time.monotonic() - start
         if expired is None:
             expired = elapsed
+        # RSS can cross the halfway mark while the runtime is still releasing
+        # pages. The service exposes the coalesced timer and the full sweep.
+        if now["reclaiming"]:
+            continue
         if now["gcCycles"] > active["gcCycles"] and now["rssBytes"] < active["rssBytes"] / 2:
             if not ttl - 2 <= expired <= ttl + 5:
                 raise ValueError("unexpected project lifetime")

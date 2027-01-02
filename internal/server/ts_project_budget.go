@@ -1,6 +1,7 @@
 package server
 
 import (
+	"runtime"
 	"runtime/debug"
 	"sync/atomic"
 	"time"
@@ -17,7 +18,7 @@ const (
 	tsProjectIdle           = 15 * time.Second
 )
 
-var tsProjectBusy, tsProjectCollection atomic.Bool
+var tsProjectBusy, tsProjectCollection, tsProjectReclaiming atomic.Bool
 
 type tsProjectBudget struct {
 	previous int64
@@ -94,11 +95,19 @@ func (b *tsProjectBudget) release(large bool) {
 }
 
 func collectTSProject() {
+	tsProjectReclaiming.Store(true)
+	defer tsProjectReclaiming.Store(false)
 	tsProjectCollection.Store(false)
-	if tsProjectBusy.CompareAndSwap(false, true) {
-		debug.FreeOSMemory()
-		tsProjectBusy.Store(false)
+	if !tsProjectBusy.CompareAndSwap(false, true) {
+		return
 	}
+	defer tsProjectBusy.Store(false)
+
+	// A single collection can leave parser scratch data in sync.Pool's
+	// victim caches until the next cycle. Advance once before the final
+	// GC and page release. Only a detached, large project takes this path.
+	runtime.GC()
+	debug.FreeOSMemory()
 }
 
 // Some clients navigate many different symbols without a references request.

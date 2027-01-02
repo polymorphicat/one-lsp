@@ -34,6 +34,7 @@ lsp="$HOME/.local/share/one-lsp/one-lsp"
 | `memory.current`、`peak`、`activePeak` | 各自同一时间点的数据。只在采样期间保留峰值。没有观察到活动请求时省略 `activePeak`。停止时返回最后结果，`enabled` 已为 false |
 | `rssBytes` | 操作系统报告的进程驻留页。缺少 RSS 支持时省略，不用 Go 堆数值代替 |
 | `goObjectsBytes`、`goLastGCLiveBytes` | 当前堆对象占用，包含待回收对象。后一项是上次 GC 标记的存活量，两者的时间点不同 |
+| `typescriptReclaiming` | 大型 TypeScript 工程从会话中释放后，进程正在等待或执行内存回收。仅在值为 `true` 时出现。对比稳定用量前，应等它消失后再采样 |
 | `goHeapUnusedBytes` | 已用于对象分配的内存块中还没有装对象的空间，可能包含碎片 |
 | `goHeapFreeBytes`、`goReleasedBytes` | 已完全空闲但暂未归还的堆页，以及 Go 已归还给系统的页。后者不应加回 RSS |
 | `goManagedBytes`、`goStacksBytes` | Go 运行时总映射量减去已归还的堆页，包含栈、分配器元数据等。和 RSS 的差值不能精确归因到 C、SQLite 或 Rust |

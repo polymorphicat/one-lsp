@@ -74,3 +74,27 @@ func TestTSProjectGrowthBudget(t *testing.T) {
 		t.Fatal("rechecking growth rewrote the operator limit or reservation")
 	}
 }
+
+func TestTSProjectIdleSweep(t *testing.T) {
+	if tsProjectBusy.Load() || tsProjectReclaiming.Load() {
+		t.Fatal("unexpected active project")
+	}
+	tsProjectCollection.Store(true)
+	if !processMemory(0, 0).TSReclaiming {
+		t.Fatal("pending collection hidden")
+	}
+	before := processMemory(0, 0)
+	collectTSProject()
+	after := processMemory(0, 0)
+	if after.TSReclaiming || tsProjectBusy.Load() || after.GCCycles < before.GCCycles+2 {
+		t.Fatalf("incomplete reclamation: before=%+v after=%+v", before, after)
+	}
+
+	tsProjectBusy.Store(true)
+	defer tsProjectBusy.Store(false)
+	tsProjectCollection.Store(true)
+	collectTSProject()
+	if !tsProjectBusy.Load() || processMemory(0, 0).TSReclaiming {
+		t.Fatal("a delayed sweep interfered with another active project")
+	}
+}
