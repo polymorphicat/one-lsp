@@ -395,6 +395,8 @@ func TestCPartialFieldMacroExpansion(t *testing.T) {
 func TestNativeSelfDefinitionNeedsLoadedHeaders(t *testing.T) {
 	for _, tc := range []struct{ path, source, symbol, header string }{
 		{"/app/main.cpp", "void save(int) {}\n", "save", "decl.hpp"},
+		{"/app/main.cpp", "static void tick() {}\n", "tick", "decl.hpp"},
+		{"/app/main.cpp", "namespace { void step() {} }\n", "step", "decl.hpp"},
 		{"/app/state.h", "struct State { unsigned sent; };\nint broken = ;\n", "sent", "decl.h"},
 	} {
 		t.Run(tc.symbol, func(t *testing.T) {

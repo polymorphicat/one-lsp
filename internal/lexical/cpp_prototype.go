@@ -387,8 +387,53 @@ func (idx *Index) cppPrototype(ctx context.Context, f *file, at protocol.Positio
 	return q.headerPrototype(u, id, visible)
 }
 
+// A namespace-scope static or anonymous-namespace function can identify
+// its own definition. Its key must never pair implementations across
+// translation units. Mirror the index's empty component for unnamed scopes.
+func (u *cppUnit) localFunctionKey(id *ts.Node) string {
+	if id == nil || id.Kind() != "identifier" {
+		return ""
+	}
+	d := id.Parent()
+	if d == nil || d.Kind() != "function_declarator" {
+		return ""
+	}
+	decl := d.Parent()
+	if decl == nil || decl.Kind() != "function_definition" || decl.HasError() || u.storageClass(decl, "extern") {
+		return ""
+	}
+	if body := decl.ChildByFieldName("body"); body == nil || body.Kind() != "compound_statement" {
+		return ""
+	}
+	local := u.storageClass(decl, "static")
+	name := u.text(id)
+	for p := decl.Parent(); p != nil; p = p.Parent() {
+		switch p.Kind() {
+		case "namespace_definition":
+			owner := p.ChildByFieldName("name")
+			if p.HasError() || len(name) > 512 {
+				return ""
+			}
+			local = local || owner == nil
+			name = u.text(owner) + "::" + name
+		case "declaration_list", "translation_unit":
+		default:
+			return ""
+		}
+	}
+	if !local {
+		return ""
+	}
+	return u.prototypeSignature(decl, d, name)
+}
+
 func (q *cppCompletion) headerPrototype(u *cppUnit, id *ts.Node, visible int) protocol.Location {
 	key := q.prototypeKey(u, id, true)
+	local := false
+	if key == "" {
+		key = u.localFunctionKey(id)
+		local = key != ""
+	}
 	if key == "" {
 		if loc := q.instantiatedDeclaration(u, id, visible); loc.URI != "" {
 			return loc
@@ -413,6 +458,9 @@ func (q *cppCompletion) headerPrototype(u *cppUnit, id *ts.Node, visible int) pr
 		}
 		if !bytes.Contains(data, name) {
 			continue
+		}
+		if local {
+			return protocol.Location{}
 		}
 		standalone = false
 		if !q.headerMatches(&cppUnit{file: h, src: data}, name, key, &match) {
@@ -444,7 +492,8 @@ func (q *cppCompletion) standaloneFunction(u *cppUnit, id *ts.Node, key string) 
 	f := q.files[path]
 	span := u.span(id)
 	name, _, _ := strings.Cut(key, "\x00")
-	if f == nil || !cppImplementation(path) || f.exports[name] != (binding{span: span}) || f.declaresMacro(u.text(id)) {
+	if f == nil || !cppImplementation(path) || f.exports[name] != (binding{span: span}) ||
+		f.declaresMacro(u.text(id)) || f.macroBefore(u.text(id), span.Start.Line) {
 		return protocol.Location{}
 	}
 	if flags := q.flagsFor(path); flags != nil {

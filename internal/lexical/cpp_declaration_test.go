@@ -49,3 +49,27 @@ func TestCPPStandaloneFunctionDefinition(t *testing.T) {
 	cppCheckTarget(t, "", "int previous = ;\n"+self, true)
 	cppCheckTarget(t, "", "void ^save(int n) { int broken = ; }\n", true)
 }
+
+func TestCPPInternalFunctionDefinition(t *testing.T) {
+	const include = "#include \"api.hpp\"\n"
+	for _, tc := range []struct{ name, header, source string }{
+		{"static", "void other();", "static void ^@tick() {}"},
+		{"anonymous", "", "namespace { void ^@tick(lib::View v) {} }"},
+		{"nested", "", "namespace clock { namespace { void ^@tick(int) {} }}"},
+		{"namespace static", "", "namespace clock { static void ^@tick(int) {} }"},
+		{"header name", "void tick();", "static void ^tick() {}"},
+		{"anonymous header name", "namespace { void tick(int); }", "namespace { void ^tick(int) {} }"},
+		{"header macro", "#define tick replacement\n", "static void ^tick() {}"},
+		{"local macro", "", "#define tick replacement\nnamespace { void ^tick() {} }\n#undef tick\n"},
+		{"conflicting prototype", "", "static void tick(); static void ^tick() {}"},
+		{"overload", "", "namespace { void tick(int) {} void ^tick() {} }"},
+		{"unknown branch", "", "#if FEATURE\nstatic void ^tick() {}\n#endif\n"},
+		{"excluded branch", "", "#if 0\nnamespace { void ^tick() {} }\n#endif\n"},
+		{"missing owner", "", "namespace { void Clock::^tick() {} }"},
+	} {
+		t.Run(tc.name, func(t *testing.T) { cppTarget(t, tc.header, include+tc.source) })
+	}
+	cppTarget(t, "", "namespace { void ^tick() {} }", "-Dtick=replacement")
+	cppCheckTarget(t, "", "int broken = ;\nstatic void ^@tick() {}\n", true)
+	cppCheckTarget(t, "", "static void ^tick() { int broken = ; }\n", true)
+}
