@@ -127,3 +127,48 @@ func TestTypeScriptOutlineOverrideMethods(t *testing.T) {
 		{"B/render", 6, method},
 	})
 }
+
+func TestTypeScriptOutlineNestedConstructorProperties(t *testing.T) {
+	const source = `class Outer {
+  constructor(public outer = 0) {
+    new class { constructor(private inner = 1) {} }();
+    class Local { constructor(readonly value = 2) {} }
+  }
+}`
+	checkECMAOutline(t, "nested.ts", source, []ecmaSymbol{
+		{"Outer", 5, source},
+		{"Outer/constructor", 9, ""},
+		{"Outer/constructor/constructor", 9, "constructor(private inner = 1) {}"},
+		{"Outer/constructor/inner", 7, "private inner = 1"},
+		{"Outer/constructor/Local", 5, ""},
+		{"Outer/constructor/Local/constructor", 9, ""},
+		{"Outer/constructor/Local/value", 7, "readonly value = 2"},
+		{"Outer/outer", 7, "public outer = 0"},
+	})
+}
+
+func TestTypeScriptOutlineConstructorSignatures(t *testing.T) {
+	const source = `class Box {
+  constructor(value: number);
+  constructor(value: string);
+  constructor(public value: string | number) {}
+  Constructor() {}
+}
+declare class Ambient { constructor(value: string); }
+interface Factory { constructor(input: string): number; }
+const object = { constructor(input: string) { return input; } };`
+	checkECMAOutline(t, "overloads.ts", source, []ecmaSymbol{
+		{"Box", 5, ""},
+		{"Box/constructor", 9, ""},
+		{"Box/constructor", 9, ""},
+		{"Box/constructor", 9, "constructor(public value: string | number) {}"},
+		{"Box/value", 7, "public value: string | number"},
+		{"Box/Constructor", 6, "Constructor() {}"},
+		{"Ambient", 5, ""},
+		{"Ambient/constructor", 9, ""},
+		{"Factory", 11, ""},
+		{"Factory/constructor", 6, ""},
+		{"object", 14, ""},
+		{"object/constructor", 6, "constructor(input: string) { return input; }"},
+	})
+}

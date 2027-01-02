@@ -46,14 +46,15 @@ func (o *outline) isTSConstructor(method, name *ts.Node) bool {
 	}
 	for i := uint(0); i < method.ChildCount(); i++ {
 		switch method.Child(i).Kind() {
-		case "static", "get", "set", "async", "*":
+		case "abstract", "static", "get", "set", "async", "*":
 			return false
 		}
 	}
 	return true
 }
 
-func (o *outline) addParameterProperties(params *ts.Node) {
+func (o *outline) addParameterProperties(params, constructor *ts.Node) {
+	owner := o.pos(int(constructor.StartByte()))
 	for i := uint(0); i < params.NamedChildCount(); i++ {
 		param := params.NamedChild(i)
 		if !isParameterProperty(param) {
@@ -65,9 +66,9 @@ func (o *outline) addParameterProperties(params *ts.Node) {
 		}
 		o.add(id, 7, param.StartByte(), param.EndByte(), 0, "")
 		if o.parameterProperties == nil {
-			o.parameterProperties = make(map[protocol.Position]bool)
+			o.parameterProperties = make(map[protocol.Position]protocol.Position)
 		}
-		o.parameterProperties[o.pos(int(id.StartByte()))] = true
+		o.parameterProperties[o.pos(int(id.StartByte()))] = owner
 	}
 }
 
@@ -95,7 +96,9 @@ func (o *outline) liftParameterProperties(nodes []*protocol.DocumentSymbol) []*p
 		}
 		var props []*protocol.DocumentSymbol
 		node.Children = slices.DeleteFunc(node.Children, func(child *protocol.DocumentSymbol) bool {
-			if !o.parameterProperties[child.Selection.Start] {
+			// An anonymous class can put one constructor directly under
+			// another. Only lift a property out of its own constructor.
+			if owner, ok := o.parameterProperties[child.Selection.Start]; !ok || owner != node.Selection.Start {
 				return false
 			}
 			props = append(props, child)

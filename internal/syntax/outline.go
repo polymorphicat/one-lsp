@@ -25,7 +25,7 @@ type outline struct {
 	lang                string
 	pos                 func(int) protocol.Position
 	items               []protocol.DocumentSymbol
-	parameterProperties map[protocol.Position]bool
+	parameterProperties map[protocol.Position]protocol.Position
 }
 
 func (o *outline) visit(n *ts.Node, base uint, detail string) {
@@ -53,9 +53,11 @@ func (o *outline) visit(n *ts.Node, base uint, detail string) {
 			o.ecmaBinding(name, kind)
 			return
 		}
-		if o.lang == "typescript" && n.Kind() == "method_definition" && o.isTSConstructor(n, name) {
+		if o.lang == "typescript" && kind == 6 && o.isTSConstructor(n, name) {
 			kind = 9
-			o.addParameterProperties(n.ChildByFieldName("parameters"))
+			if n.Kind() == "method_definition" {
+				o.addParameterProperties(n.ChildByFieldName("parameters"), name)
+			}
 		}
 	}
 	start, end := declarationSpan(n, o.lang)
