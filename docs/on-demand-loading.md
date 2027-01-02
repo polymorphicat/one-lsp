@@ -15,7 +15,9 @@ Core 0.16默认使用 `onDemand`。在 VS Code 里把 `one-lsp.indexMode` 改为
 
 Go 会加载当前包和本地导入链，沿用 `go.work`、模块、`vendor` 和 `replace` 的解析规则，遵守构建约束和测试变体。SDK 和外部模块缓存只对普通工作区开放。至少 512 个文件的工作区可先加载候选包，用 `go/types` 验证包级导出函数。反查筛选包含该名称的文件，优先识别已验证的选择器，遮蔽、点导入或歧义仍需加载调用包。方法、接口、跨语言 RPC、只读快照和完整覆盖查询保留各自原有的加载范围。
 
-TypeScript、JavaScript、Python 和 Rust 沿光标所在绑定逐级加载导入和转导出。TypeScript 和 JavaScript 优先使用内置的 TypeScript 解析器提取绑定，语法不完整时退回 Tree-sitter。Python 和 Rust 还跟踪公开别名，别名过多时回退到完整解析。反查会先读取同一工程根下尚未解析的候选文件，估算依赖关系，再解析可能命中的调用方。状态栏的加载数不包含只读过候选提示的文件。最近一次查询的候选提示可以在本会话内复用，文件清单或未加载文件发生变化时失效。固定快照的 `oneLsp/referencesWithCoverage` 仍会处理指定范围内的全部相关文件。详见[按工程的测量和边界](language-performance.md)。
+TypeScript、JavaScript、Python 和 Rust 沿光标所在绑定逐级加载导入和转导出。TypeScript 和 JavaScript 优先使用内置的 TypeScript 解析器提取绑定，语法不完整时退回 Tree-sitter。Python 和 Rust 还跟踪公开别名，别名过多时回退到完整解析。反查会先读取当前查询范围内尚未解析的候选文件，估算依赖关系，再解析可能命中的调用方。状态栏的加载数不包含只读过候选提示的文件。最近一次查询的候选提示可以在本会话内复用，文件清单或未加载文件发生变化时失效。固定快照的 `oneLsp/referencesWithCoverage` 仍会处理指定范围内的全部相关文件。详见[按工程的测量和边界](language-performance.md)。
+
+同一个客户端通过 `workspaceFolders` 同时加入多个目录时，TypeScript 和 JavaScript 的定义跳转、查引用可以沿明确的相对导入和转导出跨目录。例如 B 中的 `import {format} from "../A/api"` 可以找到 A 的声明，从 A 反查也能找到 B 的调用。只加入 A 时不会扫描相邻的 B。同名符号、其他客户端的工作区、磁盘上未加入的目录都不会建立关联。各目录仍分别选择编译配置，这项支持只覆盖读操作，不扩展重命名或固定快照的范围。
 
 C/C++ 会按声明名和可能的包含关系筛选头文件。遇到命名空间宏时按需加载完整的包含链。CMake、Shell 和 PHP 跟踪字面量引用的文件。C# 和 PHP 先按名字筛选，仍由实际声明、导入和作用域决定目标。所有路径都遵守当前会话的文件范围及未保存文本。
 

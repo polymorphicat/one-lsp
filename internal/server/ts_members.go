@@ -8,6 +8,7 @@ import (
 	"unicode"
 
 	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
+	"github.com/polymorphicat/one-lsp/internal/lexical"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
@@ -270,7 +271,7 @@ func possibleMember(left, rest, method string) bool {
 	return len(right) > 0 && strings.ContainsRune(":(?<=!", rune(right[0]))
 }
 
-func (s *session) tsMemberQuery(method, uri string, p params) (any, bool) {
+func (s *session) tsMemberQuery(method, uri string, p params, navigation *lexical.Index) (any, bool) {
 	declaration := method == "textDocument/declaration"
 	switch method {
 	case "textDocument/declaration":
@@ -280,6 +281,7 @@ func (s *session) tsMemberQuery(method, uri string, p params) (any, bool) {
 		return nil, false
 	}
 	v := s.typeView()
+	v.syntax = navigation
 	r, ok := v.tsMember(uri, tsbridge.MemberQuery{Method: method, At: tsbridge.Position(p.Position), IncludeDeclaration: p.Context.IncludeDeclaration})
 	if !ok {
 		if declaration {

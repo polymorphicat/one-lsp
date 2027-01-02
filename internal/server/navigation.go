@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/polymorphicat/one-lsp/internal/lexical"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 	"github.com/polymorphicat/one-lsp/internal/rust"
 )
@@ -33,11 +34,15 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 			}
 		}
 	}
+	navigation := s.syntax
+	if len(s.roots) > 1 && (req.Method == "textDocument/definition" || req.Method == "textDocument/references") && lexical.Family(filePath(uri)) == "ecma" {
+		navigation = s.syntax.ECMANavigation()
+	}
 	var load *loadQuery
 	if s.manifest.lazy() {
 		load = &loadQuery{
 			work: workDone{token: p.WorkDoneToken, send: s.onWork}, ctx: s.ctx, manifest: s.manifest,
-			goIndex: s.goIndex, jvm: s.index, syntax: s.syntax, betweenBatches: s.betweenBatches,
+			goIndex: s.goIndex, jvm: s.index, syntax: navigation, betweenBatches: s.betweenBatches,
 			symbolQuery: p.Query, peek: candidateReader(), read: func(path string) { s.reload(fileURI(path)) }, progress: s.progress,
 		}
 		defer load.finish(s.cache.Flush)
@@ -47,7 +52,7 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 		}
 	}
 	if uri != "" && language(filePath(uri)) == "lexical" {
-		if result, ok := s.lexicalQuery(req.Method, uri, p, load); ok {
+		if result, ok := s.lexicalQuery(req.Method, uri, p, load, navigation); ok {
 			return result, nil
 		}
 	}
@@ -267,7 +272,7 @@ func (s *session) completions(uri string, at protocol.Position, load *loadQuery)
 	return items
 }
 
-func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (any, bool) {
+func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery, navigation *lexical.Index) (any, bool) {
 	path := filePath(uri)
 	lang := sourceLanguage(path)
 	if (lang == "typescript" || lang == "javascript") && s.accepts(path) && s.manifest.known(path) {
@@ -277,7 +282,7 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 			}
 		} else if result, ok := s.scriptQuery(method, uri, p.Position, load); ok {
 			return result, true
-		} else if result, ok := s.tsMemberQuery(method, uri, p); ok {
+		} else if result, ok := s.tsMemberQuery(method, uri, p, navigation); ok {
 			return result, true
 		}
 	}
@@ -318,9 +323,9 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery) (a
 			return []protocol.Location{}, true
 		}
 		if method == "textDocument/references" {
-			return s.syntax.References(s.ctx, uri, p.Position, p.Context.IncludeDeclaration), true
+			return navigation.References(s.ctx, uri, p.Position, p.Context.IncludeDeclaration), true
 		}
-		return s.syntax.Definition(uri, p.Position), true
+		return navigation.Definition(uri, p.Position), true
 	case "textDocument/documentSymbol":
 		if !s.accepts(path) {
 			return []protocol.SymbolInfo{}, true

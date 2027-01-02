@@ -20,8 +20,20 @@ func (idx *Index) root(dir string) string {
 	return best
 }
 
-// RelatedFiles limits namespace searches and reverse lookups to the same
-// language family and the same (most specific) workspace root.
+func (idx *Index) relatedRoot(root, dir string, script bool) bool {
+	if len(idx.roots) == 0 {
+		return true
+	}
+	if root == "" {
+		return false
+	}
+	destination := idx.root(dir)
+	return root == destination || script && idx.scriptRoots && destination != ""
+}
+
+// RelatedFiles bounds candidate searches. A candidate still has to resolve
+// to the exact declaration, including when following a relative import
+// between explicitly registered ECMAScript workspaces.
 func (idx *Index) RelatedFiles(path string) func(string) bool {
 	family := Family(path)
 	root := idx.root(filepath.Dir(path))
@@ -29,7 +41,7 @@ func (idx *Index) RelatedFiles(path string) func(string) bool {
 		if candidate == path {
 			return true
 		}
-		return family == Family(candidate) && (len(idx.roots) == 0 || (root != "" && idx.root(filepath.Dir(candidate)) == root))
+		return family == Family(candidate) && idx.relatedRoot(root, filepath.Dir(candidate), family == "ecma")
 	}
 }
 
@@ -45,11 +57,12 @@ func (idx *Index) modulePathWithLoader(f *file, spec string, known func(string) 
 	if spec == "" || strings.ContainsRune(spec, 0) || filepath.IsAbs(spec) {
 		return ""
 	}
-	root := idx.root(f.dir)
+	owner := idx.root(f.dir)
 	family := Family(protocol.FilePath(f.uri))
 	check := func(path string) bool {
-		return Family(path) == family && known(path) && (len(idx.roots) == 0 || (root != "" && idx.root(filepath.Dir(path)) == root))
+		return Family(path) == family && known(path) && idx.relatedRoot(owner, filepath.Dir(path), family == "ecma")
 	}
+	root := owner
 	if root == "" {
 		root = f.dir
 	}

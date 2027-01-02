@@ -28,6 +28,7 @@ type Index struct {
 	dartPackages  map[string]map[string]string
 	files         map[string]*file
 	roots         []string
+	scriptRoots   bool
 	usage         map[string]footprint.Usage
 	qualified     map[string][]*file
 }

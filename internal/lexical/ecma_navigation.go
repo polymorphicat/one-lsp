@@ -9,13 +9,26 @@ import (
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
+// ECMANavigation returns a request-local view for live definition and
+// reference lookups. Only an explicit relative module resolved against the
+// session manifest can link two workspace folders. Keep edit, diagnostic
+// and snapshot resolution on the original, root-local index.
+func (idx *Index) ECMANavigation() *Index {
+	if len(idx.roots) < 2 {
+		return idx
+	}
+	view := *idx
+	view.scriptRoots = true
+	return &view
+}
+
 // ECMAImportResolver resolves relative dependency hints against the same
 // workspace manifest and root as the navigation index.
 func (idx *Index) ECMAImportResolver(path string) func(string) string {
 	dir, lang := filepath.Dir(path), Language(path)
 	root := idx.root(dir)
 	known := func(p string) bool {
-		return idx.knownModule(p) && (len(idx.roots) == 0 || root != "" && idx.root(filepath.Dir(p)) == root)
+		return idx.knownModule(p) && idx.relatedRoot(root, filepath.Dir(p), true)
 	}
 	return func(spec string) string {
 		if !strings.HasPrefix(spec, "./") && !strings.HasPrefix(spec, "../") {
