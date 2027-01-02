@@ -312,6 +312,12 @@ func (w *workspace) indexFile(uri string, data []byte, open bool, key indexcache
 		w.refreshGoPackages(path)
 		return state, nil
 	case language(path) == "lexical":
+		if !open && w.manifest != nil && w.manifest.tsProject != nil && sourceLanguage(path) == "typescript" {
+			if p := w.manifest.tsProject.program; p != nil {
+				idx := lexical.ScriptIndex{Index: w.syntax, Project: p}
+				return w.indexSource(idx, uri, data, open, key)
+			}
+		}
 		return w.indexSource(w.syntax, uri, data, open, key)
 	case language(path) == "go":
 		if open {

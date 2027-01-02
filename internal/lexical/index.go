@@ -5,7 +5,6 @@ package lexical
 import (
 	"context"
 	"fmt"
-	"github.com/polymorphicat/one-lsp/internal/syntax"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -13,8 +12,10 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
+	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
 	"github.com/polymorphicat/one-lsp/internal/footprint"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
+	"github.com/polymorphicat/one-lsp/internal/syntax"
 	ts "github.com/tree-sitter/go-tree-sitter"
 )
 
@@ -262,6 +263,17 @@ type builder struct {
 }
 
 func (idx *Index) Update(uri string, src []byte) error {
+	return ScriptIndex{Index: idx}.Update(uri, src)
+}
+
+// ScriptIndex makes a completed program available for one file update.
+// Only compact bindings reach the underlying index or the shared disk scan.
+type ScriptIndex struct {
+	*Index
+	Project *tsbridge.ReferenceProject
+}
+
+func (idx ScriptIndex) Update(uri string, src []byte) error {
 	b, err := idx.scanSource(protocol.FilePath(uri), src)
 	if err != nil {
 		return err
@@ -271,7 +283,7 @@ func (idx *Index) Update(uri string, src []byte) error {
 }
 
 // Keep transient scopes separate from the compact, shareable file index.
-func (idx *Index) scanSource(path string, src []byte) (*builder, error) {
+func (idx ScriptIndex) scanSource(path string, src []byte) (*builder, error) {
 	if Family(path) == "ecma" {
 		if b := idx.scanECMA(path, src); b != nil {
 			return b, nil

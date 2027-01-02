@@ -1,6 +1,7 @@
 package tsbridge
 
 import (
+	"path/filepath"
 	"strings"
 
 	"github.com/microsoft/typescript-go/internal/ast"
@@ -45,24 +46,49 @@ type walker struct {
 	commonJSFacts
 }
 
-// VisitBindings parses a single file with the same in-process parser as the
-// checker. Incomplete syntax uses the existing error-tolerant tree and its
-// diagnostics. The caller must discard any emitted facts on failure.
-func VisitBindings(path, src string, out Bindings) (ok bool) {
+// Source-local bindings do not depend on the project checker. Borrow an
+// ordinary TypeScript parse only when its path, bytes and script kind match.
+// This is a session-thread lookup. Never wait for a pending build or return
+// a tree to the persistent lexical index.
+func (p *ReferenceProject) bindingSource(path string, src []byte, kind core.ScriptKind) *ast.SourceFile {
+	if !p.Usable() || kind != core.ScriptKindTS && kind != core.ScriptKindTSX {
+		return nil
+	}
+	name := filepath.ToSlash(path)
+	if !p.files.Contains(name) {
+		return nil
+	}
+	f := p.program.GetSourceFile(name)
+	// Forced modules and JSX detection can reparse a bare top-level
+	// await. The standalone scanner uses the default module options.
+	if f == nil || f.ScriptKind != kind || f.FileName() != name || f.IsDeclarationFile ||
+		f.ParseOptions().ExternalModuleIndicatorOptions != (ast.ExternalModuleIndicatorOptions{}) ||
+		f.ContentMapper() != "" || f.SpanMap() != nil || f.Text() != string(src) {
+		return nil
+	}
+	return f
+}
+
+// VisitBindings also works without a project. Incomplete syntax uses the
+// existing recovery path. Discard any emitted facts on failure.
+func (p *ReferenceProject) VisitBindings(path string, data []byte, out Bindings) (ok bool) {
 	defer func() {
 		if recover() != nil {
 			ok = false
 		}
 	}()
 	kind := core.GetScriptKindFromFileName(path)
-	f := parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: path}, src, kind)
+	f := p.bindingSource(path, data, kind)
+	if f == nil {
+		f = parser.ParseSourceFile(ast.SourceFileParseOptions{FileName: path}, string(data), kind)
+	}
 	js := kind == core.ScriptKindJS || kind == core.ScriptKindJSX
 	if len(f.Diagnostics()) != 0 || len(f.JSDiagnostics()) != 0 {
 		if !js || !soundSyntax(f) {
 			return false
 		}
 	}
-	w := walker{Bindings: out, src: src, js: js}
+	w := walker{Bindings: out, src: f.Text(), js: js}
 	if w.js {
 		w.inspectCommonJS(f)
 	}

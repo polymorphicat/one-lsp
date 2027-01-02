@@ -24,7 +24,7 @@ func TestECMACompilerAndRecoveryAgree(t *testing.T) {
 	for name, code := range files {
 		path := filepath.Join(root, name)
 		uri := protocol.FileURI(path)
-		compiled := parsed.scanECMA(path, []byte(code))
+		compiled := ScriptIndex{Index: parsed}.scanECMA(path, []byte(code))
 		if compiled == nil {
 			t.Fatalf("unexpected recovery for %s", name)
 		}
