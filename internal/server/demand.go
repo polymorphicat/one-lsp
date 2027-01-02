@@ -307,6 +307,12 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 			}
 			return
 		case lexical.Namespace:
+			if lexical.Language(path) == "powershell" {
+				if accept := q.syntax.PowerShellModuleFiles(path, q.load); accept != nil {
+					q.expand(accept)
+				}
+				return
+			}
 			if lexical.Language(path) == "php" && q.phpDefinition(path, at) {
 				return
 			}
@@ -331,8 +337,8 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 				return
 			}
 			q.imports(path)
-			// A later query may still need a namespace search.
-			if lexical.NeedsNamespace(path) {
+			// A later query may still need a namespace or module search.
+			if lexical.NeedsNamespace(path) || lexical.Language(path) == "powershell" {
 				return
 			}
 		}

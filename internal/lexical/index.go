@@ -554,7 +554,7 @@ func (idx *Index) ScopeAt(path string, at protocol.Position) LookupScope {
 	if !ok || r.target.module == "" {
 		return Local
 	}
-	if r.target.module == qualified {
+	if r.target.module == qualified || r.target.module == psModuleCommand {
 		return Namespace
 	}
 	return Imports
@@ -693,7 +693,7 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 			if leaf != "" && r.target.module != "" && (r.target.module == qualified || f.lang == "lua" || f.lang == "ruby") && lookupName(f.lang, r.target.name) != leaf {
 				continue
 			}
-			if r.target.module == included && f.lang != "julia" && f.lang != "ruby" {
+			if (r.target.module == included || r.target.module == psModuleCommand) && f.lang != "julia" && f.lang != "ruby" {
 				if t, ok := dst.exports[r.target.name]; !ok || t.span != defs[0].Range {
 					continue
 				}

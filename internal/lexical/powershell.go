@@ -2,6 +2,7 @@ package lexical
 
 import (
 	"bytes"
+	"path/filepath"
 	"strings"
 	"unicode"
 
@@ -50,6 +51,9 @@ func (b *builder) scanPowerShell(root *ts.Node, path string) {
 	}
 	if strings.HasSuffix(strings.ToLower(path), ".tests.ps1") {
 		ps.pester = &powerShellPester{}
+	}
+	if filepath.Base(path) == "build.ps1" {
+		b.spaces = ps.buildInputs(root)
 	}
 	ps.walk(root)
 }
@@ -139,6 +143,10 @@ func (ps *powerShellScan) read(n *ts.Node, key, qualifier string) {
 		ps.reference(n, binding{module: included, name: key, span: ps.source})
 	} else if ok && t.module == "" {
 		ps.reference(n, t)
+	} else if !ok && qualifier == "" && key[0] != '$' && ps.owner != "" {
+		// Resolve only unbound commands inside function bodies, after checking
+		// the module's build recipe. Top-level execution order can differ.
+		ps.reference(n, binding{module: psModuleCommand, name: key})
 	}
 }
 

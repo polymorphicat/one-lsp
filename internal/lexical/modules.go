@@ -235,6 +235,8 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 			return zigResolve(f, t.name, imported).location()
 		case dartName:
 			return newDartLookup(imported).resolve(f, t).location()
+		case psModuleCommand:
+			return idx.psModuleTarget(f, t.name)
 		case included:
 			if f.lang == "julia" {
 				return juliaIncluded(f, t, imported)
