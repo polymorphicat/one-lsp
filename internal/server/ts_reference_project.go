@@ -373,6 +373,15 @@ func (s *session) startTSReferenceSearch(uri string, at protocol.Position) {
 	if !open || sourceLanguage(path) != "typescript" || !s.manifest.known(path) || !s.accepts(path) || !s.inScope(path) {
 		return
 	}
+	// A bounded answer at this cursor may avoid a full project scan. Skip
+	// only speculative work. The provider checks the inputs and declaration
+	// flag before reuse and can still build a project on a miss.
+	name := filepath.ToSlash(path)
+	for c := s.manifest.tsReferences; c != nil; c = c.older {
+		if c.project == nil && c.active == name && c.at == tsbridge.Position(at) {
+			return
+		}
+	}
 	offset, ok := protocol.Offset(doc.Text, at)
 	if !ok || !tsbridge.MemberDeclarationAt(path, doc.Text, offset) {
 		return
