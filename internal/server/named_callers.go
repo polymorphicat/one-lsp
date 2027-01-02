@@ -15,7 +15,10 @@ func (q *loadQuery) namedReferences(path string, at protocol.Position) bool {
 	q.load(path)
 	name := q.syntax.LookupName(path, at)
 	if name == "" {
-		return false
+		// Local bindings and imports may have no search spelling. Skip
+		// expansion only for an indexed miss, such as a cursor in a comment.
+		state := q.files[path]
+		return (state == protocol.Parsed || state == protocol.Partial) && q.syntax.NoReferenceAt(path, at)
 	}
 	lang := lexical.Language(path)
 	related := q.syntax.RelatedFiles(path)
