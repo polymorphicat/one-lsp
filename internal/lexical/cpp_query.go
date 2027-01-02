@@ -48,6 +48,13 @@ func (f *file) exportedCField(span protocol.Range) string {
 	return ""
 }
 
+// An #undef after the use can remove a macro from the final exports.
+func (f *file) macroBefore(name string, line uint32) bool {
+	return slices.ContainsFunc(f.outline, func(s symbol) bool {
+		return s.kind == 14 && s.name == name && s.span.Start.Line < line
+	})
+}
+
 // A shared .h can contain unrelated recovery errors. An active C field
 // still identifies itself when its own declaration parses cleanly. Unknown
 // branches have no indexed self-reference and cannot reach this check.
@@ -56,16 +63,13 @@ func (idx nativeLookup) intactCField(ctx context.Context, f *file, span protocol
 	if name == "" {
 		return false
 	}
-	// Fields use an owner-qualified export key. A macro can still rewrite
-	// the bare token, even if an #undef after the field removed its export.
+	// A macro can rewrite a bare field token despite its owner-qualified export.
 	if flags := idx.flagsFor(protocol.FilePath(f.uri)); flags != nil {
 		if m := flags.macros[name]; m.defined || m.unknown {
 			return false
 		}
 	}
-	if slices.ContainsFunc(f.outline, func(s symbol) bool {
-		return s.kind == 14 && s.name == name && s.span.Start.Line < span.Start.Line
-	}) {
+	if f.macroBefore(name, span.Start.Line) {
 		return false
 	}
 	visible := f.visibleImports(span.Start)
