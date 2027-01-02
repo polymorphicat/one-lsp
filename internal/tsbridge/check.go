@@ -94,9 +94,15 @@ func newProgram(roots []string, config string, js bool, files *FileSet, read fun
 
 func programOptions(roots []string, config string, js bool, files *FileSet, read func(string) (string, bool), interactive bool) (compiler.ProgramOptions, string) {
 	reason := ""
+	// A nil list asks the compiler to select the project's roots. Normal
+	// bounded requests always supply the active file first.
+	entry := config
+	if roots != nil {
+		entry = roots[0]
+	}
 	view := &overlay{FileSet: files, read: read}
 	fs := bundled.WrapFS(view)
-	host := libraryHost{compiler.NewCompilerHost(path.Dir(roots[0]), fs, bundled.LibPath(), nil, nil, nil)}
+	host := libraryHost{compiler.NewCompilerHost(path.Dir(entry), fs, bundled.LibPath(), nil, nil, nil)}
 	opts := &core.CompilerOptions{Module: core.ModuleKindESNext, ModuleResolution: core.ModuleResolutionKindBundler, Target: core.ScriptTargetES2022, Jsx: core.JsxEmitPreserve, Strict: core.TSTrue}
 	if js {
 		opts.Strict = core.TSFalse
@@ -110,7 +116,13 @@ func programOptions(roots []string, config string, js bool, files *FileSet, read
 		view.optionsOnly = false
 		if parsed != nil {
 			opts = parsed.CompilerOptions()
-			if ambient || !interactive && !js {
+			if roots == nil {
+				for _, name := range parsed.FileNames() {
+					if files.Contains(name) {
+						roots = append(roots, name)
+					}
+				}
+			} else if ambient || !interactive && !js {
 				roots = append(roots, files.declarationRoots(roots[0], parsed)...)
 			}
 		}

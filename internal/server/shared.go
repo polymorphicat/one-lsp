@@ -70,6 +70,7 @@ func (w *workspace) release(uri string) {
 }
 
 func (w *workspace) close() {
+	w.manifest.releaseTSProject()
 	w.rust.Close()
 	for uri := range w.leases {
 		w.release(uri)

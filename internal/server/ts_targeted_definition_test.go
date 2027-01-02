@@ -171,3 +171,45 @@ func TestTypeScriptReceiverAfterBroadImport(t *testing.T) {
 		})
 	}
 }
+
+func TestTypeScriptDocumentedReferences(t *testing.T) {
+	root := t.TempDir()
+	write := tsGraphWriter(t, root)
+	const lib = `export class Score { static weights(){} }
+/** 📚 See {@link Score.weights} or {@linkcode Score}. */
+export function use(){}
+const example = "{@link Score.weights}";
+// @see Score
+/** @see Scoreboard */
+export function another(){}
+function scope(){
+ class Score {}
+ /** @see Score */
+ function nested(){}
+}
+`
+	uri := write("scores.ts", lib)
+	const main = `import { Score } from "./scores"; new Score();`
+	caller := write("app.ts", main)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	for _, doc := range []document{{URI: uri, Version: 1, Text: lib}, {URI: caller, Version: 1, Text: main}} {
+		s.changeDocument("textDocument/didOpen", params{Document: doc})
+	}
+	for _, target := range []protocol.Location{tsExpected(t, uri, lib, "Score"), tsExpected(t, caller, main, "Score();")} {
+		p := params{Document: document{URI: target.URI}, Position: target.Range.Start}
+		result, err := s.query(request{Method: "textDocument/references"}, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var starts []protocol.Position
+		for _, loc := range result.([]protocol.Location) {
+			if loc.URI == uri {
+				starts = append(starts, loc.Range.Start)
+			}
+		}
+		if !slices.Equal(starts, []protocol.Position{tsExpected(t, uri, lib, "Score.weights}").Range.Start, tsExpected(t, uri, lib, "Score}").Range.Start}) {
+			t.Fatalf("unexpected local references at %+v: %+v", target, result)
+		}
+	}
+}

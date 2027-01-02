@@ -38,10 +38,12 @@ func newTSQuerySnapshot(target tsbridge.Site, config, active string, at tsbridge
 
 type tsReferenceCache struct {
 	*tsQuerySnapshot
-	older   *tsReferenceCache
-	include bool
-	sites   []tsbridge.Site
-	primary []tsbridge.Site
+	cursorOnly bool
+	project    *tsProjectRevision
+	older      *tsReferenceCache
+	include    bool
+	sites      []tsbridge.Site
+	primary    []tsbridge.Site
 }
 
 func newTSReferenceCache(target tsbridge.Site, config, active string, q tsbridge.MemberQuery) *tsReferenceCache {
@@ -52,7 +54,7 @@ func newTSReferenceCache(target tsbridge.Site, config, active string, q tsbridge
 }
 
 func (c *tsReferenceCache) valid(v *typeView, in *tsInput, target tsbridge.Site, include bool) bool {
-	return c != nil && c.target == target && c.include == include && c.validInputs(v, in)
+	return c != nil && c.target == target && c.include == include && c.validInputs(v, in) && (c.project == nil || v.currentTSProject(in, c.project) != nil)
 }
 
 // The primary graph belongs to the exact caller and cursor. Supplemental

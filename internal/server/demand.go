@@ -45,6 +45,8 @@ type manifest struct {
 	lastC          lexical.NativeCompletionCache
 	lastTS         *tsCompletion
 	tsEditor       *tsEditor
+	tsProject      *tsReferenceProject
+	tsDemand       tsDefinitionDemand
 	tsConfigNames  map[string]bool
 	lastCPP        lexical.NativeCompletionCache
 }
@@ -90,6 +92,7 @@ func (m *manifest) discover(path string) {
 	}
 	m.prepared = nil
 	m.lastTS = nil
+	m.releaseTSProject()
 	m.tsEditor = nil
 	m.files[path] = ""
 	if !m.lazy() {
@@ -169,6 +172,7 @@ func (m *manifest) forget(path string) {
 	}
 	m.mark(path, "")
 	m.lastTS = nil
+	m.releaseTSProject()
 	m.tsEditor = nil
 	delete(m.files, path)
 	if !m.lazy() {

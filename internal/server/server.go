@@ -355,6 +355,12 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 	for {
 		var frame incoming
 		if queued, ok := inbox.queued(); ok {
+			// A busy queue of unrelated requests must not pin an idle project.
+			select {
+			case <-s.manifest.tsProjectExpiry():
+				s.manifest.releaseTSProject()
+			default:
+			}
 			if ctx.Err() != nil {
 				return nil
 			}
@@ -363,6 +369,9 @@ func serveWorkspace(ctx context.Context, messages <-chan incoming, out io.Writer
 			select {
 			case <-ctx.Done():
 				return nil
+			case <-s.manifest.tsProjectExpiry():
+				s.manifest.releaseTSProject()
+				continue
 			case <-s.rust.PendingClose():
 				s.rust.Close()
 				continue

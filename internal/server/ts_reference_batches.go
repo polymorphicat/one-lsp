@@ -132,7 +132,7 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 	var pending *tsReferenceCache
 	if q.Method == "textDocument/references" {
 		cached := v.cachedTSReferences(func(c *tsReferenceCache) bool {
-			return c.valid(v, in, target, q.IncludeDeclaration)
+			return !c.cursorOnly && c.valid(v, in, target, q.IncludeDeclaration)
 		})
 		if cached != nil {
 			return mergeTSSites(append(initial.Sites, cached.sites...))
@@ -149,6 +149,15 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 	}
 	q.Cache = &cache
 	var sites []tsbridge.Site
+	if pending != nil && !q.JavaScript && !initial.KeepReceiver {
+		if extra, revision := v.projectReferences(in, target, q, word); revision != nil {
+			if pending.remember(in) && pending.save(extra, initial) {
+				pending.project = revision
+				v.manifest.storeTSReferences(pending)
+			}
+			return mergeTSSites(append(initial.Sites, extra...))
+		}
+	}
 	callers := v.tsCallerCandidates(in, target.Path, word, initial.MemberImplementation)
 	keepActive := initial.KeepReceiver && active != target.Path
 	if keepActive {

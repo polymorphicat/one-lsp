@@ -29,8 +29,9 @@ type typeView struct {
 	openSources    iter.Seq2[string, string]
 	// Script bytes are borrowed until the next input read. The compiler
 	// graph owns its string copies before any imports can be resolved.
-	read        func(string) []byte
-	checkDigest func(string, [sha256.Size]byte) bool
+	read          func(string) []byte
+	projectReader func() tsProjectReader
+	checkDigest   func(string, [sha256.Size]byte) bool
 }
 
 func (s *session) sourceDiagnostics(uri string) (protocol.Check, []protocol.Diagnostic, bool) {
@@ -59,7 +60,16 @@ func (s *session) typeView() typeView {
 		_, open := s.open[fileURI(p)]
 		return disk || open
 	}
-	v.read = func(p string) []byte {
+	v.projectReader = s.newTSProjectReader
+	v.read = s.scriptReader(scratch)
+	return v
+}
+
+// The session loop can distribute independent reads while it is paused.
+// Each reader owns a separate scratch buffer. No session changes, index
+// writes or interleaved requests are permitted until the readers join.
+func (s *session) scriptReader(scratch func(string) ([]byte, error)) func(string) []byte {
+	return func(p string) []byte {
 		name := fileURI(p)
 		if tsConfig(p) {
 			if d, ok := s.open[name]; ok {
@@ -79,7 +89,6 @@ func (s *session) typeView() typeView {
 		data, _ := s.syntaxSource(p, name, read)
 		return data
 	}
-	return v
 }
 
 func (s *typeView) diagnostics(uri string) (protocol.Check, []protocol.Diagnostic, bool) {

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -133,6 +134,19 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 			return tsbridge.MemberResult{ReferenceTarget: c.target, Sites: sites}, len(sites) > 0 && in.ctx.Err() == nil
 		}
 	}
+	if q.Method == "textDocument/definition" && !q.JavaScript && v.manifest.tsProject == nil &&
+		v.projectReader != nil && in.config != "" && len(v.manifest.files) >= tsProjectMinCallers && v.isOpen != nil && v.isOpen(path) {
+		if v.manifest.tsDemand.ready(in.config) {
+			v.tsParseCache(path, in)
+			v.buildTSProject(in, "")
+		}
+		defer v.recordTSDefinition(in)
+	}
+	if v.manifest.tsProject != nil {
+		if result, found := v.hotTSNavigation(in, name, q); found {
+			return result, true
+		}
+	}
 	reverse := q.Method == "textDocument/references" || implementation
 	navigation := q.Method == "textDocument/definition" || typed || reverse
 	// From a declaration the needed receiver types belong to its callers.
@@ -238,6 +252,7 @@ func (v *typeView) tsParseCache(path string, in *tsInput) *tsbridge.CompletionCa
 		return nil
 	}
 	if e := v.manifest.tsEditor; e == nil || e.files != in.files {
+		v.manifest.releaseTSProject()
 		v.manifest.tsEditor = &tsEditor{root: in.root, roots: slices.Clone(v.roots), configs: in.configs, files: in.files}
 	}
 	return &v.manifest.tsEditor.cache
@@ -378,4 +393,45 @@ func tsRecentProperties(text string) []string {
 		text = text[:dot]
 	}
 	return words
+}
+
+// The lexical index intentionally excludes comments. Supplement navigation
+// only, leaving rename and edits on their own verified path.
+func (s *session) addLocalDocReferences(index *lexical.Index, uri string, at protocol.Position, refs []protocol.Location) []protocol.Location {
+	defs := index.Definition(uri, at)
+	if len(defs) != 1 {
+		return refs
+	}
+	def := defs[0]
+	path := filePath(def.URI)
+	if sourceLanguage(path) != "typescript" || !s.accepts(path) || !s.inScope(path) || !s.manifest.known(path) {
+		return refs
+	}
+	text := string(s.typeView().read(path))
+	if !strings.Contains(text, "@link") && !strings.Contains(text, "@see") {
+		return refs
+	}
+	start, ok := protocol.Offset(text, def.Range.Start)
+	end, valid := protocol.Offset(text, def.Range.End)
+	if !ok || !valid {
+		return refs
+	}
+	ctx := s.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	docs := tsbridge.LocalDocReferences(ctx, filepath.ToSlash(path), text, start, end)
+	if len(docs) == 0 {
+		return refs
+	}
+	for _, site := range docs {
+		refs = append(refs, protocol.Location{URI: def.URI, Range: tsRange(site.Range)})
+	}
+	slices.SortFunc(refs, func(a, b protocol.Location) int {
+		if d := strings.Compare(a.URI, b.URI); d != 0 {
+			return d
+		}
+		return protocol.Compare(a.Range.Start, b.Range.Start)
+	})
+	return slices.Compact(refs)
 }

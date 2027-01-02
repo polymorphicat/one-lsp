@@ -181,6 +181,7 @@ type tsEditor struct {
 
 func (m *manifest) closeTSEditor(path string) {
 	if m != nil && (tsConfig(path) || sourceLanguage(path) == "typescript" || sourceLanguage(path) == "javascript") {
+		m.releaseTSProject()
 		m.tsEditor = nil
 		m.lastTS = nil
 	}

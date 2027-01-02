@@ -127,10 +127,11 @@ func (s *session) changeDocument(method string, p params) {
 		s.cache.Flush()
 	case "textDocument/didClose":
 		path := filePath(uri)
-		s.manifest.closeTSEditor(path)
+		closed := s.open[uri]
 		delete(s.seen, uri)
 		delete(s.open, uri)
 		data := s.reload(uri)
+		s.manifest.closeTSBuffer(path, closed.Text, data)
 		if s.restoreRustSource(path, data) {
 			s.dirtyDiagnostics = true
 		} else {

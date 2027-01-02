@@ -178,6 +178,11 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 			return out, false
 		}
 	}
+	return queryMembers(ctx, prog, file, roots, files, q, reason)
+}
+
+func queryMembers(ctx context.Context, prog *compiler.Program, file *ast.SourceFile, roots []string, files *FileSet, q MemberQuery, reason string) (out MemberResult, ok bool) {
+	name := roots[0]
 	service, host := newLanguageService(prog, name)
 	uri := lsconv.FileNameToDocumentURI(name)
 	doc := lsproto.TextDocumentIdentifier{Uri: uri}

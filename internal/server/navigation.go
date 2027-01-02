@@ -28,6 +28,7 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 			if cost, local := s.localScriptCost(uri, p.Position); s.manifest.lazy() && local && cost <= scriptCallerBatch {
 				break
 			}
+			s.startTSReferenceSearch(uri, p.Position)
 			s.betweenBatches()
 			if s.beforeLongSearch != nil {
 				s.beforeLongSearch(uri, p.Position)
@@ -323,7 +324,11 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery, na
 			return []protocol.Location{}, true
 		}
 		if method == "textDocument/references" {
-			return navigation.References(s.ctx, uri, p.Position, p.Context.IncludeDeclaration), true
+			refs := navigation.References(s.ctx, uri, p.Position, p.Context.IncludeDeclaration)
+			if lang == "typescript" && s.inScope(path) {
+				refs = s.addLocalDocReferences(navigation, uri, p.Position, refs)
+			}
+			return refs, true
 		}
 		return navigation.Definition(uri, p.Position), true
 	case "textDocument/documentSymbol":

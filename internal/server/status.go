@@ -50,6 +50,7 @@ type indexMemory struct {
 }
 
 type serverStatus struct {
+	TSProject     *tsProjectStatus    `json:"typescriptReferenceProject,omitempty"`
 	GoCheckMemory *golang.CheckMemory `json:"goCheckMemory,omitempty"`
 	ProcessMemory *ProcessMemory      `json:"processMemory,omitempty"`
 	RustHeapBytes uint64              `json:"rustHeapBytes,omitempty"`
@@ -86,6 +87,10 @@ func (w *workspace) stats() serverStatus {
 	}
 	mem := &info.IndexMemory
 	if w.manifest != nil {
+		if p := w.manifest.tsProject; p != nil {
+			status := p.status
+			info.TSProject = &status
+		}
 		mem.SymbolHintBytes = uint64((len(w.manifest.symbolHints) + len(w.manifest.tsWords)) * len(symbolHint{}) * 8)
 	}
 	mem.Config = w.syntax.CompilationUsage()
