@@ -237,7 +237,7 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 			return newDartLookup(imported).resolve(f, t).location()
 		case included:
 			if f.lang == "julia" {
-				return juliaIncluded(f, t, imported)
+				return idx.juliaIncluded(f, t, imported)
 			}
 			if f.lang == "r" {
 				return rIncluded(f, t, imported)
@@ -375,6 +375,10 @@ func (idx *Index) includesAt(start *file, at protocol.Position) iter.Seq[*file] 
 // participate in the workspace namespace.
 func (f *file) namespaceKeys() iter.Seq[string] {
 	return func(yield func(string) bool) {
+		if f.lang == "julia" {
+			f.juliaIncludes(yield)
+			return
+		}
 		if f.lang != "lua" && !usesNamespace(f.lang) {
 			return
 		}

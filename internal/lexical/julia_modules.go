@@ -81,7 +81,11 @@ func (j *juliaScanner) bindUse(u use) (binding, bool) {
 		}
 		key = target.name
 	} else if !known && len(j.file.imports) == 0 && j.exports[juliaUsing+owner].name == "" {
-		return binding{}, false
+		// Top-level code can be evaluated inside another file's module.
+		// Keep the unresolved spelling, never a cached parent or destination.
+		if s != j.top || u.member != "" {
+			return binding{}, false
+		}
 	}
 	if u.member != "" {
 		key += "." + u.member
@@ -118,6 +122,7 @@ func (j *juliaScanner) directive(n *ts.Node, s *scope) {
 			path = part.NamedChild(0)
 		}
 		if path == nil || path.Kind() != "import_path" || !strings.HasPrefix(j.text(path), ".") || strings.HasPrefix(j.text(path), "..") {
+			j.externalNames(s, owner, part, alias)
 			continue
 		}
 		key := owner
@@ -166,6 +171,34 @@ func (j *juliaScanner) directive(n *ts.Node, s *scope) {
 	}
 }
 
+// An explicitly imported name must not pick up an unrelated declaration
+// from an included file when its external package cannot be resolved.
+func (j *juliaScanner) externalNames(s *scope, owner string, part, alias *ts.Node) {
+	hide := func(id *ts.Node) {
+		if id != nil && id.Kind() == "identifier" {
+			name := j.text(id)
+			s.put(name, binding{module: ambiguous})
+			j.exports[owner+name] = binding{module: ambiguous}
+		}
+	}
+	switch {
+	case alias != nil:
+		hide(alias)
+	case part.Kind() == "selected_import":
+		for i := uint(1); i < part.NamedChildCount(); i++ {
+			id := part.NamedChild(i)
+			if id.Kind() == "import_alias" {
+				id = juliaLast(id)
+			}
+			hide(id)
+		}
+	case part.Kind() == "import_path":
+		hide(juliaLast(part))
+	default:
+		hide(part)
+	}
+}
+
 func (j *juliaScanner) importName(s *scope, id, alias *ts.Node, key string) {
 	t := binding{module: included, name: key, span: j.span(id)}
 	if alias != nil {
@@ -194,6 +227,8 @@ type juliaDecl struct {
 }
 
 type juliaLookup struct {
+	outer    *file
+	include  protocol.Range
 	start    *file
 	at       protocol.Range
 	imported func(*file, string) *file
@@ -202,7 +237,13 @@ type juliaLookup struct {
 }
 
 func (q *juliaLookup) visible(f *file, span protocol.Range) bool {
-	return f != q.start || q.at == (protocol.Range{}) || protocol.Compare(span.Start, q.at.Start) <= 0
+	if q.at == (protocol.Range{}) {
+		return true // A function body can refer to later globals.
+	}
+	if f == q.outer {
+		return protocol.Compare(span.Start, q.include.Start) <= 0
+	}
+	return f != q.start || protocol.Compare(span.Start, q.at.Start) <= 0
 }
 
 // Bound both cycles and branching include graphs. An incomplete path or
@@ -263,9 +304,15 @@ func (q *juliaLookup) lookup(f *file, owner, name string) (juliaDecl, bool) {
 	return match, true
 }
 
-func juliaIncluded(start *file, target binding, imported func(*file, string) *file) protocol.Location {
+func (idx *Index) juliaIncluded(start *file, target binding, imported func(*file, string) *file) protocol.Location {
 	q := juliaLookup{start: start, at: target.span, imported: imported, budget: 256, active: make(map[*file]bool)}
 	f, owner, path := start, "", target.name
+	if juliaUnbound(start, target) {
+		if parent, edge := idx.juliaParent(start); parent != nil {
+			q.outer, q.include = parent, edge.span
+			f, owner = parent, edge.name
+		}
+	}
 	for path != "" {
 		name, rest, more := strings.Cut(path, ".")
 		decl, valid := q.lookup(f, owner, name)

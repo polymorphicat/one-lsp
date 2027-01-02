@@ -296,6 +296,14 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 				q.syntax.FollowImport(path, at, q.load)
 				return
 			}
+		case "julia":
+			if q.syntax.ScopeAt(path, at) == lexical.Imports {
+				if q.syntax.JuliaUsesSibling(path, q.syntax.LookupName(path, at)) {
+					q.juliaOwners(path)
+				}
+				q.syntax.FollowImport(path, at, q.load)
+			}
+			return
 		case "rust", "ecma", "python", "zig", "dart":
 			q.syntax.FollowImport(path, at, q.load)
 			return

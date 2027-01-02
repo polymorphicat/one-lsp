@@ -34,11 +34,22 @@ func (q *loadQuery) namedReferences(path string, at protocol.Position) bool {
 			q.namespaceSuppliers(path, q.syntax.CSharpMemberInputs(path, name))
 		}
 	} else {
+		juliaOwners := make(map[string]bool)
 		for caller := range q.files {
 			if q.cancelled() {
 				return true
 			}
-			if !q.pending(caller) && related(caller) && q.syntax.UsesInclude(caller, name) {
+			if q.pending(caller) || !related(caller) {
+				continue
+			}
+			if lang == "julia" && q.syntax.JuliaUsesSibling(caller, name) {
+				q.juliaOwners(caller)
+				if owner := q.syntax.JuliaOwner(caller); owner != "" && !juliaOwners[owner] {
+					juliaOwners[owner] = true
+					q.imports(owner)
+				}
+			}
+			if q.syntax.UsesInclude(caller, name) {
 				q.imports(caller)
 			}
 		}

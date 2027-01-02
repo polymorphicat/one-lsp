@@ -127,8 +127,11 @@ func (idx *Index) install(uri string, f *file) {
 			}
 		}
 	}
-	for range f.namespaceKeys() {
+	for key := range f.namespaceKeys() {
 		f.bytes += footprint.Size[*file]() + footprint.Size[[]*file]() + footprint.Size[string]()
+		if f.lang == "julia" {
+			f.bytes += uint64(len(key)) // session-local, absolute include key
+		}
 	}
 	for name, b := range f.exports {
 		f.bytes += uint64(len(name) + len(b.module) + len(b.name))
@@ -621,7 +624,7 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 		imported = cacheDartModules(imported)
 		leaf = dst.dart.spelling(defs[0].Range)
 	}
-	if NeedsNamespace(protocol.FilePath(uri)) || dst != nil && (dst.lang == "lua" || dst.lang == "ruby") {
+	if NeedsNamespace(protocol.FilePath(uri)) || dst != nil && (dst.lang == "lua" || dst.lang == "ruby" || dst.lang == "julia") {
 		leaf = idx.LookupName(protocol.FilePath(defs[0].URI), defs[0].Range.Start)
 	}
 	if dst != nil && dst.lang == "lua" && leaf == "" && defs[0].Range != (protocol.Range{}) {
@@ -688,9 +691,11 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 			if importNames != nil && r.target.module != "" && !importNames[r.target.name] {
 				continue
 			}
-			// Lua preserves the exported leaf across table and module aliases.
+			// These bindings preserve the exported leaf across aliases.
 			// Rule out unrelated members before walking their import chains.
-			if leaf != "" && r.target.module != "" && (r.target.module == qualified || f.lang == "lua" || f.lang == "ruby") && lookupName(f.lang, r.target.name) != leaf {
+			preservesLeaf := r.target.module == qualified || f.lang == "lua" || f.lang == "ruby" ||
+				f.lang == "julia" && r.target.module == included
+			if leaf != "" && r.target.module != "" && preservesLeaf && lookupName(f.lang, r.target.name) != leaf {
 				continue
 			}
 			if r.target.module == included && f.lang != "julia" && f.lang != "ruby" {
