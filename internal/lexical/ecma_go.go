@@ -43,7 +43,7 @@ func (f *file) addECMAStar(spec string) {
 	f.ecma.stars = append(f.ecma.stars, spec)
 }
 
-func (idx *Index) scanECMA(path string, src []byte) *builder {
+func (idx ScriptIndex) scanECMA(path string, src []byte) *builder {
 	f := &file{lang: Language(path), exports: map[string]binding{}}
 	b := &builder{file: f, top: &scope{}, src: src, guard: idx.guard}
 	e := ecmaBuilder{builder: b, current: b.top, lines: make([]int, 1, bytes.Count(b.src, []byte{'\n'})+1)}
@@ -62,7 +62,7 @@ func (idx *Index) scanECMA(path string, src []byte) *builder {
 		}
 		i += n
 	}
-	if !tsbridge.VisitBindings(path, string(src), &e) {
+	if !idx.Project.VisitBindings(path, src, &e) {
 		return nil
 	}
 	// A transpiler can reserve an export with void 0 before its actual

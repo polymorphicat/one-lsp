@@ -68,7 +68,7 @@ func (idx *Index) CompleteWithImports(uri, text string, at protocol.Position, lo
 	if f.py != nil || f.php != nil || f.lang == "elixir" || f.lang == "swift" {
 		b, err = idx.scanTreeAt(path, []byte(text), &at)
 	} else {
-		b, err = idx.scanSource(path, []byte(text))
+		b, err = ScriptIndex{Index: idx}.scanSource(path, []byte(text))
 	}
 	if err != nil {
 		return nil
