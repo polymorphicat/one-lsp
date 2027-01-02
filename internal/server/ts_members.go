@@ -29,6 +29,7 @@ func tsSites(result tsbridge.MemberResult) []protocol.Location {
 // completions use a request-local compiler for both JavaScript and TypeScript.
 func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.MemberResult, bool) {
 	var empty tsbridge.MemberResult
+	original := q
 	path := filePath(uri)
 	lang := sourceLanguage(path)
 	q.JavaScript = lang == "javascript" && q.Method != "textDocument/rename"
@@ -142,10 +143,31 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 		}
 		defer v.recordTSDefinition(in)
 	}
+	// A rejected build can invalidate already loaded receiver inputs.
+	// Recreate the graph once with only the bounded reader. This disables
+	// both early and late project admission on the retry.
+	retryBounded := func() (tsbridge.MemberResult, bool) {
+		bounded := *v
+		bounded.projectReader = nil
+		return bounded.tsMember(uri, original)
+	}
+	var admissionWord string
 	if v.manifest.tsProject != nil {
 		if result, found := v.hotTSNavigation(in, name, q); found {
 			return result, true
 		}
+	} else if access && !q.JavaScript && q.Method == "textDocument/references" {
+		admissionWord = v.tsAccessAdmission(in, path, text, offset)
+		if admissionWord != "" {
+			if p := v.buildTSProject(in, admissionWord); p != nil {
+				if result, found := v.navigateTSProject(p, in, name, q); found {
+					return result, true
+				}
+			}
+		}
+	}
+	if in.staleProject && v.projectReader != nil && q.Method == "textDocument/references" && in.ctx.Err() == nil {
+		return retryBounded()
 	}
 	reverse := q.Method == "textDocument/references" || implementation
 	navigation := q.Method == "textDocument/definition" || typed || reverse
@@ -198,7 +220,10 @@ func (v *typeView) tsMember(uri string, q tsbridge.MemberQuery) (tsbridge.Member
 	}
 	if reverse && in.large && result.ReferenceTarget.Path != "" {
 		q.IncludeDeclaration = q.IncludeDeclaration || result.OmitDeclaration.Path != ""
-		result.Sites = v.tsReferenceBatches(in, name, q, result)
+		result.Sites = v.tsReferenceBatches(in, name, q, result, admissionWord)
+		if in.staleProject && v.projectReader != nil && in.ctx.Err() == nil {
+			return retryBounded()
+		}
 		ok = len(result.Sites) > 0
 	}
 	if !ok || in.ctx.Err() != nil {

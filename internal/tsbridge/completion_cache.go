@@ -54,18 +54,22 @@ type reuseHost struct {
 	dependencies map[ast.SourceFileParseOptions]*ast.SourceFile
 }
 
-// As in the compiler's own parse cache, the parse options and file contents
-// must both match. Always ask the current overlay, even without a watcher
-// notification. This also preserves file limits and snapshot version checks.
 func (h reuseHost) GetSourceFile(opts ast.SourceFileParseOptions) *ast.SourceFile {
-	if file := h.dependencies[opts]; file != nil {
-		text, ok := h.FS().ReadFile(opts.FileName)
-		if !ok {
-			return nil
-		}
-		if text == file.Text() {
-			return file
-		}
+	return currentSource(h.CompilerHost, opts, h.dependencies[opts])
+}
+
+// A parse is only a candidate. Resolve through the current overlay even
+// without a watcher event to enforce request limits and snapshot access.
+func currentSource(host compiler.CompilerHost, opts ast.SourceFileParseOptions, file *ast.SourceFile) *ast.SourceFile {
+	if file == nil || file.ParseOptions() != opts {
+		return host.GetSourceFile(opts)
 	}
-	return h.CompilerHost.GetSourceFile(opts)
+	text, ok := host.FS().ReadFile(opts.FileName)
+	if !ok {
+		return nil
+	}
+	if text != file.Text() {
+		return host.GetSourceFile(opts)
+	}
+	return file
 }

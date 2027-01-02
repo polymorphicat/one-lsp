@@ -50,3 +50,20 @@ func (p *tsReferenceProject) matchesBuffer(name, text string) bool {
 	}
 	return false
 }
+
+// joinTSBuild keeps this request's unpublished program and process slot
+// private until all compiler work stops, even if the request is cancelled
+// or the session loop hits a barrier before the worker finishes.
+func (v *typeView) joinTSBuild(ctx context.Context, build func()) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		build()
+	}()
+	defer func() { <-done }()
+	if v.waitForTSBuild != nil {
+		v.waitForTSBuild(ctx, done)
+	} else if v.betweenBatches != nil {
+		v.betweenBatches()
+	}
+}

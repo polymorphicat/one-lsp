@@ -4,7 +4,9 @@ import (
 	"cmp"
 	"context"
 	"maps"
+	"runtime"
 	"slices"
+	"sync"
 	"sync/atomic"
 
 	"github.com/microsoft/typescript-go/internal/ast"
@@ -49,6 +51,16 @@ func newReferenceProject(ctx context.Context, config string, scope *FileSet, tex
 		return nil
 	}
 	names := opts.Config.FileNames()
+	// On larger projects one member of the existing parser group runs
+	// the ordered resolver. Small or single-threaded builds retain the
+	// simpler prepare-then-resolve path.
+	if len(names) >= 32 && runtime.GOMAXPROCS(0) > 1 {
+		prog := buildReferenceProgram(ctx, opts, host, texts)
+		if prog == nil || ctx.Err() != nil || host.incomplete.Load() {
+			return nil
+		}
+		return &ReferenceProject{program: prog, files: files, config: config, scope: scope, host: host}
+	}
 	// Keep resolution and the checker single-threaded. Only independent
 	// parses run in parallel, with cancellation and a shared node budget.
 	var nodes atomic.Int64
@@ -85,6 +97,105 @@ func newReferenceProject(ctx context.Context, config string, scope *FileSet, tex
 		return nil
 	}
 	return &ReferenceProject{program: prog, files: files, config: config, scope: scope, host: host}
+}
+
+type referenceRoot struct {
+	options ast.SourceFileParseOptions
+	text    string
+	once    sync.Once
+	file    atomic.Pointer[ast.SourceFile]
+}
+
+// Root preparation uses only immutable parse options and source strings.
+// The compiler host, FS and module resolver stay on the program worker.
+type referenceRootHost struct {
+	compiler.CompilerHost
+	ctx           context.Context
+	owner         *referenceHost
+	roots         map[string]*referenceRoot
+	preparedNodes atomic.Int64
+}
+
+func (h *referenceRootHost) prepare(root *referenceRoot) *ast.SourceFile {
+	root.once.Do(func() {
+		if h.ctx.Err() != nil || h.owner.incomplete.Load() {
+			return
+		}
+		file := parseReferenceRoot(root.options, root.text)
+		if file == nil || h.preparedNodes.Add(int64(file.NodeCount)) > h.owner.limit {
+			h.owner.incomplete.Store(true)
+			return
+		}
+		root.file.Store(file)
+	})
+	return root.file.Load()
+}
+
+func (h *referenceRootHost) GetSourceFile(opts ast.SourceFileParseOptions) *ast.SourceFile {
+	if h.ctx.Err() != nil || h.owner.incomplete.Load() {
+		return nil
+	}
+	if root := h.roots[opts.FileName]; root != nil {
+		// Claim a root on demand or join its independent preparation.
+		file := h.prepare(root)
+		if file == nil {
+			return nil
+		}
+		return currentSource(h.CompilerHost, opts, file)
+	}
+	return h.CompilerHost.GetSourceFile(opts)
+}
+
+func buildReferenceProgram(ctx context.Context, opts compiler.ProgramOptions, host *referenceHost, texts map[string]string) *compiler.Program {
+	names := opts.Config.FileNames()
+	h := &referenceRootHost{CompilerHost: host.CompilerHost, ctx: ctx, owner: host, roots: make(map[string]*referenceRoot, len(names))}
+	roots := make([]referenceRoot, len(names))
+	work := make([]*referenceRoot, len(names))
+	for i, name := range names {
+		if ctx.Err() != nil {
+			return nil
+		}
+		root := &roots[i]
+		root.options, root.text = referenceParseOptions(opts, name), texts[name]
+		h.roots[name], work[i] = root, root
+	}
+	// Only the preparation order changes. FileNames and all include,
+	// exclude, module resolution and node accounting rules stay intact.
+	slices.SortFunc(work, func(a, b *referenceRoot) int { return cmp.Compare(len(b.text), len(a.text)) })
+	// The lookup index is immutable from here on. Each entry publishes
+	// only a completed parse after binding and node accounting. Never expose
+	// this host, the checker, or any part of the build's mutable program.
+	if scope := host.scope; scope != nil {
+		ready := &preparedSources{roots: h.roots}
+		if scope.pending.CompareAndSwap(nil, ready) {
+			defer scope.pending.CompareAndSwap(ready, nil)
+		}
+	}
+	host.CompilerHost = h
+	defer func() { host.CompilerHost = h.CompilerHost }()
+	var next atomic.Int64
+	var program *compiler.Program
+	ok := runFileWorkers(ctx, 4, func(slot int) {
+		if slot == 0 {
+			defer func() {
+				if program == nil {
+					host.incomplete.Store(true)
+				}
+			}()
+			program = compiler.NewProgram(opts)
+		}
+		for ctx.Err() == nil && !host.incomplete.Load() {
+			i := int(next.Add(1)) - 1
+			if i >= len(work) {
+				return
+			}
+			h.prepare(work[i])
+		}
+	})
+	if !ok || host.incomplete.Load() {
+		return nil
+	}
+	return program
 }
 
 func (p *ReferenceProject) Usable() bool {
@@ -166,16 +277,31 @@ func (p *ReferenceProject) Navigation(ctx context.Context, name string, q Member
 
 // MemberDeclarationAt is an admission hint only. The checker must still
 // prove a unique project target before answering a query.
-func MemberDeclarationAt(name, text string, offset int) (ok bool) {
+func MemberDeclarationAt(name, text string, offset int) bool {
+	n := memberAt(name, text, offset)
+	return n != nil && (ast.IsMethodDeclaration(n.Parent) || n.Parent.Kind == ast.KindMethodSignature) && n.Parent.Parent != nil && (ast.IsClassLike(n.Parent.Parent) || ast.IsInterfaceDeclaration(n.Parent.Parent))
+}
+
+// MemberAccessAt excludes comments, literals and malformed buffers from
+// speculative compilation. Type resolution still belongs to the checker.
+func MemberAccessAt(name, text string, offset int) bool {
+	n := memberAt(name, text, offset)
+	return n != nil && n.Parent.Kind == ast.KindPropertyAccessExpression
+}
+
+func memberAt(name, text string, offset int) (result *ast.Node) {
 	defer func() {
 		if recover() != nil {
-			ok = false
+			result = nil
 		}
 	}()
 	f := parseBuffer(name, text)
 	if len(f.Diagnostics()) != 0 {
-		return false
+		return nil
 	}
 	n := astnav.GetTouchingPropertyName(f, offset)
-	return isMember(n) && (ast.IsMethodDeclaration(n.Parent) || n.Parent.Kind == ast.KindMethodSignature) && n.Parent.Parent != nil && (ast.IsClassLike(n.Parent.Parent) || ast.IsInterfaceDeclaration(n.Parent.Parent))
+	if !isMember(n) {
+		return nil
+	}
+	return n
 }

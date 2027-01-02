@@ -144,6 +144,9 @@ func Members(ctx context.Context, roots []string, config string, files *FileSet,
 		}
 	}
 	if q.Cache != nil {
+		if !q.JavaScript && q.Method == "textDocument/definition" && files != nil && files.pending.Load() != nil {
+			options.Host = preparedHost{options.Host, files}
+		}
 		options.Host = reuseHost{options.Host, q.Cache.dependencies}
 	}
 	if q.ReserveImports != nil {

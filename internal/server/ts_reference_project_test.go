@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	tsbridge "github.com/microsoft/typescript-go/one-lsp-bridge"
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 	"github.com/polymorphicat/one-lsp/internal/syntax"
 )
@@ -318,4 +319,244 @@ func TestTypeScriptReferenceProjectParentConfig(t *testing.T) {
 		}
 	}
 	t.Fatal("omitted a parent config from the project")
+}
+
+func TestTypeScriptReferenceProjectFromAccess(t *testing.T) {
+	const callers = tsProjectMinCallers
+	root, model := tsProjectFixture(t, callers)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	active := filepath.Join(root, "caller0.ts")
+	doc := document{URI: fileURI(active), Version: 1, Text: tsServiceUse}
+	p := params{Document: doc, Position: syntax.Positions([]byte(doc.Text))(strings.Index(doc.Text, "record") + 2)}
+	s.changeDocument("textDocument/didOpen", p)
+	check := func(useBag, include bool) {
+		t.Helper()
+		p.Context.IncludeDeclaration = include
+		reply, failure := s.query(request{Method: "textDocument/references"}, p)
+		got, ok := reply.([]protocol.Location)
+		if !ok || failure != nil {
+			t.Fatalf("query failure: %v %T", failure, reply)
+		}
+		want := map[protocol.Location]bool{}
+		add := func(uri, text string, start int) {
+			at := syntax.Positions([]byte(text))
+			want[protocol.Location{URI: uri, Range: protocol.Range{Start: at(start), End: at(start + len("record"))}}] = true
+		}
+		def := strings.Index(tsServiceModel, "record")
+		if useBag {
+			def = strings.LastIndex(tsServiceModel, "record")
+			for _, name := range []string{"caller0.ts", "unrelated.ts"} {
+				add(fileURI(filepath.Join(root, name)), tsServiceOther, strings.Index(tsServiceOther, "record"))
+			}
+		} else {
+			for i := range callers {
+				add(fileURI(filepath.Join(root, fmt.Sprintf("caller%d.ts", i))), tsServiceUse, strings.Index(tsServiceUse, "record"))
+			}
+		}
+		if include {
+			add(model.Document.URI, tsServiceModel, def)
+		}
+		for _, site := range got {
+			if !want[site] {
+				t.Fatalf("unexpected or repeated reference %+v", site)
+			}
+			delete(want, site)
+		}
+		if len(want) != 0 {
+			t.Fatalf("omitted %d references (got %d)", len(want), len(got))
+		}
+	}
+	check(false, false)
+	if s.manifest.tsProject == nil || s.manifest.tsProject.status.Trigger != "references" {
+		t.Fatal("high-fanout access did not reserve a program")
+	}
+	check(false, true)
+	// The same position now names a different class's method. Resolve
+	// against the editor text even if the file length is unchanged.
+	p.Document.Version++
+	p.Document.Text = tsServiceOther
+	s.changeDocument("textDocument/didChange", params{Document: p.Document, Changes: []struct {
+		Text string `json:"text"`
+	}{{Text: tsServiceOther}}})
+	check(true, true)
+	check(true, false)
+}
+
+func TestTypeScriptReferenceProjectAdmissionHints(t *testing.T) {
+	root, _ := tsProjectFixture(t, tsProjectMinCallers)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	active := filepath.Join(root, "caller0.ts")
+	doc := document{URI: fileURI(active), Version: 1, Text: tsServiceUse}
+	s.changeDocument("textDocument/didOpen", params{Document: doc})
+	v := s.typeView()
+	in, _ := v.tsInput(active, false, doc.Text)
+	admit := func(word string) string {
+		query := "item." + word + "()"
+		return v.tsAccessAdmission(in, active, query, len(query)-2)
+	}
+	v.manifest.tsWords = nil
+	for _, query := range []string{"// item.record", "\"item.record\"", "broken( item.record()", "const record = 2", "class Box { record() {} }"} {
+		if v.tsAccessAdmission(in, active, query, strings.Index(query, "record")+2) != "" {
+			t.Fatalf("admitted a non-access in %q", query)
+		}
+	}
+	if admit("record") != "record" || admit("reco") != "" || admit("notHere") != "" {
+		t.Fatal("cold sampling did not honor identifier boundaries")
+	}
+	if v.manifest.tsProject != nil || tsProjectBusy.Load() {
+		t.Fatal("a scheduling hint allocated the program")
+	}
+	// Simulate a stale positive for every file. Full admission must still
+	// read the current source and verify the number of matching inputs.
+	for path := range v.manifest.files {
+		v.manifest.rememberTSWords(path, []byte("notHere"))
+	}
+	if admit("notHere") != "notHere" || v.buildTSProject(in, "notHere") != nil || tsProjectBusy.Load() {
+		t.Fatal("stale hints became evidence of a caller")
+	}
+	ctx, cancel := context.WithCancel(in.ctx)
+	cancel()
+	in.ctx = ctx
+	if admit("notHere") != "" {
+		t.Fatal("canceled work admitted")
+	}
+	in.ctx = t.Context()
+	prev := debug.SetMemoryLimit(96 << 20)
+	defer debug.SetMemoryLimit(prev)
+	if admit("notHere") != "" {
+		t.Fatal("operator memory limit bypassed")
+	}
+	debug.SetMemoryLimit(prev)
+	v.isOpen = func(string) bool { return false }
+	if admit("notHere") != "" {
+		t.Fatal("unopened buffer admitted")
+	}
+}
+
+func TestTypeScriptReferenceProjectSampleBudget(t *testing.T) {
+	root, _ := tsProjectFixture(t, tsProjectMinCallers)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	active := filepath.Join(root, "caller0.ts")
+	text := "item.record()" + strings.Repeat(" ", tsFanoutPrefix*2)
+	doc := document{URI: fileURI(active), Version: 1, Text: text}
+	s.changeDocument("textDocument/didOpen", params{Document: doc})
+	v := s.typeView()
+	in, _ := v.tsInput(active, false, doc.Text)
+	var buf [4]byte
+	if got := string(v.projectSample(active, buf[:])); got != "item" {
+		t.Fatalf("open prefix %q", got)
+	}
+	if got := string(v.projectSample(filepath.Join(root, "caller1.ts"), buf[:])); got != "impo" {
+		t.Fatalf("disk prefix %q", got)
+	}
+	if got := v.projectSample(filepath.Join(root, "nested", "unknown.ts"), buf[:]); got != nil {
+		t.Fatal("unlisted file sampled")
+	}
+	var total, probes int
+	v.projectSample = func(path string, dst []byte) []byte {
+		if tsConfig(path) || len(dst) > tsFanoutPrefix {
+			t.Fatalf("bad probe %s of %d", path, len(dst))
+		}
+		total += len(dst)
+		probes++
+		return dst[:copy(dst, "item.record()")]
+	}
+	for _, limit := range []int64{tsProjectMemory, tsProjectHeadroom + (8 << 20)} {
+		total, probes = 0, 0
+		prev := debug.SetMemoryLimit(limit)
+		ok := v.tsLikelyFanout(in, "record")
+		allowed := tsProjectReadLimit()
+		debug.SetMemoryLimit(prev)
+		if !ok || probes > tsFanoutSamples || int64(total) > allowed || total > tsFanoutSamples*tsFanoutPrefix {
+			t.Fatalf("admission %t, %d probes %d/%d bytes", ok, probes, total, allowed)
+		}
+	}
+}
+
+func TestTypeScriptReferenceProjectDiscardChangedCallerWhileBuilding(t *testing.T) {
+	for _, change := range []string{"access", "lateAfterReceiverResolution", "lateEditorSwitch", "lateFailedRead"} {
+		t.Run(change, func(t *testing.T) { checkTSChangedCaller(t, change) })
+	}
+}
+
+func checkTSChangedCaller(t *testing.T, change string) {
+	t.Helper()
+	const callers = tsProjectMinCallers
+	root, _ := tsProjectFixture(t, callers)
+	s := tsSession(t, root)
+	s.ctx = t.Context()
+	active := filepath.Join(root, "caller0.ts")
+	doc := document{URI: fileURI(active), Version: 1, Text: tsServiceUse}
+	at := syntax.Positions([]byte(doc.Text))(strings.Index(doc.Text, "record") + 1)
+	p := params{Document: doc, Position: at}
+	s.changeDocument("textDocument/didOpen", p)
+	changed := filepath.Join(root, "caller1.ts")
+	info, err := os.Stat(changed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := s.typeView()
+	switched := false
+	v.betweenBatches = func() {
+		if switched || !tsProjectBusy.Load() {
+			return
+		}
+		switched = true
+		if err := os.WriteFile(changed, []byte(tsServiceOther), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(changed, info.ModTime(), info.ModTime()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if change != "access" {
+		// Miss the scheduling probe. The ordinary receiver graph now
+		// contains caller1.ts before a project is admitted.
+		v.manifest.tsWords = nil
+		v.projectSample = nil
+		switchCaller := v.betweenBatches
+		v.betweenBatches = func() {}
+		v.waitForTSBuild = func(context.Context, <-chan struct{}) {
+			switchCaller()
+			if change == "lateEditorSwitch" {
+				v.manifest.tsEditor = &tsEditor{}
+			}
+		}
+		if change == "lateFailedRead" {
+			// The reader factory runs on the session goroutine. Change a
+			// caller after the small graph was checked and fail a different
+			// read before the compiler starts. Retry normally on fallback.
+			factory := v.projectReader
+			v.projectReader = func() tsProjectReader {
+				if !tsProjectBusy.Load() {
+					return factory()
+				}
+				switchCaller()
+				read := factory()
+				return func(input *tsProjectInput, verify bool) []byte {
+					if filepath.Base(input.path) == "unrelated.ts" {
+						return nil
+					}
+					return read(input, verify)
+				}
+			}
+		}
+	}
+	result, ok := v.tsMember(doc.URI, tsbridge.MemberQuery{Method: "textDocument/references", At: tsbridge.Position(at)})
+	if !switched {
+		t.Fatal("the change did not occur during project admission")
+	}
+	if !ok || len(result.Sites) != callers-1 {
+		t.Fatalf("read across a receiver change, got %d uses, want %d", len(result.Sites), callers-1)
+	}
+	for _, site := range result.Sites {
+		if site.Path == filepath.ToSlash(changed) {
+			t.Fatalf("retained previous receiver at %+v", site)
+		}
+	}
+	// The failed admission must not poison the cache or the next lookup.
+	checkProjectCallers(t, s, p, callers, fileURI(changed))
 }

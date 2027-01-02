@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"hash/maphash"
 	"path/filepath"
@@ -56,6 +57,7 @@ type interactiveReads struct {
 	references []incoming
 	remaining  int
 	yielding   bool
+	waiting    bool
 }
 
 // queued drains earlier references before the first barrier. The caller
@@ -75,27 +77,63 @@ func (q *interactiveReads) queued() (incoming, bool) {
 	return frame, true
 }
 
-func (q *interactiveReads) next(s *session) (incoming, bool) {
-	if q.pending != nil || q.remaining <= 0 {
-		return incoming{}, false
+// takeScriptRead has the same queue and budget for immediate and delayed
+// arrivals. Only a definition may pass. The first barrier stays behind any
+// previously deferred references and prevents taking another message.
+func (q *interactiveReads) takeScriptRead(s *session, f incoming) bool {
+	if s.openScriptRead(f) {
+		if f.req.Method == "textDocument/definition" {
+			q.remaining--
+			return true
+		}
+		if len(q.references) < maxDeferredReferences {
+			q.references = append(q.references, f)
+			return false
+		}
 	}
-	for {
+	q.pending = &f
+	return false
+}
+
+func (q *interactiveReads) next(s *session) (incoming, bool) {
+	for !q.waiting && q.pending == nil && q.remaining > 0 {
 		select {
-		case frame := <-q.messages:
-			if s.openScriptRead(frame) {
-				if frame.req.Method == "textDocument/definition" {
-					q.remaining--
-					return frame, true
-				}
-				if len(q.references) < maxDeferredReferences {
-					q.references = append(q.references, frame)
-					continue
-				}
+		case f := <-q.messages:
+			if q.takeScriptRead(s, f) {
+				return f, true
 			}
-			q.pending = &frame
-			return incoming{}, false
 		default:
 			return incoming{}, false
+		}
+	}
+	return incoming{}, false
+}
+
+// Wait on the session loop only while a compiler worker owns an immutable
+// copy. Do not enter a second wait from a nested definition or a deferred
+// reference. A caller that owns the worker must still join it on return.
+func (q *interactiveReads) waitForTSBuild(ctx context.Context, s *session, done <-chan struct{}, answer func(incoming) bool) {
+	if q.waiting || q.yielding || done == nil {
+		return
+	}
+	q.waiting = true
+	defer func() { q.waiting = false }()
+	for q.pending == nil && q.remaining > 0 && ctx.Err() == nil {
+		// Prioritize completed work over an already full inbox.
+		select {
+		case <-done:
+			return
+		default:
+		}
+		select {
+		case <-done:
+			return
+		case <-ctx.Done():
+			return
+		case f := <-q.messages:
+			if q.takeScriptRead(s, f) && !answer(f) {
+				return
+			}
 		}
 	}
 }
@@ -208,7 +246,7 @@ func (s *session) scriptReadCost(uri string, at protocol.Position) int {
 // name. Admit at most half the buffer, with a combined estimate no larger
 // than the current search. No recursion and no extra compiler workers.
 func (q *interactiveReads) yieldShortReads(s *session, cost int, answer func(incoming)) {
-	if q.yielding || len(q.references) == 0 || cost <= tsFileLimit/2 {
+	if q.waiting || q.yielding || len(q.references) == 0 || cost <= tsFileLimit/2 {
 		return
 	}
 	budget := cost

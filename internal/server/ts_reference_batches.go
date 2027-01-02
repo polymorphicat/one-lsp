@@ -169,7 +169,7 @@ func (v *typeView) scanTSCallers(in *tsInput, name, word string, implementingMem
 // Start each graph at the declaration independently identified by the
 // checker, not the active caller's imports. All graph-local results must
 // resolve back to that same declaration before they can contribute sites.
-func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.MemberQuery, initial tsbridge.MemberResult) []tsbridge.Site {
+func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.MemberQuery, initial tsbridge.MemberResult, admissionWord string) []tsbridge.Site {
 	target := initial.ReferenceTarget
 	text, found := in.loaded[target.Path]
 	if !found || !v.sameTSProject(in, target.Path) {
@@ -201,7 +201,9 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 	}
 	q.Cache = &cache
 	var sites []tsbridge.Site
-	if pending != nil && !q.JavaScript && !initial.KeepReceiver {
+	// Do not repeat a failed admission for the same spelling. A different
+	// resolved name or a usable project still gets the usual checked path.
+	if pending != nil && !q.JavaScript && !initial.KeepReceiver && (word != admissionWord || v.manifest.tsProject != nil) {
 		if extra, revision := v.projectReferences(in, target, q, word); revision != nil {
 			// The bounded first pass can include adjacent files that are
 			// excluded by tsconfig. Only keep actual sources of the program.
@@ -214,6 +216,11 @@ func (v *typeView) tsReferenceBatches(in *tsInput, active string, q tsbridge.Mem
 			}
 			return mergeTSSites(append(initial.Sites, extra...))
 		}
+	}
+	if in.staleProject {
+		// The primary graph can also contain a caller that changed.
+		// Neither cache nor merge those sites into the fallback.
+		return nil
 	}
 	callers, pending := v.scanTSCallers(in, target.Path, word, initial.MemberImplementation, pending)
 	keepActive := initial.KeepReceiver && active != target.Path

@@ -231,14 +231,67 @@ reported. Variation in the candidate fails the check, even if a difference
 would qualify as a verified improvement relative to the paired release run.
 
 By default every local answer must be identical. For a candidate with a
-reference recall fix, pass `--verify-gains` along with `--serial`. The burst
-checks and all definitions remain exact. Each different serial reference
-answer must retain every old range and add only ranges present in the native
-reply. For the three compared replies, the path, start and identifier width
+reference recall fix, pass `--verify-gains` along with `--serial`. All definitions must stay identical. A changed burst reference must
+match the entire native answer at the declaration. Its old and new range
+digests must also match the corresponding serial results at the caller.
+Apply the following rule to every changed serial reference, including that
+supporting evidence. The new answer must retain every old range and add
+only ranges present in the native reply. For the three compared replies, the path, start and identifier width
 must reproduce the SHA-256 of the complete observed range list. Any missing
 range, unverified endpoint, duplicate or external location in a changed
 answer fails the comparison. See `verifiedReferenceGains` for every accepted
 addition. Exact-match counts still count identical responses only.
+
+### References without definition warm-up
+
+Use the same builds, source and harness throughout. Run the two loops above
+with **three** trials for each workload. Inside the serial loop, immediately
+after the paired command, run the following in a new process.
+
+```bash
+timeout -k 15 3500 python3 -B bench/accuracy/run.py --projects ts \
+  --plans "bench/accuracy/$sample" --sources "$SOURCES" --one-lsp "$bin" \
+  --side "$side" --out "$OUT/solo/$trial/$sample/$build" --rss --references-only
+```
+
+The first and every subsequent query ask only for references on the caller.
+This disables the initial definition probe. If the server has yet to return
+the first known caller, the harness retries after up to 300 ms. The first
+sample includes all attempts and delays. A separate clock starts before
+launch. An error, missing caller or unequal final reply fails comparison.
+The paired and independent replies must match at **every** position for each
+server, including the digest of complete ranges.
+
+```bash
+python3 -B bench/performance/compare_navigation.py "$OUT" --trials 3 \
+  --serial "$OUT/serial/1" --serial "$OUT/serial/2" --serial "$OUT/serial/3" \
+  --references-only "$OUT/solo/1" --references-only "$OUT/solo/2" \
+  --references-only "$OUT/solo/3" --verify-gains
+```
+
+### Document symbols and idle memory
+
+Run these checks separately from the latency tests. The document-symbol
+probe checks eight selected bindings across three pinned TypeScript files,
+including loop declarations, a destructured binding and a parameter
+property. It compares UTF-16 selections, kinds and the full parent chain.
+Each declaration range must contain its selection. Use `--side one` to
+check only One LSP if the native tools are unavailable.
+
+```bash
+timeout -k 10 360 python3 -B bench/performance/verify_document_bindings.py \
+  --sources "$SOURCES" --one-lsp "$AFTER" --side both --out "$OUT/bindings"
+timeout -k 10 660 python3 -B bench/performance/verify_project_idle.py \
+  --sources "$SOURCES" --one-lsp "$AFTER" --rounds 3 --out "$OUT/idle"
+```
+
+The idle probe repeats a high-fanout lookup in one server process, closes
+the unchanged document, then polls `oneLsp/status` without forcing a GC.
+The compiler project must expire near its advertised deadline. RSS must
+drop below half the active sample after a GC, within ten seconds of that
+deadline. Each acquisition must yield the same ranges and later post-GC
+live heaps may exceed the first by at most 32 MiB. This checks a bounded
+lifecycle on a real source tree. Longer sessions can need additional tests.
 
 ### Unsaved changes to a caller
 
