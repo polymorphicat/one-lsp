@@ -6,6 +6,15 @@ import (
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
+// NoReferenceAt reports a miss in an indexed file. Definition starts with
+// the same lookup. Loading more modules can resolve a recorded reference,
+// but cannot add a reference at this position in the current file.
+func (idx *Index) NoReferenceAt(path string, at protocol.Position) bool {
+	f := idx.files[path]
+	_, found := f.refAt(at)
+	return f != nil && !found
+}
+
 // LookupName is a necessary spelling, never evidence of a binding. A namespace
 // alias still contains the original name at the using/use clause. For Python,
 // callers must also follow the aliases exported by relative imports.
