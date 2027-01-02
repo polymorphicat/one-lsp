@@ -105,6 +105,11 @@ func (s *session) highlights(uri string, p protocol.Position) any {
 }
 
 func (s *session) sourceSignature(uri string, at protocol.Position) *syntax.Signature {
+	lang := sourceLanguage(filePath(uri))
+	switch lang {
+	case "ruby", "r", "swift", "sql", "powershell", "perl", "elixir", "haskell", "julia", "clojure":
+		return s.declarationSignature(uri, at, lang)
+	}
 	var defs []protocol.Location
 	switch language(filePath(uri)) {
 	case "lexical":
@@ -152,8 +157,19 @@ func (s *session) sourceHelp(load *loadQuery, uri string, p protocol.Position) a
 	if data == nil || grammar == nil {
 		return nil
 	}
-	name, active, ok := syntax.Call(data, grammar, p)
-	if !ok && sourceLanguage(filePath(uri)) == "lua" {
+	var name protocol.Position
+	var active, count int
+	var ok bool
+	lang := sourceLanguage(filePath(uri))
+	switch lang {
+	case "ruby", "r", "swift", "elixir", "julia":
+		name, active, count, ok = syntax.PositionalCall(data, grammar, lang, p)
+	case "sql", "powershell", "perl", "haskell", "clojure":
+		return nil // These declaration excerpts do not establish argument positions.
+	default:
+		name, active, ok = syntax.Call(data, grammar, p)
+	}
+	if !ok && lang == "lua" {
 		name, active, ok = syntax.IncompleteLuaCall(data, grammar, p)
 	}
 	if !ok {
@@ -166,7 +182,7 @@ func (s *session) sourceHelp(load *loadQuery, uri string, p protocol.Position) a
 		}
 	}
 	sig := s.sourceSignature(uri, name)
-	if sig == nil {
+	if sig == nil || count > len(sig.Parameters) {
 		return nil
 	}
 	return map[string]any{"signatures": []*syntax.Signature{sig}, "activeSignature": 0, "activeParameter": max(0, min(active, len(sig.Parameters)-1))}

@@ -44,8 +44,18 @@ func lookupName(lang, name string) string {
 	case "csharp":
 		leaf, _, _ := strings.Cut(name[strings.LastIndexByte(name, '.')+1:], "`")
 		return leaf
-	case "php", "c", "lua":
+	case "ruby":
+		return name[strings.LastIndexAny(name, ".\x00")+1:]
+	case "php", "c", "lua", "swift", "perl", "haskell", "julia":
 		return name[strings.LastIndexByte(name, '.')+1:]
+	case "clojure":
+		return name[strings.LastIndexByte(name, '/')+1:]
+	case "elixir":
+		return elixirLookupName(name)
+	case "sql":
+		return "" // SQL keys can fold case and contain schema qualifiers.
+	case "r":
+		return strings.TrimPrefix(name, rCallPrefix)
 	case "shellscript":
 		return strings.TrimPrefix(name, "$")
 	}

@@ -1,0 +1,49 @@
+{
+  "languages": ["sql"],
+  "files": ["catalog.sql", "archive.sql", "query.sql"],
+  "tokens": {
+    "table": ["catalog.sql", 0, 18, "products"],
+    "column": ["catalog.sql", 1, 4, "product_id"],
+    "oldTitle": ["archive.sql", 2, 4, "title"],
+    "cte": ["query.sql", 0, 5, "products"],
+    "use": ["query.sql", 1, 11, "p"],
+    "call": ["query.sql", 1, 13, "product_id"],
+    "label": ["query.sql", 1, 27, "sku"],
+    "use2": ["query.sql", 1, 32, "p"],
+    "from": ["query.sql", 2, 14, "products"],
+    "alias": ["query.sql", 2, 26, "p"],
+    "use3": ["query.sql", 3, 10, "p"],
+    "filter": ["query.sql", 3, 12, "product_id"],
+    "qualifier": ["query.sql", 5, 7, "products"],
+    "labelUse": ["query.sql", 5, 16, "sku"],
+    "cteUse": ["query.sql", 6, 5, "products"],
+    "otherTitle": ["query.sql", 8, 9, "title"],
+    "unqualified": ["query.sql", 9, 18, "products"],
+    "ambiguous": ["query.sql", 10, 7, "title"],
+    "joinTable": ["query.sql", 10, 23, "products"],
+    "joinKey": ["query.sql", 11, 29, "product_id"]
+  },
+  "checks": [
+    ["definition", "from", "table"],
+    ["definition", "call", "column"],
+    ["declaration", "call", "column"],
+    ["references", "column", "call", "filter", "joinKey"],
+    ["references", "table", "from", "joinTable"],
+    ["definition", "use", "alias"],
+    ["references", "alias", "use", "use2", "use3"],
+    ["definition", "labelUse", "label"],
+    ["definition", "cteUse", "cte"],
+    ["references", "cte", "qualifier", "cteUse"],
+    ["definition", "otherTitle", "oldTitle"],
+    ["definition", "unqualified"],
+    ["definition", "ambiguous"],
+    ["typeDefinition", "call"],
+    ["implementation", "call"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "retired",
+    "empty": ["definition", "declaration"],
+    "restore": ["definition", "declaration"]
+  }
+}

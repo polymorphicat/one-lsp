@@ -43,6 +43,9 @@ func (idx *Index) RenameSites(ctx context.Context, uri string, at protocol.Posit
 	if err != nil || name == "" {
 		return "", protocol.Range{}, nil, fmt.Errorf("cannot verify declaration in %s", def.URI)
 	}
+	if ExportRenameOnly(target.lang) && (target.renameExport(def.Range, name) == "" || quotedExport(target.lang, text, offset)) {
+		return "", protocol.Range{}, nil, fmt.Errorf("rename requires an unquoted, statically exported function or relation")
+	}
 	if err := idx.checkDeclaration(target, def.Range, name); err != nil {
 		return "", protocol.Range{}, nil, err
 	}
@@ -72,8 +75,8 @@ func (idx *Index) RenameSites(ctx context.Context, uri string, at protocol.Posit
 			return "", protocol.Range{}, nil, err
 		}
 	}
-	spelling, span, _, err := renameToken(&protocol.IdentifierCursor{Text: text}, f.lang, selected.span)
-	if err != nil || spelling != name || !span.Contains(at) {
+	spelling, span, selectedOffset, err := renameToken(&protocol.IdentifierCursor{Text: text}, f.lang, selected.span)
+	if err != nil || spelling != name || !span.Contains(at) || ExportRenameOnly(f.lang) && quotedExport(f.lang, text, selectedOffset) {
 		return "", protocol.Range{}, nil, fmt.Errorf("select the original identifier, not an alias or qualifier")
 	}
 	if newName == "" {
@@ -181,6 +184,9 @@ type renamePlan struct {
 // would capture an existing use, including an originally unresolved use.
 func (p *renamePlan) verify(ctx context.Context, idx *Index, read func(string) (string, error)) error {
 	refs := slices.Compact(idx.referencesTo(ctx, p.defs[0].URI, p.defs, true, false))
+	if err := p.checkExportUses(ctx, idx, read, refs); err != nil {
+		return err
+	}
 	return p.verifyRefs(ctx, idx, read, refs)
 }
 
@@ -231,6 +237,10 @@ func (p *renamePlan) verifyRefs(ctx context.Context, idx *Index, read func(strin
 	for _, def := range p.after {
 		if err := next.checkDeclaration(next.files[protocol.FilePath(def.URI)], def.Range, p.next); err != nil {
 			return err
+		}
+		file := next.files[protocol.FilePath(def.URI)]
+		if ExportRenameOnly(file.lang) && file.renameExport(def.Range, p.next) == "" {
+			return fmt.Errorf("renaming %q changes export visibility", p.old)
 		}
 		if !slices.Equal(next.Definition(def.URI, def.Range.Start), []protocol.Location{def}) {
 			return fmt.Errorf("renaming %q changes its declaration", p.old)

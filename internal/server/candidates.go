@@ -57,7 +57,7 @@ func (q *loadQuery) selectCallers(path string, at protocol.Position) bool {
 		return q.dartReferences(path, at)
 	case "python":
 		return q.pythonReferences(path, at)
-	case "csharp", "php", "shellscript":
+	case "csharp", "php", "shellscript", "r", "ruby", "swift", "perl", "elixir", "haskell", "julia", "clojure":
 		return q.namedReferences(path, at)
 	case "native", "cmake":
 		return q.nativeReferences(path, at)

@@ -30,7 +30,7 @@ class Repositories(unittest.TestCase):
                     for name, line, character in site[method]:
                         self.assertNotEqual(name, site["site"][0])
                         self.assertGreaterEqual(min(line, character), 0)
-        self.assertEqual(sum(len(list(requests(k))) for k in SITES), 246)
+        self.assertEqual(sum(len(list(requests(k))) for k in SITES), 954)
 
     def test_prototypes_and_implementations_are_independent(self):
         for key in ("c", "cpp"):

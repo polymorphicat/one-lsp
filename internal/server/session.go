@@ -227,10 +227,10 @@ func (p *params) applyChange(d *document, previous int) bool {
 
 func (s *session) completionTriggers() []string {
 	triggers := []string{"."}
-	if s.enabled("c") || s.enabled("cpp") || s.enabled("php") {
+	if s.enabled("c") || s.enabled("cpp") || s.enabled("php") || s.enabled("perl") {
 		triggers = append(triggers, ">")
 	}
-	if s.enabled("cpp") || s.enabled("php") || s.enabled("rust") {
+	if s.enabled("cpp") || s.enabled("php") || s.enabled("rust") || s.enabled("perl") || s.enabled("ruby") {
 		triggers = append(triggers, ":")
 	}
 	return triggers

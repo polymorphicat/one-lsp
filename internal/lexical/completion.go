@@ -22,6 +22,9 @@ func (idx *Index) CompleteWithImports(uri, text string, at protocol.Position, lo
 	if !ok || f == nil || f.lang == "cmake" {
 		return nil
 	}
+	if f.lang == "r" || f.lang == "clojure" || f.lang == "haskell" || f.lang == "sql" {
+		return idx.completeScopedNames(path, text, at, end)
+	}
 	if f.lang == "lua" {
 		return idx.completeLua(f, text, prefix, end, at, load)
 	}
@@ -62,7 +65,7 @@ func (idx *Index) CompleteWithImports(uri, text string, at protocol.Position, lo
 	}
 	var b *builder
 	var err error
-	if f.py != nil || f.php != nil {
+	if f.py != nil || f.php != nil || f.lang == "elixir" || f.lang == "swift" {
 		b, err = idx.scanTreeAt(path, []byte(text), &at)
 	} else {
 		b, err = idx.scanSource(path, []byte(text))
@@ -100,6 +103,24 @@ func (idx *Index) CompleteWithImports(uri, text string, at protocol.Position, lo
 			continue
 		}
 		switch {
+		case f.lang == "swift" && u.name == "self":
+			for name, member := range u.scope.names {
+				kind := 5
+				if member.name == "method" {
+					kind = 2
+				}
+				items.add(name, "self", kind)
+			}
+		case f.lang == "powershell":
+			idx.suggestPowerShell(f, b, u, at, &items)
+		case f.lang == "elixir":
+			idx.suggestElixir(f, u, &items)
+		case f.lang == "perl":
+			b.uri, b.dir = f.uri, f.dir
+			idx.suggestPerl(b.file, u, &items)
+		case f.lang == "ruby":
+			b.uri, b.dir = f.uri, f.dir
+			idx.suggestRuby(b.file, u, &items)
 		case f.dart != nil:
 			b.uri, b.dir = f.uri, f.dir
 			idx.suggestDart(b, u, &items, load)

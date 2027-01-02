@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from navigation.cases import CASES, definition, fixture
 from navigation.supplement import ADDITIONAL
 from navigation.boundaries import BOUNDARIES
+from navigation.contracts import LANGUAGE_CASES
 from navigation.contracts import isolated
 from navigation.scoring import by_operation, compare, passed, summary
 from navigation.replay import execute
@@ -108,7 +109,7 @@ class ExactSetTests(unittest.TestCase):
             def send(self, method, params):
                 self.sent.append((method, params))
 
-        for group, count in ((CASES, 109), (ADDITIONAL, 25), (BOUNDARIES, 16), (PROJECTS, 330)):
+        for group, count in ((CASES, 109), (ADDITIONAL, 25), (BOUNDARIES, 16), (LANGUAGE_CASES, 26), (PROJECTS, 538)):
             n = 0
             for item in group.values():
                 client = SilentClient()
@@ -141,7 +142,8 @@ class ExactSetTests(unittest.TestCase):
         import re
 
         expected = {"go", "java", "kotlin", "groovy", "scala", "typescript", "javascript", "python",
-                    "c", "cpp", "csharp", "rust", "php", "lua", "dart", "zig", "shellscript"}
+                    "c", "cpp", "csharp", "rust", "php", "lua", "dart", "zig", "shellscript",
+                    "clojure", "elixir", "haskell", "julia", "perl", "powershell", "r", "ruby", "sql", "swift"}
         builds = {"cmake-include": "cpp", "maven-property": "java", "gradle-task": "groovy",
                   "gradle-kts-task": "kotlin"}
         self.assertEqual(set(PROJECTS), {"source-" + key for key in expected | {"kts"} | set(builds)})

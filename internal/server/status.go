@@ -38,6 +38,16 @@ type indexMemory struct {
 	Lua        footprint.Usage `json:"lua"`
 	Zig        footprint.Usage `json:"zig"`
 	Shell      footprint.Usage `json:"shellscript"`
+	Clojure    footprint.Usage `json:"clojure"`
+	Elixir     footprint.Usage `json:"elixir"`
+	Haskell    footprint.Usage `json:"haskell"`
+	Julia      footprint.Usage `json:"julia"`
+	Perl       footprint.Usage `json:"perl"`
+	PowerShell footprint.Usage `json:"powershell"`
+	R          footprint.Usage `json:"r"`
+	Ruby       footprint.Usage `json:"ruby"`
+	SQL        footprint.Usage `json:"sql"`
+	Swift      footprint.Usage `json:"swift"`
 	Config     footprint.Usage `json:"buildInputs"`
 	Build      footprint.Usage `json:"jvmBuild"`
 	CMake      footprint.Usage `json:"cmake"`
@@ -107,6 +117,16 @@ func (w *workspace) stats() serverStatus {
 		"cmake": &mem.CMake, "typescript": &mem.TypeScript, "javascript": &mem.JavaScript, "python": &mem.Python, "c": &mem.C,
 		"cpp": &mem.CPP, "rust": &mem.Rust, "csharp": &mem.CSharp, "php": &mem.PHP, "shellscript": &mem.Shell,
 		"dart": &mem.Dart, "lua": &mem.Lua, "zig": &mem.Zig,
+		"clojure":    &mem.Clojure,
+		"elixir":     &mem.Elixir,
+		"haskell":    &mem.Haskell,
+		"julia":      &mem.Julia,
+		"perl":       &mem.Perl,
+		"powershell": &mem.PowerShell,
+		"r":          &mem.R,
+		"ruby":       &mem.Ruby,
+		"sql":        &mem.SQL,
+		"swift":      &mem.Swift,
 	}
 	for lang, usage := range lexicalUsage {
 		*usage = w.syntax.Usage(lang)

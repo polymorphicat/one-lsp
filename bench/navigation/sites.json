@@ -148,5 +148,223 @@
       "definition": [["src/library/scala/collection/mutable/ListBuffer.scala", 39, 6]],
       "declaration": [["src/library/scala/collection/mutable/ListBuffer.scala", 39, 6]]
     }
+  ],
+  "clojure": [
+    {
+      "symbol": "path-info",
+      "site": ["ring-core/src/ring/middleware/resource.clj", 16, 49],
+      "definition": [["ring-core/src/ring/util/request.clj", 63, 6]],
+      "declaration": [["ring-core/src/ring/util/request.clj", 63, 6]],
+      "implementation": [["ring-core/src/ring/util/request.clj", 63, 6]]
+    },
+    {
+      "symbol": "get-header",
+      "site": ["ring-core/src/ring/middleware/content_type.clj", 17, 10],
+      "definition": [["ring-core/src/ring/util/response.clj", 194, 6]],
+      "declaration": [["ring-core/src/ring/util/response.clj", 194, 6]],
+      "implementation": [["ring-core/src/ring/util/response.clj", 194, 6]]
+    },
+    {
+      "symbol": "close!",
+      "site": ["ring-core/src/ring/middleware/not_modified.clj", 50, 9],
+      "definition": [["ring-core/src/ring/util/io.clj", 37, 6]],
+      "declaration": [["ring-core/src/ring/util/io.clj", 37, 6]],
+      "implementation": [["ring-core/src/ring/util/io.clj", 37, 6]]
+    }
+  ],
+  "elixir": [
+    {
+      "symbol": "put_private",
+      "site": ["lib/plug/router.ex", 530, 14],
+      "definition": [["lib/plug/conn.ex", 376, 6]],
+      "declaration": [["lib/plug/conn.ex", 376, 6]],
+      "implementation": [["lib/plug/conn.ex", 376, 6]]
+    },
+    {
+      "symbol": "read_body",
+      "site": ["lib/plug/parsers/json.ex", 137, 49],
+      "definition": [["lib/plug/conn.ex", 1206, 6]],
+      "declaration": [["lib/plug/conn.ex", 1206, 6]],
+      "implementation": [["lib/plug/conn.ex", 1206, 6]]
+    },
+    {
+      "symbol": "read_part_body",
+      "site": ["lib/plug/parsers/multipart.ex", 262, 41],
+      "definition": [["lib/plug/conn.ex", 1329, 6]],
+      "declaration": [["lib/plug/conn.ex", 1329, 6]],
+      "implementation": [["lib/plug/conn.ex", 1329, 6]]
+    }
+  ],
+  "haskell": [
+    {
+      "symbol": "toText",
+      "site": ["src/Data/Aeson/KeyMap.hs", 579, 46],
+      "definition": [["src/Data/Aeson/Key.hs", 55, 0]],
+      "declaration": [["src/Data/Aeson/Key.hs", 54, 0]],
+      "implementation": [["src/Data/Aeson/Key.hs", 55, 0]]
+    },
+    {
+      "symbol": "fromText",
+      "site": ["src/Data/Aeson/KeyMap.hs", 583, 46],
+      "definition": [["src/Data/Aeson/Key.hs", 52, 0]],
+      "declaration": [["src/Data/Aeson/Key.hs", 51, 0]],
+      "implementation": [["src/Data/Aeson/Key.hs", 52, 0]]
+    }
+  ],
+  "julia": [
+    {
+      "symbol": "run_bench",
+      "site": ["benchmarks/joins/runtests.jl", 59, 16],
+      "definition": [["benchmarks/joins/join_performance.jl", 8, 9]],
+      "declaration": [["benchmarks/joins/join_performance.jl", 8, 9]],
+      "implementation": [["benchmarks/joins/join_performance.jl", 8, 9]]
+    },
+    {
+      "symbol": "groupcols",
+      "site": ["src/DataFrames.jl", 86, 7],
+      "definition": [["src/groupeddataframe/groupeddataframe.jl", 497, 9]],
+      "declaration": [["src/groupeddataframe/groupeddataframe.jl", 497, 9]],
+      "implementation": [["src/groupeddataframe/groupeddataframe.jl", 497, 9]]
+    },
+    {
+      "symbol": "mapcols",
+      "site": ["src/DataFrames.jl", 92, 7],
+      "definition": [["src/abstractdataframe/iteration.jl", 462, 9]],
+      "declaration": [["src/abstractdataframe/iteration.jl", 462, 9]],
+      "implementation": [["src/abstractdataframe/iteration.jl", 462, 9]]
+    }
+  ],
+  "perl": [
+    {
+      "symbol": "decamelize",
+      "site": ["lib/Mojolicious.pm", 38, 44],
+      "definition": [["lib/Mojo/Util.pm", 152, 4]],
+      "declaration": [["lib/Mojo/Util.pm", 152, 4]],
+      "implementation": [["lib/Mojo/Util.pm", 152, 4]]
+    },
+    {
+      "symbol": "_header_params",
+      "site": ["lib/Mojo/Headers.pm", 115, 29],
+      "definition": [["lib/Mojo/Util.pm", 579, 4]],
+      "declaration": [["lib/Mojo/Util.pm", 579, 4]],
+      "implementation": [["lib/Mojo/Util.pm", 579, 4]]
+    },
+    {
+      "symbol": "_readable",
+      "site": ["lib/Mojo/Server/Prefork.pm", 194, 28],
+      "definition": [["lib/Mojo/Util.pm", 615, 4]],
+      "declaration": [["lib/Mojo/Util.pm", 615, 4]],
+      "implementation": [["lib/Mojo/Util.pm", 615, 4]]
+    }
+  ],
+  "powershell": [
+    {
+      "symbol": "Merge-HashtableOrObject",
+      "site": ["tst/Pester.Utility.ts.ps1", 21, 12],
+      "definition": [["src/Pester.Utility.ps1", 146, 9]],
+      "declaration": [["src/Pester.Utility.ps1", 146, 9]],
+      "implementation": [["src/Pester.Utility.ps1", 146, 9]]
+    },
+    {
+      "symbol": "combineNonNull_",
+      "site": ["tst/Pester.Runtime.ts.ps1", 106, 17],
+      "definition": [["src/Pester.Utility.ps1", 44, 9]],
+      "declaration": [["src/Pester.Utility.ps1", 44, 9]],
+      "implementation": [["src/Pester.Utility.ps1", 44, 9]]
+    },
+    {
+      "symbol": "Format-Collection",
+      "site": ["tst/Format.Tests.ps1", 22, 8],
+      "definition": [["src/Format.ps1", 7, 9]],
+      "declaration": [["src/Format.ps1", 7, 9]],
+      "implementation": [["src/Format.ps1", 7, 9]]
+    }
+  ],
+  "r": [
+    {
+      "symbol": "appdirs",
+      "site": ["smoketests/test.R", 5, 12],
+      "definition": [["smoketests/functions.R", 0, 0]],
+      "declaration": [["smoketests/functions.R", 0, 0]],
+      "implementation": [["smoketests/functions.R", 0, 0]]
+    },
+    {
+      "symbol": "upToDate",
+      "site": ["smoketests/test.R", 9, 7],
+      "definition": [["smoketests/functions.R", 28, 0]],
+      "declaration": [["smoketests/functions.R", 28, 0]],
+      "implementation": [["smoketests/functions.R", 28, 0]]
+    },
+    {
+      "symbol": "executeApp",
+      "site": ["smoketests/test.R", 13, 9],
+      "definition": [["smoketests/functions.R", 5, 0]],
+      "declaration": [["smoketests/functions.R", 5, 0]],
+      "implementation": [["smoketests/functions.R", 5, 0]]
+    }
+  ],
+  "ruby": [
+    {
+      "symbol": "Request",
+      "site": ["lib/rack/method_override.rb", 41, 12],
+      "definition": [["lib/rack/request.rb", 15, 8]],
+      "declaration": [["lib/rack/request.rb", 15, 8]]
+    },
+    {
+      "symbol": "REQUEST_METHOD",
+      "site": ["lib/rack/mock_request.rb", 105, 10],
+      "definition": [["lib/rack/constants.rb", 8, 2]],
+      "declaration": [["lib/rack/constants.rb", 8, 2]]
+    },
+    {
+      "symbol": "extract_multipart",
+      "site": ["lib/rack/request.rb", 817, 24],
+      "definition": [["lib/rack/multipart.rb", 51, 10]],
+      "declaration": [["lib/rack/multipart.rb", 51, 10]],
+      "implementation": [["lib/rack/multipart.rb", 51, 10]]
+    }
+  ],
+  "sql": [
+    {
+      "symbol": "slack_feedback",
+      "site": ["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/query.sql", 3, 13],
+      "definition": [["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/schema.sql", 2, 21]],
+      "declaration": [["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/schema.sql", 2, 21]]
+    },
+    {
+      "symbol": "workspace_id",
+      "site": ["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/query.sql", 11, 29],
+      "definition": [["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/schema.sql", 4, 2]],
+      "declaration": [["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/schema.sql", 4, 2]]
+    },
+    {
+      "symbol": "workspace_id",
+      "site": ["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/query.sql", 19, 22],
+      "definition": [["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/schema.sql", 11, 2]],
+      "declaration": [["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/schema.sql", 11, 2]]
+    }
+  ],
+  "swift": [
+    {
+      "symbol": "configurationFailure",
+      "site": ["Sources/ArgumentParser/Parsing/CommandParser.swift", 50, 6],
+      "definition": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]],
+      "declaration": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]],
+      "implementation": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]]
+    },
+    {
+      "symbol": "parseIndividualArg",
+      "site": ["Sources/ArgumentParser/Parsing/CommandParser.swift", 515, 35],
+      "definition": [["Sources/ArgumentParser/Parsing/SplitArguments.swift", 633, 5]],
+      "declaration": [["Sources/ArgumentParser/Parsing/SplitArguments.swift", 633, 5]],
+      "implementation": [["Sources/ArgumentParser/Parsing/SplitArguments.swift", 633, 5]]
+    },
+    {
+      "symbol": "configurationFailure",
+      "site": ["Sources/ArgumentParser/Parsable Properties/Flag.swift", 109, 8],
+      "definition": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]],
+      "declaration": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]],
+      "implementation": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]]
+    }
   ]
 }

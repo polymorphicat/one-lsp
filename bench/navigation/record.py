@@ -4,7 +4,7 @@ import gzip
 import json
 from pathlib import Path
 
-from .contracts import (ADDITIONAL, BOUNDARIES, CASES, METHODS, MODES, ORIGINAL, PROJECTS,
+from .contracts import (ADDITIONAL, BOUNDARIES, CASES, LANGUAGE_CASES, METHODS, MODES, ORIGINAL, PROJECTS,
                         SESSIONS, edited_text, mutation, records, session_records, verify_sessions)
 
 NAMES = {
@@ -12,6 +12,8 @@ NAMES = {
     "java": "Java", "javascript": "JavaScript", "kotlin": "Kotlin", "kts": "Gradle KTS", "lua": "Lua",
     "php": "PHP", "python": "Python", "rust": "Rust", "scala": "Scala", "shellscript": "Shell",
     "typescript": "TypeScript", "zig": "Zig",
+    "ruby": "Ruby", "swift": "Swift", "r": "R", "sql": "SQL", "clojure": "Clojure",
+    "powershell": "PowerShell", "haskell": "Haskell", "elixir": "Elixir", "perl": "Perl", "julia": "Julia",
     "cmake-include": "CMake include", "maven-property": "Maven property",
     "gradle-task": "Gradle Groovy task", "gradle-kts-task": "Gradle Kotlin task",
 }
@@ -87,6 +89,8 @@ def location(key, site):
 def detail(key, rows):
     if key in PROJECTS:
         source = "testdata/" + key[7:] + "/case.json"
+    elif key in LANGUAGE_CASES:
+        source = key + ".py"
     else:
         source = next(name for group, name in [(ORIGINAL, "cases.py"), (ADDITIONAL, "supplement.py"),
                                                 (BOUNDARIES, "boundaries.py")] if key in group)

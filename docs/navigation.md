@@ -1,10 +1,10 @@
 # 可选语言导航与回归测试
 
-One LSP 0.28.0 源码支持 17 种语言，KTS 归入 Kotlin。所有启用的语言共用一个服务。One Code 0.27.6 搭配的已发布服务端 0.27.3 覆盖其中 13 种。使用新语言前请确认客户端和服务端的版本。
+当前源码版支持 27 种语言，KTS 归入 Kotlin。原有 17 种语言随 0.28.0 提供，新增 10 种导航预览要编译当前源码后显式启用。所有语言共用一个服务进程。[预览能力与限制](language-preview.md) · [原始测试数据](../bench/results/language-wave/README.md)
 
 ## 在 VS Code 中启用
 
-在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh` 即可安装一个跨平台轻量扩展。首次使用时优先复用本机服务端，缺少时默认询问是否下载。也可以运行 `./install.sh kotlin java scala`，将这三种语言作为初始选择。修改 VS Code 用户设置 `one-lsp.bundledLanguages` 可调整选择，重载窗口后生效。静态语法和代码片段始终可用。
+在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh` 即可安装一个跨平台轻量扩展。首次使用时优先复用本机服务端，缺少时默认询问是否下载。也可以运行 `./install.sh kotlin java scala`，将这三种语言作为初始选择。修改 VS Code 用户设置 `one-lsp.bundledLanguages` 可调整选择，重载窗口后生效。新增的 10 种语言需要匹配的预览客户端，沿用编辑器已有语法高亮和语言 ID。请先选择本地构建的服务端。
 
 ```json
 {
@@ -21,7 +21,7 @@ One LSP 0.28.0 源码支持 17 种语言，KTS 归入 Kotlin。所有启用的�
 
 普通工作区提供 `textDocument/documentHighlight`、`textDocument/foldingRange` 和 `textDocument/selectionRange`。当前文件高亮沿用各语言的符号绑定，范围仅限所在文档。折叠和选区使用当前缓冲区，按请求建立并释放语法树，位置按 UTF-16 计算。每次至多 512 个选区起点、每个选区 96 层父节点，折叠至多 5000 段。
 
-17 种语言均有 `textDocument/formatting` 文本编辑。Go 使用标准库格式化器，其余语言只整理部分参数和调用中的空白。语法恢复时可返回空编辑。服务通过 `textDocument/semanticTokens/full` 标记可识别的声明，按 UTF-16 计算位置。内置 Rust 提供部分内联类型提示。C 和 C++ 的 `textDocument/declaration` 可定位头文件中的原型，定义可定位到函数体。
+原有 17 种语言均有 `textDocument/formatting` 文本编辑。Go 使用标准库格式化器，其余语言只整理部分参数和调用中的空白。语法恢复时可返回空编辑。服务通过 `textDocument/semanticTokens/full` 标记可识别的声明，按 UTF-16 计算位置。内置 Rust 提供部分内联类型提示。C 和 C++ 的 `textDocument/declaration` 可定位头文件中的原型，定义可定位到函数体。
 
 前缀补全和高级导航的实测范围见[逐语言对照](language-features.md)。Go 可以为无歧义的同模块包加入导入。TypeScript 使用内置编译器按需解析部分收窄后的成员。TypeScript 和 JavaScript 可以单独修改显式的导入别名。
 
@@ -60,13 +60,28 @@ Go 和内置 Rust 根据语义分析提供参数提示。TypeScript 支持[重�
 | `lua` | lua | 字面量 require、局部变量、模块导出和能确定接收者的表方法 |
 | `zig` | zig | 相对路径 @import、文件声明、容器成员和直接绑定的函数 |
 
+以下十种语言可在预览版中手动启用。通用补全和格式化的覆盖范围随语言不同。语法诊断暂不覆盖完整类型检查。只有唯一绑定的部分导出声明支持重命名，存在重名、未解析的用法或文件内容不完整时会拒绝操作。[各语言的具体范围](language-preview.md)
+
+| ID | 文件 | 已测的导航示例 |
+| --- | --- | --- |
+| `ruby` | rb | 类、常量、局部变量和字面量 `require_relative` |
+| `swift` | swift | SwiftPM 常规目录的同一目标、导入模块中的可见声明、显式类型及 `self` |
+| `r` | R、r | 赋值、形参、闭包、顺序重绑定和顶层字面量 `source()` |
+| `sql` | sql | 表、别名、列、非递归 CTE 和限定模式名的唯一 DDL |
+| `powershell` | ps1、psm1 | 不区分大小写的函数、变量、字面量点引用和部分 Pester 场景 |
+| `perl` | pl、pm | 带前缀的词法变量、包内子程序、明确的模块导入 |
+| `elixir` | ex、exs | 模块别名、按参数数量匹配的函数、管道和多子句 |
+| `haskell` | hs | 签名和函数体、限定导入、显式导出列表和 `hiding` |
+| `julia` | jl | 函数局部变量、模块、字面量 `include` 和相对导入 |
+| `clojure` | clj、cljc | 局部绑定、`ns` 中的 `:as` 和 `:refer` |
+
 Scala 使用 JVM 索引。普通工作区要同时启用相关语言。构建文件导航、真实编译检查和内存测试见[多语言构建项目](build-navigation.md)。
 
 Rust 区分同名函数和宏，例如 `same()` 与 `same!()`。支持常见的 `macro_rules!`、`#[macro_use]`、显式导入、Cargo 本地 path 依赖中的过程宏声明及其属性、派生用法。单个标识符生成声明的简单规则可以定位到调用参数。直接解析固定字符串生成 impl 的简单派生宏，可定位到生成方法的源码。内置 Rust 模式还可[展开一部分过程宏](diagnostics.md#cargo-依赖和过程宏)，服务端不执行构建脚本或加载第三方宏动态库。
 
 Rust 的本地 Cargo 工程还可以按需加载[静态链接的 rust-analyzer 库](diagnostics.md#rust-语义分析)。
 
-Scala 和 Groovy 使用 JVM 索引。其余 12 种可选语言的基础导航使用 Tree-sitter 提取声明、作用域和静态依赖。这一层解析结束即关闭原生语法树，保留导航记录和[语法警告等诊断](diagnostics.md)。TypeScript 和 JavaScript 可通过[内置编译器](diagnostics.md#typescript-和-javascript)检查当前文档和导入依赖。导航索引不提供完整的重载匹配或依赖包安装。动态路径、运行时注入、宏展开和复杂成员推导可能没有结果。Shell 不执行脚本或展开环境变量。
+Scala 和 Groovy 使用 JVM 索引。其余 22 种可选语言的基础导航使用 Tree-sitter 提取声明、作用域和静态依赖。这一层解析结束即关闭原生语法树，保留导航记录和[语法警告等诊断](diagnostics.md)。TypeScript 和 JavaScript 可通过[内置编译器](diagnostics.md#typescript-和-javascript)检查当前文档和导入依赖。导航索引不提供完整的重载匹配或依赖包安装。动态路径、运行时注入、宏展开和复杂成员推导可能没有结果。Shell 不执行脚本或展开环境变量。
 
 C/C++ 的 F12 可以落在头文件声明上。普通工作区优先读取根目录的 `compile_commands.json`，缺少时再检查 `build/compile_commands.json`。快照只使用指定版本根目录中的配置。可通过 `initializationOptions.fallbackFlags` 提供备用参数。服务读取部分 `-I`、`-D`、`-U` 和语言标准参数，只在工作区清单内匹配头文件，不执行编译命令。多个编译单元的配置不一致时，共用头文件只采用一致的参数。模板和静态分析范围见 [C++ 导航](features/cpp.md) 和[配置测试](../internal/server/compilation_database_test.go)。
 

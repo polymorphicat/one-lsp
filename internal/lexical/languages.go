@@ -7,6 +7,12 @@ import (
 	"strings"
 
 	dart "github.com/UserNobody14/tree-sitter-dart/bindings/go"
+	tsclojure "github.com/alexaandru/go-sitter-forest/clojure"
+	tsperl "github.com/alexaandru/go-sitter-forest/perl"
+	tspowershell "github.com/alexaandru/go-sitter-forest/powershell"
+	tssql "github.com/alexaandru/go-sitter-forest/sql"
+	tsswift "github.com/alexaandru/go-sitter-forest/swift"
+	tsr "github.com/r-lib/tree-sitter-r/bindings/go"
 	lua "github.com/tree-sitter-grammars/tree-sitter-lua/bindings/go"
 	zig "github.com/tree-sitter-grammars/tree-sitter-zig/bindings/go"
 	ts "github.com/tree-sitter/go-tree-sitter"
@@ -14,9 +20,13 @@ import (
 	cs "github.com/tree-sitter/tree-sitter-c-sharp/bindings/go"
 	c "github.com/tree-sitter/tree-sitter-c/bindings/go"
 	cpp "github.com/tree-sitter/tree-sitter-cpp/bindings/go"
+	tselixir "github.com/tree-sitter/tree-sitter-elixir/bindings/go"
+	tshaskell "github.com/tree-sitter/tree-sitter-haskell/bindings/go"
 	js "github.com/tree-sitter/tree-sitter-javascript/bindings/go"
+	tsjulia "github.com/tree-sitter/tree-sitter-julia/bindings/go"
 	php "github.com/tree-sitter/tree-sitter-php/bindings/go"
 	py "github.com/tree-sitter/tree-sitter-python/bindings/go"
+	tsruby "github.com/tree-sitter/tree-sitter-ruby/bindings/go"
 	rust "github.com/tree-sitter/tree-sitter-rust/bindings/go"
 	typescript "github.com/tree-sitter/tree-sitter-typescript/bindings/go"
 	cmake "github.com/uyha/tree-sitter-cmake/bindings/go"
@@ -49,6 +59,26 @@ func Language(path string) string {
 		return "lua"
 	case ".zig":
 		return "zig"
+	case ".rb":
+		return "ruby"
+	case ".R", ".r":
+		return "r"
+	case ".swift":
+		return "swift"
+	case ".sql":
+		return "sql"
+	case ".ps1", ".psm1":
+		return "powershell"
+	case ".pl", ".pm":
+		return "perl"
+	case ".ex", ".exs":
+		return "elixir"
+	case ".hs":
+		return "haskell"
+	case ".jl":
+		return "julia"
+	case ".clj", ".cljc":
+		return "clojure"
 	case ".sh", ".bash":
 		return "shellscript"
 	}
@@ -69,8 +99,15 @@ func Family(path string) string {
 }
 
 func NeedsNamespace(path string) bool {
-	id := Language(path)
-	return id == "csharp" || id == "php"
+	return usesNamespace(Language(path))
+}
+
+func usesNamespace(lang string) bool {
+	switch lang {
+	case "csharp", "php", "swift", "sql", "elixir", "clojure":
+		return true
+	}
+	return false
 }
 
 func Grammar(path string) *ts.Language {
@@ -105,13 +142,33 @@ func Grammar(path string) *ts.Language {
 		return ts.NewLanguage(lua.Language())
 	case "zig":
 		return ts.NewLanguage(zig.Language())
+	case "ruby":
+		return ts.NewLanguage(tsruby.Language())
+	case "r":
+		return ts.NewLanguage(tsr.Language())
+	case "swift":
+		return ts.NewLanguage(tsswift.GetLanguage())
+	case "sql":
+		return ts.NewLanguage(tssql.GetLanguage())
+	case "powershell":
+		return ts.NewLanguage(tspowershell.GetLanguage())
+	case "perl":
+		return ts.NewLanguage(tsperl.GetLanguage())
+	case "elixir":
+		return ts.NewLanguage(tselixir.Language())
+	case "haskell":
+		return ts.NewLanguage(tshaskell.Language())
+	case "julia":
+		return ts.NewLanguage(tsjulia.Language())
+	case "clojure":
+		return ts.NewLanguage(tsclojure.GetLanguage())
 	case "shellscript":
 		return ts.NewLanguage(bash.Language())
 	}
 	return nil
 }
 
-func (b *builder) scan(root *ts.Node) {
+func (b *builder) scan(root *ts.Node, path string) {
 	switch b.lang {
 	case "zig":
 		b.scanZig(root)
@@ -145,6 +202,26 @@ func (b *builder) scan(root *ts.Node) {
 		b.checkRustCalls(root)
 	case "lua":
 		b.lua(root)
+	case "ruby":
+		b.scanRuby(root)
+	case "r":
+		b.scanR(root)
+	case "swift":
+		b.scanSwift(root)
+	case "sql":
+		b.scanSQL(root)
+	case "powershell":
+		b.scanPowerShell(root, path)
+	case "perl":
+		b.scanPerl(root)
+	case "elixir":
+		b.scanElixir(root)
+	case "haskell":
+		b.scanHaskell(root)
+	case "julia":
+		b.scanJulia(root)
+	case "clojure":
+		b.scanClojure(root)
 	case "shellscript":
 		b.shell(root, b.top)
 	case "csharp", "php":

@@ -1,0 +1,47 @@
+{
+  "languages": ["powershell"],
+  "files": ["lib/ink.ps1", "noise.ps1", "caller.ps1"],
+  "tokens": {
+    "method": ["lib/ink.ps1", 0, 9, "Format"],
+    "param": ["lib/ink.ps1", 1, 18, "$Text"],
+    "paramUse": ["lib/ink.ps1", 2, 8, "$Text"],
+    "outer": ["caller.ps1", 2, 0, "$Shade"],
+    "show": ["caller.ps1", 3, 9, "Show"],
+    "arg": ["caller.ps1", 3, 30, "$Shade"],
+    "local": ["caller.ps1", 4, 4, "$sample"],
+    "call": ["caller.ps1", 4, 14, "Format"],
+    "use": ["caller.ps1", 4, 25, "$shade"],
+    "localUse": ["caller.ps1", 5, 5, "$sample"],
+    "use2": ["caller.ps1", 5, 15, "$Shade"],
+    "showCall": ["caller.ps1", 8, 0, "Show"],
+    "outerUse": ["caller.ps1", 8, 13, "$Shade"],
+    "call2": ["caller.ps1", 9, 0, "format"],
+    "literal": ["caller.ps1", 9, 12, "$Shade"],
+    "noise": ["noise.ps1", 0, 9, "Format"],
+    "noiseCall": ["noise.ps1", 8, 0, "Format"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["implementation", "call", "method"],
+    ["definition", "call2", "method"],
+    ["references", "method", "call", "call2"],
+    ["definition", "paramUse", "param"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "showCall", "show"],
+    ["definition", "outerUse", "outer"],
+    ["references", "outer", "outerUse"],
+    ["definition", "literal"],
+    ["definition", "noiseCall", "noise"],
+    ["typeDefinition", "use"],
+    ["implementation", "use"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "Erase",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

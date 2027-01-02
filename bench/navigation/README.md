@@ -1,6 +1,6 @@
 # Navigation by command and target count
 
-[Measured requests](../results/0.28.0/NAVIGATION.md) · [Source projects](testdata) · [Full benchmark](../results/0.28.0/REPORT.md)
+[Preview results](../results/language-wave/NAVIGATION.md) · [Measured requests in 0.28.0](../results/0.28.0/NAVIGATION.md) · [Source projects](testdata) · [Full benchmark](../results/0.28.0/REPORT.md)
 
 A symbol has no fixed result count. Pin the command, cursor, workspace,
 build configuration and unsaved revision first. Check *all* resulting
@@ -161,9 +161,9 @@ reader and never open the workspace cache.
 
 | Session | Inputs and edits | Published replies |
 | --- | --- | --- |
-| Workspace | Ordinary stdio and unsaved text edits | [jumps.json.gz](../results/0.28.0/jumps.json.gz) |
-| Snapshot with overlays | Read-only directory with the same in-memory edits | [snapshots.json.gz](../results/0.28.0/snapshots.json.gz) |
-| Pinned Git revision | One process per revision, a list of paths and Git blob IDs, no document notifications | [pinned.json.gz](../results/0.28.0/pinned.json.gz) |
+| Workspace | Ordinary stdio and unsaved text edits | [jumps.json.gz](../results/language-wave/jumps.json.gz) |
+| Snapshot with overlays | Read-only directory with the same in-memory edits | [snapshots.json.gz](../results/language-wave/snapshots.json.gz) |
+| Pinned Git revision | One process per revision, a list of paths and Git blob IDs, no document notifications | [pinned.json.gz](../results/language-wave/pinned.json.gz) |
 
 Only source and supported configuration files are sent in the pinned manifest.
 The harness calculates a Git SHA-256 blob ID from each file's exact bytes.
@@ -184,12 +184,12 @@ Python from the `bench` directory. No network or editor is required.
 
 ```sh
 cd bench
-python3 -B -m navigation.record results/0.28.0
+python3 -B -m navigation.record results/language-wave
 ```
 
 This reads the normalized LSP replies, recomputes the expected sets from
 source, checks both index modes and compares the rendered report to the
-published Markdown. Table coordinates are one-based. The source manifests
+published Markdown. Recheck the older 0.28.0 report with its own revision, since the checked fixture list has grown. Table coordinates are one-based. The source manifests
 and JSON replies use zero-based UTF-16 positions.
 
 The [standard suite](../README.md) includes all six runs under
@@ -215,7 +215,9 @@ resolves only the visible function. It has no nominal type for the scalar.
 [Zig](testdata/zig/case.json) distinguishes the local alias and the actual
 type. A known Shell or Zig function body is a valid implementation.
 
-All 18 projects include a wrong spelling that exists in another context.
+The 28 language projects include one for each language plus a separate
+Kotlin script project. Each tests a misspelling or a binding that must
+remain out of scope.
 The client makes one unsaved change, checks definition, declaration and
 implementation, restores the original text and checks definition again.
 [Rust](testdata/rust/src/aliases.rs) imports two items named `Item` under
@@ -228,36 +230,37 @@ bindings share a single source position. The fixture also checks aliases of a
 constant, an enum, a trait, a type alias and a module.
 
 A [separate stdio regression](../../integration/test/reference-edits.test.js)
-uses the same 18 projects in both index modes. It checks full reference
+uses the same 28 projects in both index modes. It checks full reference
 ranges with and without the declaration, inserts a second use, undoes
 the edit and discards an edit by closing and reopening the document.
 A never-called function has exactly one result when counting the
 declaration and none when excluding it. These checks run with the
 integration suite and stay outside the counts below.
 
-These projects add 298 requests per mode. Four more projects test
+The 28 projects add 506 requests per mode. Four more projects test
 [CMake includes](testdata/cmake-include), [Maven properties](testdata/maven-property),
 [Groovy tasks](testdata/gradle-task) and [Kotlin tasks](testdata/gradle-kts-task).
 Each tests a valid binding and a same-name negative for definition and
 declaration. Both commands repeat after changing the use and after undo.
-That adds 32 requests. Adding the 150 inline requests below gives 480.
+That adds 32 requests. The original 150 inline requests and 26 additional
+[Swift](swift.py) and [Haskell](haskell.py) requests bring the total to 714.
 
-With `--fresh`, each of the 380 pre-edit requests across all 37 fixtures
+With `--fresh`, each of the 574 pre-edit requests across all 49 fixtures
 runs again as the only navigation query in a new process and workspace.
 This exposes dependencies on prior queries at other sites, even for the
-same command. The remaining 100 queries depend on an edit or undo and
-stay in the ordered replay. Each of the six configurations checks 480
-ordered requests and 380 independent repeats. These repeats do not
+same command. The remaining 140 queries depend on an edit or undo and
+stay in the ordered replay. Each of the six configurations checks 714
+ordered requests and 574 independent repeats. These repeats do not
 increase the number of distinct cases.
 
 Select a particular project with `--cases source-kts` or a list such as
 `--cases source-go source-java source-kotlin`. The default run also includes
 the inline groups below.
 
-## Cross-file edits in 17 upstream projects
+## Cross-file edits in 27 upstream projects
 
 [The request manifest](sites.json) uses project-relative paths and zero-based
-UTF-16 coordinates. It holds 18 distinct use sites in 17 pinned archives.
+UTF-16 coordinates. It holds 47 distinct use sites in 27 pinned archives.
 For each command at a site, the client opens a fresh process with only
 the caller open. It sends that command first, then the other commands. It
 repeats them after an unsaved change to an unknown name and after undo.
@@ -265,16 +268,19 @@ repeats them after an unsaved change to an unknown name and after undo.
 In curl and Abseil, declaration targets a prototype in a header. Definition
 and implementation target a function body in a separate file. The import
 in Scala’s `App.scala` brings a class and a same-name companion object into
-scope. The `new ListBuffer` expression selects only the class. All remaining
-sites check definition and declaration against a single cross-file target.
+scope. The `new ListBuffer` expression selects only the class. The ten new
+projects exercise 29 cross-file sites with declared targets. Each lists
+the commands it tests. For example, SQL checks definition and declaration
+against schema DDL without an implementation query.
 
-This gives 38 independent processes and 246 checks per mode. A site can
-contribute several checks. The results describe the specified workflows.
-They cannot establish a project-wide success rate. See the [project
-table](../results/0.28.0/REPORT.md#real-projects-in-every-language).
+There are 120 independent processes and 954 checks per mode. Each site
+with *n* commands has *n* choices for the first query and 3 × *n* replies
+per choice. The [per-project results](../results/language-wave/README.md)
+measure those fixed sites, including edits to a missing name and undo.
+They cannot establish a project-wide success rate.
 
 ```sh
-# From the repository root. Fetches 17 archives and verifies each tree.
+# From the repository root. Fetches 27 archives and verifies each tree.
 work="$(mktemp -d)"
 python3 -B bench/prepare.py --sources "$work/inputs" --extended
 python3 -B bench/navigation/workspaces.py --one-lsp "$ONE_LSP" \
@@ -284,6 +290,49 @@ python3 -B bench/navigation/workspaces.py --one-lsp "$ONE_LSP" \
 Run either script with `--projects c cpp` to limit the run to curl and
 Abseil. Omit `--extended` when using `--projects`. The standard suite
 includes this workload as `--phase workspaces`.
+
+## Repeated edits and disk cache
+
+[The lifecycle test](verify_lifecycle.py) runs the ten new languages in
+both modes. Each combination starts two isolated processes on different
+copies of the same files with a shared cache directory. The cold session
+must write every input and the second must reuse them under its own root.
+Edits to two documents must stay in the submitting session, including
+after a stale document version or premature save notification. Closing
+dirty buffers restores the disk version. A real save updates just one
+entry, which a third fresh process verifies. All three must exit cleanly.
+
+```sh
+python3 -B bench/navigation/verify_lifecycle.py \
+  --one-lsp "$ONE_LSP" --out "$work/lifecycle.json"
+```
+
+The default run uses 24 edit rounds per combination. The test compares
+whole definition and reference ranges and checks the live and post-edit
+memory samples against its stated limits. Neither a bounded run nor a
+clean shutdown rules out every leak. See [recorded observations](../results/language-wave/README.md).
+
+## Compare an installed server
+
+[The stdio probe](native_probe.py) checks the original cross-file sites in
+one project. Run it with an already installed server and a trusted project
+copy. Some servers execute project code. Use an isolated test environment
+with no credentials and dependencies already installed.
+
+```sh
+python3 -B bench/navigation/native_probe.py \
+  --project perl --root "$work/inputs/perl" --server-version PerlNavigator@0.8.20 \
+  --settle 2 -- perlnavigator --stdio > "$work/perl.json"
+```
+
+A fixed delay after opening a caller does not prove the server is ready.
+Run a delayed control separately when needed. With SourceKit-LSP,
+`--sourcekit-poll-index` waits on `workspace/_pollIndex` after the first
+open. The JSON preserves that wait, errors, missing results, incompatible
+location sets and unadvertised commands. An exact match requires the
+same project-relative path and UTF-16 token start. The reported medians
+include empty and incorrect valid replies. A lone server with two or three
+example sites cannot support a tail latency or speedup claim.
 
 ## Frozen cases and scoring
 

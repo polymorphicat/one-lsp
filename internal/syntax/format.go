@@ -72,6 +72,18 @@ func Format(src []byte, grammar *ts.Language, language string, opts FormatOption
 					rustSpacing(n, kind, gap)
 				case "kotlin":
 					kotlinSpacing(n, kind, gap)
+				case "haskell":
+					if kind == "apply" {
+						haskellCallSpacing(n, gap)
+					}
+				case "clojure":
+					if kind == "list_lit" {
+						clojureCallSpacing(src, n, gap)
+					}
+				case "powershell":
+					if kind == "command" {
+						powerShellCallSpacing(src, n, gap)
+					}
 				}
 				if language != "shellscript" {
 					operatorSpacing(n, kind, gap)

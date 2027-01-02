@@ -139,6 +139,8 @@ func (idx *Index) modulePathWithLoader(f *file, spec string, known func(string) 
 			}
 		}
 		return first([]string{filepath.Join(root, "include", name), filepath.Join(root, name)}, "")
+	case "r":
+		return rSourcePath(root, local, spec, check)
 	case "rust":
 		return idx.rustModulePath(f, spec, root, check, load)
 	case "shellscript":
@@ -146,7 +148,11 @@ func (idx *Index) modulePathWithLoader(f *file, spec string, known func(string) 
 			return first([]string{filepath.Join(root, filepath.FromSlash(spec)), local}, "")
 		}
 		return first([]string{local}, "")
-	case "php":
+	case "haskell":
+		return haskellPath(root, f.dir, spec, check)
+	case "perl":
+		return perlPath(root, spec, check)
+	case "php", "ruby", "powershell", "julia":
 		return first([]string{local}, "")
 	}
 	return ""
@@ -199,7 +205,7 @@ func ecmaPath(name, lang string, known func(string) bool) string {
 
 func (idx *Index) imported(f *file, spec string) *file {
 	switch f.lang {
-	case "typescript", "javascript", "rust", "python", "shellscript", "dart", "lua", "zig", "c", "cpp":
+	case "typescript", "javascript", "rust", "python", "ruby", "r", "powershell", "perl", "haskell", "julia", "shellscript", "dart", "lua", "zig", "c", "cpp":
 		return idx.files[idx.modulePath(f, spec, idx.knownModule)]
 	}
 	return idx.files[idx.modulePath(f, spec, func(path string) bool { return idx.files[path] != nil })]
@@ -230,8 +236,23 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 		case dartName:
 			return newDartLookup(imported).resolve(f, t).location()
 		case included:
+			if f.lang == "julia" {
+				return juliaIncluded(f, t, imported)
+			}
+			if f.lang == "r" {
+				return rIncluded(f, t, imported)
+			}
 			return idx.included(f, t.name, t.span.Start)
 		case qualified:
+			if f.lang == "elixir" {
+				return idx.elixirDefinition(f, t.name)
+			}
+			if f.lang == "sql" {
+				return idx.sqlTarget(f, t.name)
+			}
+			if f.lang == "swift" {
+				return idx.swiftDefinition(f, t.name)
+			}
 			if f.lang == "lua" && strings.HasPrefix(t.name, luaInitialized) {
 				return idx.luaInitializedMember(f, t.name, imported)
 			}
@@ -295,6 +316,12 @@ func (idx *Index) resolveWith(f *file, r ref, imported func(*file, string) *file
 // Unqualified C/C++, PHP and shell names can come only from reachable includes.
 // Two different declarations are ambiguous. Cycles do not imply ownership.
 func (idx *Index) included(start *file, name string, at protocol.Position) protocol.Location {
+	if start.lang == "powershell" {
+		return idx.powerShellIncluded(start, name, at)
+	}
+	if start.lang == "ruby" {
+		return idx.rubyIncluded(start, name, at)
+	}
 	if start.lang == "shellscript" && !strings.HasPrefix(name, "$") {
 		return idx.sourcedFunction(start, name, at)
 	}
@@ -348,10 +375,16 @@ func (idx *Index) includesAt(start *file, at protocol.Position) iter.Seq[*file] 
 // participate in the workspace namespace.
 func (f *file) namespaceKeys() iter.Seq[string] {
 	return func(yield func(string) bool) {
-		if f.lang != "php" && f.lang != "csharp" && f.lang != "lua" {
+		if f.lang != "lua" && !usesNamespace(f.lang) {
 			return
 		}
 		for key := range f.exports {
+			if f.lang == "elixir" && strings.IndexByte(key, 0) >= 0 {
+				continue
+			}
+			if f.lang == "sql" && strings.Contains(key, sqlColumn) {
+				continue
+			}
 			if f.lang == "lua" && !strings.HasPrefix(key, luaGlobal) {
 				continue
 			}

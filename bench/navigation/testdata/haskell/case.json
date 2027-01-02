@@ -1,0 +1,51 @@
+{
+  "languages": ["haskell"],
+  "files": ["Palette/Ink.hs", "Noise.hs", "Main.hs"],
+  "tokens": {
+    "export": ["Palette/Ink.hs", 0, 20, "draw"],
+    "signature": ["Palette/Ink.hs", 2, 0, "draw"],
+    "method": ["Palette/Ink.hs", 3, 0, "draw"],
+    "second": ["Palette/Ink.hs", 4, 0, "draw"],
+    "shadeUse": ["Palette/Ink.hs", 4, 27, "shade"],
+    "shade": ["Palette/Ink.hs", 5, 8, "shade"],
+    "primeSignature": ["Palette/Ink.hs", 7, 0, "prime"],
+    "prime": ["Palette/Ink.hs", 8, 0, "prime"],
+    "import": ["Main.hs", 2, 20, "prime"],
+    "alias": ["Main.hs", 3, 32, "Ink"],
+    "arg": ["Main.hs", 5, 6, "brush"],
+    "local": ["Main.hs", 6, 6, "sample"],
+    "aliasUse": ["Main.hs", 6, 15, "Ink"],
+    "call": ["Main.hs", 6, 19, "draw"],
+    "use": ["Main.hs", 6, 24, "brush"],
+    "inner": ["Main.hs", 7, 13, "brush"],
+    "namedCall": ["Main.hs", 7, 21, "prime"],
+    "innerUse": ["Main.hs", 7, 27, "brush"],
+    "localUse": ["Main.hs", 8, 5, "sample"],
+    "use2": ["Main.hs", 8, 21, "brush"],
+    "call2": ["Main.hs", 11, 28, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "signature"],
+    ["implementation", "call", "method", "second"],
+    ["definition", "signature", "method"],
+    ["references", "method", "export", "signature", "second", "call", "call2"],
+    ["definition", "aliasUse", "alias"],
+    ["definition", "import", "prime"],
+    ["definition", "namedCall", "prime"],
+    ["declaration", "namedCall", "primeSignature"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "shadeUse", "shade"],
+    ["definition", "innerUse", "inner"],
+    ["typeDefinition", "use"],
+    ["implementation", "use"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

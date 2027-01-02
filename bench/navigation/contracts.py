@@ -8,9 +8,12 @@ from .cases import CASES as ORIGINAL, Query
 from .boundaries import BOUNDARIES
 from .scoring import by_operation, compare, summary
 from .supplement import ADDITIONAL
+from .swift import SWIFT
+from .haskell import HASKELL
 from .sources import METHODS, Mutation, PROJECTS, Project, prefix
 
-CASES = {**ORIGINAL, **ADDITIONAL, **BOUNDARIES, **PROJECTS}
+LANGUAGE_CASES = {"swift": SWIFT, "haskell": HASKELL}
+CASES = {**ORIGINAL, **LANGUAGE_CASES, **ADDITIONAL, **BOUNDARIES, **PROJECTS}
 MODES = ("onDemand", "preload")
 SESSIONS = {"workspace": "jumps", "snapshot": "snapshots", "pinned": "pinned"}
 HERE = Path(__file__).resolve().parent
@@ -20,6 +23,8 @@ def fingerprint(key):
     if key in PROJECTS:
         return PROJECTS[key].digest
     files = ["cases.py"]
+    if key in LANGUAGE_CASES:
+        files.append(key + ".py")
     if key in ADDITIONAL:
         files.append("supplement.py")
     if key in BOUNDARIES:

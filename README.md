@@ -6,9 +6,11 @@ The **VS Code extension** (`polymorphicat.one-code`) lives in [polymorphicat/one
 
 One LSP is a local language server for mixed-language projects. Open a Go caller, follow a configured HTTP route to a Kotlin handler, then jump to the Go implementation of its gRPC dependency. The [example](examples/rpc) works without starting any of those services.
 
-**Developer preview · Server 0.28.0 from source · Windows, macOS and Linux**
+**Developer preview · Source build after 0.28.0 · Windows, macOS and Linux**
 
-The source build supports **17 languages**. One Code 0.27.6 downloads server 0.27.3 for 13 languages. To use Zig, Lua, Dart or Groovy, build the 0.28.0 server and use a client that enables those languages.
+The source tree supports **27 languages**, counting Kotlin and KTS together. **Ten are opt-in navigation previews**. Ruby, Swift, R, SQL, PowerShell, Perl, Elixir, Haskell, Julia and Clojure use built-in syntax and workspace bindings. They support selected definitions and references, with syntax diagnostics and limited completion. Rename is limited to uniquely resolved exports, with further checks for each language. [Supported constructs and limits](docs/language-preview.md) · [Tests on real projects](bench/results/language-wave/README.md)
+
+The released 0.28.0 server supports the earlier 17 languages. To try the ten previews, build this checkout and select it in a client that enables the new language IDs. The existing 0.28.0 download does not include them.
 
 One process can serve several trusted VS Code windows and isolated, read-only review sessions. Saved files can share index data. Unsaved edits belong to the client that sent them. The server runs its language engines in process.
 
@@ -75,7 +77,7 @@ navigation replies. It recovered nine distinct locations in 19 replies,
 all confirmed by the native server. The [report](bench/results/ts-navigation/README.md)
 breaks down first lookups, repeats, remaining disagreements and process-tree RSS.
 
-**What counts as correct?** All 480 [fixed cases](bench/navigation/README.md) matched the expected set in both loading modes, including 90 empty answers and 102 multi-target answers. A separate set of [246 checks on 17 upstream projects](bench/results/0.28.0/REPORT.md#real-projects-in-every-language) also passed in each mode.
+**What counts as correct?** In 0.28.0 all 480 [fixed cases](bench/results/0.28.0/NAVIGATION.md) matched the expected set in both loading modes, including 90 empty answers and 102 multi-target answers. A separate set of [246 checks on 17 upstream projects](bench/results/0.28.0/REPORT.md#real-projects-in-every-language) also passed in each mode.
 
 Both modes matched the expected sets of workspace targets at [745 TypeScript positions](bench/results/0.28.0/REPORT.md#checking-uses-found-through-typescript-references) selected from earlier disagreements in VS Code. Of these, 59 refer to bundled library definitions outside the project. This is a regression set. The [larger paired samples](bench/results/0.28.0/REPORT.md#cross-file-navigation) measure agreement, which varies by language. The servers differ in type coverage, diagnostics and indexing scope. Groovy uses a [PR build](bench/results/0.28.0/REPORT.md#groovy-controls).
 
@@ -106,7 +108,8 @@ To narrow the selection, change `one-lsp.bundledLanguages` in user settings and 
 
 | Area | Current support |
 | --- | --- |
-| Languages | Go, Java, Kotlin / KTS, Scala / sbt, Groovy, TypeScript / TSX, JavaScript / JSX, Python, C, C++, C#, Rust, PHP, Shell, Dart, Lua and Zig |
+| 0.28.0 languages | Go, Java, Kotlin / KTS, Scala / sbt, Groovy, TypeScript / TSX, JavaScript / JSX, Python, C, C++, C#, Rust, PHP, Shell, Dart, Lua and Zig |
+| [Preview languages](docs/language-preview.md) | Ruby, Swift, R, SQL, PowerShell, Perl, Elixir, Haskell, Julia and Clojure. Opt in with `initializationOptions.languages`. |
 | Editing | [Definition, declaration, type definition, implementation and references](bench/navigation/README.md), hover, completion, formatting, declaration highlighting and rename preview. Check the proposed edits, particularly around generated code and dynamic dispatch. |
 | Builds | Static navigation for common Go modules, Maven, Gradle, sbt, CMake, C/C++ compilation databases and Cargo inputs. Explicit Maven or Gradle import runs project code. |
 | Diagnostics | Scope varies by language and available dependencies. Some checks cover only selected patterns. Use your build and test suite before merging. |

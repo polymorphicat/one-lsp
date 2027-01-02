@@ -68,17 +68,54 @@ def single_definition(result, expected):
     return span["start"] == expected["position"]
 
 
-def distinct_edit(caller, language, i):
+def distinct_edit(caller, language, i, *, prefix=None):
     """Change the argument and keep each source version unique but equal in length."""
     if caller.count("7") != 1:
         raise ValueError("expected a single numeric argument")
-    prefix = {"python": "#", "shellscript": "#", "lua": "--"}.get(language, "//")
+    if prefix is None:
+        prefix = {"python": "#", "shellscript": "#", "lua": "--"}.get(language, "//")
     return caller.replace("7", str(1 + i % 3)) + f"{prefix} revision {i:08d}\n"
 
 
-def contract(client, language, case, rounds, *, distinct=False):
+class Workload:
+    """Fixture-specific parts of the editor sequence. Defaults keep the original 17 cases."""
+
+    def __init__(self, case, other, *, syntax_negative, prefix=None, completion=None,
+                 spacing=("(7)", "(  7  )")):
+        self.case = case
+        self.other = other
+        self.syntax_negative = syntax_negative
+        self.completion = completion or case.symbol
+        self.prefix = prefix
+        self.spacing = spacing
+
+    @classmethod
+    def standard(cls, language, case):
+        spacing = (" 7", "    7") if language == "shellscript" else ("(7)", "(  7  )")
+        return cls(case, decoy(language, case), syntax_negative=language in SYNTAX, spacing=spacing)
+
+    def rename(self, client, request, use, decl, sources, version):
+        name = self.case.symbol
+        prep = request("textDocument/prepareRename", use)
+        checks = {"prepareRename": bool(prep and prep.get("placeholder") == name)}
+        for label, at in (("renameCaller", use), ("renameDeclaration", decl)):
+            result = request("textDocument/rename", {**at, "newName": name + "d"})
+            checks[label] = rename_result(result, sources, name, version=version) == "hit"
+        client.ask("textDocument/rename", {**use, "newName": "2xx invalid"})
+        checks["rejectInvalidName"] = bool(client.last_error)
+        return checks
+
+    def formatting(self, edits, formatted, second):
+        expected = self.case.symbol + self.spacing[0]
+        return {"format": bool(edits and expected in formatted), "idempotent": not second}
+
+
+def contract(client, language, case, rounds, *, distinct=False, workload=None):
     startup = {"side": "one"}
     use, decl, _ = open_case(client, language, case, startup, 60, editing=True)
+    if workload is not None and client.last_error:
+        raise ValueError(f"textDocument/definition failed: {client.last_error.get('code')}")
+    workload = workload or Workload.standard(language, case)
     uri = use["textDocument"]["uri"]
     target = decl["textDocument"]["uri"]
     name = case.symbol
@@ -113,7 +150,7 @@ def contract(client, language, case, rounds, *, distinct=False):
             "textDocument": {"uri": target, "version": revision}, "contentChanges": [{"text": text}]})
 
     checks["valid"] = not problems()
-    other, body = decoy(language, case)
+    other, body = workload.other
     location = point((client.root / other).as_uri(), body, name)
     opened(client, location, language, body + "\n")
     checks["decoyIndexed"] = any(name in item["name"] for item in
@@ -136,42 +173,35 @@ def contract(client, language, case, rounds, *, distinct=False):
                            for item in found or [] if "range" in item.get("location", {}))
     hover = request("textDocument/hover", use)
     checks["hover"] = bool(hover and hover.get("contents"))
-    prep = request("textDocument/prepareRename", use)
-    checks["prepareRename"] = bool(prep and prep.get("placeholder") == name)
-    for label, at in (("renameCaller", use), ("renameDeclaration", decl)):
-        result = request("textDocument/rename", {**at, "newName": name + "d"})
-        checks[label] = rename_result(result, sources, name, version=version) == "hit"
-    client.ask("textDocument/rename", {**use, "newName": "2xx invalid"})
-    checks["rejectInvalidName"] = bool(client.last_error)
-    prefix = name[:3]
-    truncated = prefix.join(caller.rsplit(name, 1))
+    checks.update(workload.rename(client, request, use, decl, sources, version))
+    completion = workload.completion
+    prefix = completion[:3]
+    truncated = prefix.join(caller.rsplit(completion, 1))
     change(truncated)
     where = point(uri, truncated, prefix)
     where["position"]["character"] += len(prefix)
     suggestion = request("textDocument/completion", {**where, "context": {"triggerKind": 1}})
     items = suggestion.get("items") if isinstance(suggestion, dict) else suggestion
-    checks["completion"] = any(item.get("filterText") == name or item["label"].split("(")[0].strip() == name
+    checks["completion"] = any(item.get("filterText") == completion or item["label"].split("(")[0].strip() == completion
                                for item in items or [])
-    clean, extra = (" 7", "    7") if language == "shellscript" else ("(7)", "(  7  )")
-    spaced = caller.replace(clean, extra)
+    spaced = caller.replace(*workload.spacing)
     change(spaced)
     params = {"textDocument": {"uri": uri}, "options": {"tabSize": 4, "insertSpaces": True}}
     edits = request("textDocument/formatting", params)
     formatted = edited(spaced, edits or [])
-    checks["format"] = bool(edits and name + clean in formatted)
     change(formatted)
-    checks["idempotent"] = not request("textDocument/formatting", params)
+    checks.update(workload.formatting(edits, formatted, request("textDocument/formatting", params)))
     change(case.broken())
     errors = problems()
     line = use["position"]["line"]
     checks["negative"] = any(item["range"]["start"]["line"] <= line <= item["range"]["end"]["line"] and
-                             (item.get("code") == "syntax") == (language in SYNTAX) for item in errors)
+                             (item.get("code") == "syntax") == workload.syntax_negative for item in errors)
     change(caller)
     checks["recovered"] = not problems()
     samples = []
     wrong = 0
     for i in range(1, rounds + 1):
-        change(distinct_edit(caller, language, i) if distinct else caller + "\n" * (i % 3))
+        change(distinct_edit(caller, language, i, prefix=workload.prefix) if distinct else caller + "\n" * (i % 3))
         if not single_definition(definition(), decl):
             wrong += 1
         if i == 1 or i % 4 == 0:
@@ -191,11 +221,11 @@ def contract(client, language, case, rounds, *, distinct=False):
             "diagnostics": [d.get("code") for d in errors], "samples": samples}
 
 
-def run(language, binary, rounds, *, distinct=False):
-    case = CASES[language]
+def run(language, binary, rounds, *, distinct=False, workload=None):
+    case = workload.case if workload is not None else CASES[language]
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "project"
-        other, body = decoy(language, case)
+        other, body = workload.other if workload is not None else decoy(language, case)
         for file, source in {case.target: case.declaration, case.caller: case.code, other: body, **case.extra}.items():
             path = root / file
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -203,7 +233,9 @@ def run(language, binary, rounds, *, distinct=False):
         with patch.dict(os.environ, {"ONE_LSP_INDEX_CACHE": str(Path(tmp) / "cache")}):
             with (Path(tmp) / "stderr").open("wb") as log:
                 with closing(Client([str(binary), "--stdio"], root, log)) as client:
-                    row = contract(client, language, case, rounds, distinct=distinct)
+                    row = contract(client, language, case, rounds, distinct=distinct, workload=workload)
+                if workload is not None:
+                    row["checks"]["diskUnchanged"] &= (root / other).read_text(encoding="utf-8") == body + "\n"
                 row["peakProcesses"] = client.sample.count
                 row["checks"]["oneProcess"] = client.sample.count == 1
                 row["peakRssMiB"] = round(client.sample.peak / 2**20, 2)

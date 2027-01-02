@@ -10,7 +10,9 @@ One Code 0.27.6 默认下载 One LSP 0.27.3，可用 13 种语言。Zig、Lua、
 
 扩展支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
 
-One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。源码版支持 Go、Java、Kotlin 和 [14 种可选导航语言](docs/navigation.md)，共 17 种。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
+One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。当前源码版共支持 [27 种语言](docs/navigation.md)，其中 10 种为手动启用的预览。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
+
+**新增 10 种导航预览**。Ruby、Swift、R、SQL、PowerShell、Perl、Elixir、Haskell、Julia 和 Clojure 使用进程内解析器，支持部分跨文件定义和引用、语法诊断及有限补全。重命名仅覆盖能唯一确定的部分导出符号。需要构建当前源码并在匹配的客户端中手动启用。0.28.0 下载包仍支持原来的 17 种语言。[能力边界](docs/language-preview.md) · [真实工程验证](bench/results/language-wave/README.md)
 
 维护入口见[请求路径、扩展点和代码整理报告](docs/cleanup-report.md)。
 
@@ -68,7 +70,7 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。源码�
 
 优化版的批量查询 P95 更低，原生服务在串行 P95 和批量**引用 P99** 上仍更快。引用 P99 冷启动为 13.9 秒，原生为 8.0 秒，暖启动分别为 10.3 秒和 8.5 秒。3,600 次导航均保留了旧版的全部位置，其中 19 个请求还找回了 9 个不同位置，均通过原生服务的起止范围核对。[详细报告](bench/results/ts-navigation/README.md)列出了首次和重复查询的差异、与原生结果的分歧和进程树 RSS。
 
-**跳转怎样才算正确？** [480 条固定用例](bench/navigation/README.md)逐一核对目标集合，包含 90 条应为空和 102 条应有多个目标的情况。按需和预加载两种模式均通过。另有 [17 个上游工程的 246 项检查](bench/results/0.28.0/REPORT.md#real-projects-in-every-language)在两种模式下也全部通过。
+**跳转怎样才算正确？** [0.28.0 的 480 条固定用例](bench/results/0.28.0/NAVIGATION.md)逐一核对目标集合，包含 90 条应为空和 102 条应有多个目标的情况。按需和预加载两种模式均通过。另有 [17 个上游工程的 246 项检查](bench/results/0.28.0/REPORT.md#real-projects-in-every-language)在两种模式下也全部通过。
 
 根据前两批引用结果的差异选出 VS Code 源码里的 [745 个 TypeScript 位置](bench/results/0.28.0/REPORT.md#checking-uses-found-through-typescript-references)，两种模式返回的工作区目标都符合预期。其中 59 处指向工作区外的标准库。这批样本用于回归。[更大的两轮抽样](bench/results/0.28.0/REPORT.md#cross-file-navigation)衡量与原生服务的一致性，各语言表现不同。各服务的类型分析、诊断和索引范围也不同。Groovy 使用 [PR 构建](bench/results/0.28.0/REPORT.md#groovy-controls)作对照。
 
@@ -82,7 +84,7 @@ Windows、macOS 和 Linux 均支持 x64 和 arm64。Windows 默认使用 `%LOCAL
 
 | macOS 或 Linux 下的源码安装方式 | 在 One Code 运行 |
 | --- | --- |
-| 安装跨平台扩展，默认启用全部语言 | `./install.sh` |
+| 安装跨平台扩展，默认启用原有语言 | `./install.sh` |
 | 仅安装或更新共享程序，不安装扩展 | `./install.sh --server-only` |
 
 扩展 ID 是 `polymorphicat.one-code`。要替换默认程序，请执行 **One Code: 更新服务端** 并确认。若要同时取消注册并删除默认程序，先执行 **One Code: 卸载服务端** 再卸载扩展。单独卸载扩展会保留共享程序和缓存。外部程序由原安装渠道管理。

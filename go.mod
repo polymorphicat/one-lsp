@@ -34,13 +34,25 @@ require (
 )
 
 require (
+	github.com/alexaandru/go-sitter-forest/clojure v1.9.1
+	github.com/alexaandru/go-sitter-forest/perl v1.9.9
+	github.com/alexaandru/go-sitter-forest/powershell v1.9.5
+	github.com/alexaandru/go-sitter-forest/sql v1.9.13
+	github.com/alexaandru/go-sitter-forest/swift v1.9.5
 	github.com/go-json-experiment/json v0.0.0-20260623181947-01eb4420fa68 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	github.com/mattn/go-pointer v0.0.1 // indirect
 	github.com/microsoft/typescript-go v0.0.0-20260820064610-89d5d5b2849a // indirect
+	github.com/r-lib/tree-sitter-r v1.3.0
+	github.com/tree-sitter/tree-sitter-elixir v0.3.5
+	github.com/tree-sitter/tree-sitter-haskell v0.24.1
+	github.com/tree-sitter/tree-sitter-julia v0.25.0
+	github.com/tree-sitter/tree-sitter-ruby v0.23.1
 	github.com/zeebo/xxh3 v1.1.0 // indirect
 	golang.org/x/sync v0.21.0 // indirect
 	golang.org/x/text v0.38.0 // indirect
 )
 
 replace github.com/microsoft/typescript-go/one-lsp-bridge => ./internal/tsbridge
+
+replace github.com/tree-sitter/tree-sitter-elixir => github.com/elixir-lang/tree-sitter-elixir v0.3.5

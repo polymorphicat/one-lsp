@@ -1,0 +1,42 @@
+{
+  "languages": ["ruby"],
+  "files": ["lib/ink.rb", "noise.rb", "caller.rb"],
+  "tokens": {
+    "module": ["lib/ink.rb", 0, 7, "Ink"],
+    "class": ["lib/ink.rb", 1, 8, "Pen"],
+    "method": ["lib/ink.rb", 2, 13, "draw"],
+    "instanceMethod": ["lib/ink.rb", 6, 8, "draw"],
+    "arg": ["caller.rb", 2, 10, "brush"],
+    "local": ["caller.rb", 3, 2, "heading"],
+    "moduleUse": ["caller.rb", 3, 12, "Ink"],
+    "classUse": ["caller.rb", 3, 17, "Pen"],
+    "call": ["caller.rb", 3, 21, "draw"],
+    "use": ["caller.rb", 3, 26, "brush"],
+    "instanceCall": ["caller.rb", 4, 24, "draw"],
+    "use2": ["caller.rb", 4, 29, "brush"],
+    "localUse": ["caller.rb", 5, 5, "heading"],
+    "call2": ["caller.rb", 8, 14, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["implementation", "call", "method"],
+    ["definition", "moduleUse", "module"],
+    ["definition", "classUse", "class"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["references", "method", "call", "call2"],
+    ["definition", "instanceCall", "instanceMethod"],
+    ["implementation", "instanceCall", "instanceMethod"],
+    ["typeDefinition", "use"],
+    ["implementation", "use"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

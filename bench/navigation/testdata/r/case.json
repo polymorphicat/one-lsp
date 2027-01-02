@@ -1,0 +1,43 @@
+{
+  "languages": ["r"],
+  "files": ["R/scale.R", "noise.r", "caller.R"],
+  "tokens": {
+    "offset": ["R/scale.R", 0, 0, "offset"],
+    "method": ["R/scale.R", 1, 0, "adjust"],
+    "offsetDefault": ["R/scale.R", 1, 33, "offset"],
+    "decoy": ["noise.r", 1, 0, "invert"],
+    "arg": ["caller.R", 2, 20, "value"],
+    "local": ["caller.R", 3, 2, "first"],
+    "call": ["caller.R", 3, 11, "adjust"],
+    "use": ["caller.R", 3, 18, "value"],
+    "localUse": ["caller.R", 4, 2, "first"],
+    "call2": ["caller.R", 4, 10, "adjust"],
+    "use2": ["caller.R", 4, 17, "value"],
+    "offsetUse": ["caller.R", 4, 25, "offset"],
+    "shadow": ["caller.R", 7, 22, "adjust"],
+    "shadowUse": ["caller.R", 7, 37, "adjust"],
+    "label": ["caller.R", 8, 35, "adjust"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["implementation", "call", "method"],
+    ["references", "method", "call", "call2"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["definition", "offsetUse", "offset"],
+    ["references", "offset", "offsetDefault", "offsetUse"],
+    ["definition", "shadowUse", "shadow"],
+    ["definition", "label"],
+    ["typeDefinition", "use"],
+    ["implementation", "use"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "invert",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

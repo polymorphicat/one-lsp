@@ -80,8 +80,10 @@ func (s *session) query(req request, p params) (any, *rpcError) {
 			return s.syntax.Declaration(uri, p.Position), nil
 		case "go", "java", "kotlin", "scala", "groovy", "maven", "gradle":
 			return s.sourceDefinition(req.ID, uri, p, load)
-		case "cmake", "csharp", "dart", "lua", "php", "shellscript", "zig":
-			return s.syntax.Definition(uri, p.Position), nil
+		default:
+			if sameDeclaration(sourceLanguage(path)) {
+				return s.syntax.Definition(uri, p.Position), nil
+			}
 		}
 		return nil, nil
 	case "textDocument/typeDefinition":
@@ -314,7 +316,7 @@ func (s *session) lexicalQuery(method, uri string, p params, load *loadQuery, na
 			return raw, true
 		}
 	}
-	if (lang == "python" || method == "textDocument/typeDefinition" || method == "textDocument/implementation") && s.accepts(path) && s.inScope(path) {
+	if (lang == "python" || lang == "haskell" || method == "textDocument/typeDefinition" || method == "textDocument/implementation") && s.accepts(path) && s.inScope(path) {
 		if hits, ok := sourceLocations(s.ctx, s.syntax, load, method, uri, p.Position); ok {
 			return hits, true
 		}
@@ -391,11 +393,11 @@ func (s *session) validCompletionTrigger(uri string, at protocol.Position, trigg
 		if lang == "lua" {
 			return true
 		}
-		if !cpp && lang != "php" && lang != "rust" {
+		if !cpp && lang != "php" && lang != "rust" && lang != "perl" && lang != "ruby" {
 			return false
 		}
 		suffix = "::"
-	} else if !cpp && lang != "c" && lang != "php" {
+	} else if !cpp && lang != "c" && lang != "php" && lang != "perl" {
 		return false
 	}
 	doc, open := s.open[uri]

@@ -308,6 +308,9 @@ func (idx *Index) scanTreeAt(path string, src []byte, cursor *protocol.Position)
 	}
 	defer tree.Close()
 	f := &file{lang: Language(path), partial: tree.RootNode().HasError(), exports: map[string]binding{}}
+	if f.partial && f.lang == "powershell" && powerShellTriviaOnly(active) {
+		f.partial = false
+	}
 	b := builder{pyCursor: cursor, file: f, top: &scope{}, src: active, guard: idx.guard}
 	if f.lang == "c" {
 		b.c = &cFile{heads: map[string]cHead{}}
@@ -341,8 +344,18 @@ func (idx *Index) scanTreeAt(path string, src []byte, cursor *protocol.Position)
 	if f.partial {
 		f.problems = syntax.Collect(tree.RootNode(), b.span)
 	}
-	b.scan(tree.RootNode())
+	b.scan(tree.RootNode(), path)
 	return &b, nil
+}
+
+// These scanners bind reads in source order. Their recorded uses only
+// serve completion. Binding them again could see a later declaration.
+func (f *file) boundDuringScan() bool {
+	switch f.lang {
+	case "shellscript", "ruby", "r", "powershell", "perl", "julia":
+		return true
+	}
+	return f.nativeDirectives != nil
 }
 
 func (idx *Index) finish(uri string, b *builder) {
@@ -358,7 +371,7 @@ func (idx *Index) finish(uri string, b *builder) {
 			}
 		}
 	}
-	if f.nativeDirectives != nil || f.lang == "shellscript" { // Bound in declaration order during the walk.
+	if f.boundDuringScan() {
 		b.uses = nil
 	}
 	for _, u := range b.uses {
@@ -608,7 +621,7 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 		imported = cacheDartModules(imported)
 		leaf = dst.dart.spelling(defs[0].Range)
 	}
-	if NeedsNamespace(protocol.FilePath(uri)) || dst != nil && dst.lang == "lua" {
+	if NeedsNamespace(protocol.FilePath(uri)) || dst != nil && (dst.lang == "lua" || dst.lang == "ruby") {
 		leaf = idx.LookupName(protocol.FilePath(defs[0].URI), defs[0].Range.Start)
 	}
 	if dst != nil && dst.lang == "lua" && leaf == "" && defs[0].Range != (protocol.Range{}) {
@@ -677,10 +690,10 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 			}
 			// Lua preserves the exported leaf across table and module aliases.
 			// Rule out unrelated members before walking their import chains.
-			if leaf != "" && (r.target.module == qualified || f.lang == "lua" && r.target.module != "") && lookupName(f.lang, r.target.name) != leaf {
+			if leaf != "" && r.target.module != "" && (r.target.module == qualified || f.lang == "lua" || f.lang == "ruby") && lookupName(f.lang, r.target.name) != leaf {
 				continue
 			}
-			if r.target.module == included {
+			if r.target.module == included && f.lang != "julia" && f.lang != "ruby" {
 				if t, ok := dst.exports[r.target.name]; !ok || t.span != defs[0].Range {
 					continue
 				}

@@ -18,7 +18,22 @@ func (s *session) documentSymbols(uri string) any {
 		return s.engine(uri).Symbols(uri, "")
 	}
 	lang := sourceLanguage(path)
-	if lang != "cmake" && (s.hierarchicalSymbols || lang == "typescript" || lang == "javascript") {
+	switch lang {
+	case "cmake", "haskell", "perl":
+		// Multiple equations or an unbraced package can span separate
+		// statements. Keep the indexed locations and container names.
+		return s.syntax.Symbols(uri, "")
+	case "ruby", "r", "swift", "powershell", "sql", "elixir", "clojure", "julia":
+		indexed := s.syntax.Symbols(uri, "")
+		if s.hierarchicalSymbols && len(indexed) != 0 {
+			data, grammar := s.syntaxInput(uri)
+			if tree, ok := syntax.IndexedOutline(data, grammar, lang, indexed); ok {
+				return tree
+			}
+		}
+		return indexed
+	}
+	if s.hierarchicalSymbols || lang == "typescript" || lang == "javascript" {
 		data, grammar := s.syntaxInput(uri)
 		if data != nil && grammar != nil {
 			tree := syntax.Outline(data, grammar, lang)

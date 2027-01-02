@@ -64,9 +64,10 @@ func (w *workspace) providesDeclaration() bool {
 	if w.jvmEnabled() || w.enabled("go") {
 		return true
 	}
-	for _, lang := range []string{
-		"c", "cpp", "csharp", "dart", "javascript", "lua", "php", "python", "shellscript", "typescript", "zig",
-	} {
+	if w.enabled("c") || w.enabled("cpp") || w.enabled("haskell") || w.enabled("python") || w.enabled("javascript") || w.enabled("typescript") {
+		return true
+	}
+	for _, lang := range definitionAsDeclaration {
 		if w.enabled(lang) {
 			return true
 		}
@@ -151,4 +152,17 @@ func typedSource(path string) bool {
 		return true
 	}
 	return tsConfig(path) || dartConfig(path) || filepath.Base(path) == compileCommands
+}
+
+// These static resolvers have a single binding site for both requests.
+// Keep capability advertisement and dispatch in sync for opt-in languages.
+var definitionAsDeclaration = []string{
+	"clojure", "csharp", "dart", "elixir", "julia", "lua", "perl",
+	"php", "powershell", "r", "ruby", "shellscript", "sql", "swift", "zig",
+}
+
+func sameDeclaration(id string) bool {
+	// CMake files belong to the C and C++ sessions. They use definition
+	// locations, but "cmake" is not a standalone language selection.
+	return id == "cmake" || slices.Contains(definitionAsDeclaration, id)
 }

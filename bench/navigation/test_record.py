@@ -69,12 +69,12 @@ class ReportTests(unittest.TestCase):
             (folder / "unrelated.json").write_text("ignored")
             expected = publish(out, self.server)
             for mode in MODES:
-                self.assertEqual(expected[mode]["summary"]["exact"], 480)
-                self.assertEqual(expected[mode]["first"]["summary"]["exact"], 380)
+                self.assertEqual(expected[mode]["summary"]["exact"], 714)
+                self.assertEqual(expected[mode]["first"]["summary"]["exact"], 574)
             folder.rename(out / "original")
             self.assertEqual(verified(folder, self.server), expected)
             items = examples(out)["examples"]
-            self.assertEqual(len(items), 480)
+            self.assertEqual(len(items), 714)
             probe = [x for x in items if x["fixture"] == "source-go" and x["method"] == "definition"
                      and x["source"][:3] == ["caller.go", 3, 12]]
             self.assertEqual([x["stage"] for x in probe], ["source", "absent", "restored"])

@@ -70,7 +70,7 @@ def replay(root, key, mode, binary, digest):
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--sources", type=Path, required=True)
-    cli.add_argument("--extra-sources", type=Path, help="optional separate directory for the nine additional trees")
+    cli.add_argument("--extra-sources", type=Path, help="optional separate directory for the additional trees")
     cli.add_argument("--one-lsp", type=Path, required=True)
     cli.add_argument("--out", type=Path, required=True)
     cli.add_argument("--projects", nargs="+", choices=REPOS, default=list(REPOS))

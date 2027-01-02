@@ -1,0 +1,49 @@
+{
+  "languages": ["elixir"],
+  "files": ["lib/pen.ex", "lib/noise.ex", "caller.exs"],
+  "tokens": {
+    "module": ["lib/pen.ex", 0, 10, "Palette"],
+    "draw": ["lib/pen.ex", 1, 6, "draw"],
+    "drawTwo": ["lib/pen.ex", 2, 6, "draw"],
+    "privateCall": ["lib/pen.ex", 1, 23, "adjust"],
+    "private": ["lib/pen.ex", 4, 7, "adjust"],
+    "import": ["caller.exs", 3, 8, "Palette"],
+    "arg": ["caller.exs", 5, 12, "level"],
+    "local": ["caller.exs", 6, 4, "first"],
+    "aliasUse": ["caller.exs", 6, 12, "Brush"],
+    "call": ["caller.exs", 6, 18, "draw"],
+    "use": ["caller.exs", 6, 23, "level"],
+    "use2": ["caller.exs", 7, 13, "level"],
+    "pipe": ["caller.exs", 7, 28, "draw"],
+    "localUse": ["caller.exs", 8, 14, "first"],
+    "inner": ["caller.exs", 8, 33, "level"],
+    "innerCall": ["caller.exs", 8, 48, "draw"],
+    "innerUse": ["caller.exs", 8, 53, "level"],
+    "dynamic": ["caller.exs", 11, 39, "draw"],
+    "qualified": ["caller.exs", 15, 23, "draw"]
+  },
+  "checks": [
+    ["definition", "call", "draw"],
+    ["declaration", "call", "draw"],
+    ["implementation", "call", "draw"],
+    ["definition", "import", "module"],
+    ["definition", "aliasUse", "module"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "innerUse", "inner"],
+    ["definition", "pipe", "drawTwo"],
+    ["definition", "qualified", "draw"],
+    ["references", "draw", "call", "innerCall", "qualified"],
+    ["definition", "privateCall", "private"],
+    ["definition", "dynamic"],
+    ["typeDefinition", "use"],
+    ["implementation", "use"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

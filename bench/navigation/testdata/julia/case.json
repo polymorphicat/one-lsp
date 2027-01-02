@@ -1,0 +1,44 @@
+{
+  "languages": ["julia"],
+  "files": ["lib/ink.jl", "noise.jl", "caller.jl"],
+  "tokens": {
+    "module": ["lib/ink.jl", 0, 7, "Ink"],
+    "method": ["lib/ink.jl", 2, 9, "draw"],
+    "decoy": ["noise.jl", 3, 0, "wipe"],
+    "arg": ["caller.jl", 2, 15, "brush"],
+    "local": ["caller.jl", 3, 4, "first"],
+    "moduleUse": ["caller.jl", 3, 12, "Ink"],
+    "call": ["caller.jl", 3, 16, "draw"],
+    "use": ["caller.jl", 3, 21, "brush"],
+    "localUse": ["caller.jl", 4, 11, "first"],
+    "moduleUse2": ["caller.jl", 4, 19, "Ink"],
+    "call2": ["caller.jl", 4, 23, "draw"],
+    "use2": ["caller.jl", 4, 28, "brush"],
+    "outer": ["caller.jl", 7, 8, "brush"],
+    "shadow": ["caller.jl", 7, 21, "brush"],
+    "outerUse": ["caller.jl", 7, 29, "brush"],
+    "shadowUse": ["caller.jl", 8, 10, "brush"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["implementation", "call", "method"],
+    ["references", "method", "call", "call2"],
+    ["definition", "call2", "method"],
+    ["definition", "moduleUse", "module"],
+    ["references", "module", "moduleUse", "moduleUse2"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "outerUse", "outer"],
+    ["definition", "shadowUse", "shadow"],
+    ["typeDefinition", "use"],
+    ["implementation", "use"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

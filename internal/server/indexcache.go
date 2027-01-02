@@ -84,6 +84,9 @@ func fileKeyDigest(path string, digest [sha256.Size]byte) indexcache.Key {
 		if id == "shellscript" {
 			ns = "shellscript-v5:" // function shadowing and unset across sourced scripts
 		}
+		if id == "powershell" {
+			ns = "powershell-v2:" // scripts containing only comments have complete empty indexes
+		}
 		if id == "zig" {
 			ns = "zig-v6:" // result locations, inline parameters and allocator arguments
 		}

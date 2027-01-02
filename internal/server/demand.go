@@ -528,8 +528,7 @@ func (w *workspace) prepare(q *loadQuery, method, uri, itemURI string, at protoc
 			q.cDeclaration(path, at)
 		case "cpp":
 			q.imports(path)
-		case "go", "java", "kotlin", "scala", "groovy", "maven", "gradle", "cmake",
-			"rust", "python", "csharp", "typescript", "javascript", "lua", "php", "shellscript", "zig", "dart":
+		default:
 			w.prepareDocument(q, "textDocument/definition", uri, at)
 		}
 	case "textDocument/prepareRename":
@@ -633,7 +632,7 @@ func (q *loadQuery) lexicalCallers(method, path string, at protocol.Position) {
 		case "python", "zig":
 			q.load(path)
 			return
-		case "shellscript":
+		case "shellscript", "ruby", "r", "swift", "powershell", "perl", "elixir", "haskell", "julia", "clojure":
 			q.dependencies(path, at)
 			return
 		}
@@ -681,7 +680,7 @@ func (q *loadQuery) lexicalType(path string) {
 	switch lexical.Family(path) {
 	case "native":
 		q.imports(path)
-	case "python", "lua", "php", "zig":
+	case "python", "lua", "php", "zig", "swift":
 		q.load(path)
 	}
 }
@@ -700,9 +699,9 @@ func (w *workspace) prepareDocument(q *loadQuery, method, uri string, at protoco
 		case "textDocument/completion":
 			q.load(path)
 			switch lexical.Family(path) {
-			case "native", "shellscript":
+			case "native", "shellscript", "ruby", "powershell", "r":
 				q.imports(path)
-			case "ecma", "rust", "dart", "lua", "zig":
+			case "ecma", "rust", "dart", "lua", "zig", "perl":
 				for _, dep := range q.syntax.Dependencies(path, q.known) {
 					q.load(dep)
 				}

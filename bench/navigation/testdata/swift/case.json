@@ -1,0 +1,35 @@
+{
+  "languages": ["swift"],
+  "files": ["Package.swift", "Sources/Ink/Pen.swift", "Sources/Noise/Noise.swift", "Sources/App/Caller.swift"],
+  "tokens": {
+    "contract": ["Sources/Ink/Pen.swift", 0, 14, "Pen"],
+    "method": ["Sources/Ink/Pen.swift", 5, 12, "draw"],
+    "arg": ["Sources/App/Caller.swift", 2, 13, "brush"],
+    "typ": ["Sources/App/Caller.swift", 2, 20, "Pen"],
+    "local": ["Sources/App/Caller.swift", 3, 8, "x"],
+    "call": ["Sources/App/Caller.swift", 3, 16, "draw"],
+    "use": ["Sources/App/Caller.swift", 3, 21, "brush"],
+    "localUse": ["Sources/App/Caller.swift", 4, 11, "x"],
+    "call2": ["Sources/App/Caller.swift", 4, 15, "draw"],
+    "use2": ["Sources/App/Caller.swift", 4, 20, "brush"]
+  },
+  "checks": [
+    ["definition", "call", "method"],
+    ["declaration", "call", "method"],
+    ["implementation", "call", "method"],
+    ["definition", "use", "arg"],
+    ["declaration", "use", "arg"],
+    ["references", "arg", "use", "use2"],
+    ["definition", "localUse", "local"],
+    ["definition", "call2", "method"],
+    ["references", "method", "call", "call2"],
+    ["typeDefinition", "use", "contract"],
+    ["definition", "typ", "contract"],
+    ["implementation", "use"]
+  ],
+  "mutation": {
+    "at": "call",
+    "replace": "wipe",
+    "empty": ["definition", "declaration", "implementation"]
+  }
+}

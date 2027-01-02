@@ -13,6 +13,9 @@ func sourceLocations(ctx context.Context, idx *lexical.Index, load *loadQuery, m
 	path := filePath(uri)
 	lang := sourceLanguage(path)
 	if method != "textDocument/typeDefinition" && method != "textDocument/implementation" {
+		if lang == "haskell" && method == "textDocument/declaration" {
+			return idx.HaskellDeclaration(uri, at), true
+		}
 		if lang == "python" && (method == "textDocument/definition" || method == "textDocument/declaration") {
 			resolve := idx.PythonDefinition
 			if method == "textDocument/declaration" {
@@ -64,11 +67,12 @@ func sourceLocations(ctx context.Context, idx *lexical.Index, load *loadQuery, m
 		case "textDocument/implementation":
 			return idx.PHPImplementations(ctx, uri, at), true
 		}
-	case "shellscript":
-		if method != "textDocument/implementation" {
-			break
-		}
-		return idx.ShellImplementation(uri, at), true
+	case "swift":
+		return idx.SwiftNavigation(uri, at, method == "textDocument/implementation", func(name string) {
+			if load != nil {
+				load.namespaceSuppliers(path, []string{name})
+			}
+		}), true
 	case "zig":
 		return idx.ZigNavigation(uri, at, method == "textDocument/implementation", read), true
 	case "csharp":
@@ -96,6 +100,35 @@ func sourceLocations(ctx context.Context, idx *lexical.Index, load *loadQuery, m
 			}
 			return idx.CSharpImplementations(ctx, uri, at), true
 		}
+	}
+	if method == "textDocument/implementation" {
+		return lexicalImplementation(idx, lang, uri, at)
+	}
+	return nil, false
+}
+
+// These languages resolve a body directly from the caller's loaded scope.
+// No file reads, type hierarchy scans or fallback guesses are needed.
+func lexicalImplementation(idx *lexical.Index, lang, uri string, at protocol.Position) ([]protocol.Location, bool) {
+	switch lang {
+	case "clojure":
+		return idx.ClojureImplementation(uri, at), true
+	case "elixir":
+		return idx.ElixirImplementation(uri, at), true
+	case "haskell":
+		return idx.HaskellImplementation(uri, at), true
+	case "julia":
+		return idx.JuliaImplementation(uri, at), true
+	case "perl":
+		return idx.PerlImplementation(uri, at), true
+	case "powershell":
+		return idx.PowerShellImplementation(uri, at), true
+	case "r":
+		return idx.RImplementation(uri, at), true
+	case "ruby":
+		return idx.RubyImplementation(uri, at), true
+	case "shellscript":
+		return idx.ShellImplementation(uri, at), true
 	}
 	return nil, false
 }

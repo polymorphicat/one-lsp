@@ -4,6 +4,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/polymorphicat/one-lsp/internal/lexical"
 )
 
 // Accept bare identifiers only. Quoted, raw, and sigil-prefixed spellings
@@ -32,9 +34,31 @@ var reservedNames = map[string]string{
 	"zig":         "_ addrspace align allowzero and anyframe anytype asm async await break callconv catch comptime const continue defer else enum errdefer error export extern fn for if inline noalias nosuspend noinline opaque or orelse packed pub resume return linksection struct suspend switch test threadlocal try union unreachable usingnamespace var volatile while true false null undefined void bool noreturn type anyerror usize isize comptime_float comptime_int",
 	"lua":         "and break do else elseif end false for function goto if in local nil not or repeat return then true until while",
 	"shellscript": "if then else elif fi case esac for select while until do done in function time coproc",
+	// Export-only providers also require a reparse and verified bindings.
+	"ruby":       "BEGIN END alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield __FILE__ __LINE__ __ENCODING__ initialize new method_missing",
+	"r":          "if else repeat while function for in next break TRUE FALSE NULL Inf NaN NA NA_integer_ NA_real_ NA_complex_ NA_character_ source library require",
+	"swift":      "associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private precedencegroup protocol public rethrows static struct subscript typealias var break case catch continue default defer do else fallthrough for guard if in repeat return switch throw where while as Any false is nil self Self super throws true try async await some any actor macro borrowing consuming nonisolated package",
+	"powershell": "begin break catch class clean continue data define do dynamicparam else elseif end enum exit filter finally for foreach from function if in param process return switch throw trap try until using var while workflow",
+	"perl":       "and cmp continue CORE default do else elsif eq eval for foreach format ge given goto grep gt if last le local lt map my ne next no not or our package print redo require return say sort state sub unless until use when while xor BEGIN END CHECK INIT UNITCHECK AUTOLOAD DESTROY",
+	"elixir":     "after and catch do else end false fn in nil not or rescue true when def defp defmodule defmacro alias case cond for if import quote receive require try unless unquote use with",
+	"haskell":    "as case class data default deriving do else family forall foreign hiding if import in infix infixl infixr instance let mdo module newtype of pattern qualified rec role then type where abs acos acosh all and any asin asinh atan atan2 atanh break ceiling compare concat concatMap const cos cosh curry cycle decodeFloat div divMod drop dropWhile either elem encodeFloat enumFrom enumFromThen enumFromThenTo enumFromTo error even exp exponent fail filter flip floatDigits floatRadix floatRange floor fmap foldl foldr foldl1 foldr1 fromEnum fromInteger fromIntegral fromRational fst gcd getChar getContents getLine head id init interact ioError isDenormalized isIEEE isInfinite isNaN isNegativeZero iterate last lcm length lex lines log logBase lookup map mapM mapM_ max maxBound maximum maybe min minBound minimum mod negate not notElem null odd or otherwise pi pred print product properFraction pure putChar putStr putStrLn quot quotRem read readFile readIO readLn reads realToFrac recip rem repeat replicate return reverse round scaleFloat scanl scanl1 scanr scanr1 seq sequence sequence_ show shows sin sinh snd span splitAt sqrt subtract succ sum tail take takeWhile tan tanh toEnum toInteger toRational truncate uncurry undefined unlines until unwords unzip unzip3 userError words writeFile zip zip3 zipWith zipWith3",
+	"julia":      "abstract baremodule begin break catch const continue do else elseif end export false finally for function global if import in let local macro module mutable primitive public quote return struct true try type using where while",
+	"clojure":    "def defn defmacro do fn if let loop new nil ns quote recur set throw try var catch finally true false import require deftype",
+	"sql":        "add all alter analyze and any as asc authorization begin between bigint binary boolean both by case cast char check collate column commit constraint create cross current cursor database date default delete desc distinct do drop else end escape except execute exists false fetch first float for foreign from full function grant group having if in index inner insert int integer intersect into is join key left like limit materialized merge natural next not null offset on only or order outer over partition primary procedure recursive references rename returning revoke right row rows schema select set table then time timestamp to transaction true truncate union unique update user using values varchar view when where window with",
 }
 
 func validRenameName(lang, name string) bool {
+	if lexical.ExportRenameOnly(lang) {
+		if !lexical.BareExportName(lang, name) {
+			return false
+		}
+		if lang == "sql" || lang == "powershell" {
+			name = strings.ToLower(name)
+		}
+		words, ok := reservedNames[lang]
+		return ok && !strings.Contains(" "+words+" ", " "+name+" ")
+	}
+
 	keywords, supported := reservedNames[lang]
 	if !supported || name == "" || !utf8.ValidString(name) {
 		return false

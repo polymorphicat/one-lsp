@@ -61,5 +61,75 @@
     "repo": "scala/scala",
     "revision": "3f6bdaeafde17d790023cc3f299b81eaaf876ca3",
     "treeSha256": "de33cebc3fc536ca877885e44d54f031efbed6ff3649972ad08821fdb7706cb4"
+  },
+  "clojure": {
+    "name": "ring",
+    "repo": "ring-clojure/ring",
+    "language": "clojure",
+    "revision": "5f745bbc7daefa097d7e9cf6394b44dce51cf597",
+    "treeSha256": "5a017d8903e63551d5c25d183baeab93c4f01071b8a198c11407c123140a6b75"
+  },
+  "elixir": {
+    "name": "plug",
+    "repo": "elixir-plug/plug",
+    "language": "elixir",
+    "revision": "41d2f0f9b4e73d63f1186f5eebac1cd81d8e91a9",
+    "treeSha256": "692818afd22bd94bddfda5445a452a919abaa6b4ba7b1571ece789ababb42ee8"
+  },
+  "haskell": {
+    "name": "aeson",
+    "repo": "haskell/aeson",
+    "language": "haskell",
+    "revision": "3b8e49cf4cdec3a83ba3176a0be11f29b99b70be",
+    "treeSha256": "a39b2430ab3178270a69c13c79a695f4ec638c40e243657bc8eca25d7b0f4908"
+  },
+  "julia": {
+    "name": "DataFrames.jl",
+    "repo": "JuliaData/DataFrames.jl",
+    "language": "julia",
+    "revision": "f995e957e0b999693ddae529f55fb019010dcf38",
+    "treeSha256": "d73e70349c9a51a8fae4719acc48f2f9ee400a0d517845cceeaa55203498f9b4"
+  },
+  "perl": {
+    "name": "mojo",
+    "repo": "mojolicious/mojo",
+    "language": "perl",
+    "revision": "5d49ee6d31f234a105e929a4c096ef2c13286720",
+    "treeSha256": "89df08b67bfabd982fb41b0d80d76d2da6f8898b17f630c78171d65681c0b6db"
+  },
+  "powershell": {
+    "name": "Pester",
+    "repo": "pester/Pester",
+    "language": "powershell",
+    "revision": "3c2bdb56b5f2af72b65d6d6b694aa0a9c1a5e7f6",
+    "treeSha256": "07e0ca3ea466568b4bb478bd6429aa252c0e636da9a9ebb80a02719ce33b9ca6"
+  },
+  "r": {
+    "name": "shiny",
+    "repo": "rstudio/shiny",
+    "language": "r",
+    "revision": "bc4f150de1eb1793898af666896b695549c34bb3",
+    "treeSha256": "2d4be8f68a325eb76c2a6d20449189708a30b044d03670050ae3413ce4857668"
+  },
+  "ruby": {
+    "name": "rack",
+    "repo": "rack/rack",
+    "language": "ruby",
+    "revision": "9ea4721aa55ca62e02f2083ffa1e3a1a2cea730e",
+    "treeSha256": "f0b5f447e284f8b976b78e85f47ff014ab58d0b08ce1589322781e0e161bf5f9"
+  },
+  "sql": {
+    "name": "sqlc",
+    "repo": "sqlc-dev/sqlc",
+    "language": "sql",
+    "revision": "e00d2d517e0dd8eb71cfd941e00501a336cf48a4",
+    "treeSha256": "bcf81f24d5b999e9477cc752ebc1cc14ed8680b94b356debf435eee31a75321d"
+  },
+  "swift": {
+    "name": "swift-argument-parser",
+    "repo": "apple/swift-argument-parser",
+    "language": "swift",
+    "revision": "56a2bc5f22e05cce8d3dfddda6112bd7aca01141",
+    "treeSha256": "88da0688f1b58fe665a40e142abd762c6f35db603b4c086ed3bc097a34853530"
   }
 }

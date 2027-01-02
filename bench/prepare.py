@@ -80,7 +80,7 @@ def main():
     cli.add_argument("--sources", type=Path, required=True)
     selection = cli.add_mutually_exclusive_group()
     selection.add_argument("--projects", nargs="+", choices=PROJECTS, default=list(STANDARD))
-    selection.add_argument("--extended", action="store_true", help="include the nine additional navigation projects")
+    selection.add_argument("--extended", action="store_true", help="include the additional navigation projects")
     cli.add_argument("--verify-only", action="store_true")
     args = cli.parse_args()
     args.sources.mkdir(exist_ok=True, parents=True)
