@@ -649,6 +649,7 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 		importNames = idx.ecmaSpellings(ctx, dst, defs[0].Range)
 	}
 	var nativeNames []string
+	var psCallers func(string) bool
 	for path, f := range idx.files {
 		if local && uri != f.uri || !related(path) {
 			continue
@@ -699,12 +700,25 @@ func (idx *Index) referencesTo(ctx context.Context, uri string, defs []protocol.
 				continue
 			}
 			if (r.target.module == included || r.target.module == psModuleCommand) && f.lang != "julia" && f.lang != "ruby" {
+				if dst == nil {
+					continue
+				}
 				if t, ok := dst.exports[r.target.name]; !ok || t.span != defs[0].Range {
 					continue
 				}
 			}
 			target, ok := resolved[r.target]
-			if !ok {
+			if !ok && r.target.module == psModuleCommand {
+				if psCallers == nil {
+					psCallers = idx.psModuleCallers(dst, r.target.name, defs[0])
+				}
+				if f != dst && psCallers(path) {
+					resolved[r.target] = defs[0]
+				} else {
+					resolved[r.target] = protocol.Location{}
+				}
+				target = resolved[r.target]
+			} else if !ok {
 				target = idx.resolveWith(f, r, imported)
 				// Calls with the same spelling can select different C# overloads.
 				if r.target.module != "" && f.cs == nil {

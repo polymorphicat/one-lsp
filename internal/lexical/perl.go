@@ -269,6 +269,9 @@ func (p *perlScan) walk(n *ts.Node, s *scope, pkg string) {
 		}
 		return
 	case "scalar", "array", "hash", "arraylen", "container_variable", "slice_container_variable":
+		if n.Kind() == "array" || n.Kind() == "arraylen" || n.Kind() == "container_variable" || n.Kind() == "slice_container_variable" {
+			p.checkExportUse(n, pkg)
+		}
 		p.variable(n, s, false)
 	case "function":
 		p.function(n, s, pkg, "")

@@ -288,6 +288,11 @@ sub clear { 1 }
 		for _, pair := range [][2]string{
 			{body, strings.Replace(importStmt, "qw(tint paint)", "@computed", 1)},
 			{strings.Replace(body, "qw(paint tint)", "@computed", 1), importStmt},
+			{body + "@EXPORT_OK = qw(paint);", importStmt},
+			{body + "pop @EXPORT_OK;", importStmt},
+			{body + "$EXPORT_OK[3] = 'other';", importStmt},
+			{body + "push @EXPORT_OK, 'extra';", importStmt},
+			{body + "undef @Ink::Tools::EXPORT_OK;", importStmt},
 		} {
 			if err := idx.Update(lib, []byte(pair[0])); err != nil {
 				t.Fatal(err)

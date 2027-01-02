@@ -178,6 +178,24 @@ func (p *perlScan) exportList(n, left, right *ts.Node, pkg string) {
 	}
 }
 
+// Only a standalone literal initializer is proof of membership. Treat
+// another use of the array as a potential write, including subscripts,
+// list operations and passing a reference to an unknown subroutine.
+// The declarator itself is handled by variable_declaration, never here.
+func (p *perlScan) checkExportUse(n *ts.Node, pkg string) {
+	id := n.NamedChild(0)
+	if id == nil || id.Kind() != "varname" {
+		return
+	}
+	name := p.text(id)
+	if i := strings.LastIndex(name, "::"); i != -1 {
+		pkg, name = name[:i], name[i+2:]
+	}
+	if name == "EXPORT" || name == "EXPORT_OK" {
+		p.lists[pkg+".@"+name] = nil
+	}
+}
+
 func (p *perlScan) publish() {
 	for key, target := range p.top.names {
 		if owner, _, ok := strings.Cut(key, "."); ok {

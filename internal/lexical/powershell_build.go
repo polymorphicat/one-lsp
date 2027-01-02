@@ -16,12 +16,20 @@ import (
 const psModuleCommand = "\x00psModuleCommand"
 
 var (
-	psFileArray = regexp.MustCompile(`(?i)^(\$\w+)\s*=\s*@\(\s*`)
-	psFiles     = regexp.MustCompile(`(?i)^(\$\w+)\s*=\s*Get-ChildItem\s+(\$\w+)\s+-File\s*\|\s*Select-Object\s+-Unique$`)
-	psAppend    = regexp.MustCompile(`(?i)^(?:\$null\s*=\s*)?(\$\w+)\.AppendLine\("\. '\$\((\$\w+)\.FullName\)'"\)$`)
-	psForeach   = regexp.MustCompile(`(?i)^foreach\s*\(\s*(\$\w+)\s+in\s+(\$\w+)\s*\)`)
-	psAssign    = regexp.MustCompile(`(?i)^(\$\w+)\s*[-+*/%]?=`)
-	psWrite     = regexp.MustCompile(`(?i)^(\$\w+)\.ToString\(\)\s*\|\s*Set-Content\s+"(?:\$PSScriptRoot[\\/])[^"$\x60:*?]+\.psm1"(?:\s+-Encoding\s+\w+)?$`)
+	psFileArray   = regexp.MustCompile(`(?i)^(\$\w+)\s*=\s*@\(\s*`)
+	psFiles       = regexp.MustCompile(`(?i)^(\$\w+)\s*=\s*Get-ChildItem\s+(\$\w+)\s+-File\s*\|\s*Select-Object\s+-Unique$`)
+	psAppend      = regexp.MustCompile(`(?i)^(?:\$null\s*=\s*)?(\$\w+)\.AppendLine\("\. '\$\((\$\w+)\.FullName\)'"\)$`)
+	psForeach     = regexp.MustCompile(`(?i)^foreach\s*\(\s*(\$\w+)\s+in\s+(\$\w+)\s*\)`)
+	psNewBuffer   = regexp.MustCompile(`(?i)^(\$\w+)\s*=\s*\[System\.Text\.StringBuilder\]\s*""$`)
+	psPrologue    = regexp.MustCompile(`(?i)^(?:\$null\s*=\s*)?(\$\w+)\.AppendLine\('\$\w+=\d+'\)$`)
+	psInput       = regexp.MustCompile(`(?i)^(\$\w+)\s*=\s*Get-Content\s+(\$\w+)$`)
+	psSwitch      = regexp.MustCompile(`(?i)^\$[a-z_]\w*$`)
+	psSkipMarker  = regexp.MustCompile(`(?i)^(\$\w+)\s*=\s*\$false$`)
+	psFileComment = regexp.MustCompile(`(?i)^\$null\s*=\s*(\$\w+)\.AppendLine\("# [\w ]+\$\w+"\)$`)
+	psPathLabel   = regexp.MustCompile(`(?i)^(\$\w+)\s*=\s*\((\$\w+)\.FullName\s+-replace\s+\(\[regex\]::Escape\(\$PSScriptRoot\)\)\)(?:\.TrimStart\('[\\/]'\))*$`)
+	psLineMarker  = regexp.MustCompile(`(?i)^(\$\w+)\s+-match\s+'[^']+'$`)
+	psOnlyScripts = regexp.MustCompile(`(?i)^(\$\w+)\.FullName\s+-notlike\s+"\*\.ps1"$`)
+	psWrite       = regexp.MustCompile(`(?i)^(\$\w+)\.ToString\(\)\s*\|\s*Set-Content\s+"(?:\$PSScriptRoot[\\/])[^"$\x60:*?]+\.psm1"(?:\s+-Encoding\s+\w+)?$`)
 )
 
 // Only standalone, source-relative literals and whole-directory wildcards
@@ -47,7 +55,7 @@ func psBuildPaths(body string) []string {
 				return nil
 			}
 		}
-		files = append(files, spec)
+		files = append(files, strings.Clone(spec))
 		if len(files) > 256 {
 			return nil
 		}
@@ -55,82 +63,201 @@ func psBuildPaths(body string) []string {
 	return files
 }
 
-// Match a real pipeline inside a foreach body. A comment, example here-string,
-// nested function or other loop cannot establish a module edge.
-func psWriter(ps *powerShellScan, n *ts.Node, variable string) string {
-	switch n.Kind() {
-	case "pipeline":
-		if m := psAppend.FindStringSubmatch(ps.text(n)); m != nil && strings.EqualFold(m[2], variable) {
-			return m[1]
-		}
-	case "statement_block", "statement_list", "if_statement", "else_clause":
-		for i := uint(0); i < n.NamedChildCount(); i++ {
-			if found := psWriter(ps, n.NamedChild(i), variable); found != "" {
-				return found
+// Return only direct statements in a block. Nested loops, functions and
+// arbitrary if branches are not evidence of an unconditional dot source.
+func psBuildStatements(n *ts.Node) []*ts.Node {
+	for i := uint(0); i < n.NamedChildCount(); i++ {
+		child := n.NamedChild(i)
+		switch child.Kind() {
+		case "statement_block":
+			return psBuildStatements(child)
+		case "statement_list":
+			var list []*ts.Node
+			for j := uint(0); j < child.NamedChildCount(); j++ {
+				stmt := child.NamedChild(j)
+				if stmt.Kind() != "comment" {
+					list = append(list, stmt)
+				}
 			}
+			return list
 		}
 	}
-	return ""
+	return nil
 }
 
-// Keep source-relative specification strings in the existing serialized
-// namespace list. The matching files can differ by client and revision.
-func (ps *powerShellScan) buildInputs(root *ts.Node) []string {
-	var array, list, writer string
-	var paths, matched []string
-	for i := uint(0); i < root.NamedChildCount(); i++ {
-		group := root.NamedChild(i)
-		if group.Kind() != "statement_list" {
+// A switch field is useful only when both alternatives are viable. Skip
+// constants that would make one part of the build unreachable.
+func psBuildFlag(text string) bool {
+	switch strings.ToLower(text) {
+	case "$true", "$false", "$null":
+		return false
+	}
+	return psSwitch.MatchString(text)
+}
+
+// Accept a direct copy loop, optionally with line markers that toggle
+// whether to emit the current line. Reject any other writes to the buffer.
+func (ps *powerShellScan) copiesLines(loop *ts.Node, line, buffer, flag string) bool {
+	if loop.Kind() != "foreach_statement" || strings.EqualFold(line, buffer) {
+		return false
+	}
+	found := false
+	for _, stmt := range psBuildStatements(loop) {
+		guard := ""
+		if stmt.Kind() == "if_statement" {
+			body := psBuildStatements(stmt)
+			if stmt.NamedChildCount() != 2 || len(body) != 1 {
+				return false
+			}
+			guard, stmt = ps.text(stmt.NamedChild(0)), body[0]
+		}
+		text := ps.text(stmt)
+		if strings.EqualFold(text, "$null = "+buffer+".AppendLine("+line+")") {
+			if found || guard != "" && (flag == "" || !strings.EqualFold(guard, "-not "+flag)) {
+				return false
+			}
+			found = true
 			continue
 		}
-		for j := uint(0); j < group.NamedChildCount(); j++ {
-			stmt := group.NamedChild(j)
-			text := ps.text(stmt)
-			if stmt.Kind() == "foreach_statement" {
-				if m := psForeach.FindStringSubmatch(text); m != nil && strings.EqualFold(list, m[2]) {
-					if writer != "" {
-						return nil
-					}
-					for k := uint(0); k < stmt.NamedChildCount(); k++ {
-						if block := stmt.NamedChild(k); block.Kind() == "statement_block" {
-							writer = psWriter(ps, block, m[1])
-						}
-					}
-				}
-				continue
+		marker := psLineMarker.FindStringSubmatch(guard)
+		if flag == "" || marker == nil || !strings.EqualFold(marker[1], line) ||
+			!strings.EqualFold(text, flag+" = $true") && !strings.EqualFold(text, flag+" = $false") {
+			return false
+		}
+	}
+	return found
+}
+
+func (ps *powerShellScan) inlineSetup(setup []*ts.Node, item, input, buffer string) (string, bool) {
+	var flag string
+	for _, s := range setup {
+		text := ps.text(s)
+		if comment := psFileComment.FindStringSubmatch(text); comment != nil && strings.EqualFold(comment[1], buffer) {
+			continue
+		}
+		m := psPathLabel.FindStringSubmatch(text)
+		if m != nil && strings.EqualFold(m[2], item) {
+			if strings.EqualFold(m[1], input) || strings.EqualFold(m[1], buffer) {
+				return "", false
 			}
-			if stmt.Kind() != "pipeline" {
-				continue
+			continue
+		}
+		m = psSkipMarker.FindStringSubmatch(text)
+		if m == nil || flag != "" || strings.EqualFold(m[1], input) || strings.EqualFold(m[1], buffer) {
+			return "", false
+		}
+		flag = m[1]
+	}
+	return flag, true
+}
+
+// Some builds offer inlining as well as a dot-source mode. Require both
+// paths to consume the same file variable and write to the same buffer.
+func (ps *powerShellScan) inlineAlternative(branch *ts.Node, item, buffer string) []*ts.Node {
+	if branch.NamedChildCount() != 3 || branch.NamedChild(2).Kind() != "else_clause" ||
+		!psBuildFlag(ps.text(branch.NamedChild(0))) {
+		return nil
+	}
+	body := psBuildStatements(branch)
+	if len(body) < 2 {
+		return nil
+	}
+	read := psInput.FindStringSubmatch(ps.text(body[0]))
+	last := body[len(body)-1]
+	loop := psForeach.FindStringSubmatch(ps.text(last))
+	if read == nil || !strings.EqualFold(read[2], item) || loop == nil || !strings.EqualFold(loop[2], read[1]) {
+		return nil
+	}
+	flag, ok := ps.inlineSetup(body[1:len(body)-1], item, read[1], buffer)
+	if !ok || strings.EqualFold(read[1], buffer) || !ps.copiesLines(last, loop[1], buffer, flag) {
+		return nil
+	}
+	dot := psBuildStatements(branch.NamedChild(2))
+	if len(dot) == 2 && dot[0].Kind() == "if_statement" {
+		guard := psOnlyScripts.FindStringSubmatch(ps.text(dot[0].NamedChild(0)))
+		reject := psBuildStatements(dot[0])
+		if guard == nil || !strings.EqualFold(guard[1], item) || dot[0].NamedChildCount() != 2 ||
+			len(reject) != 1 || !strings.HasPrefix(strings.ToLower(ps.text(reject[0])), "throw ") {
+			return nil
+		}
+		dot = dot[1:]
+	}
+	return dot
+}
+
+func (ps *powerShellScan) writesInputs(stmt *ts.Node, list, buffer string) bool {
+	if stmt.Kind() != "foreach_statement" || stmt.HasError() {
+		return false
+	}
+	loop := psForeach.FindStringSubmatch(ps.text(stmt))
+	if loop == nil || !strings.EqualFold(loop[2], list) || strings.EqualFold(loop[1], buffer) {
+		return false
+	}
+	body := psBuildStatements(stmt)
+	if len(body) == 1 && body[0].Kind() == "if_statement" {
+		body = ps.inlineAlternative(body[0], loop[1], buffer)
+	}
+	if len(body) != 1 || body[0].Kind() != "pipeline" {
+		return false
+	}
+	appendLine := psAppend.FindStringSubmatch(ps.text(body[0]))
+	return appendLine != nil && strings.EqualFold(appendLine[1], buffer) && strings.EqualFold(appendLine[2], loop[1])
+}
+
+// The matched statements must be adjacent, so a reassignment, Clear(),
+// dynamic write or control-flow change invalidates the whole recipe.
+func (ps *powerShellScan) buildRecipe(statements []*ts.Node) []string {
+	if len(statements) < 5 || statements[0].Kind() != "pipeline" {
+		return nil
+	}
+	text := ps.text(statements[0])
+	array := psFileArray.FindStringSubmatch(text)
+	if array == nil || !strings.HasSuffix(text, ")") {
+		return nil
+	}
+	list := psFiles.FindStringSubmatch(ps.text(statements[1]))
+	buffer := psNewBuffer.FindStringSubmatch(ps.text(statements[2]))
+	if list == nil || buffer == nil || !strings.EqualFold(list[2], array[1]) || strings.EqualFold(list[1], buffer[1]) {
+		return nil
+	}
+	i := 3
+	if pre := statements[i]; pre.Kind() == "if_statement" {
+		body := psBuildStatements(pre)
+		if len(statements) < 6 || pre.NamedChildCount() != 2 || !psBuildFlag(strings.TrimPrefix(ps.text(pre.NamedChild(0)), "-not ")) || len(body) != 1 {
+			return nil
+		}
+		header := psPrologue.FindStringSubmatch(ps.text(body[0]))
+		if header == nil || !strings.EqualFold(header[1], buffer[1]) {
+			return nil
+		}
+		i++
+	}
+	for _, stmt := range statements[:i+2] {
+		if stmt.HasError() {
+			return nil
+		}
+	}
+	output := psWrite.FindStringSubmatch(ps.text(statements[i+1]))
+	if output == nil || !strings.EqualFold(output[1], buffer[1]) || !ps.writesInputs(statements[i], list[1], buffer[1]) {
+		return nil
+	}
+	return psBuildPaths(text[len(array[0]) : len(text)-1])
+}
+
+// Keep source-relative input patterns in the serialized namespace list.
+// The matching files can differ by client and revision.
+func (ps *powerShellScan) buildInputs(root *ts.Node) []string {
+	if len(ps.src) > 1<<20 {
+		return nil
+	}
+	statements := psBuildStatements(root)
+	var matched []string
+	for i := range statements {
+		if paths := ps.buildRecipe(statements[i:]); len(paths) != 0 {
+			if matched != nil {
+				return nil
 			}
-			if m := psAssign.FindStringSubmatch(text); m != nil &&
-				(strings.EqualFold(m[1], array) || strings.EqualFold(m[1], list) || strings.EqualFold(m[1], writer)) {
-				// A write after the emitted module cannot change its contents.
-				if matched == nil {
-					return nil
-				}
-				array, list, writer, paths = "", "", "", nil
-			}
-			if stmt.HasError() {
-				continue
-			}
-			switch {
-			case psFileArray.MatchString(text) && strings.HasSuffix(text, ")"):
-				m := psFileArray.FindStringSubmatch(text)
-				array, list, writer = m[1], "", ""
-				paths = psBuildPaths(text[len(m[0]) : len(text)-1])
-			case len(paths) > 0 && psFiles.MatchString(text):
-				m := psFiles.FindStringSubmatch(text)
-				if strings.EqualFold(m[2], array) {
-					list = m[1]
-				}
-			case writer != "" && psWrite.MatchString(text):
-				if strings.EqualFold(psWrite.FindStringSubmatch(text)[1], writer) {
-					if matched != nil {
-						return nil
-					}
-					matched = paths
-				}
-			}
+			matched = paths
 		}
 	}
 	return matched
@@ -179,7 +306,23 @@ func (idx *Index) PowerShellModuleFiles(file string, load func(string)) func(str
 }
 
 func (idx *Index) psModuleTarget(start *file, key string) protocol.Location {
-	accept := idx.psBuildSelector(start, nil)
+	if _, local := start.exports[key]; local {
+		return protocol.Location{}
+	}
+	return idx.psProvider(idx.psBuildSelector(start, nil), key)
+}
+
+// A caller query has one destination. Check uniqueness in its module
+// once, then test each prospective caller against the same input list.
+func (idx *Index) psModuleCallers(dst *file, key string, target protocol.Location) func(string) bool {
+	accept := idx.psBuildSelector(dst, nil)
+	if idx.psProvider(accept, key) != target {
+		return func(string) bool { return false }
+	}
+	return accept
+}
+
+func (idx *Index) psProvider(accept func(string) bool, key string) protocol.Location {
 	if accept == nil {
 		return protocol.Location{}
 	}
@@ -189,7 +332,7 @@ func (idx *Index) psModuleTarget(start *file, key string) protocol.Location {
 		if !ok || other.lang != "powershell" || !accept(file) {
 			continue
 		}
-		if other == start || result.URI != "" || t.module != "" {
+		if result.URI != "" || t.module != "" {
 			return protocol.Location{}
 		}
 		result = protocol.Location{URI: other.uri, Range: t.span}

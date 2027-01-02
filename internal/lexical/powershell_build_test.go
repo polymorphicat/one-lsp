@@ -80,6 +80,12 @@ func TestPowerShellBuildIsStatic(t *testing.T) {
 		{"$sb.ToString()", "$sb = $other\n$sb.ToString()"},
 		{"$sb.ToString()", "$other.ToString()"},
 		{"$null = ", "# $null = "},
+		{"$sb.ToString()", "$null = $sb.Clear()\n$sb.ToString()"},
+		{"$sb.ToString()", "if ($maybe) { $sb.Clear() }\n$sb.ToString()"},
+		{"$null = ", "$null = $sb.Clear()\n$null = "},
+		{"$files =", "if ($maybe) { $scripts = $more }\n$files ="},
+		{"$null = ", "if ($false) { $null = "},
+		{`$null = $sb.AppendLine(". '$($f.FullName)'")`, `if ($false) { $null = $sb.AppendLine(". '$($f.FullName)'") }`},
 		{`$null = $sb.AppendLine(". '$($f.FullName)'")`, `foreach ($f in $others) { $null = $sb.AppendLine(". '$($f.FullName)'") }`},
 		{"Tools.psm1", "Tools.txt"},
 	}
@@ -96,5 +102,53 @@ func TestPowerShellBuildIsStatic(t *testing.T) {
 		if files := idx.files[protocol.FilePath(uri)].spaces; len(files) != 0 {
 			t.Errorf("%v produced %v", tc, files)
 		}
+	}
+}
+
+func TestPowerShellInlineInputs(t *testing.T) {
+	const emit = `$null = $sb.AppendLine(". '$($f.FullName)'")`
+	const copyLines = `if ($inline) {
+        $lines = Get-Content $f
+        $label = ($f.FullName -replace ([regex]::Escape($PSScriptRoot))).TrimStart('/')
+        $null = $sb.AppendLine("# file $label")
+        $skip = $false
+        foreach ($line in $lines) {
+            if ($line -match '^# begin') { $skip = $true }
+            if (-not $skip) { $null = $sb.AppendLine($line) }
+            if ($line -match '^# end') { $skip = $false }
+        }
+    } else {
+        if ($f.FullName -notlike "*.ps1") { throw "Unexpected input" }
+        ` + emit + `
+    }`
+	const uri = "file:///src/build.ps1"
+	check := func(body string, want bool) {
+		t.Helper()
+		idx := New("/src")
+		src := strings.Replace(psRecipe, emit, body, 1)
+		if err := idx.Update(uri, []byte(src)); err != nil {
+			t.Fatal(err)
+		}
+		if files := idx.files[protocol.FilePath(uri)].spaces; (len(files) == 2) != want {
+			t.Errorf("want inputs=%v, got %v for %s", want, files, body)
+		}
+	}
+	check(copyLines, true)
+	check(`if ($fast) {
+        $lines = Get-Content $f
+        foreach ($line in $lines) { $null = $sb.AppendLine($line) }
+    } else { `+emit+` }`, true)
+	for _, edit := range [][2]string{
+		{"$inline", "$false"},
+		{"Get-Content $f", "Get-Content $other"},
+		{"$skip = $false", "$skip = $false; $sb.Clear()"},
+		{"$line in $lines", "$line in $ignored"},
+		{"$skip = $true", "$sb.Clear()"},
+		{"-not $skip", "$false"},
+		{"AppendLine($line)", "AppendLine($other)"},
+		{`throw "Unexpected input"`, "$sb.Clear()"},
+		{emit, emit + "; $sb.Clear()"},
+	} {
+		check(strings.Replace(copyLines, edit[0], edit[1], 1), false)
 	}
 }
