@@ -1,0 +1,164 @@
+{
+  "go": [
+    {"kind": "use", "symbol": "IsValidPortNum", "site": ["pkg/apis/core/validation/validation.go", 2579, 34], "definition": [["staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go", 301, 5]], "declaration": [["staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go", 301, 5]]},
+    {"kind": "use", "symbol": "IsValidPortNum", "site": ["pkg/kubelet/apis/config/validation/validation.go", 73, 42], "definition": [["staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go", 301, 5]], "declaration": [["staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go", 301, 5]]},
+    {"kind": "comment", "symbol": "IsValidPortNum", "site": ["staging/src/k8s.io/apimachinery/pkg/util/validation/validation.go", 300, 3], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "TestGeneratePatchBytesForDelete", "site": ["pkg/controller/controller_ref_manager_test.go", 263, 5], "definition": [["pkg/controller/controller_ref_manager_test.go", 263, 5]], "references": []}
+  ],
+  "ts": [
+    {"kind": "use", "symbol": "clamp", "site": ["src/vs/platform/shell/node/shellEnv.ts", 72, 20], "definition": [["src/vs/base/common/numbers.ts", 5, 16]], "declaration": [["src/vs/base/common/numbers.ts", 5, 16]]},
+    {"kind": "use", "symbol": "clamp", "site": ["src/vs/workbench/browser/actions/developerActions.ts", 168, 24], "definition": [["src/vs/base/common/numbers.ts", 5, 16]], "declaration": [["src/vs/base/common/numbers.ts", 5, 16]]},
+    {"kind": "comment", "symbol": "clamp", "site": ["src/vs/editor/common/editorCommon.ts", 41, 28], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "beginTrackingDisposables", "site": ["src/vs/base/test/common/troubleshooting.ts", 35, 16], "definition": [["src/vs/base/test/common/troubleshooting.ts", 35, 16]], "references": []}
+  ],
+  "rs": [
+    {"kind": "use", "symbol": "start_index", "site": ["tokio/src/sync/mpsc/list.rs", 305, 33], "definition": [["tokio/src/sync/mpsc/block.rs", 71, 14]], "declaration": [["tokio/src/sync/mpsc/block.rs", 71, 14]]},
+    {"kind": "use", "symbol": "offset", "site": ["tokio/src/sync/mpsc/list.rs", 100, 28], "definition": [["tokio/src/sync/mpsc/block.rs", 77, 14]], "declaration": [["tokio/src/sync/mpsc/block.rs", 77, 14]]},
+    {"kind": "comment", "symbol": "start_index", "site": ["tokio/src/sync/mpsc/list.rs", 121, 64], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "filled_mut", "site": ["tokio/src/io/read_buf.rs", 72, 11], "definition": [["tokio/src/io/read_buf.rs", 72, 11]], "references": []}
+  ],
+  "py": [
+    {"kind": "use", "symbol": "iri_to_uri", "site": ["django/http/request.py", 224, 23], "definition": [["django/utils/encoding.py", 106, 4]], "declaration": [["django/utils/encoding.py", 106, 4]]},
+    {"kind": "use", "symbol": "iri_to_uri", "site": ["django/templatetags/static.py", 47, 21], "definition": [["django/utils/encoding.py", 106, 4]], "declaration": [["django/utils/encoding.py", 106, 4]]},
+    {"kind": "comment", "symbol": "iri_to_uri", "site": ["tests/admin_views/tests.py", 3930, 69], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "reset_hashers", "site": ["django/contrib/auth/hashers.py", 135, 4], "definition": [["django/contrib/auth/hashers.py", 135, 4]], "references": []}
+  ],
+  "zig": [
+    {"kind": "use", "symbol": "tokenToRange", "site": ["src/features/references.zig", 73, 29], "definition": [["src/offsets.zig", 466, 7]], "declaration": [["src/offsets.zig", 466, 7]]},
+    {"kind": "use", "symbol": "tokenToRange", "site": ["src/features/diagnostics.zig", 177, 37], "definition": [["src/offsets.zig", 466, 7]], "declaration": [["src/offsets.zig", 466, 7]]},
+    {"kind": "comment", "symbol": "token", "site": ["src/offsets.zig", 51, 26], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "multilineSliceAtPosition", "site": ["src/offsets.zig", 608, 7], "definition": [["src/offsets.zig", 608, 7]], "references": []}
+  ],
+  "lua": [
+    {"kind": "use", "symbol": "new", "site": ["spec/03-plugins/16-jwt/01-jwt_parser_spec.lua", 14, 36], "definition": [["kong/plugins/jwt/jwt_parser.lua", 366, 12]], "declaration": [["kong/plugins/jwt/jwt_parser.lua", 366, 12]]},
+    {"kind": "use", "symbol": "new", "site": ["spec/03-plugins/16-jwt/01-jwt_parser_spec.lua", 25, 36], "definition": [["kong/plugins/jwt/jwt_parser.lua", 366, 12]], "declaration": [["kong/plugins/jwt/jwt_parser.lua", 366, 12]]},
+    {"kind": "comment", "symbol": "token", "site": ["kong/plugins/jwt/handler.lua", 172, 12], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "is_valid_ip_or_cidr_v6", "site": ["kong/tools/ip.lua", 102, 12], "definition": [["kong/tools/ip.lua", 102, 12]], "references": []}
+  ],
+  "dart": [
+    {"kind": "use", "symbol": "validateAndNormalizeHostedUrl", "site": ["lib/src/command/lish.dart", 48, 15], "definition": [["lib/src/source/hosted.dart", 60, 4]], "declaration": [["lib/src/source/hosted.dart", 60, 4]]},
+    {"kind": "use", "symbol": "validateAndNormalizeHostedUrl", "site": ["lib/src/command/token_remove.dart", 49, 24], "definition": [["lib/src/source/hosted.dart", 60, 4]], "declaration": [["lib/src/source/hosted.dart", 60, 4]]},
+    {"kind": "comment", "symbol": "value", "site": ["lib/src/authentication/credential.dart", 71, 25], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "resolveSymlinksOfDir", "site": ["lib/src/io.dart", 461, 7], "definition": [["lib/src/io.dart", 461, 7]], "references": []}
+  ],
+  "gvy": [
+    {"kind": "use", "symbol": "setPropertyFromString", "site": ["org/codenarc/report/ReportWriterFactory.groovy", 55, 25], "definition": [["org/codenarc/util/PropertyUtil.groovy", 33, 16]], "declaration": [["org/codenarc/util/PropertyUtil.groovy", 33, 16]]},
+    {"kind": "use", "symbol": "setPropertyFromString", "site": ["org/codenarc/ruleset/JsonReaderRuleSet.groovy", 75, 25], "definition": [["org/codenarc/util/PropertyUtil.groovy", 33, 16]], "declaration": [["org/codenarc/util/PropertyUtil.groovy", 33, 16]]},
+    {"kind": "comment", "symbol": "properties", "site": ["org/codenarc/ruleset/PropertiesFileRuleSetConfigurer.groovy", 25, 13], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "DuplicateStringLiteralRule", "site": ["org/codenarc/rule/dry/DuplicateStringLiteralRule.groovy", 42, 6], "definition": [["org/codenarc/rule/dry/DuplicateStringLiteralRule.groovy", 42, 6]], "references": []}
+  ],
+  "js": [
+    {"kind": "use", "symbol": "propertyAccess", "site": ["lib/ExternalModule.js", 470, 22], "definition": [["lib/util/propertyAccess.js", 14, 6]], "declaration": [["lib/util/propertyAccess.js", 14, 6]]},
+    {"kind": "use", "symbol": "propertyAccess", "site": ["lib/dependencies/HarmonyImportSpecifierDependency.js", 429, 10], "definition": [["lib/util/propertyAccess.js", 14, 6]], "declaration": [["lib/util/propertyAccess.js", 14, 6]]},
+    {"kind": "comment", "symbol": "propertyAccess", "site": ["test/configCases/code-generation/import-export-format/index.js", 13, 23], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "getApplyIdentity", "site": ["test/configCases/inner-graph/issue-12669/module.js", 111, 16], "definition": [["test/configCases/inner-graph/issue-12669/module.js", 111, 16]], "references": []}
+  ],
+  "java": [
+    {"kind": "use", "symbol": "sleep", "site": ["streams/src/main/java/org/apache/kafka/streams/processor/internals/InternalTopicManager.java", 205, 26], "definition": [["clients/src/main/java/org/apache/kafka/common/utils/Utils.java", 384, 23]], "declaration": [["clients/src/main/java/org/apache/kafka/common/utils/Utils.java", 384, 23]]},
+    {"kind": "use", "symbol": "sleep", "site": ["streams/src/main/java/org/apache/kafka/streams/processor/internals/GlobalStreamThread.java", 456, 18], "definition": [["clients/src/main/java/org/apache/kafka/common/utils/Utils.java", 384, 23]], "declaration": [["clients/src/main/java/org/apache/kafka/common/utils/Utils.java", 384, 23]]},
+    {"kind": "comment", "symbol": "sleep", "site": ["clients/src/main/java/org/apache/kafka/clients/producer/internals/RecordAccumulator.java", 643, 53], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "testParseConfigsToBeAddedForAddConfigFile", "site": ["core/src/test/java/kafka/admin/ConfigCommandTest.java", 397, 16], "definition": [["core/src/test/java/kafka/admin/ConfigCommandTest.java", 397, 16]], "references": []}
+  ],
+  "kt": [
+    {"kind": "use", "symbol": "parseHeaderValue", "site": ["ktor-http/common/src/io/ktor/http/HttpMessageProperties.kt", 138, 4], "definition": [["ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt", 84, 11]], "declaration": [["ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt", 84, 11]]},
+    {"kind": "use", "symbol": "parseHeaderValue", "site": ["ktor-http/common/src/io/ktor/http/content/Versions.kt", 269, 29], "definition": [["ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt", 84, 11]], "declaration": [["ktor-http/common/src/io/ktor/http/HttpHeaderValueParser.kt", 84, 11]]},
+    {"kind": "comment", "symbol": "builder", "site": ["ktor-http/common/src/io/ktor/http/HeaderValueWithParameters.kt", 76, 40], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "testWriteInClosedChannel", "site": ["ktor-io/common/test/ByteChannelTest.kt", 50, 8], "definition": [["ktor-io/common/test/ByteChannelTest.kt", 50, 8]], "references": []}
+  ],
+  "c": [
+    {"kind": "inactive", "symbol": "curlx_uztosi", "site": ["lib/krb5.c", 152, 8], "definition": [], "declaration": [], "implementation": []},
+    {"kind": "use", "symbol": "curlx_uztosi", "site": ["lib/multi.c", 3177, 21], "definition": [["lib/warnless.c", 128, 4]], "declaration": [["lib/warnless.h", 39, 4]], "implementation": [["lib/warnless.c", 128, 4]]},
+    {"kind": "comment", "symbol": "Escape", "site": ["lib/escape.c", 24, 3], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "trailers_bytes_sent", "site": ["lib/urldata.h", 1298, 9], "definition": [["lib/urldata.h", 1298, 9]], "references": []}
+  ],
+  "cpp": [
+    {"kind": "use", "symbol": "StrError", "site": ["absl/base/internal/strerror_benchmark.cc", 24, 50], "definition": [["absl/base/internal/strerror.cc", 76, 12]], "declaration": [["absl/base/internal/strerror.h", 32, 12]], "implementation": [["absl/base/internal/strerror.cc", 76, 12]]},
+    {"kind": "use", "symbol": "StrError", "site": ["absl/log/internal/log_message.cc", 448, 53], "definition": [["absl/base/internal/strerror.cc", 76, 12]], "declaration": [["absl/base/internal/strerror.h", 32, 12]], "implementation": [["absl/base/internal/strerror.cc", 76, 12]]},
+    {"kind": "comment", "symbol": "StrError", "site": ["absl/base/internal/strerror.cc", 62, 58], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "CodegenAbslStrAppendFormatInt", "site": ["absl/strings/str_format_test.cc", 1227, 5], "definition": [["absl/strings/str_format_test.cc", 1227, 5]], "references": []}
+  ],
+  "Dapper": [
+    {"kind": "use", "symbol": "SanitizeParameterValue", "site": ["Dapper/DynamicParameters.cs", 297, 44], "definition": [["Dapper/SqlMapper.cs", 2439, 29]], "declaration": [["Dapper/SqlMapper.cs", 2439, 29]]},
+    {"kind": "use", "symbol": "SanitizeParameterValue", "site": ["Dapper/TableValuedParameter.cs", 40, 40], "definition": [["Dapper/SqlMapper.cs", 2439, 29]], "declaration": [["Dapper/SqlMapper.cs", 2439, 29]]},
+    {"kind": "comment", "symbol": "SanitizeParameterValue", "site": ["Dapper/SqlMapper.cs", 2845, 78], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "Buffered_ReadsRowsAsynchronously", "site": ["tests/Dapper.Tests/AsyncMultiMapReadTests.cs", 19, 22], "definition": [["tests/Dapper.Tests/AsyncMultiMapReadTests.cs", 19, 22]], "references": []}
+  ],
+  "bats-core": [
+    {"kind": "use", "symbol": "bats_generate_warning", "site": ["lib/bats-core/test_functions.bash", 445, 4], "definition": [["lib/bats-core/warnings.bash", 6, 0]], "declaration": [["lib/bats-core/warnings.bash", 6, 0]]},
+    {"kind": "use", "symbol": "bats_quote_code", "site": ["lib/bats-core/tracing.bash", 69, 6], "definition": [["lib/bats-core/common.bash", 21, 0]], "declaration": [["lib/bats-core/common.bash", 21, 0]]},
+    {"kind": "comment", "symbol": "bats_internal_load", "site": ["lib/bats-core/test_functions.bash", 42, 2], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "bats_format_file_line_reference_comma_line", "site": ["lib/bats-core/common.bash", 248, 0], "definition": [["lib/bats-core/common.bash", 248, 0]], "references": []}
+  ],
+  "monolog": [
+    {"kind": "use", "symbol": "HandlerInterface", "site": ["src/Monolog/Handler/Handler.php", 18, 34], "definition": [["src/Monolog/Handler/HandlerInterface.php", 20, 10]], "declaration": [["src/Monolog/Handler/HandlerInterface.php", 20, 10]]},
+    {"kind": "use", "symbol": "HandlerInterface", "site": ["src/Monolog/Handler/HandlerWrapper.php", 34, 32], "definition": [["src/Monolog/Handler/HandlerInterface.php", 20, 10]], "declaration": [["src/Monolog/Handler/HandlerInterface.php", 20, 10]]},
+    {"kind": "comment", "symbol": "handler", "site": ["src/Monolog/Logger.php", 378, 66], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "getTimezone", "site": ["src/Monolog/Logger.php", 718, 20], "definition": [["src/Monolog/Logger.php", 718, 20]], "references": []}
+  ],
+  "scala": [
+    {"kind": "use", "symbol": "ListBuffer", "site": ["src/compiler/scala/tools/nsc/ast/parser/Parsers.scala", 20, 32], "definition": [["src/library/scala/collection/mutable/ListBuffer.scala", 39, 6], ["src/library/scala/collection/mutable/ListBuffer.scala", 412, 7]], "declaration": [["src/library/scala/collection/mutable/ListBuffer.scala", 39, 6], ["src/library/scala/collection/mutable/ListBuffer.scala", 412, 7]]},
+    {"kind": "use", "symbol": "ListBuffer", "site": ["src/compiler/scala/tools/nsc/transform/UnCurry.scala", 19, 32], "definition": [["src/library/scala/collection/mutable/ListBuffer.scala", 39, 6], ["src/library/scala/collection/mutable/ListBuffer.scala", 412, 7]], "declaration": [["src/library/scala/collection/mutable/ListBuffer.scala", 39, 6], ["src/library/scala/collection/mutable/ListBuffer.scala", 412, 7]]},
+    {"kind": "comment", "symbol": "ListBuffer", "site": ["src/compiler/scala/tools/nsc/backend/jvm/PerRunInit.scala", 24, 58], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "testListCollectFirst", "site": ["test/junit/scala/CollectTest.scala", 33, 6], "definition": [["test/junit/scala/CollectTest.scala", 33, 6]], "references": []}
+  ],
+  "clojure": [
+    {"kind": "use", "symbol": "get-header", "site": ["ring-core/src/ring/middleware/content_length.clj", 36, 14], "definition": [["ring-core/src/ring/util/response.clj", 194, 6]], "declaration": [["ring-core/src/ring/util/response.clj", 194, 6]], "implementation": [["ring-core/src/ring/util/response.clj", 194, 6]]},
+    {"kind": "use", "symbol": "path-info", "site": ["ring-core/src/ring/middleware/file.clj", 30, 51], "definition": [["ring-core/src/ring/util/request.clj", 63, 6]], "declaration": [["ring-core/src/ring/util/request.clj", 63, 6]], "implementation": [["ring-core/src/ring/util/request.clj", 63, 6]]},
+    {"kind": "comment", "symbol": "as-file", "site": ["ring-core/src/ring/util/response.clj", 164, 25], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "test-request-protocols", "site": ["ring-core/test/ring/test/websocket.clj", 12, 9], "definition": [["ring-core/test/ring/test/websocket.clj", 12, 9]], "references": []}
+  ],
+  "elixir": [
+    {"kind": "use", "symbol": "put_private", "site": ["lib/plug/session.ex", 68, 9], "definition": [["lib/plug/conn.ex", 376, 6]], "declaration": [["lib/plug/conn.ex", 376, 6]], "implementation": [["lib/plug/conn.ex", 376, 6]]},
+    {"kind": "use", "symbol": "read_part_body", "site": ["lib/plug/parsers/multipart.ex", 316, 28], "definition": [["lib/plug/conn.ex", 1329, 6]], "declaration": [["lib/plug/conn.ex", 1329, 6]], "implementation": [["lib/plug/conn.ex", 1329, 6]]},
+    {"kind": "comment", "symbol": "forward", "site": ["lib/plug/router.ex", 541, 25], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "async_assign", "site": ["lib/plug/conn.ex", 347, 6], "definition": [["lib/plug/conn.ex", 347, 6]], "references": []}
+  ],
+  "haskell": [
+    {"kind": "use", "symbol": "toText", "site": ["src/Data/Aeson/RFC8785.hs", 68, 53], "definition": [["src/Data/Aeson/Key.hs", 55, 0]], "declaration": [["src/Data/Aeson/Key.hs", 54, 0]], "implementation": [["src/Data/Aeson/Key.hs", 55, 0]]},
+    {"kind": "use", "symbol": "toText", "site": ["tests/prop/Encoders.hs", 111, 36], "definition": [["src/Data/Aeson/Key.hs", 55, 0]], "declaration": [["src/Data/Aeson/Key.hs", 54, 0]], "implementation": [["src/Data/Aeson/Key.hs", 55, 0]]},
+    {"kind": "comment", "symbol": "Convert", "site": ["src/Data/Aeson/KeyMap.hs", 577, 5], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "izipWith", "site": ["src/Data/Aeson/KeyMap.hs", 701, 4], "definition": [["src/Data/Aeson/KeyMap.hs", 701, 4]], "references": []}
+  ],
+  "julia": [
+    {"kind": "use", "symbol": "groupcols", "site": ["src/groupeddataframe/show.jl", 5, 13], "definition": [["src/groupeddataframe/groupeddataframe.jl", 497, 9]], "declaration": [["src/groupeddataframe/groupeddataframe.jl", 497, 9]], "implementation": [["src/groupeddataframe/groupeddataframe.jl", 497, 9]]},
+    {"kind": "use", "symbol": "groupcols", "site": ["src/groupeddataframe/splitapplycombine.jl", 98, 14], "definition": [["src/groupeddataframe/groupeddataframe.jl", 497, 9]], "declaration": [["src/groupeddataframe/groupeddataframe.jl", 497, 9]], "implementation": [["src/groupeddataframe/groupeddataframe.jl", 497, 9]]},
+    {"kind": "comment", "symbol": "mapcols", "site": ["test/metadata.jl", 760, 33], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "first_error_df1", "site": ["src/join/composer.jl", 570, 8], "definition": [["src/join/composer.jl", 570, 8]], "references": []}
+  ],
+  "perl": [
+    {"kind": "use", "symbol": "decamelize", "site": ["lib/Mojolicious/Renderer.pm", 152, 30], "definition": [["lib/Mojo/Util.pm", 152, 4]], "declaration": [["lib/Mojo/Util.pm", 152, 4]], "implementation": [["lib/Mojo/Util.pm", 152, 4]]},
+    {"kind": "use", "symbol": "decamelize", "site": ["t/mojo/util.t", 26, 5], "definition": [["lib/Mojo/Util.pm", 152, 4]], "declaration": [["lib/Mojo/Util.pm", 152, 4]], "implementation": [["lib/Mojo/Util.pm", 152, 4]]},
+    {"kind": "comment", "symbol": "development", "site": ["lib/Mojolicious.pm", 31, 34], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "_asset_tag", "site": ["lib/Mojolicious/Plugin/TagHelpers.pm", 37, 4], "definition": [["lib/Mojolicious/Plugin/TagHelpers.pm", 37, 4]], "references": []}
+  ],
+  "powershell": [
+    {"kind": "use", "symbol": "combineNonNull_", "site": ["src/Main.ps1", 638, 34], "definition": [["src/Pester.Utility.ps1", 44, 9]], "declaration": [["src/Pester.Utility.ps1", 44, 9]], "implementation": [["src/Pester.Utility.ps1", 44, 9]]},
+    {"kind": "use", "symbol": "Format-Collection", "site": ["tst/Format.Tests.ps1", 28, 8], "definition": [["src/Format.ps1", 7, 9]], "declaration": [["src/Format.ps1", 7, 9]], "implementation": [["src/Format.ps1", 7, 9]]},
+    {"kind": "comment", "symbol": "Format-Collection", "site": ["build.ps1", 290, 154], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "Sort-Property", "site": ["src/Format.ps1", 111, 9], "definition": [["src/Format.ps1", 111, 9]], "references": []}
+  ],
+  "r": [
+    {"kind": "use", "symbol": "appdirs", "site": ["smoketests/snapshot.R", 2, 12], "definition": [["smoketests/functions.R", 0, 0]], "declaration": [["smoketests/functions.R", 0, 0]], "implementation": [["smoketests/functions.R", 0, 0]]},
+    {"kind": "use", "symbol": "upToDate", "site": ["smoketests/snapshot.R", 4, 6], "definition": [["smoketests/functions.R", 28, 0]], "declaration": [["smoketests/functions.R", 28, 0]], "implementation": [["smoketests/functions.R", 28, 0]]},
+    {"kind": "comment", "symbol": "upToDate", "site": ["smoketests/functions.R", 27, 2], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "getCurrentThemeVersion", "site": ["R/bootstrap.R", 159, 0], "definition": [["R/bootstrap.R", 159, 0]], "references": []}
+  ],
+  "ruby": [
+    {"kind": "use", "symbol": "REQUEST_METHOD", "site": ["lib/rack/conditional_get.rb", 28, 15], "definition": [["lib/rack/constants.rb", 8, 2]], "declaration": [["lib/rack/constants.rb", 8, 2]]},
+    {"kind": "use", "symbol": "REQUEST_METHOD", "site": ["lib/rack/head.rb", 15, 13], "definition": [["lib/rack/constants.rb", 8, 2]], "declaration": [["lib/rack/constants.rb", 8, 2]]},
+    {"kind": "comment", "symbol": "Request", "site": ["lib/rack/bad_request.rb", 3, 25], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "test_empty_body", "site": ["test.rb", 57, 6], "definition": [["test.rb", 57, 6]], "references": []}
+  ],
+  "sql": [
+    {"kind": "use", "symbol": "slack_feedback", "site": ["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/query.sql", 4, 14], "definition": [["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/schema.sql", 2, 21]], "declaration": [["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/schema.sql", 2, 21]]},
+    {"kind": "use", "symbol": "slack_feedback", "site": ["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/query.sql", 10, 13], "definition": [["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/schema.sql", 2, 21]], "declaration": [["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/schema.sql", 2, 21]]},
+    {"kind": "comment", "symbol": "GetTotalSlackQueries", "site": ["internal/endtoend/testdata/schema_table_column_ref/postgresql/pgx/query.sql", 0, 9], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "unused_table", "site": ["internal/endtoend/testdata/omit_unused_structs/postgresql/stdlib/schema.sql", 7, 13], "definition": [["internal/endtoend/testdata/omit_unused_structs/postgresql/stdlib/schema.sql", 7, 13]], "references": []}
+  ],
+  "swift": [
+    {"kind": "use", "symbol": "configurationFailure", "site": ["Sources/ArgumentParser/Parsable Properties/Argument.swift", 84, 8], "definition": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]], "declaration": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]], "implementation": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]]},
+    {"kind": "use", "symbol": "configurationFailure", "site": ["Sources/ArgumentParser/Parsable Properties/ParentCommand.swift", 73, 8], "definition": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]], "declaration": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]], "implementation": [["Sources/ArgumentParser/Parsable Types/ParsableArguments.swift", 341, 5]]},
+    {"kind": "comment", "symbol": "ParsableCommand", "site": ["Sources/ArgumentParser/Parsing/CommandParser.swift", 32, 7], "definition": [], "declaration": [], "references": []},
+    {"kind": "unused", "symbol": "defaultAsFlagWithCompleteValueAndWithTerminatorValueBeforeTerminator", "site": ["Tests/ArgumentParserEndToEndTests/DefaultAsFlagEndToEndTests.swift", 203, 7], "definition": [["Tests/ArgumentParserEndToEndTests/DefaultAsFlagEndToEndTests.swift", 203, 7]], "references": []}
+  ]
+}

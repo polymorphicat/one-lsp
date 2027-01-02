@@ -1,10 +1,37 @@
 # Navigation by command and target count
 
-[Preview results](../results/language-wave/NAVIGATION.md) · [Measured requests in 0.28.0](../results/0.28.0/NAVIGATION.md) · [Source projects](testdata) · [Full benchmark](../results/0.28.0/REPORT.md)
+[0.29.0 coverage](../results/0.29.0/coverage/REPORT.md) · [Earlier preview results](../results/language-wave/NAVIGATION.md) · [Measured requests in 0.28.0](../results/0.28.0/NAVIGATION.md) · [Source projects](testdata) · [Full benchmark](../results/0.28.0/REPORT.md)
 
 A symbol has no fixed result count. Pin the command, cursor, workspace,
 build configuration and unsaved revision first. Check *all* resulting
 locations. A list with one good answer and ten unrelated symbols fails.
+
+## Verify the 0.29.0 report offline
+
+One LSP 0.29.0 enables all 27 source languages when the client omits
+`initializationOptions.languages`. An explicit list restricts discovery.
+The empty list disables all source languages. The navigation clients name
+their languages, so the measured scores do not test automatic activation.
+
+Use Python 3.11 or later with `psutil` in the matching trusted checkout.
+Run from the repository root. These commands read the compressed evidence,
+rebuild the expected locations and scores, compare the three generated
+outputs byte for byte and run the offline checks. They start no server.
+
+```sh
+report=bench/results/0.29.0/coverage
+python3 -B bench/navigation/depth.py --source . --results "$report/evidence" --out "$report" --check
+python3 -B bench/navigation/test_depth.py --source . --results "$report/evidence"
+python3 -B bench/navigation/test_contrast.py
+python3 -B bench/navigation/test_lifecycle.py
+python3 -B bench/navigation/test_base_lifecycle.py
+```
+
+The [input contract](../results/0.29.0/coverage/INPUT.md) defines the
+evidence layout. The [English report](../results/0.29.0/coverage/REPORT.md)
+separates unique sites, operations at those sites, repeated replies, edit
+checks and lifecycle observations. An empty expected set is a scored case.
+An unmeasured operation has no score.
 
 ## Which destinations belong?
 
@@ -183,8 +210,7 @@ To verify the published navigation records without starting a server, use
 Python from the `bench` directory. No network or editor is required.
 
 ```sh
-cd bench
-python3 -B -m navigation.record results/language-wave
+(cd bench && python3 -B -m navigation.record results/language-wave)
 ```
 
 This reads the normalized LSP replies, recomputes the expected sets from
@@ -293,24 +319,95 @@ includes this workload as `--phase workspaces`.
 
 ## Repeated edits and disk cache
 
-[The lifecycle test](verify_lifecycle.py) runs the ten new languages in
-both modes. Each combination starts two isolated processes on different
-copies of the same files with a shared cache directory. The cold session
-must write every input and the second must reuse them under its own root.
-Edits to two documents must stay in the submitting session, including
-after a stale document version or premature save notification. Closing
-dirty buffers restores the disk version. A real save updates just one
-entry, which a third fresh process verifies. All three must exit cleanly.
+The [original 17 languages](verify_base_lifecycle.py) and the
+[ten added languages](verify_lifecycle.py) use the same lifecycle runner
+with separate fixtures and output files. Each language runs in both
+`onDemand` and `preload`. Two isolated processes use different workspace
+copies and one shared cache directory. The second process must reuse
+saved data. Unsaved changes must stay in the submitting session despite
+an out-of-order edit or premature save notification. Closing a dirty
+buffer restores the saved version. A real save updates one entry.
+A third process checks restart, file watcher and rescan behavior.
+
+Each run checks 128 definition and reference replies against full ranges,
+including 28 expected misses. After two warmup rounds the runner samples
+24 pairs of edits, verifies index stability and bounds RSS growth. A pass
+requires ten cache checkpoints and three clean exits. The original 17
+also check SQLite after shutdown for database integrity and four distinct,
+nonempty records. The other ten have no post-exit database inspection.
+Short runs cannot establish a long-term memory bound. Offline checks
+recompute counts and memory summaries from the archive. The individual
+lifecycle replies are available only to the live checker.
+
+## Reproduce the 0.29.0 coverage archive
+
+Run from the repository root with a matching Rust-enabled build at
+`ONE_LSP`, its 64-digit source revision in `REVISION` and a directory
+`PROJECTS` holding the 27 locked trees from `bench/prepare.py --extended`.
+The recorded lifecycle profile uses Linux x86-64 and Python 3.12.14.
+The source-only audit needs ripgrep. Keep all results outside those trees.
+
+[Audit the contrast plan](audit_contrast.py) before querying the server.
+It verifies locked trees and token positions. Each declaration-only case
+must have one whole-word spelling across project text, ignoring case.
+The search includes hidden and ignored text and excludes Git metadata.
+Implicit calls, computed names, aliases and external users remain outside
+that test. The [live contrast replay](contrast.py) also requires a
+self-definition at that position and zero references with the declaration
+excluded. Comment controls are separate from executable code.
+
+The [C conditions replay](conditions.py) issues 30 additional requests for
+two curl sites, three configurations and two index modes. Each configuration
+checks a guarded caller and an HTTP field in the same process. An omitted
+macro can leave the field unknown. Defining a macro as zero still defines
+it. These settings stay separate from the main navigation counts.
 
 ```sh
-python3 -B bench/navigation/verify_lifecycle.py \
-  --one-lsp "$ONE_LSP" --out "$work/lifecycle.json"
+(
+  set -eu
+  qa="$(mktemp -d)"
+  tag=final29
+  root="$qa/results/$tag"
+  report="$qa/coverage"
+  echo "Output directory $qa"
+  python3 -B bench/navigation/audit_contrast.py --sources "$PROJECTS" > "$qa/audit.json"
+  for pair in workspace:jumps snapshot:snapshots pinned:pinned; do
+    for mode in onDemand preload; do
+      python3 -B bench/navigation/replay.py --one-lsp "$ONE_LSP" \
+        --session "${pair%:*}" --mode "$mode" --require-all --fresh \
+        --out "$root/${pair#*:}/$mode"
+    done
+  done
+  python3 -B bench/navigation/workspaces.py --one-lsp "$ONE_LSP" \
+    --sources "$PROJECTS" --out "$root/projects"
+  for pair in contracts:existing preview_contracts:edits; do
+    runner="bench/${pair%:*}.py"
+    destination="$qa/$tag-${pair#*:}"
+    python3 -B "$runner" --one-lsp "$ONE_LSP" --rounds 120 --out "$destination"
+    python3 -B "$runner" --one-lsp "$ONE_LSP" --rounds 120 --out "$destination" --distinct-edits
+  done
+  python3 -B bench/navigation/verify_lifecycle.py \
+    --one-lsp "$ONE_LSP" --out "$qa/$tag-life.json"
+  python3 -B bench/navigation/verify_base_lifecycle.py \
+    --one-lsp "$ONE_LSP" --out "$qa/$tag-base-life.json"
+  python3 -B bench/navigation/contrast.py --one-lsp "$ONE_LSP" \
+    --sources "$PROJECTS" --out "$qa/contrast"
+  python3 -B bench/navigation/conditions.py --one-lsp "$ONE_LSP" \
+    --sources "$PROJECTS" --out "$qa/conditions.json"
+  python3 -B bench/navigation/archive_depth.py --source . --qa "$qa" --tag "$tag" \
+    --version 0.29.0 --revision "$REVISION" --sha256 "$(sha256sum "$ONE_LSP" | cut -d' ' -f1)" \
+    --require-base-life --contrast "$qa/contrast" --conditions "$qa/conditions.json" \
+    --out "$report/evidence"
+  python3 -B bench/navigation/depth.py --source . --results "$report/evidence" --out "$report"
+  python3 -B bench/navigation/depth.py --source . --results "$report/evidence" --out "$report" --check
+)
 ```
 
-The default run uses 24 edit rounds per combination. The test compares
-whole definition and reference ranges and checks the live and post-edit
-memory samples against its stated limits. Neither a bounded run nor a
-clean shutdown rules out every leak. See [recorded observations](../results/language-wave/README.md).
+The archive tool imports `TAG-base-life.json` when present.
+`--require-base-life` rejects a missing capture. A partial or failed capture
+cannot certify the original 17. Historical evidence with only the ten
+added languages keeps its original denominator. A dash marks missing
+evidence. The audit JSON stays separate from server replies.
 
 ## Compare an installed server
 

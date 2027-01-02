@@ -130,7 +130,26 @@ def session(command, root, temp, fixture, options, kind="workspace"):
             yield client, advertised
 
 
-def run_case(key, command, options, output, ready=None, *, first=None, kind="workspace"):
+def binary_stamp(path):
+    stat = Path(path).stat()
+    return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+
+def binary_identity(path):
+    stamp = binary_stamp(path)
+    with Path(path).open("rb") as binary:
+        digest = file_digest(binary, "sha256").hexdigest()
+    if stamp != binary_stamp(path):
+        raise ValueError("server changed while hashing")
+    return stamp, digest
+
+
+def run_case(key, command, options, output, ready=None, *, first=None, kind="workspace", identity=None):
+    # A full run starts hundreds of fresh processes with the same binary.
+    # Hash it at both ends and check its identity around each case.
+    stamp, executable = identity or binary_identity(command[0])
+    if stamp != binary_stamp(command[0]):
+        raise ValueError("server changed before replay")
     fixture = CASES[key]
     rows, blobs = [], {}
     pinned = kind == "pinned"
@@ -162,8 +181,8 @@ def run_case(key, command, options, output, ready=None, *, first=None, kind="wor
             for name, source in files.items():
                 if (root / name).read_bytes() != source.encode("utf-8"):
                     raise ValueError(f"modified fixture: {name}")
-    with Path(command[0]).open("rb") as binary:
-        executable = file_digest(binary, "sha256").hexdigest()
+    if stamp != binary_stamp(command[0]):
+        raise ValueError("server changed during replay")
     data = {
         "key": key, "version": version, "session": kind, "blobs": blobs or None,
         "advertised": advertised, "negotiated": negotiated,
@@ -188,16 +207,19 @@ def main():
     if len(set(args.cases)) != len(args.cases):
         parser.error("a fixture cannot appear twice")
     command = [str(args.one_lsp.resolve()), "--stdio"]
+    identity = binary_identity(command[0])
     all_rows, initial = [], []
     for key in args.cases:
         options = options_for(key, args.mode)
-        data = run_case(key, command, options, args.out, kind=args.session)
+        data = run_case(key, command, options, args.out, kind=args.session, identity=identity)
         all_rows.extend(data["rows"])
         if args.fresh:
             for attempt in isolated(CASES[key]):
                 data = run_case(key, command, options, args.out / "first" / attempt,
-                                first=attempt, kind=args.session)
+                                first=attempt, kind=args.session, identity=identity)
                 initial.extend(data["rows"])
+    if identity != binary_identity(command[0]):
+        raise ValueError("server changed during replay")
     save(args.out / "summary.json", totals(all_rows))
     if initial:
         save(args.out / "first" / "summary.json", totals(initial))
