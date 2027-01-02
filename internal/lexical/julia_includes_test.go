@@ -161,3 +161,61 @@ func TestJuliaSiblingsCacheAndEdits(t *testing.T) {
 		t.Fatalf("edits crossed a root %v", got)
 	}
 }
+
+func TestJuliaRelativeIncludeParents(t *testing.T) {
+	const (
+		root   = "file:///project/"
+		a      = root + "a.jl"
+		b      = root + "other/b.jl"
+		use    = root + "shared/u.jl"
+		direct = `module A; f(x)=x; include("shared/u.jl"); end`
+		upward = `module B; f(x)=-x; include("../shared/u.jl"); end`
+	)
+	at, decl := renamePosition("g(x)="), renamePosition("module A; ")
+	for _, reverse := range []bool{false, true} {
+		idx := New(protocol.FilePath(root))
+		putJulia(t, idx, use, "g(x)=f(x)")
+		want := func(owner string) {
+			t.Helper()
+			if path := idx.JuliaOwner(protocol.FilePath(use)); path != protocol.FilePath(owner) {
+				t.Fatalf("owner %q, want %q", path, owner)
+			}
+			for _, find := range []func(string, protocol.Position) []protocol.Location{
+				idx.Definition, idx.Declaration, idx.JuliaImplementation,
+			} {
+				got := find(use, at)
+				if owner == "" && len(got) != 0 || owner != "" && (len(got) != 1 || got[0].URI != owner || got[0].Range.Start != decl) {
+					t.Fatalf("reverse=%t, want %q, got %v", reverse, owner, got)
+				}
+			}
+			for _, uri := range []string{a, b} {
+				got := idx.References(t.Context(), uri, decl, false)
+				if uri == owner && (len(got) != 1 || got[0].URI != use || got[0].Range.Start != at) || uri != owner && len(got) != 0 {
+					t.Fatalf("references of %q with owner %q: %v", uri, owner, got)
+				}
+			}
+		}
+		if reverse {
+			putJulia(t, idx, b, upward)
+			want(b)
+			putJulia(t, idx, a, direct)
+		} else {
+			putJulia(t, idx, a, direct)
+			want(a)
+			putJulia(t, idx, b, upward)
+		}
+		want("")
+		putJulia(t, idx, b, `module B; f(x)=-x; end`)
+		want(a)
+		putJulia(t, idx, b, upward)
+		want("")
+		idx.Remove(a)
+		want(b)
+		// Once "other" is registered separately, its relative edge cannot
+		// claim an existing file in the surrounding workspace.
+		idx.AddRoot(protocol.FilePath(root + "other"))
+		want("")
+		putJulia(t, idx, a, direct)
+		want(a)
+	}
+}

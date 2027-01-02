@@ -299,7 +299,7 @@ func (q *loadQuery) dependencies(path string, at protocol.Position) {
 		case "julia":
 			if q.syntax.ScopeAt(path, at) == lexical.Imports {
 				if q.syntax.JuliaUsesSibling(path, q.syntax.LookupName(path, at)) {
-					q.juliaOwners(path)
+					q.juliaCandidates(path, "")
 				}
 				q.syntax.FollowImport(path, at, q.load)
 			}
