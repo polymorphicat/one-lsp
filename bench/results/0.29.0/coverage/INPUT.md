@@ -13,7 +13,7 @@ python3 -B bench/navigation/test_depth.py --source . --results "$report/evidence
 python3 -B bench/navigation/test_contrast.py
 ```
 
-Omit `--check` to write the three outputs into the specified directory. The original `bench/results/language-wave` archive is a distinct 0.28.0 baseline. Use a separate output directory when inspecting it. Each snapshot has its own exact server SHA-256, version, reported source revision and archive digests. These bind observations to their reporting context. They cannot attest the build environment or authenticate who ran a test.
+Omit `--check` to write the three outputs into the specified directory. The earlier [language preview](../../language-wave/README.md) used a development build after 0.28.0 that still reported version 0.28.0. Use a separate output directory when inspecting it. Each snapshot has its own exact server SHA-256, version, reported source revision and archive digests. These bind observations to their reporting context. They cannot attest the build environment or authenticate who ran a test.
 
 ## Check the source controls independently
 
@@ -58,7 +58,7 @@ Run the source checkout's navigation and editor drivers first. Keep one output r
 Use absolute values for the environment variables in that block so changing directory preserves their meaning. Use the executable's SHA-256 and full source revision, never a version string alone. `archive_depth.py` refuses to overwrite a prior archive and validates a staging copy before publishing it locally. Use a new destination for a fresh archive. `ALL_PROJECTS` is a directory containing all reviewed project trees under their lockfile keys. Both index modes must cover every row of [the supplemental plan](../../../navigation/contrast.json). The same plan can be recorded into separate directories by request kind. Pass multiple `--contrast` arguments in that case. Add optional `--extra file.jsonl` arguments only to the archive step if the extra observations should be part of the permanent archive.
 
 ```sh
-report=bench/results/0.29.0/coverage
+report="$QA/$TAG-coverage"
 python3 -B bench/navigation/archive_depth.py --source "$SOURCE" --qa "$QA" --tag "$TAG" \
   --version "$VERSION" --revision "$REVISION" --sha256 "$BINARY_SHA256" --require-base-life --contrast "$QA/contrast" \
   --conditions "$QA/conditions.json" --out "$report/evidence"

@@ -157,6 +157,8 @@ sequence. Source text, prompts, stderr, PIDs and local paths are excluded.
 
 ## TypeScript navigation regression
 
+[0.29.0 report](../results/0.29.0/ts-navigation/REPORT.md) · [Offline verification and idle-memory checks](../results/0.29.0/ts-navigation/README.md)
+
 Run the same trace against two builds and the pinned TypeScript server.
 Use a fresh `OUT`, set `BEFORE` and `AFTER` to comparable Linux binaries, use
 the same Go parallelism, and run each process tree alone. Keep the updated

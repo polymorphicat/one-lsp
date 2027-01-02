@@ -4,19 +4,57 @@
 
 **VS Code 插件 One Code**（`polymorphicat.one-code`）由 [one-code 仓库](https://github.com/polymorphicat/one-code) 提供。[安装指南](https://github.com/polymorphicat/one-code/blob/main/README.zh-CN.md#安装-vs-code-扩展) · [插件源码](https://github.com/polymorphicat/one-code/tree/main/vscode-client)
 
-**开发预览版 · 从源码构建 One LSP 0.28.0**
+**开发预览版 · One LSP 0.29.0 · Windows、macOS 和 Linux**
 
-One Code 0.27.6 默认下载 One LSP 0.27.3，可用 13 种语言。Zig、Lua、Dart 和 Groovy 需要 0.28.0 源码版服务端和支持这些语言的客户端。
+One Code 和 One LSP 0.29.0 默认启用全部 27 种语言。升级时会保留用户已有的语言列表。需要全部启用时，在 VS Code 中重置 `one-lsp.bundledLanguages` 后重新加载窗口。发布包尚未上线时可以从源码安装。
 
 扩展支持中文、英语、西班牙语、葡萄牙语、日语和德语界面。扩展跟随每个窗口的 VS Code 显示语言。两个窗口可使用不同界面语言，共用同一个服务。原始诊断、构建日志和协议字段保留原文。
 
-One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。当前源码版共支持 [27 种语言](docs/navigation.md)，其中 10 种为手动启用的预览。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
+One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。[语言和文件类型](docs/navigation.md)列出了各语言的解析范围。普通 KTS 与 Gradle Kotlin DSL 归入 Kotlin。跨服务 RPC 导航与语言索引共享一个服务进程。日常索引与查询无需启动 JVM。Maven 和 Gradle 构建导入仅在可信项目中显式执行。
 
-**新增 10 种导航预览**。Ruby、Swift、R、SQL、PowerShell、Perl、Elixir、Haskell、Julia 和 Clojure 使用进程内解析器，支持部分跨文件定义和引用、语法诊断及有限补全。重命名仅覆盖能唯一确定的部分导出符号。需要构建当前源码并在匹配的客户端中手动启用。0.28.0 下载包仍支持原来的 17 种语言。[能力边界](docs/language-preview.md) · [真实工程验证](bench/results/language-wave/README.md)
+**本次新增的 10 种语言**中，Ruby、Swift、R、SQL、PowerShell、Perl、Elixir、Haskell、Julia 和 Clojure 使用进程内解析器，支持部分跨文件定义和引用、语法诊断及有限补全。重命名仅覆盖能唯一确定的部分导出符号。[能力边界](docs/language-preview.md) · [27 种语言实测报告](bench/results/0.29.0/coverage/REPORT.md) · [离线交互报告](bench/results/0.29.0/coverage/depth.zh-CN.html?raw=1)
 
 维护入口见[请求路径、扩展点和代码整理报告](docs/cleanup-report.md)。
 
 ## 性能实测
+
+### 0.29.0 · TypeScript 跳转
+
+[首次响应与 P99](bench/results/0.29.0/ts-navigation/REPORT.md) · [空闲内存回收](bench/results/0.29.0/ts-navigation/README.md#idle-memory) · [复现步骤](bench/results/0.29.0/ts-navigation/README.md) · [27 种语言的跳转覆盖](bench/results/0.29.0/coverage/REPORT.md)
+
+27 个公开工程、语言用例和构建脚本共 **957/957** 组固定位置与操作返回了预期目标集合，包含零目标和多目标。下方另列 TypeScript 引用结果与原生服务的差异。
+
+在 VS Code 源码上，每次启动新进程，在 100 个不同的调用点逐个查引用，查询前不做定义跳转预热。合并三轮实测，A、B 两组的 P95 分别是 **1.91 秒** 和 **2.07 秒**，原生对照为 3.53 秒和 2.79 秒。One LSP 从启动到首次返回仍需 **7.4～16.6 秒**。两个对照版本均为同一台 Linux x64 主机上较早的测量。并发查引用的 P99 仍慢于原生，冷启动为 13.53 秒对 9.23 秒，暖启动为 17.70 秒对 8.48 秒。
+
+![独立串行查引用的 P95、P99、首次响应及进程树内存峰值](bench/results/0.29.0/ts-navigation/references.svg)
+
+全部六组负载中的进程树 RSS 采样峰值，按 0.28.0、0.29.0、原生服务的顺序为 **694.4 / 1,986.9 / 4,039.6 MiB**。另做的五轮空闲测试中，客户端始终保持连接，TypeScript 工程过期并回收后，RSS 降到 68～70 MiB。
+
+<details>
+<summary>展开查看定义、引用和工作区搜索的 P95 / P99，单位为毫秒</summary>
+
+每格合计 300 次请求。A、B 各有 100 个不同调用点。成对测试在每个位置先查定义再查引用。并发测试在 50 次编辑后反复查询 11 个位置，最多同时处理 8 个请求，耗时包含排队。原生对照使用 typescript-language-server 6.1.0 和 TypeScript 5.9.3。
+
+| 负载 | 操作 | 0.28.0 | 0.29.0 | 原生 |
+| --- | --- | ---: | ---: | ---: |
+| 独立 A | 引用 | 6,121.4 / 7,694.2 | 1,905.0 / 4,685.3 | 3,528.0 / 16,065.9 |
+| 独立 B | 引用 | 5,948.6 / 7,187.1 | 2,070.4 / 9,166.0 | 2,787.2 / 16,023.1 |
+| 成对 A | 定义 | 449.5 / 859.3 | 297.3 / 1,255.3 | 439.1 / 874.0 |
+| 成对 A | 引用 | 8,230.9 / 12,600.9 | 1,783.1 / 4,177.0 | 4,513.9 / 12,834.9 |
+| 成对 B | 定义 | 501.4 / 950.3 | 269.5 / 776.4 | 416.2 / 989.6 |
+| 成对 B | 引用 | 6,078.8 / 7,378.1 | 2,487.4 / 9,896.7 | 3,830.0 / 13,341.1 |
+| 并发冷启动 | 搜索 | 143.6 / 4,448.3 | 575.8 / 6,992.7 | 5,405.0 / 7,600.5 |
+| 并发冷启动 | 定义 | 621.9 / 3,026.6 | 761.2 / 3,544.7 | 1,456.8 / 7,056.5 |
+| 并发冷启动 | 引用 | 3,107.5 / 20,092.6 | 1,523.6 / 13,528.4 | 1,760.9 / 9,232.1 |
+| 并发暖启动 | 搜索 | 310.3 / 1,836.2 | 356.0 / 2,046.6 | 7,663.5 / 11,639.9 |
+| 并发暖启动 | 定义 | 274.8 / 729.6 | 491.5 / 4,331.8 | 1,657.4 / 6,441.5 |
+| 并发暖启动 | 引用 | 1,852.7 / 11,437.7 | 1,756.5 / 17,698.5 | 2,178.3 / 8,475.0 |
+
+600 次串行定义查询都命中预期位置。新版保留旧版的所有实测引用范围，并新增 577 处原生服务也返回的本地位置。在 `includeDeclaration: false` 下比较 600 次串行查引用的本地起点集合，其中 531 次仅因原生服务多返回预期声明而有差异，另有 66 次存在其他差异。[逐项核对方法](bench/results/0.29.0/ts-navigation/README.md#which-reference-starts-differ)
+
+</details>
+
+### 0.28.0 · 八个独立工程与两组混合负载
 
 [完整报告](bench/results/0.28.0/REPORT.md) · [跳转用例](bench/results/0.28.0/NAVIGATION.md) · [下载中英文离线交互报告](bench/results/0.28.0/explorer.html?raw=1) · [复现方法](bench/README.md)
 
@@ -46,6 +84,9 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。当前�
 
 </details>
 
+<details>
+<summary>0.28.0 工作区搜索、定义与引用的延迟</summary>
+
 **工作区符号搜索**在 VS Code、Tokio 和 Kong 上[各回放 100 次](bench/results/0.28.0/REPORT.md#workspace-search-at-the-declaration)，目标声明均精确出现一次。三组分别轮询 11、13、13 处不同声明。计入两批 TypeScript 扩展样本及两种加载方式，共 1,000 次请求，涉及 206 处不同声明。允许同时返回其他重载和同名项。
 
 在 VS Code 源码中，每场模拟 50 次编辑，随后查询相同的 11 个名称。搜索按名称和目标文件计分。表中延迟仅统计验证通过的请求，单位为毫秒，包含并发排队时间。
@@ -59,16 +100,7 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。当前�
 
 冷启动组的搜索 P99 仍超过 5 秒。同一负载下，原生服务的定义和引用 P95 更低。引用检查要求包含已知调用点，完整集合另做[逐位置对照](bench/results/0.28.0/REPORT.md#cross-file-navigation)。
 
-**[TypeScript 导航优化复测](bench/results/ts-navigation/README.md) · 尚未发布。** 三种服务在同一台机器上分开运行。下表均为 P95，单位为毫秒。冷暖启动各跑六轮，每轮针对 11 个位置分别发起 100 次定义和 100 次引用查询，耗时包含排队。串行 A 和 B 每轮各查询 100 个不同的跨文件位置，各跑三轮。上方表格保留 0.28.0 原始测量。
-
-| 工作负载 | 定义 · 0.28.0 | 定义 · 优化版 | 定义 · 原生 | 引用 · 0.28.0 | 引用 · 优化版 | 引用 · 原生 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 冷启动 | 2,233.9 | 329.6 | 1,374.1 | 13,246.0 | 1,680.7 | 1,912.4 |
-| 暖启动 | 1,976.8 | 332.4 | 1,822.8 | 8,658.6 | 1,147.4 | 2,671.1 |
-| 串行 A | 443.1 | 415.0 | 304.1 | 7,194.9 | 5,565.2 | 3,195.3 |
-| 串行 B | 504.8 | 411.8 | 302.9 | 7,484.6 | 6,293.1 | 2,841.0 |
-
-优化版的批量查询 P95 更低，原生服务在串行 P95 和批量**引用 P99** 上仍更快。引用 P99 冷启动为 13.9 秒，原生为 8.0 秒，暖启动分别为 10.3 秒和 8.5 秒。3,600 次导航均保留了旧版的全部位置，其中 19 个请求还找回了 9 个不同位置，均通过原生服务的起止范围核对。[详细报告](bench/results/ts-navigation/README.md)列出了首次和重复查询的差异、与原生结果的分歧和进程树 RSS。
+</details>
 
 **跳转怎样才算正确？** [0.28.0 的 480 条固定用例](bench/results/0.28.0/NAVIGATION.md)逐一核对目标集合，包含 90 条应为空和 102 条应有多个目标的情况。按需和预加载两种模式均通过。另有 [17 个上游工程的 246 项检查](bench/results/0.28.0/REPORT.md#real-projects-in-every-language)在两种模式下也全部通过。
 
@@ -78,28 +110,31 @@ One LSP 的主服务用 Go 实现，可静态链接 Rust 语义引擎。当前�
 
 ## 安装
 
-**VS Code 只需安装一个 [One Code 扩展](https://github.com/polymorphicat/one-code/tree/main/vscode-client)**。三个系统共用一个轻量 VSIX。0.27.6 包含 13 种语言的编辑器资源。首次在受信任的工作区打开支持的文件时，扩展会优先复用本机程序。未找到时，默认询问是否从 [GitHub Releases](https://github.com/polymorphicat/one-lsp/releases) 下载对应平台的服务端。安装前检查扩展内固定的 SHA-256、版本和程序自测结果。旧的独立 Server 扩展和 One Code 语言包可以卸载。
+**VS Code 只需安装一个 [One Code 扩展](https://github.com/polymorphicat/one-code/tree/main/vscode-client)**。三个系统共用一个轻量 VSIX。0.29.0 覆盖 27 种语言，部分语法高亮沿用 VS Code 内置支持。首次在受信任的工作区打开支持的文件时，扩展会优先复用本机程序。未找到时，默认询问是否从 [GitHub Releases](https://github.com/polymorphicat/one-lsp/releases) 下载对应平台的服务端。安装前检查扩展内固定的 SHA-256、版本和程序自测结果。旧的独立 Server 扩展和 One Code 语言包可以卸载。
 
 Windows、macOS 和 Linux 均支持 x64 和 arm64。Windows 默认使用 `%LOCALAPPDATA%\one-lsp\one-lsp.exe`，macOS 和 Linux 使用 `~/.local/share/one-lsp/one-lsp`。可以通过 **One Code: 关联已安装的服务端** 选择其他位置。默认按需启动。可选的用户级注册不会在登录时启动进程。
 
 | macOS 或 Linux 下的源码安装方式 | 在 One Code 运行 |
 | --- | --- |
-| 安装跨平台扩展，默认启用原有语言 | `./install.sh` |
+| 安装跨平台扩展，默认启用 27 种语言，保留已有的自定义选择 | `./install.sh` |
 | 仅安装或更新共享程序，不安装扩展 | `./install.sh --server-only` |
 
 扩展 ID 是 `polymorphicat.one-code`。要替换默认程序，请执行 **One Code: 更新服务端** 并确认。若要同时取消注册并删除默认程序，先执行 **One Code: 卸载服务端** 再卸载扩展。单独卸载扩展会保留共享程序和缓存。外部程序由原安装渠道管理。
 
 从源码构建扩展需要 Git、Node.js 22+、npm 和 unzip。如果对应的服务端尚未发布，可以使用 Go 1.26+ 和 C 编译器自行安装服务端。
 
-**只需要服务端** 时，在本仓库根目录运行以下命令。需要 Go 1.26+ 和 C 编译器。macOS 可安装 Xcode Command Line Tools。首次编译会下载 Go 依赖。
+**只需要服务端** 时，在 macOS 或 Linux 上检出所需版本，在本仓库根目录运行以下命令。需要 Go 1.26+ 和 C 编译器。macOS 可安装 Xcode Command Line Tools。首次编译会下载 Go 依赖。
 
 ```sh
-git switch dev
 ./install.sh
-"$HOME/.local/share/one-lsp/one-lsp" service status
+lsp="$HOME/.local/share/one-lsp/one-lsp"
+"$lsp" --version
+"$lsp" --self-test
+"$lsp" service ensure
+"$lsp" service status
 ```
 
-程序安装到 `~/.local/share/one-lsp/one-lsp`。不加参数时只安装服务端，不要求 Node.js 或 VS Code。直接使用 `--stdio` 启动普通会话，或按 [快照接入说明](docs/snapshots.md) 使用只读快照。
+`./install.sh` 默认只安装服务端，不要求 Node.js 或 VS Code。`service ensure` 启动或复用共享进程，`service status` 查看运行版本与会话。直接使用 `--stdio` 启动普通会话，或按 [快照接入说明](docs/snapshots.md) 使用只读快照。
 
 ### Rust 类型检查
 
@@ -124,7 +159,7 @@ ONE_LSP_RUST=1 ./install.sh --server-only
 
 `./scripts/build-server.sh <输出目录>` 生成可执行文件 `one-lsp` 和 `THIRD_PARTY_NOTICES.txt`。客户端可在自己的临时目录调用此入口。构建脚本不访问任何编辑器仓库，交叉编译由调用方设置目标平台和 C 工具链。
 
-在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `npm run vsix` 构建单个 VSIX，运行 `npm test` 检查激活和状态栏。选择语言由普通会话的 `initializationOptions.languages` 控制，可用 ID 见[语言列表](docs/navigation.md)。省略该选项时保持原有 Go、Java 和 Kotlin 范围。空数组不索引任何语言。0.28.0 的只读快照可从收到的文件识别这 17 种语言。
+在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `npm run vsix` 构建单个 VSIX，运行 `npm test` 检查激活和状态栏。选择语言由普通会话的 `initializationOptions.languages` 控制，可用 ID 见[语言列表](docs/navigation.md)。省略该选项时启用全部 27 种语言，空数组不索引任何语言。只读快照按传入文件及其修订解析。
 
 ## 补全与格式化
 
@@ -132,15 +167,15 @@ ONE_LSP_RUST=1 ./install.sh --server-only
 
 ## 重命名
 
-在受信任工作区把光标放在已启用语言的声明或引用上，按 F2 输入新名称，用 Shift+Enter 预览修改。0.28.0 的 17 种语言均提供 `textDocument/prepareRename` 和 `textDocument/rename`。One LSP 返回工作区编辑，由客户端应用。只读快照和 JAR 不可改名。
+在受信任工作区把光标放在已启用语言的声明或引用上，按 F2 输入新名称，用 Shift+Enter 预览修改。原有 17 种语言均提供 `textDocument/prepareRename` 和 `textDocument/rename`。0.29.0 新增的十种语言仅支持[能唯一绑定的部分导出声明](docs/language-preview.md)。遇到歧义或无法解析的用法时会拒绝改名。One LSP 返回工作区编辑，由客户端应用。只读快照和 JAR 不可改名。
 
 从导入的原名发起时会修改源声明和可确认的调用，保留显式别名。想跨 Java、Kotlin/KTS 和 Scala 修改时，需要启用涉及的全部语言。Go 使用类型信息，其余语言依赖可静态识别的声明和引用。对重载、继承、别名自身、生成代码或需要移动文件的符号可能拒绝操作。请预览后再应用，尤其要检查动态调用、反射和未启用语言中的使用点。
 
 [0.24 的 13 种语言功能对比](docs/language-features.md)列出原生服务对照、重命名边界和复现方法。性能另见[单语言性能报告](docs/language-performance.md)。
 
-## 可选的语言导航
+## 选择导航范围
 
-One Code 0.27.6 默认启用 13 种语言。若只需要其中几种，在 VS Code 用户设置中配置 `one-lsp.bundledLanguages` 并执行 **Developer: Reload Window**。在受信任的工作区按 F12 跳转、Shift+F12 查引用，点击状态栏查看索引和内存。详见[文件类型、解析范围和自动化测试](docs/navigation.md)。
+One Code 0.29.0 默认启用 27 种语言。若只需要其中几种，在 VS Code 用户设置中配置 `one-lsp.bundledLanguages` 并执行 **Developer: Reload Window**。在受信任的工作区按 F12 跳转、Shift+F12 查引用，点击状态栏查看索引和内存。详见[文件类型、解析范围和自动化测试](docs/navigation.md)。
 
 ```json
 {

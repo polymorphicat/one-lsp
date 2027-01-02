@@ -1,10 +1,10 @@
-# 可选语言导航与回归测试
+# 语言导航与回归测试
 
-当前源码版支持 27 种语言，KTS 归入 Kotlin。原有 17 种语言随 0.28.0 提供，新增 10 种导航预览要编译当前源码后显式启用。所有语言共用一个服务进程。[预览能力与限制](language-preview.md) · [原始测试数据](../bench/results/language-wave/README.md)
+One LSP 0.29.0 默认启用 27 种语言，KTS 归入 Kotlin。所有语言共用一个服务进程。[新增语言的能力与限制](language-preview.md) · [实测覆盖和原始数据](../bench/results/0.29.0/coverage/REPORT.md)
 
 ## 在 VS Code 中启用
 
-在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh` 即可安装一个跨平台轻量扩展。首次使用时优先复用本机服务端，缺少时默认询问是否下载。也可以运行 `./install.sh kotlin java scala`，将这三种语言作为初始选择。修改 VS Code 用户设置 `one-lsp.bundledLanguages` 可调整选择，重载窗口后生效。新增的 10 种语言需要匹配的预览客户端，沿用编辑器已有语法高亮和语言 ID。请先选择本地构建的服务端。
+在 [One Code](https://github.com/polymorphicat/one-code/tree/dev) 运行 `./install.sh` 即可安装一个跨平台轻量扩展。首次使用时优先复用本机服务端，缺少时默认询问是否下载。也可以运行 `./install.sh kotlin java scala`，将这三种语言作为初始选择。修改 VS Code 用户设置 `one-lsp.bundledLanguages` 可调整选择，重载窗口后生效。升级到 One Code 和 One LSP 0.29.0 后，若曾限定语言范围，可重置该设置恢复全部 27 种语言。
 
 ```json
 {
@@ -15,17 +15,17 @@
 
 按 F12 转到定义，Shift+F12 查引用，使用文档符号或工作区符号查找声明。点击 One Code 状态栏项查看服务版本、当前文件解析状态、已加载文件数、分语言索引估算和进程 RSS。其他扩展也可能返回结果，单独验收时可临时停用相应的导航提供者并保留语法支持。
 
-普通 LSP 客户端可在 `initialize` 的 `initializationOptions.languages` 数组里直接传下表的 ID 和 `go`、`java`、`kotlin`。省略数组时使用原有的 Go、Java、Kotlin 范围。空数组关闭所有语言。只读快照由服务端按文件扩展名识别，调用方需提供对应修订的源文件。界面和文件导入范围由宿主决定。
+普通 LSP 客户端可在 `initialize` 的 `initializationOptions.languages` 数组里直接传[下表](#支持范围)的语言 ID。省略数组时启用全部 27 种语言。空数组关闭所有语言。只读快照由服务端按文件扩展名识别，调用方需提供对应修订的源文件。界面和文件导入范围由宿主决定。
 
 ## 编辑器操作
 
 普通工作区提供 `textDocument/documentHighlight`、`textDocument/foldingRange` 和 `textDocument/selectionRange`。当前文件高亮沿用各语言的符号绑定，范围仅限所在文档。折叠和选区使用当前缓冲区，按请求建立并释放语法树，位置按 UTF-16 计算。每次至多 512 个选区起点、每个选区 96 层父节点，折叠至多 5000 段。
 
-原有 17 种语言均有 `textDocument/formatting` 文本编辑。Go 使用标准库格式化器，其余语言只整理部分参数和调用中的空白。语法恢复时可返回空编辑。服务通过 `textDocument/semanticTokens/full` 标记可识别的声明，按 UTF-16 计算位置。内置 Rust 提供部分内联类型提示。C 和 C++ 的 `textDocument/declaration` 可定位头文件中的原型，定义可定位到函数体。
+27 种语言均有 `textDocument/formatting` 测试。Go 使用标准库格式化器，其余语言只整理部分参数和调用中的空白。语法恢复时可返回空编辑。服务通过 `textDocument/semanticTokens/full` 标记可识别的声明，按 UTF-16 计算位置。内置 Rust 提供部分内联类型提示。C 和 C++ 的 `textDocument/declaration` 可定位头文件中的原型，定义可定位到函数体。
 
-前缀补全和高级导航的实测范围见[逐语言对照](language-features.md)。Go 可以为无歧义的同模块包加入导入。TypeScript 使用内置编译器按需解析部分收窄后的成员。TypeScript 和 JavaScript 可以单独修改显式的导入别名。
+前缀补全和高级导航的实测范围见[0.24 的 13 种语言对照](language-features.md)和[0.29.0 新增的十种语言](language-preview.md)。Go 可以为无歧义的同模块包加入导入。TypeScript 使用内置编译器按需解析部分收窄后的成员。TypeScript 和 JavaScript 可以单独修改显式的导入别名。
 
-Go 和内置 Rust 根据语义分析提供参数提示。TypeScript 支持[重载选择与局部类型推断](features/typescript.md)，简单的显式函数声明可直接给出签名。JavaScript 使用同一编译器读取 JSDoc 签名。JVM 和其他有参数列表的源码语言可以对唯一解析的本地函数声明给出参数提示，按语法树中直接分隔的参数定位光标。悬停可显示可定位的函数声明。没有唯一声明、只提供二进制或调用形式无法识别时，结果可能为空。各语言的类型定义跳转范围不同，类型解析不完整时可能返回空结果。语言能力按请求和语言区分，初始化响应是服务级能力集。快照仍使用只读协议。
+Go 和内置 Rust 根据语义分析提供参数提示。TypeScript 支持[重载选择与局部类型推断](features/typescript.md)，简单的显式函数声明可直接给出签名。JavaScript 使用同一编译器读取 JSDoc 签名。JVM 和部分其他语言可以对唯一解析的本地函数声明给出参数提示，按语法树中直接分隔的参数定位光标。新增的十种语言中，Ruby、R、Swift、Elixir 和 Julia 支持简单位置实参调用的参数提示。悬停可显示可定位的函数声明。没有唯一声明、只提供二进制或调用形式无法识别时，结果可能为空。各语言的类型定义跳转范围不同，类型解析不完整时可能返回空结果。语言能力按请求和语言区分，初始化响应是服务级能力集。快照仍使用只读协议。
 
 ## 一处代码应该跳到几处
 
@@ -39,12 +39,15 @@ Go 和内置 Rust 根据语义分析提供参数提示。TypeScript 支持[重�
 | 转到实现 | 唯一有效的函数体 | 实现整个接口的各个候选 | 签名不匹配或没有实现 |
 | 查找引用 | 只有一次使用 | 不同文件内的所有绑定使用点 | 排除声明后没有使用点 |
 
-例如在 [Go 的接口调用](../bench/navigation/testdata/go/caller.go) 上，转到定义查的是接口方法，转到实现会列出具体方法。只要候选集合里少一处、多一处或有重复，测试均不通过。协议错误和未支持的命令也不能当作正确的空结果。见[可运行的用例和判定规则](../bench/navigation/README.md)和[逐条报告](../bench/results/0.28.0/NAVIGATION.md)。
+例如在 [Go 的接口调用](../bench/navigation/testdata/go/caller.go) 上，转到定义查的是接口方法，转到实现会列出具体方法。只要候选集合里少一处、多一处或有重复，测试均不通过。协议错误和未支持的命令也不能当作正确的空结果。见[可运行的用例和判定规则](../bench/navigation/README.md)、[0.29.0 实测报告](../bench/results/0.29.0/coverage/REPORT.md)和[0.28.0 逐条报告](../bench/results/0.28.0/NAVIGATION.md)。
 
 ## 支持范围
 
 | ID | 文件 | 可解析的常见情况 |
 | --- | --- | --- |
+| `go` | go | 同包声明、[跨包引用](go-references.md)和接口实现 |
+| `java` | java | 类、方法和 JVM 跨语言调用 |
+| `kotlin` | kt、kts | 类、函数和 [Gradle Kotlin 脚本](build-navigation.md) |
 | `typescript` | ts、tsx、mts、cts | 相对导入、别名、具名重导出、顶层声明 |
 | `javascript` | js、jsx、mjs、cjs | ES 模块、相对路径的字面量 require、常见 CommonJS 导出 |
 | `python` | py、pyi | import、from、别名、包的 __init__.py、相对模块和根目录下的 src 布局 |
@@ -60,7 +63,7 @@ Go 和内置 Rust 根据语义分析提供参数提示。TypeScript 支持[重�
 | `lua` | lua | 字面量 require、局部变量、模块导出和能确定接收者的表方法 |
 | `zig` | zig | 相对路径 @import、文件声明、容器成员和直接绑定的函数 |
 
-以下十种语言可在预览版中手动启用。通用补全和格式化的覆盖范围随语言不同。语法诊断暂不覆盖完整类型检查。只有唯一绑定的部分导出声明支持重命名，存在重名、未解析的用法或文件内容不完整时会拒绝操作。[各语言的具体范围](language-preview.md)
+以下十种语言从 0.29.0 起默认启用。通用补全和格式化的覆盖范围随语言不同。语法诊断暂不覆盖完整类型检查。只有唯一绑定的部分导出声明支持重命名，存在重名、未解析的用法或文件内容不完整时会拒绝操作。[各语言的具体范围](language-preview.md)
 
 | ID | 文件 | 已测的导航示例 |
 | --- | --- | --- |
@@ -69,7 +72,7 @@ Go 和内置 Rust 根据语义分析提供参数提示。TypeScript 支持[重�
 | `r` | R、r | 赋值、形参、闭包、顺序重绑定和顶层字面量 `source()` |
 | `sql` | sql | 表、别名、列、非递归 CTE 和限定模式名的唯一 DDL |
 | `powershell` | ps1、psm1 | 不区分大小写的函数、变量、字面量点引用和部分 Pester 场景 |
-| `perl` | pl、pm | 带前缀的词法变量、包内子程序、明确的模块导入 |
+| `perl` | pl、pm、`t/` 或 `xt/` 目录树内的 `.t` | 带前缀的词法变量、包内子程序、明确的模块导入 |
 | `elixir` | ex、exs | 模块别名、按参数数量匹配的函数、管道和多子句 |
 | `haskell` | hs | 签名和函数体、限定导入、显式导出列表和 `hiding` |
 | `julia` | jl | 函数局部变量、模块、字面量 `include` 和相对导入 |
@@ -81,9 +84,9 @@ Rust 区分同名函数和宏，例如 `same()` 与 `same!()`。支持常见的 
 
 Rust 的本地 Cargo 工程还可以按需加载[静态链接的 rust-analyzer 库](diagnostics.md#rust-语义分析)。
 
-Scala 和 Groovy 使用 JVM 索引。其余 22 种可选语言的基础导航使用 Tree-sitter 提取声明、作用域和静态依赖。这一层解析结束即关闭原生语法树，保留导航记录和[语法警告等诊断](diagnostics.md)。TypeScript 和 JavaScript 可通过[内置编译器](diagnostics.md#typescript-和-javascript)检查当前文档和导入依赖。导航索引不提供完整的重载匹配或依赖包安装。动态路径、运行时注入、宏展开和复杂成员推导可能没有结果。Shell 不执行脚本或展开环境变量。
+Java、Kotlin、Scala 和 Groovy 使用 JVM 索引。除这四种语言和 Go 外，另外 22 种语言的基础导航使用 Tree-sitter 提取声明、作用域和静态依赖。这一层解析结束即关闭原生语法树，保留导航记录和[语法警告等诊断](diagnostics.md)。TypeScript 和 JavaScript 可通过[内置编译器](diagnostics.md#typescript-和-javascript)检查当前文档和导入依赖。导航索引不提供完整的重载匹配或依赖包安装。动态路径、运行时注入、宏展开和复杂成员推导可能没有结果。Shell 不执行脚本或展开环境变量。
 
-C/C++ 的 F12 可以落在头文件声明上。普通工作区优先读取根目录的 `compile_commands.json`，缺少时再检查 `build/compile_commands.json`。快照只使用指定版本根目录中的配置。可通过 `initializationOptions.fallbackFlags` 提供备用参数。服务读取部分 `-I`、`-D`、`-U` 和语言标准参数，只在工作区清单内匹配头文件，不执行编译命令。多个编译单元的配置不一致时，共用头文件只采用一致的参数。模板和静态分析范围见 [C++ 导航](features/cpp.md) 和[配置测试](../internal/server/compilation_database_test.go)。
+C/C++ 的 F12 可以落在头文件声明上。若光标已在唯一的文件内自由函数定义上，即便未保存的头文件刚刚删去了它的声明，F12 也可返回这个定义本身。这个规则不适用于缺少类内声明的成员定义。普通工作区优先读取根目录的 `compile_commands.json`，缺少时再检查 `build/compile_commands.json`。快照只使用指定版本根目录中的配置。可通过 `initializationOptions.fallbackFlags` 提供备用参数。服务读取部分 `-I`、`-D`、`-U` 和语言标准参数，只在工作区清单内匹配头文件，不执行编译命令。多个编译单元的配置不一致时，共用头文件只采用一致的参数。模板和静态分析范围见 [C++ 导航](features/cpp.md) 和[配置测试](../internal/server/compilation_database_test.go)。
 
 - 按需模式先发现文件。局部定义通常只读当前文件，文件导入沿静态依赖加载。C# 和 PHP 的命名空间可能分散在任意文件中，必要时加载同一工作区根下的同语言源码。
 - 引用查询补齐同根、可能引用该符号的语言。JS 与 TS、C 与 C++ 分别可互相引用。工作区符号搜索会加载所有已启用语言。不同工作区根之间不推断依赖。

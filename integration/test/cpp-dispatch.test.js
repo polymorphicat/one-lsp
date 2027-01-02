@@ -139,11 +139,13 @@ for (const indexMode of ['onDemand', 'preload']) {
       (_, i) => [`other${i}/sink.hpp`, header]));
     const l = await fixture(t, {[api]: header, [src]: source, ...decoys}, {languages: ['cpp'], indexMode});
     await l.open(src);
-    const check = async (line, target) => {
+    const check = async (line, target, path = api) => {
       const at = source.split('\n')[line].indexOf('write');
       const hits = await l.query('definition', src, line, at);
-      assert.deepEqual(hits.map(x => [x.uri, x.range.start.line]),
-        target === undefined ? [] : [[l.uri(api), target]]);
+      const expected = target === undefined ? [] : [
+        [l.uri(path), target, (path === api ? header : source).split('\n')[target].indexOf('write')],
+      ];
+      assert.deepEqual(hits.map(x => [x.uri, x.range.start.line, x.range.start.character]), expected);
     };
     await check(2, 4);
     await check(3, 6);
@@ -152,8 +154,10 @@ for (const indexMode of ['onDemand', 'preload']) {
     await check(2);
     await check(3, 6);
     await l.change(api, 3, '');
+    // Removing the header invalidates Sink::write, but the free function
+    // still defines itself. clangd 19.1.7 agrees after a TU refresh.
     await check(2);
-    await check(3);
+    await check(3, 3, src);
     await l.close(api);
     await check(2, 4);
     await check(3, 6);

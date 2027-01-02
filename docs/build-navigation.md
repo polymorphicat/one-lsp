@@ -1,6 +1,6 @@
 # 构建项目的导航测试
 
-从 0.19 起，Scala 和 sbt 可在普通会话的 `initializationOptions.languages` 中选用 `scala`。Java、Kotlin、Scala 混合工程传 `["java","kotlin","scala"]`。默认语言集仍为 Go、Java、Kotlin。只读快照只用指定修订中的文件，不执行构建、不读宿主机的 JAR 或 SQLite 缓存。
+从 0.19 起，Scala 和 sbt 可在普通会话的 `initializationOptions.languages` 中选用 `scala`。Java、Kotlin、Scala 混合工程传 `["java","kotlin","scala"]`。从 0.29.0 起，省略语言列表会启用所有支持的语言。只读快照只用指定修订中的文件，不执行构建、不读宿主机的 JAR 或 SQLite 缓存。
 
 ## 支持范围
 

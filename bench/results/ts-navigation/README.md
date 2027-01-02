@@ -1,5 +1,7 @@
 # TypeScript navigation latency on VS Code
 
+**Historical development build.** See the [0.29.0 measurements](../0.29.0/ts-navigation/REPORT.md) for the shipped workload, including references before any definition lookup.
+
 This is a local follow-up to the [0.28.0 replay](../0.28.0/REPORT.md#workspace-search-at-the-declaration).
 The original benchmark and release binaries are unchanged. The same host ran the
 0.28.0 Linux build, the modified build and typescript-language-server one at a time.

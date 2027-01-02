@@ -223,9 +223,11 @@ def english(data):
                                     for schedule in ("cycle", "distinct")),
                         *(str(life[k][mode][0]) if k in life else "—" for mode in ("onDemand", "preload")),
                         stores[k]["onDemand"] if k in stores else "—"] for k, _ in rows])
-    summary = ("No extra observations." if not data["additionalSha256"] else
-               f'{len(data["additionalSha256"])} supplementary inputs with '
-               f'{sum(data["additionalResponses"].values())} reported replies. Their input digests are in '
+    extra_count = len(data["additionalSha256"])
+    input_label = "input" if extra_count == 1 else "inputs"
+    summary = ("No extra observations." if not extra_count else
+               f'{extra_count} supplementary {input_label} with '
+               f'{sum(data["additionalResponses"].values())} reported replies. See the input hashes in '
                '`depth.json`. The importer rescores supplied replies and checks matching build IDs. '
                'It cannot independently certify how an external runner collected them.')
     if data["contrastRequests"]:

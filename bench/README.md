@@ -1,11 +1,13 @@
 # Reproduce the One LSP benchmark
 
-[Measured results](results/0.28.0/REPORT.md) · [Target sets](navigation/README.md) · [Selection and scoring](accuracy/README.md) · [Workload](performance/README.md)
+[0.29.0 coverage across 27 languages](results/0.29.0/coverage/REPORT.md) · [TypeScript latency and idle memory](results/0.29.0/ts-navigation/README.md) · [0.28.0 baseline results](results/0.28.0/REPORT.md) · [Target sets](navigation/README.md) · [Selection and scoring](accuracy/README.md) · [Workload](performance/README.md)
 
 The client talks LSP over standard input and output. It never opens an editor.
 One LSP serves one project at a time, then four workspace folders in a single
 process. Each native server runs on its own project. In mixed runs all four
 native process trees run concurrently.
+
+The table below describes the 0.28.0 baseline. For the expanded 0.29.0 suite, see the [source checks, edit and session tests](navigation/README.md#verify-the-0290-report-offline).
 
 | Question | Evidence |
 | --- | --- |

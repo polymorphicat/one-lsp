@@ -1,0 +1,190 @@
+{
+  "planSha256": "f9c73a472310504041cf5f5be3bf82e154b4eb3fbe2d432f55227fd1ad9f4009",
+  "sourceSha256": "30ba4cb8b936949afe590466635327744032aae682e182036dc65ab066d429e3",
+  "server": {
+    "platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "python": "3.12.14",
+    "version": "0.29.0",
+    "sha256": "f92cb41bdfa393fc2ea3d278eecb2101a0a71a7f2ae00cef0e654f5d7d47f116"
+  },
+  "rounds": [
+    {
+      "rangeSha256": "f332a8a768c0ea67eac33064059d11538b03c2bd47518c73e2049c6726620b03",
+      "count": 117,
+      "start": {
+        "project": null,
+        "rssBytes": 31805440,
+        "liveBytes": 2147592,
+        "gcCycles": 2,
+        "reclaiming": false
+      },
+      "active": {
+        "project": {
+          "trigger": "references",
+          "inputs": 4253,
+          "sourceBytes": 63710481,
+          "hits": 1,
+          "updates": 0,
+          "goSoftLimitBytes": 2128746776,
+          "idleSeconds": 15
+        },
+        "rssBytes": 1505787904,
+        "liveBytes": 1067704952,
+        "gcCycles": 14,
+        "reclaiming": false
+      },
+      "idle": {
+        "expiredSeconds": 15.016,
+        "reclaimedSeconds": 16.947,
+        "project": null,
+        "rssBytes": 71114752,
+        "liveBytes": 3443360,
+        "gcCycles": 16,
+        "reclaiming": false
+      }
+    },
+    {
+      "rangeSha256": "f332a8a768c0ea67eac33064059d11538b03c2bd47518c73e2049c6726620b03",
+      "count": 117,
+      "start": {
+        "project": null,
+        "rssBytes": 71184384,
+        "liveBytes": 3443360,
+        "gcCycles": 16,
+        "reclaiming": false
+      },
+      "active": {
+        "project": {
+          "trigger": "references",
+          "inputs": 4253,
+          "sourceBytes": 63710481,
+          "hits": 1,
+          "updates": 0,
+          "goSoftLimitBytes": 2117177464,
+          "idleSeconds": 15
+        },
+        "rssBytes": 1512493056,
+        "liveBytes": 1104549176,
+        "gcCycles": 27,
+        "reclaiming": false
+      },
+      "idle": {
+        "expiredSeconds": 15.104,
+        "reclaimedSeconds": 16.55,
+        "project": null,
+        "rssBytes": 71864320,
+        "liveBytes": 3403664,
+        "gcCycles": 29,
+        "reclaiming": false
+      }
+    },
+    {
+      "rangeSha256": "f332a8a768c0ea67eac33064059d11538b03c2bd47518c73e2049c6726620b03",
+      "count": 117,
+      "start": {
+        "project": null,
+        "rssBytes": 71921664,
+        "liveBytes": 3403664,
+        "gcCycles": 29,
+        "reclaiming": false
+      },
+      "active": {
+        "project": {
+          "trigger": "references",
+          "inputs": 4253,
+          "sourceBytes": 63710481,
+          "hits": 1,
+          "updates": 0,
+          "goSoftLimitBytes": 2117386360,
+          "idleSeconds": 15
+        },
+        "rssBytes": 1509343232,
+        "liveBytes": 945529808,
+        "gcCycles": 40,
+        "reclaiming": false
+      },
+      "idle": {
+        "expiredSeconds": 15.301,
+        "reclaimedSeconds": 16.63,
+        "project": null,
+        "rssBytes": 72052736,
+        "liveBytes": 3404448,
+        "gcCycles": 42,
+        "reclaiming": false
+      }
+    },
+    {
+      "rangeSha256": "f332a8a768c0ea67eac33064059d11538b03c2bd47518c73e2049c6726620b03",
+      "count": 117,
+      "start": {
+        "project": null,
+        "rssBytes": 72130560,
+        "liveBytes": 3404448,
+        "gcCycles": 42,
+        "reclaiming": false
+      },
+      "active": {
+        "project": {
+          "trigger": "references",
+          "inputs": 4253,
+          "sourceBytes": 63710481,
+          "hits": 1,
+          "updates": 0,
+          "goSoftLimitBytes": 2117296248,
+          "idleSeconds": 15
+        },
+        "rssBytes": 1511333888,
+        "liveBytes": 1129274688,
+        "gcCycles": 53,
+        "reclaiming": false
+      },
+      "idle": {
+        "expiredSeconds": 15.297,
+        "reclaimedSeconds": 16.456,
+        "project": null,
+        "rssBytes": 73011200,
+        "liveBytes": 3425448,
+        "gcCycles": 55,
+        "reclaiming": false
+      }
+    },
+    {
+      "rangeSha256": "f332a8a768c0ea67eac33064059d11538b03c2bd47518c73e2049c6726620b03",
+      "count": 117,
+      "start": {
+        "project": null,
+        "rssBytes": 73068544,
+        "liveBytes": 3425448,
+        "gcCycles": 55,
+        "reclaiming": false
+      },
+      "active": {
+        "project": {
+          "trigger": "references",
+          "inputs": 4253,
+          "sourceBytes": 63710481,
+          "hits": 1,
+          "updates": 0,
+          "goSoftLimitBytes": 2117161080,
+          "idleSeconds": 15
+        },
+        "rssBytes": 1504546816,
+        "liveBytes": 1252695200,
+        "gcCycles": 66,
+        "reclaiming": false
+      },
+      "idle": {
+        "expiredSeconds": 14.019,
+        "reclaimedSeconds": 17.62,
+        "project": null,
+        "rssBytes": 73064448,
+        "liveBytes": 3431448,
+        "gcCycles": 68,
+        "reclaiming": false
+      }
+    }
+  ]
+}

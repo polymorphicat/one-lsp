@@ -1,6 +1,6 @@
 # Public preview checklist
 
-The preview targets developers trying the VS Code integration on macOS or Linux. Publishing the source, distributing a binary and listing an extension on a marketplace are separate decisions. Mark a task complete only after checking the actual release candidate.
+The preview targets developers trying the VS Code integration on Windows, macOS and Linux. Publishing the source, distributing a binary and listing an extension on a marketplace are separate decisions. Mark a task complete only after checking the actual release candidate.
 
 ## Before making the repositories public
 
@@ -14,9 +14,9 @@ The preview targets developers trying the VS Code integration on macOS or Linux.
 
 ## Before distributing binaries
 
-- [x] Document the [first jump](../README.md), [version selection](sessions.md), offline settings, optional toolchains and the [limits of language support](language-features.md).
+- [x] Document the [first jump](../README.md), [version selection](sessions.md), offline settings, optional toolchains and the [limits of language support](navigation.md#支持范围).
 - [ ] Build each advertised OS and architecture from a clean checkout, record the One Code and Core revisions and toolchain versions, and validate packaged license files and notices. Never label a local build as a signed release.
-- [ ] Test the exact distribution with a clean profile on Apple Silicon and Intel Macs and the selected Linux targets. Include a missing CLI, a restricted folder, an offline workspace, an older running service, two windows with unsaved changes, reconnect, rollback and uninstall.
+- [ ] Test the exact distribution with a clean profile on each [advertised OS and architecture](releasing.md). Include a missing CLI, a restricted folder, an offline workspace, an older running service, two windows with unsaved changes, reconnect, rollback and uninstall.
 - [ ] After visibility changes, repeat a fresh clone and submodule install without repository credentials. Check that the public instructions need no private services. GitHub's automatic source ZIP omits submodule contents.
 - [ ] Publish reviewed tags, release notes, target-specific assets, SHA-256 checksums and a provenance or signature policy. Keep rollback builds and their notices available. Marketplace publication additionally needs publisher ownership and separate package checks.
 

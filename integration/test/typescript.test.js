@@ -24,16 +24,16 @@ function setup(root) {
   }
 }
 
-test('TypeScript requires explicit opt-in, including open files, rescan and watcher events', async t => {
-  for (const languages of [undefined, ['go']]) {
+test('TypeScript respects the default and explicit filters on open, rescan and watcher events', async t => {
+  for (const [languages, discovered, tsFiles] of [[undefined, 7, 5], [['go'], 1, 0], [[], 0, 0]]) {
     const { uri, notify, send, stop } = await start(t, setup, undefined, undefined, languages);
     const textDocument = { uri: uri('page.tsx'), text: sources['page.tsx'], version: 1 };
     await notify('textDocument/didOpen', { textDocument });
     await notify('workspace/didChangeWatchedFiles', { changes: [{ uri: uri('api.mts'), type: 2 }] });
     const s = await send('oneLsp/status', { textDocument });
-    assert.equal(s.state, 'unsupported');
-    assert.equal(s.discovered, languages ? 1 : 2);
-    assert.equal((await send('oneLsp/rescan', {})).indexMemory.typescript.files, 0);
+    assert.equal(s.state, tsFiles ? 'parsed' : 'unsupported');
+    assert.equal(s.discovered, discovered);
+    assert.equal((await send('oneLsp/rescan', {})).indexMemory.typescript.files, tsFiles);
     await stop();
   }
 });

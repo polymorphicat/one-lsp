@@ -12,13 +12,37 @@ const files = {
   'Main.kt': ['kotlin', 'class Person'],
   'Script.kts': ['kotlin', 'val number = 1'],
   'build.gradle.kts': ['kotlin', 'plugins {}'],
+  'hello.ts': ['typescript', 'export const answer: number = 42'],
+  'math.js': ['javascript', 'export const square = x => x*x'],
+  'example.py': ['python', 'def hello(): pass'],
+  'example.c': ['c', 'int answer(void) { return 42; }'],
+  'sample.cpp': ['cpp', 'struct Sample {};'],
+  'lib.rs': ['rust', 'pub fn hello() {}'],
+  'Hello.cs': ['csharp', 'class Hello {}'],
+  'helper.php': ['php', '<?php function hello() {}'],
+  'echo.sh': ['shellscript', 'echo hello'],
+  'lib.zig': ['zig', 'pub fn hello() void {}'],
+  'hello.lua': ['lua', 'function hello() end'],
+  'widget.dart': ['dart', 'class Widget {}'],
+  'Runner.groovy': ['groovy', 'class Runner {}'],
+  'sample.rb': ['ruby', 'class Sample; end'],
+  'point.swift': ['swift', 'struct Point {}'],
+  'mean.R': ['r', 'square <- function(x) x*x'],
+  'schema.sql': ['sql', 'CREATE TABLE items (id INTEGER);'],
+  'jobs.ps1': ['powershell', 'function Get-Example { return 1 }'],
+  'app.pl': ['perl', 'sub hello { return 1; }'],
+  'hello.ex': ['elixir', 'defmodule Hello do\nend'],
+  'Lib.hs': ['haskell', 'module Lib where\nanswer = 42'],
+  'point.jl': ['julia', 'square(x) = x*x'],
+  'greet.clj': ['clojure', '(ns greet) (defn hello [] 1)'],
 };
 for (const languages of [['go'], ['java'], ['scala'], ['kotlin'], ['java', 'kotlin'], [], undefined]) {
   test('workspace language selection ' + JSON.stringify(languages), async t => {
     const { uri, send, notify, stop } = await start(t, root => {
       for (const [file, [, text]] of Object.entries(files)) writeFileSync(join(root, file), text);
     }, undefined, undefined, languages);
-    const has = id => languages ? languages.includes(id) : id !== 'scala';
+    const has = id => languages === undefined || languages.includes(id);
+    assert.equal(new Set(Object.values(files).map(([id]) => id)).size, 27);
     const expected = Object.values(files).filter(([id]) => has(id)).length;
     const status = name => send('oneLsp/status', { textDocument: { uri: uri(name) } });
     const before = await status('main.go');

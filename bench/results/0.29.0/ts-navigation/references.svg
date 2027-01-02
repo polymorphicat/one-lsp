@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="512" viewBox="0 0 1120 512" role="img" aria-labelledby="title desc">
+<title id="title">TypeScript reference searches in the VS Code repository</title>
+<desc id="desc">Two samples of 100 distinct callers. No preceding definition request. Each column uses its own scale starting at zero. Lower values are better.</desc>
+<rect width="1120" height="512" rx="16" fill="#f6f9fb"/>
+<g font-family="system-ui, sans-serif" fill="#132f43" style="font-variant-numeric:tabular-nums">
+<text x="26" y="39" font-size="26" font-weight="700" fill="#132f43" text-anchor="start">Find references in the VS Code repository</text>
+<text x="1090" y="37" font-size="16" font-weight="600" fill="#415667" text-anchor="end">TypeScript   /   Linux x64</text>
+<text x="26" y="69" font-size="17" font-weight="500" fill="#132f43" text-anchor="start">200 different call sites   ·   3 fresh processes per sample   ·   No definition warm-up</text>
+<text x="284" y="108" font-size="19" font-weight="700" fill="#132f43" text-anchor="start">P95</text>
+<text x="284" y="129" font-size="14" font-weight="500" fill="#425568" text-anchor="start">seconds</text>
+<text x="488" y="108" font-size="19" font-weight="700" fill="#132f43" text-anchor="start">P99</text>
+<text x="488" y="129" font-size="14" font-weight="500" fill="#425568" text-anchor="start">seconds</text>
+<text x="692" y="108" font-size="19" font-weight="700" fill="#132f43" text-anchor="start">First reply</text>
+<text x="692" y="129" font-size="14" font-weight="500" fill="#425568" text-anchor="start">median seconds</text>
+<text x="896" y="108" font-size="19" font-weight="700" fill="#132f43" text-anchor="start">Peak RSS</text>
+<text x="896" y="129" font-size="14" font-weight="500" fill="#425568" text-anchor="start">GiB</text>
+<rect x="16" y="145" width="1088" height="141" rx="9" fill="#fff"/>
+<text x="34" y="223" font-size="21" font-weight="700" fill="#132f43" text-anchor="start">A</text>
+<text x="78" y="180" font-size="17" font-weight="500" fill="#657283" text-anchor="start">One LSP 0.28.0</text>
+<rect x="284" y="167" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="284" y="167" width="119.00" height="12" rx="3" fill="#657283"/>
+<text x="466" y="180" font-size="17" font-weight="700" fill="#657283" text-anchor="end">6.12</text>
+<rect x="488" y="167" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="488" y="167" width="56.99" height="12" rx="3" fill="#657283"/>
+<text x="670" y="180" font-size="17" font-weight="700" fill="#657283" text-anchor="end">7.69</text>
+<rect x="692" y="167" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="692" y="167" width="28.24" height="12" rx="3" fill="#657283"/>
+<text x="874" y="180" font-size="17" font-weight="700" fill="#657283" text-anchor="end">6.55</text>
+<rect x="896" y="167" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="896" y="167" width="20.46" height="12" rx="3" fill="#657283"/>
+<text x="1078" y="180" font-size="17" font-weight="700" fill="#657283" text-anchor="end">0.68</text>
+<text x="78" y="221" font-size="17" font-weight="700" fill="#007765" text-anchor="start">One LSP 0.29.0</text>
+<rect x="284" y="208" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="284" y="208" width="37.03" height="12" rx="3" fill="#007765"/>
+<text x="466" y="221" font-size="17" font-weight="700" fill="#007765" text-anchor="end">1.91</text>
+<rect x="488" y="208" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="488" y="208" width="34.70" height="12" rx="3" fill="#007765"/>
+<text x="670" y="221" font-size="17" font-weight="700" fill="#007765" text-anchor="end">4.69</text>
+<rect x="692" y="208" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="692" y="208" width="62.84" height="12" rx="3" fill="#007765"/>
+<text x="874" y="221" font-size="17" font-weight="700" fill="#007765" text-anchor="end">14.57</text>
+<rect x="896" y="208" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="896" y="208" width="57.46" height="12" rx="3" fill="#007765"/>
+<text x="1078" y="221" font-size="17" font-weight="700" fill="#007765" text-anchor="end">1.90</text>
+<text x="78" y="262" font-size="17" font-weight="500" fill="#4056bd" text-anchor="start">TS language server</text>
+<rect x="284" y="249" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="284" y="249" width="68.58" height="12" rx="3" fill="#4056bd"/>
+<text x="466" y="262" font-size="17" font-weight="700" fill="#4056bd" text-anchor="end">3.53</text>
+<rect x="488" y="249" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="488" y="249" width="119.00" height="12" rx="3" fill="#4056bd"/>
+<text x="670" y="262" font-size="17" font-weight="700" fill="#4056bd" text-anchor="end">16.07</text>
+<rect x="692" y="249" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="692" y="249" width="97.79" height="12" rx="3" fill="#4056bd"/>
+<text x="874" y="262" font-size="17" font-weight="700" fill="#4056bd" text-anchor="end">22.67</text>
+<rect x="896" y="249" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="896" y="249" width="119.00" height="12" rx="3" fill="#4056bd"/>
+<text x="1078" y="262" font-size="17" font-weight="700" fill="#4056bd" text-anchor="end">3.94</text>
+<rect x="16" y="295" width="1088" height="141" rx="9" fill="#fff"/>
+<text x="34" y="373" font-size="21" font-weight="700" fill="#132f43" text-anchor="start">B</text>
+<text x="78" y="330" font-size="17" font-weight="500" fill="#657283" text-anchor="start">One LSP 0.28.0</text>
+<rect x="284" y="317" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="284" y="317" width="115.64" height="12" rx="3" fill="#657283"/>
+<text x="466" y="330" font-size="17" font-weight="700" fill="#657283" text-anchor="end">5.95</text>
+<rect x="488" y="317" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="488" y="317" width="53.23" height="12" rx="3" fill="#657283"/>
+<text x="670" y="330" font-size="17" font-weight="700" fill="#657283" text-anchor="end">7.19</text>
+<rect x="692" y="317" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="692" y="317" width="30.65" height="12" rx="3" fill="#657283"/>
+<text x="874" y="330" font-size="17" font-weight="700" fill="#657283" text-anchor="end">7.10</text>
+<rect x="896" y="317" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="896" y="317" width="19.15" height="12" rx="3" fill="#657283"/>
+<text x="1078" y="330" font-size="17" font-weight="700" fill="#657283" text-anchor="end">0.63</text>
+<text x="78" y="371" font-size="17" font-weight="700" fill="#007765" text-anchor="start">One LSP 0.29.0</text>
+<rect x="284" y="358" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="284" y="358" width="40.25" height="12" rx="3" fill="#007765"/>
+<text x="466" y="371" font-size="17" font-weight="700" fill="#007765" text-anchor="end">2.07</text>
+<rect x="488" y="358" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="488" y="358" width="67.89" height="12" rx="3" fill="#007765"/>
+<text x="670" y="371" font-size="17" font-weight="700" fill="#007765" text-anchor="end">9.17</text>
+<rect x="692" y="358" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="692" y="358" width="39.53" height="12" rx="3" fill="#007765"/>
+<text x="874" y="371" font-size="17" font-weight="700" fill="#007765" text-anchor="end">9.16</text>
+<rect x="896" y="358" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="896" y="358" width="56.93" height="12" rx="3" fill="#007765"/>
+<text x="1078" y="371" font-size="17" font-weight="700" fill="#007765" text-anchor="end">1.89</text>
+<text x="78" y="412" font-size="17" font-weight="500" fill="#4056bd" text-anchor="start">TS language server</text>
+<rect x="284" y="399" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="284" y="399" width="54.18" height="12" rx="3" fill="#4056bd"/>
+<text x="466" y="412" font-size="17" font-weight="700" fill="#4056bd" text-anchor="end">2.79</text>
+<rect x="488" y="399" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="488" y="399" width="118.68" height="12" rx="3" fill="#4056bd"/>
+<text x="670" y="412" font-size="17" font-weight="700" fill="#4056bd" text-anchor="end">16.02</text>
+<rect x="692" y="399" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="692" y="399" width="119.00" height="12" rx="3" fill="#4056bd"/>
+<text x="874" y="412" font-size="17" font-weight="700" fill="#4056bd" text-anchor="end">27.58</text>
+<rect x="896" y="399" width="119" height="12" rx="3" fill="#e9eef3"/>
+<rect x="896" y="399" width="114.16" height="12" rx="3" fill="#4056bd"/>
+<text x="1078" y="412" font-size="17" font-weight="700" fill="#4056bd" text-anchor="end">3.78</text>
+<text x="26" y="465" font-size="15" font-weight="500" fill="#132f43" text-anchor="start">A and B each pool 300 lookups. First reply includes launch. Peak RSS covers the server process tree.</text>
+<text x="26" y="490" font-size="15" font-weight="500" fill="#132f43" text-anchor="start">typescript-language-server 6.1.0 with TypeScript 5.9.3. Controls recorded earlier on the same host.</text>
+</g></svg>
