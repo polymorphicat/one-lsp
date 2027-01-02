@@ -22,6 +22,28 @@ def location(item):
 
 
 class TraceTests(unittest.TestCase):
+    def test_reference_only_verifies_readiness_identity_and_every_range(self):
+        from copy import deepcopy
+        from compare_navigation import only_reference_samples
+        site = [CALL[k] for k in ("path", "line", "character")]
+        answer = {"references": {"locations": [site], "rangesSha256": "1" * 64}}
+        run = dict(profile="references-only", planSha256="plan", sourceSha256="source", timeout=90,
+                   server={"version": "A"}, requestMs=[{"references": 322.0}], replies=[answer],
+                   firstReplyFromLaunchMs=400, firstAttempts=[{"ms": 20, "sites": 0, "ready": False},
+                                                            {"ms": 2, "sites": 1, "ready": True}])
+        paired = deepcopy({**run, "server": {**run["server"], "startupAnchor": True}})
+        self.assertEqual(only_reference_samples(run, paired, [CALL]), [{"ms": 322.0, "status": "valid"}])
+        wrong = deepcopy(answer)
+        wrong["references"]["rangesSha256"] = "2" * 64
+        for invalid in ({"requestMs": [{"references": 2}]}, {"profile": "serial"}, {"replies": [wrong]},
+                        {"replies": [{"definition": {}, **answer}]}, {"firstAttempts": []},
+                        {"firstReplyFromLaunchMs": 12}, {"server": {"version": "B"}},
+                        {"sourceSha256": "other"}, {"planSha256": "other"}):
+            with self.assertRaises(ValueError):
+                only_reference_samples({**run, **invalid}, paired, [CALL])
+        with self.assertRaisesRegex(ValueError, "its caller"):
+            only_reference_samples(run, paired, [{**CALL, "line": 42}])
+
     def test_closed_index_stability_is_independent_of_gc_timing(self):
         from verify_references import stable_after_close
         states = [dict(loaded=4, tsIndexBytes=1800, hintBytes=256, liveBytes=n, rssBytes=n*2)
@@ -253,6 +275,10 @@ class PairedReplayTests(unittest.TestCase):
 
         old, new, native = reply(1, 3), reply(1, 2, 3), reply(1, 2, 3, 4)
         self.assertEqual(verified_reference_gain(CALL, old, new, native), [("a.ts", 2, 1, 2, 5)])
+        self.assertEqual(verified_reference_gain(CALL, old, new, dict(native, external=3)),
+                         [("a.ts", 2, 1, 2, 5)])
+        with self.assertRaises(ValueError):
+            verified_reference_gain(CALL, old, new, dict(old, external=3))
         for candidate in [reply(2, 3), reply(1, 2, 3, 5), reply(1, 2, 2, 3),
                           dict(new, rangesSha256="a" * 64), dict(new, external=1),
                           dict(new, duplicates=1), dict(new, malformed=1)]:
@@ -291,6 +317,22 @@ class PairedReplayTests(unittest.TestCase):
         self.assertEqual(matches["references"], 0)
         check_answers(expected, {"events": [event]}, "test", matches)
         self.assertEqual(matches["references"], 1)
+
+    def test_proven_reference_change_cannot_move_between_positions_or_trials(self):
+        from compare_navigation import check_answers, navigation
+        event = {"method": "references", "index": 2, "batch": 1, "results": 2, "status": "valid",
+                 "external": 0, "duplicates": 0, "malformed": 0, "rangesSha256": "a" * 64}
+        new = dict(event, results=3, rangesSha256="b" * 64)
+        before = list(navigation({"events": [event]}))
+        proved = {2: (before[0][1], next(navigation({"events": [new]}))[1])}
+        matches = {"references": 0}
+        check_answers(before, {"events": [new]}, "test", matches, gains=proved)
+        self.assertEqual(matches["references"], 0)
+        for answer in (event, dict(new, results=2), dict(new, index=1), dict(new, duplicates=1)):
+            with self.assertRaises(ValueError):
+                check_answers(before, {"events": [answer]}, "test", matches, gains=proved)
+        with self.assertRaises(ValueError):
+            check_answers(before, {"events": [event]}, "test", matches, native=True, gains=proved)
 
     def test_builds_run_on_same_platform_with_different_binaries(self):
         from compare_navigation import check_servers

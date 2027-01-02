@@ -172,7 +172,7 @@ class Probe(Client):
 
 
 @contextmanager
-def session(root, key, log_dir, binary=None, *, memory=None, hierarchical=False, mode="onDemand"):
+def session(root, key, log_dir, binary=None, *, memory=None, hierarchical=False, mode="onDemand", startup_probe=True):
     case = PROJECTS[key]
     lang = case["language"]
     side = "one" if binary else "native"
@@ -193,7 +193,8 @@ def session(root, key, log_dir, binary=None, *, memory=None, hierarchical=False,
             if binary and info["capabilities"].get("experimental", {}).get("indexMode") != mode:
                 raise RuntimeError(f"{lang}: server did not acknowledge requested indexing mode")
             client.info = info.get("serverInfo", {})
-            client.ready(case, native=not binary)
+            if startup_probe:
+                client.ready(case, native=not binary)
             yield client
 
 

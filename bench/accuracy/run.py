@@ -10,7 +10,7 @@ import subprocess
 import time
 
 from probes import HERE, PROJECTS, point, range_digest, save, session
-from score import summarize
+from score import metric as agreement, summarize
 from performance.metrics import Memory, milliseconds
 
 
@@ -60,9 +60,9 @@ def validate(root, key, plan):
     return hashlib.sha256(json.dumps(digests, sort_keys=True).encode()).hexdigest()
 
 
-def pair(client, target, timeout, timings=None):
+def pair(client, target, timeout, timings=None, *, references_only=False):
     """Measure synchronous request through validation, including empty replies."""
-    methods = ("definition", "references")
+    methods = ("references",) if references_only else ("definition", "references")
     if timings is None:
         return {method: client.request(method, target, timeout) for method in methods}
     row, elapsed = {}, {}
@@ -77,12 +77,34 @@ def pair(client, target, timeout, timings=None):
     return row
 
 
+def first_references(client, query, target, limit, result):
+    """Measure readiness using only the first reference query, retries included."""
+    anchor = tuple(query[key] for key in ("path", "line", "character"))
+    attempts = result["firstAttempts"] = []
+    start = time.monotonic()
+    deadline = start + limit
+    while True:
+        durations = []
+        row = pair(client, target, max(0.01, deadline - time.monotonic()), durations, references_only=True)
+        reply = row["references"]
+        ready = anchor in reply["locations"]
+        attempts.append({"ms": durations[0]["references"], "sites": len(reply["locations"]), "ready": ready})
+        now = time.monotonic()
+        if ready or reply.get("error") or reply.get("malformed") or now >= deadline:
+            result["requestMs"].append({"references": milliseconds(now - start)})
+            return row
+        time.sleep(min(0.30, deadline - now))
+
+
 def replay(args, key, plan, digest, binary):
     side = "one" if binary else "native"
     root = (args.sources / key).resolve()
     result = {"planSha256": digest, "sourceSha256": validate(root, key, plan),
               "timeout": args.timeout, "server": describe(key, binary), "replies": []}
-    if getattr(args, "timings", False):
+    references_only = getattr(args, "references_only", False)
+    if references_only:
+        result["profile"] = "references-only"
+    if references_only or getattr(args, "timings", False):
         result["requestMs"] = []
     if getattr(args, "lua_path", False):
         config = HERE / "config" / "luals-path.json"
@@ -91,14 +113,22 @@ def replay(args, key, plan, digest, binary):
         PROJECTS["lua"]["native"] = ["lua-language-server", "--configpath=" + str(config)]
     print(f"{key} {side}: {result['server']['version']}", flush=True)
     memory = Memory(time.monotonic(), period=0.075) if args.rss else None
-    with session(root, key, args.out / "logs", binary, memory=memory) as client:
-        result["server"]["startupAnchor"] = client.startup_anchor
+    started = time.monotonic()
+    with session(root, key, args.out / "logs", binary, memory=memory, startup_probe=not references_only) as client:
+        if not references_only:
+            result["server"]["startupAnchor"] = client.startup_anchor
         for index, query in enumerate(plan["queries"], 1):
             target = point(root, query)
             client.open(target)
-            result["replies"].append(pair(client, target, args.timeout, result.get("requestMs")))
+            if references_only and index == 1:
+                row = first_references(client, query, target, args.timeout, result)
+                result["firstReplyFromLaunchMs"] = milliseconds(time.monotonic() - started)
+            else:
+                row = pair(client, target, args.timeout, result.get("requestMs"), references_only=references_only)
+            result["replies"].append(row)
             if index % 10 == 0:
-                print(f"{key} {side}: {index} pairs", flush=True)
+                unit = "references" if references_only else "pairs"
+                print(f"{key} {side}: {index} {unit}", flush=True)
         if memory is not None:
             elapsed = time.monotonic() - memory.start
             time.sleep(2)
@@ -126,9 +156,22 @@ def score(args, key, plan, digest):
             raise ValueError(f"stale {key} {side} reply log")
         return data
 
-    summary = summarize(plan, load("native"), load("one"))
+    native, one = load("native"), load("one")
+    if getattr(args, "references_only", False):
+        if any(d.get("profile") != "references-only" for d in (native, one)):
+            raise ValueError("expected isolated reference runs")
+        if any(native[k] != one[k] for k in ("timeout", "sourceSha256")):
+            raise ValueError("mismatched reference inputs")
+        summary = {
+            "references": agreement(plan, native["replies"], one["replies"], "references"),
+            "otherFileReferences": agreement(plan, native["replies"], one["replies"], "references", True),
+        }
+    else:
+        summary = summarize(plan, native, one)
     save(args.out / "summary" / f"{key}.json", summary)
     for metric in ("definition", "references", "otherFileReferences"):
+        if metric not in summary:
+            continue
         row = summary[metric]
         print(f"{key} {metric} n={row['scored']} precision={row['precision']} recall={row['recall']}")
 
@@ -140,12 +183,18 @@ def main():
     parser.add_argument("--plans", type=Path, default=HERE / "plans")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--lua-path", action="store_true", help="supplemental LuaLS replay with strict module paths")
+    parser.add_argument("--references-only", action="store_true",
+                        help="time references with no startup or paired definition requests in OUT/references-only")
     parser.add_argument("--timings", action="store_true", help="record serial wall times next to each pair of replies")
     parser.add_argument("--rss", action="store_true", help="sample server trees every 75 ms and include a 4s idle window")
     parser.add_argument("--timeout", type=float, default=90, help="seconds per request")
     parser.add_argument("--projects", nargs="+", choices=PROJECTS, default=list(PROJECTS))
     parser.add_argument("--side", choices=("both", "native", "one", "score"), default="both")
     args = parser.parse_args()
+    if args.references_only:
+        if args.lua_path:
+            parser.error("--references-only cannot be combined with the Lua path control")
+        args.out /= "references-only"
     if args.lua_path and (args.side != "native" or args.projects != ["lua"]):
         parser.error("--lua-path requires --projects lua --side native and a dedicated --out")
     if args.side != "score" and not args.sources:

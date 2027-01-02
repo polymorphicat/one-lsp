@@ -34,10 +34,48 @@ def navigation(trace):
         yield key, answer
 
 
-def check_answers(baseline, run, label, exact, native=False):
+def checked_burst_changes(before, after, native, serial):
+    """Authorize only a fixed change with full matching serial range evidence.
+
+    The burst trace stores hashes. Serial queries include sorted locations
+    but run at the caller instead of the declaration. Require *both* local
+    hashes to round-trip against that evidence and the entire new answer
+    to match the independent native declaration query.
+    """
+    plan = read(BENCH / "accuracy/plans/ts.json")["queries"]
+    rows = [read(serial / "plans" / build / "raw" /
+                 ("ts-native.json.gz" if build == "native" else "ts-one.json.gz"))["replies"]
+            for build in BUILDS]
+    allowed = {}
+    for (key, old), (request, current), (control, expected) in zip(
+            navigation(before), navigation(after), navigation(native), strict=True):
+        require(key == request == control, "misaligned reference evidence")
+        if current == old:
+            continue
+        require(key[0] == "references" and current == expected, "unexpected burst answer change")
+        index = key[1]
+        query = before["plan"]["queries"]["ts"][index]
+        require(query in plan, "no serial proof for changed burst query")
+        if index not in allowed:
+            slot = plan.index(query)
+            proof = [side[slot]["references"] for side in rows]
+            verified_reference_gain(query, *proof)
+            for observed, answer in zip((old, current), proof[:2], strict=True):
+                require(observed == (len(answer["locations"]), 0, 0, 0, answer["rangesSha256"]),
+                        "serial ranges differ from burst")
+            allowed[index] = (old, current)
+        require(allowed[index] == (old, current), "inconsistent burst gain")
+    return allowed
+
+
+def check_answers(baseline, run, label, exact, native=False, gains=None):
     for (key, expected), (request, answer) in zip(baseline, navigation(run), strict=True):
         require(key == request, f"{label}: request mismatch at {key}")
-        require(native or answer == expected, f"{label}: changed answer at {key}")
+        gain = (gains or {}).get(key[1]) if key[0] == "references" else None
+        if gain is not None:
+            require((expected, answer) == gain, f"{label}: unstable reference gain at {key}")
+        else:
+            require(native or answer == expected, f"{label}: changed answer at {key}")
         exact[key[0]] += int(answer == expected)
 
 
@@ -73,9 +111,13 @@ def load(folder, build, cache, versions):
     return trace
 
 
-def compare(root, trials):
+def compare(root, trials, *, serial_evidence=None):
     versions = {}
     anchor = load(root / "1", "before", "cold", versions)
+    gains = None
+    if serial_evidence is not None:
+        gains = checked_burst_changes(anchor, load(root / "1", "after", "cold", versions),
+                                      load(root / "1", "native", "cold", versions), serial_evidence)
     baseline = list(navigation(anchor))
     result = {"inputs": anchor["plan"]["inputs"], "trials": trials, "builds": versions}
     for cache in ("cold", "warm"):
@@ -88,7 +130,8 @@ def compare(root, trials):
                 row = run["summary"]
                 require(run["plan"] == anchor["plan"] and row["settings"] == anchor["summary"]["settings"],
                         f"{label}: workload mismatch")
-                check_answers(baseline, run, label, exact, native=build == "native")
+                check_answers(baseline, run, label, exact, native=build == "native",
+                              gains=gains if build != "before" else None)
                 runs.append(run)
             stats = aggregate(runs)
             stats["matchingBaseline"] = exact
@@ -96,6 +139,8 @@ def compare(root, trials):
             stats["medianDurationMs"] = center([r["summary"]["durationMs"] for r in runs])
             stats["trialP95Ms"] = {op: [r["summary"]["operations"][op]["p95Ms"] for r in runs]
                                    for op in METHODS}
+            if gains and build == "after":
+                stats["verifiedReferenceGainsAtQueryIndices"] = sorted(gains)
             result[cache][build] = stats
     check_servers(versions)
     return result
@@ -143,8 +188,11 @@ def verified_reference_gain(query, before, after, native):
     width = len(query["symbol"].encode("utf-16-le")) // 2
     require(width > 0, "missing identifier")
 
-    def ranges(row):
-        require(not any(row.get(k) for k in ("duplicates", "malformed", "external", "error")),
+    def ranges(row, *, control=False):
+        # normalized() reports external targets separately and hashes only
+        # repository ranges. A native SDK hit can never validate a new site.
+        require((control or not row.get("external")) and
+                not any(row.get(k) for k in ("duplicates", "malformed", "error")),
                 "cannot validate reference changes with ambiguous or external ranges")
         # Only use a uniform identifier width if the complete sorted list
         # reproduces the digest taken from the actual response. Aliases and
@@ -154,7 +202,7 @@ def verified_reference_gain(query, before, after, native):
                 "cannot reproduce observed UTF-16 reference ranges")
         return set(items)
 
-    old, current, control = map(ranges, (before, after, native))
+    old, current, control = ranges(before), ranges(after), ranges(native, control=True)
     require(old < current, "reference dropped or moved")
     require(current - old <= control, "new reference is absent from native ranges")
     return sorted(current - old)
@@ -186,6 +234,62 @@ def unstable_queries(replies, positions):
                     for j in range(i + positions, len(replies), positions))]
         for op in METHODS
     }
+
+
+def only_reference_samples(run, paired, queries):
+    """Require the exact same answer at every position without a definition warm-up."""
+    require(run.get("profile") == "references-only" and "startupAnchor" not in run["server"],
+            "not an independent references trace")
+    require({**run["server"], "startupAnchor": True} == paired["server"]
+            and all(run[k] == paired[k] for k in ("planSha256", "sourceSha256", "timeout")),
+            "independent and paired trace identities differ")
+    require(len(run["requestMs"]) == len(run["replies"]) == len(paired["replies"]) == len(queries) > 0,
+            "incomplete independent trace")
+    samples = []
+    for i, (answer, timing, pair) in enumerate(zip(run["replies"], run["requestMs"], paired["replies"], strict=True)):
+        require(set(answer) == set(timing) == {"references"}, "unexpected method in independent trace")
+        row, ms = answer["references"], timing["references"]
+        require(row == pair["references"] and row["locations"] and not row.get("error")
+                and not row.get("malformed") and not row.get("duplicates"),
+                f"independent references differ from paired result at query {i}")
+        require(type(ms) in (int, float) and 0 <= ms < float("inf"), "invalid independent timing")
+        samples.append({"ms": ms, "status": "valid"})
+    attempts = run["firstAttempts"]
+    require(attempts and all(a["ready"] is False for a in attempts[:-1]) and attempts[-1]["ready"] is True,
+            "invalid reference readiness sequence")
+    anchor = [queries[0][k] for k in ("path", "line", "character")]
+    first = run["replies"][0]["references"]["locations"]
+    require(anchor in first and attempts[-1]["sites"] == len(first), "first reference did not return its caller")
+    require(all(0 <= a["ms"] < float("inf") for a in attempts)
+            and sum(a["ms"] for a in attempts) <= samples[0]["ms"] + len(attempts) * 0.001
+            and samples[0]["ms"] <= run["firstReplyFromLaunchMs"] < float("inf"), "missing startup time")
+    return samples
+
+
+def compare_references_only(roots, pairs):
+    require(len(roots) == len(pairs) == len({p.resolve() for p in roots}),
+            "supply one independent trace folder per paired serial trial")
+    result = {}
+    for sample in ("plans", "second"):
+        queries = read(BENCH / "accuracy" / sample / "ts.json")["queries"]
+        result[sample] = {}
+        for build in BUILDS:
+            key = "ts-native" if build == "native" else "ts-one"
+            samples, trials = [], []
+            for folder, paired in zip(roots, pairs, strict=True):
+                subdir = folder / sample / build / "references-only"
+                raw = Path("raw") / (key + ".json.gz")
+                run = read(subdir / raw)
+                rows = only_reference_samples(run, read(paired / sample / build / raw), queries)
+                rss = read(subdir / "memory" / (key + ".json"))
+                require(rss["server"] == run["server"] and rss["planSha256"] == run["planSha256"]
+                        and rss["samples"] and rss["steadySamples"], "missing or mismatched RSS")
+                trials.append({"launchMs": run["firstReplyFromLaunchMs"], "attempts": len(run["firstAttempts"]),
+                               "firstMs": rows[0]["ms"], "p95Ms": counts(rows)["p95Ms"],
+                               "peakMiB": rss["peakRssMiB"], "steadyMiB": rss["steadyRssMiB"]})
+                samples.extend(rows)
+            result[sample][build] = {"trials": trials, "references": counts(samples)}
+    return result
 
 
 def compare_serial(root, builds, *, verify_gains=False, repeats=()):
@@ -247,6 +351,8 @@ def compare_serial(root, builds, *, verify_gains=False, repeats=()):
         after["referenceStartSets"] = reference_start_sets(
             plan["queries"], runs["after"]["replies"], runs["native"]["replies"])
         if verify_gains:
+            after["nativeExternalReferencesAtChangedQueries"] = sum(
+                runs["native"]["replies"][i]["references"].get("external", 0) for i in changed)
             after["verifiedReferenceGains"] = [
                 {"trial": 1 + i // positions, "index": i % positions, "added": verified_reference_gain(
                     plan["queries"][i], *(runs[build]["replies"][i]["references"]
@@ -262,15 +368,22 @@ if __name__ == "__main__":
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--serial", type=Path, action="append",
                         help="check plans and second, repeat in trial order to pool individual requests")
+    parser.add_argument("--references-only", type=Path, action="append",
+                        help="verify paired answers and pool independent runs, one per --serial")
     parser.add_argument("--verify-gains", action="store_true",
-                        help="also accept serial reference supersets proven by native range digests")
+                        help="also accept reference supersets proven by serial and native range digests")
     args = parser.parse_args()
     if args.trials < 1:
         parser.error("expected a positive trial count")
     if args.verify_gains and not args.serial:
         parser.error("--verify-gains requires --serial")
-    report = compare(args.root, args.trials)
+    report = compare(args.root, args.trials,
+                     serial_evidence=args.serial[0] if args.verify_gains else None)
     if args.serial:
         report["serial"] = compare_serial(args.serial[0], report["builds"],
                                           verify_gains=args.verify_gains, repeats=args.serial[1:])
+    if args.references_only:
+        if not args.serial or len(args.serial) != len(args.references_only):
+            parser.error("supply one --references-only per --serial")
+        report["referencesOnly"] = compare_references_only(args.references_only, args.serial)
     print(json.dumps(report, indent=2))

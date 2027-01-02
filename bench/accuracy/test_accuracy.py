@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 from plan import audit, candidates, generated_or_constrained, rejected
 from probes import Probe, PROJECTS, normalized, point
-from run import pair, validate
+from run import first_references, pair, validate
 from score import metric, summarize
 from projects import native_options, one_options, select
 
@@ -30,6 +30,28 @@ class SerialQueries(unittest.TestCase):
         self.assertNotIn("ranges", row["definition"])
         client.request.side_effect = [reply(), reply()]
         self.assertEqual(pair(client, {}, 4), {"definition": reply(), "references": reply()})
+
+    def test_references_only_has_no_paired_definition(self):
+        client = Mock()
+        client.request.return_value = reply(ranges=[["caller.ts", 1, 2, 1, 5]])
+        timings = []
+        row = pair(client, {}, 12, timings, references_only=True)
+        client.request.assert_called_once_with("references", {}, 12, include_ranges=True)
+        self.assertEqual(list(row), ["references"])
+        self.assertEqual(list(timings[0]), ["references"])
+        self.assertIn("rangesSha256", row["references"])
+
+    def test_first_reference_counts_wait_and_retries_only_missing_anchor(self):
+        client = Mock()
+        valid = reply(("caller.py", 0, 5))
+        client.request.side_effect = [reply(), valid]
+        log = {"requestMs": []}
+        with patch("run.time.monotonic", side_effect=[0, 0, 0, 1, 1, 1.3, 1.3, 2, 2]), patch("run.time.sleep") as nap:
+            self.assertEqual(first_references(client, query(), {}, 10, log), {"references": valid})
+        self.assertEqual(log["requestMs"], [{"references": 2000}])
+        self.assertEqual([a["ready"] for a in log["firstAttempts"]], [False, True])
+        self.assertEqual([c.args[0] for c in client.request.call_args_list], ["references"] * 2)
+        nap.assert_called_once_with(0.30)
 
     def test_timings_preserve_answer_order_and_errors(self):
         client = Mock()
