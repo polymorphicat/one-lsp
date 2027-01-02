@@ -23,9 +23,13 @@ func (q *loadQuery) namedReferences(path string, at protocol.Position) bool {
 	key := "\x00" + name
 	if search == nil || search.path != path || search.name != key {
 		search = &callerSearch{path: path, name: key}
-		q.loadFiles(q.scanCandidates(related, func(_ string, src []byte) bool {
-			return bytes.Contains(src, []byte(name))
-		}))
+		if lang == "julia" {
+			q.juliaCandidates(path, name)
+		} else {
+			q.loadFiles(q.scanCandidates(related, func(_ string, src []byte) bool {
+				return bytes.Contains(src, []byte(name))
+			}))
+		}
 	} else if search.ready {
 		return true
 	}
@@ -43,7 +47,6 @@ func (q *loadQuery) namedReferences(path string, at protocol.Position) bool {
 				continue
 			}
 			if lang == "julia" && q.syntax.JuliaUsesSibling(caller, name) {
-				q.juliaOwners(caller)
 				if owner := q.syntax.JuliaOwner(caller); owner != "" && !juliaOwners[owner] {
 					juliaOwners[owner] = true
 					q.imports(owner)

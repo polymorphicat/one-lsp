@@ -8,13 +8,13 @@ import (
 	"github.com/polymorphicat/one-lsp/internal/protocol"
 )
 
-// Reverse only literal includes below the containing directory. This keeps
-// the candidate set identical to what a cold session can discover by looking
-// in ancestor directories. Explicit forward paths retain their usual rules.
+// Index every literal edge, including "../shared/file.jl". A reverse key
+// is only a candidate. juliaParent applies the forward root and manifest
+// checks against the attaching session before using it.
 func (f *file) juliaIncludes(yield func(string) bool) {
 	for _, spec := range f.imports {
 		local := filepath.FromSlash(spec)
-		if filepath.IsLocal(local) && !yield(juliaEdge+filepath.Join(f.dir, local)) {
+		if !yield(juliaEdge + filepath.Join(f.dir, local)) {
 			return
 		}
 	}
